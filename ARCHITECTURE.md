@@ -31,6 +31,8 @@ It is critical to distinguish between the different price variables in the syste
 - **Max Price (`maxPrice`):** Optional user constraint used by the scraper. If the `foundPrice` is higher than `maxPrice`, the system treats the ticket as "exceeded". This value is always evaluated in the domain's native currency.
 - **Sale Price (`salePrice`):** Conceptually a business decision field inputted by the user. It represents the intended downstream resale value of the ticket.
 - **Sale Price Currency (`salePriceCurrency`):** Explicitly stores the currency of the intended resale (e.g., EUR, GBP, USD). This may differ from the ticket's found native currency.
+- **GOGO Price (`gogoPrice`):** Optional reference price in cents (EUR) for the GOGO reseller marketplace. Used as a benchmark in cards, modals, and notifications.
+- **Tix Price (`tixPrice`):** Optional reference price in cents (EUR) for the Tix reseller marketplace. Used as a benchmark in cards, modals, and notifications.
 - **Profit/Loss:** A purely derived calculation performed right before UI render or Telegram message sending. It is not stored natively in the database. If currencies match, it's `salePrice - foundPrice`. If they differ, the backend fetches FX rates.
 
 ## Scheduler Behavior
@@ -41,9 +43,11 @@ It is critical to distinguish between the different price variables in the syste
 
 ## Scraper Execution (`fetchers/fetch-*`)
 
-- Matches Sections: If `section` is null or empty, it operates in "Broad Availability Mode" matching *any* active section.
-- Multiple Sections: If `section` contains multiple codes (separated by spaces or commas), it iterates through them to check.
-- Seat Validations: Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
+- **Dynamic Price Maps (`priceMapFetcher.js`):** European Ticketmaster scrapers (DE, ES, NL, BE, SE, CH, PL) fetch the event page HTML to extract `__NEXT_DATA__` and construct a dynamic `priceType -> priceLevel -> price` mapping using `getPriceMap()`. This ensures accurate cents-level pricing evaluations.
+- **Section Sorting (`classifyManifestSection.js`):** Manifest sections are classified into priority buckets (Floor/Standing, Premium named Loge/Box, non-numeric codes, and numeric seating sections) using `sortManifestSections()`.
+- **Broad Availability Mode:** If `section` is null or empty, the scraper operates in Broad Availability Mode, matching *any* active section.
+- **Multiple Sections:** If `section` contains multiple codes (separated by spaces or commas), it iterates through them to check.
+- **Seat Validations:** Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
 - Returns `isAvailable`, `foundPrice` (or a special `-1` flag for queued/unavailable prices to prevent discarding valid queue access), `priceExceeded`, and an array of `foundSections` which `runQuery.js` joins into a string.
 
 ## The Status System (Backend vs Frontend)
@@ -54,13 +58,13 @@ The frontend relies on combinations of fields to render a derived "Display Statu
 - If `priceExceeded == true` and `foundPrice != null` -> `Fiyat Aşıldı`
 - If `status === "FOUND"` -> `Bulundu`
 - If `status === "ERROR"` -> `HATA` (regardless of `isAvailable`)
-...
 
 ## Telegram Notification Triggers
 
 - Notifications do not fire on every `runQuery`. They fire on state edge transitions (e.g. `Finding -> Found`) evaluated in `buildNotificationDecision.js`.
 - Because `runQuery.js` retains `isAvailable` during an `ERROR` state, a `FOUND -> ERROR -> FOUND` sequence will *not* trigger a duplicate notification, keeping channels quiet during temporary IP blocks.
 - Localized entirely in Turkish and statically injects the calculated profit/loss margin, found section, user `description` notes, and individual ticket pricing if `minSeats > 1`.
+- If GOGO Price (`gogoPrice`) or Tix Price (`tixPrice`) are present, they are dynamically formatted and appended as `🟣 GOGO Fiyatı` or `🟣 Tix Fiyatı` within the notification.
 
 ---
 
@@ -77,3 +81,13 @@ Because Ticketmaster domains span multiple currencies (e.g., TM DE in EUR, TM UK
 - **Asymmetric Rendering:**
   - Front-end fetches rely on the Backend `enrichQueryResponse.js` enriching queried tickets with calculated `profitLoss` and `profitLossCurrency` before browser presentation.
   - Telegram messages process cross-currency margins dynamically before dispatch.
+
+---
+
+## 🎨 Theme & Appearance System
+
+The frontend features a fully integrated dynamic theme system supporting seamless dark and light modes:
+- **Context Management (`ThemeContext.jsx`):** A custom React Context Provider wraps the application to manage the active theme.
+- **Local Storage Caching:** User selections are saved to `localStorage` under the `"theme"` key for persistence across sessions.
+- **System Preference Sync:** Dynamically listens to the operating system's media queries (`prefers-color-scheme: dark`) and automatically applies the correct theme if no manual override is defined in local storage.
+- **CSS Variable Integration (`index.css`):** Utilizes custom CSS variables (e.g., `--bg-app`, `--bg-card`, `--text-primary`, `--border-card`) declared within `:root` and `:root[data-theme="dark"]` for complete, transition-smoothed theme mapping on structural containers.

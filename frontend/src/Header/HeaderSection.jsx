@@ -26,12 +26,20 @@ export default function HeaderSection() {
   const [urlValue, setUrlValue] = useState("");
   const [saleSite, setSaleSite] = useState("");
 
+  // Seance states for Ticketmaster FR
+  const [seances, setSeances] = useState([]);
+  const [seancesLoading, setSeancesLoading] = useState(false);
+  const [selectedSeanceId, setSelectedSeanceId] = useState("");
+  const [seancesError, setSeancesError] = useState(null);
+
   // Reset form after successful submission
   useEffect(() => {
     if (navigation.state === "idle" && actionData?.created) {
       formRef.current?.reset();
       setUrlValue("");
       setSaleSite("");
+      setSeances([]);
+      setSelectedSeanceId("");
     }
   }, [navigation.state, actionData]);
 
@@ -53,9 +61,11 @@ export default function HeaderSection() {
     setPickerSections([]);
 
     try {
-      const res = await apiFetch(
-        `/queries/manifest-sections?url=${encodeURIComponent(currentUrl)}`,
-      );
+      let fetchUrl = `/queries/manifest-sections?url=${encodeURIComponent(currentUrl)}`;
+      if (selectedSeanceId) {
+        fetchUrl += `&seanceId=${encodeURIComponent(selectedSeanceId)}`;
+      }
+      const res = await apiFetch(fetchUrl);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -114,6 +124,75 @@ export default function HeaderSection() {
   const handlePickerClose = useCallback(() => {
     setPickerOpen(false);
   }, []);
+
+  // Fetch seances for Ticketmaster FR URLs
+  useEffect(() => {
+    if (!urlValue) {
+      setSeances([]);
+      setSelectedSeanceId("");
+      setSeancesError(null);
+      return;
+    }
+    const isFR = urlValue.toLowerCase().includes("ticketmaster.fr");
+    if (!isFR) {
+      setSeances([]);
+      setSelectedSeanceId("");
+      setSeancesError(null);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadSeances() {
+      setSeancesLoading(true);
+      setSeancesError(null);
+      try {
+        const res = await apiFetch(`/queries/seances?url=${encodeURIComponent(urlValue)}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (!cancelled) {
+            setSeancesError(data.error || "Tarihler yüklenemedi. Çerezlerinizi yenilemeniz gerekebilir.");
+            setSeances([]);
+            setSelectedSeanceId("");
+          }
+          return;
+        }
+
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          if (Array.isArray(data.seances) && data.seances.length > 0) {
+            setSeances(data.seances);
+            setSeancesError(null);
+            // Default to the first seance that is available or just the first one
+            const defaultSeance = data.seances.find(s => s.hasPlacesDispo) || data.seances[0];
+            if (defaultSeance && defaultSeance.idseanc) {
+              setSelectedSeanceId(defaultSeance.idseanc.toString());
+            }
+          } else {
+            setSeances([]);
+            setSelectedSeanceId("");
+            setSeancesError("Bu etkinlik için aktif bir tarih bulunamadı.");
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load seances:", err);
+        if (!cancelled) {
+          setSeancesError("Bağlantı hatası: Tarihler yüklenemedi.");
+        }
+      } finally {
+        if (!cancelled) setSeancesLoading(false);
+      }
+    }
+
+    // Debounce a little bit to avoid typing requests
+    const timer = setTimeout(() => {
+      loadSeances();
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [urlValue]);
 
   const hasUrl = urlValue.trim().length > 0;
 
@@ -204,6 +283,70 @@ export default function HeaderSection() {
             />
           )}
         </div>
+
+        {/* Séance / Tarih Fetching Error Alert */}
+        {seancesError && (
+          <div className="col-span-4">
+            <div className={styles.seancesErrorAlert}>
+              <span className={styles.seancesErrorIcon}>⚠️</span>
+              <div className={styles.seancesErrorText}>
+                {seancesError}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic Séance/Tarih Dropdown */}
+        {seances.length > 0 && (
+          <div className="col-span-4 flex flex-col gap-1.5" style={{ marginBottom: "5px" }}>
+            <label className="text-[13px] font-semibold text-[var(--text-muted)] pl-1">
+              Etkinlik Tarih Seçimi (Ticketmaster FR)
+            </label>
+            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <select
+                name="seanceId"
+                value={selectedSeanceId}
+                onChange={(e) => setSelectedSeanceId(e.target.value)}
+                className={styles.saleSiteSelect}
+                style={{ flex: 1 }}
+              >
+                {seances.map((s) => {
+                  const formattedDate = new Date(s.dateSeance).toLocaleString("tr-TR", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  });
+                  return (
+                    <option key={s.idseanc} value={s.idseanc}>
+                      {formattedDate} {s.hasPlacesDispo ? "🟢 (Bilet Var)" : "🔴 (Tükendi)"}
+                    </option>
+                  );
+                })}
+              </select>
+              <input
+                type="hidden"
+                name="seanceDate"
+                value={
+                  (() => {
+                    const matched = seances.find((s) => s.idseanc.toString() === selectedSeanceId);
+                    if (!matched) return "";
+                    return new Date(matched.dateSeance).toLocaleString("tr-TR", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit"
+                    });
+                  })()
+                }
+              />
+            </div>
+          </div>
+        )}
 
         {/* Row 2: Min. Koltuk | Satış Fiyatı | Section No. (2 cols) */}
         <div className="col-span-1">

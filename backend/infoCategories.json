@@ -1,0 +1,170 @@
+[
+  {
+    "nbPlaces": 181,
+    "codCatPl": "CO",
+    "llgCatPl": "CARRE OR",
+    "llcCatPl": "CARRE OR",
+    "codeTypePlace": "STD",
+    "priceMin": 89,
+    "priceOrdre": 89,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 89,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  },
+  {
+    "nbPlaces": 162,
+    "codCatPl": "01",
+    "llgCatPl": "CATEGORIE 1",
+    "llcCatPl": "CAT1",
+    "codeTypePlace": "STD",
+    "priceMin": 79,
+    "priceOrdre": 79,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 79,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  },
+  {
+    "nbPlaces": 218,
+    "codCatPl": "02",
+    "llgCatPl": "CATEGORIE 2",
+    "llcCatPl": "CAT2",
+    "codeTypePlace": "STD",
+    "priceMin": 69,
+    "priceOrdre": 69,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 69,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  },
+  {
+    "nbPlaces": 0,
+    "codCatPl": "EA",
+    "llgCatPl": "EARLY ENTRANCE",
+    "llcCatPl": "EARLY",
+    "codeTypePlace": "STD",
+    "priceMin": 69,
+    "priceOrdre": 69,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 69,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  },
+  {
+    "nbPlaces": 394,
+    "codCatPl": "DE",
+    "llgCatPl": "DEBOUT",
+    "llcCatPl": "DEBOUT",
+    "codeTypePlace": "STD",
+    "priceMin": 59,
+    "priceOrdre": 59,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 59,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  },
+  {
+    "nbPlaces": 2,
+    "codCatPl": "03",
+    "llgCatPl": "CATEGORIE 3",
+    "llcCatPl": "CAT3",
+    "codeTypePlace": "STD",
+    "priceMin": 39,
+    "priceOrdre": 39,
+    "infoNatCliTarifs": [
+      {
+        "idNatCl": 1,
+        "nameNatCl": "TARIF NORMAL",
+        "price": 39,
+        "min": 1,
+        "max": 6,
+        "increment": 1,
+        "maxPlaceForSameNatCli": false,
+        "limit": false,
+        "isPackage": 0,
+        "inddispo": true,
+        "devise": null,
+        "contingent": "LIB",
+        "tarifPromo": false,
+        "tarifPromoPartner": false
+      }
+    ],
+    "zones": []
+  }
+]

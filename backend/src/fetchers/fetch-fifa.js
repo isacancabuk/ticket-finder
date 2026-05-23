@@ -6,11 +6,10 @@ const MAX_COOKIE_AGE_MS = 30 * 60 * 1000; // 30 dakika
 // Cache: aynı perfId için productId ve metadata tekrar çekilmesin
 const metadataCache = new Map();
 
-// ── Rate limiting & cooldown ─────────────────────────────────────────
-const MIN_REQUEST_INTERVAL_MS = 15000; // İstekler arası minimum 15 saniye
-const COOLDOWN_DURATION_MS = 45 * 1000; // 403 sonrası 45 saniye bekleme (was 120s)
+// ── Rate limiting ────────────────────────────────────────────────────
+const MIN_REQUEST_INTERVAL_MS = 15000; // İstekler arası minimum 15 saniye (no cooldown, no jitter)
+let consecutive403Count = 0;
 let lastRequestTime = 0;
-let cooldownUntil = 0;
 
 // Metadata keys written by the harvester — must never appear in Cookie header
 const COOKIE_METADATA_KEYS = new Set(["_harvestedAt", "_readinessChecks"]);
@@ -19,32 +18,17 @@ const COOKIE_METADATA_KEYS = new Set(["_harvestedAt", "_readinessChecks"]);
 const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 /**
- * Checks rate limit and cooldown. Returns a skip result instead of throwing
- * during cooldown so queries are not marked as ERROR.
+ * Enforces minimum 15s between requests. No cooldown, no jitter.
  *
  * @returns {Promise<{ skip: boolean, skipReason?: string }>}
  */
 async function waitForRateLimit() {
   const now = Date.now();
-
-  // Cooldown kontrolü — 403 sonrası soft skip
-  if (now < cooldownUntil) {
-    const remainSec = Math.ceil((cooldownUntil - now) / 1000);
-    console.log(
-      `[FIFA] ⏭️ Cooldown active (${remainSec}s remaining) — skipping this tick`,
-    );
-    return {
-      skip: true,
-      skipReason: `FIFA_COOLDOWN: DataDome cooldown aktif (${remainSec}s kaldı)`,
-    };
-  }
-
-  // Rate limit — istekler arası minimum bekleme
   const elapsed = now - lastRequestTime;
   if (elapsed < MIN_REQUEST_INTERVAL_MS) {
     const waitMs = MIN_REQUEST_INTERVAL_MS - elapsed;
     console.log(
-      `[FIFA] ⏳ Rate limit: waiting ${Math.ceil(waitMs / 1000)}s before next request`,
+      `[FIFA] ⏳ Rate limit: waiting ${(waitMs / 1000).toFixed(1)}s before next request`,
     );
     await new Promise((r) => setTimeout(r, waitMs));
   }
@@ -54,13 +38,25 @@ async function waitForRateLimit() {
 }
 
 /**
- * Activates cooldown after a 403 response.
+ * Logs 403 but does NOT activate any cooldown (experimental: no backoff).
  */
 function activateCooldown() {
-  cooldownUntil = Date.now() + COOLDOWN_DURATION_MS;
+  consecutive403Count++;
   console.warn(
-    `[FIFA] ⚠️ 403 detected — ${COOLDOWN_DURATION_MS / 1000}s cooldown started (until ${new Date(cooldownUntil).toLocaleTimeString()})`,
+    `[FIFA] ⚠️ 403 detected (${consecutive403Count} consecutive) — NO cooldown (aggressive mode)`,
   );
+}
+
+/**
+ * Resets consecutive 403 counter on successful response.
+ */
+function resetCooldownEscalation() {
+  if (consecutive403Count > 0) {
+    console.log(
+      `[FIFA] ✅ Successful response — resetting consecutive 403 counter (was ${consecutive403Count})`,
+    );
+    consecutive403Count = 0;
+  }
 }
 
 /**
@@ -371,9 +367,6 @@ function parseFifaSectionString(sectionStr) {
   const categoryPattern = /category\s+\S+/gi;
   const matches = sectionStr.match(categoryPattern);
   if (matches && matches.length > 0) {
-    console.log(
-      `[FIFA] 📝 Parsed space-separated categories: ${matches.map((m) => `"${m}"`).join(", ")}`,
-    );
     return matches.map((m) => m.trim().toLowerCase());
   }
 
@@ -490,7 +483,7 @@ export async function fetchFIFA({
     if (productId) {
       // Use cached productId — skip metadata page entirely
       console.log(
-        `[FIFA] ✅ Using DB-cached productId=${productId} — skipping metadata page fetch`,
+        `[FIFA] ➕ Using DB-cached productId=${productId} — skipping metadata page fetch`,
       );
       // Try to get eventName/eventDate from in-memory cache
       if (metadataCache.has(perfId)) {
@@ -507,12 +500,14 @@ export async function fetchFIFA({
       eventName = metadata.eventName;
       eventDate = metadata.eventDate;
 
-      // Wait 10s ONLY after a real HTTP request (not in-memory cache hit)
+      // Wait 8–15s ONLY after a real HTTP request (not in-memory cache hit)
+      // Jitter avoids predictable timing between metadata and availability calls
       if (!cacheHadEntry) {
+        const metaGapMs = 8000 + Math.random() * 7000; // 8–15s
         console.log(
-          `[FIFA] ⏳ Metadata fetched via HTTP — waiting 10s before availability API call`,
+          `[FIFA] ⏳ Metadata fetched via HTTP — waiting ${(metaGapMs / 1000).toFixed(1)}s before availability API call`,
         );
-        await new Promise((r) => setTimeout(r, 10000));
+        await new Promise((r) => setTimeout(r, metaGapMs));
       }
     }
 
@@ -551,9 +546,23 @@ export async function fetchFIFA({
     });
 
     if (availResponse.statusCode !== 200) {
-      // 403 = DataDome block — cooldown başlat
+      // 403 = DataDome block — activate adaptive cooldown
       if (availResponse.statusCode === 403) {
-        activateCooldown();
+        activateCooldown(); // just logs, no actual cooldown
+        console.warn(
+          `[FIFA] ⚠️ Availability API 403 — SOFT TEMPORARY block (no cooldown, will retry next tick). ` +
+          `${consecutive403Count} consecutive 403s so far.`,
+        );
+        return {
+          success: false,
+          errorMessage: `FIFA_AVAIL_403: Availability API temporarily blocked (403) — ${consecutive403Count} consecutive`,
+          errorCategory: "FIFA_TEMP_403",
+          httpStatus: 403,
+          retryable: true,
+          _fifaAvail403: true,
+          latencyMs: Date.now() - start,
+          _extractedProductId: productId,
+        };
       }
       console.error(
         `[FIFA] ❌ Availability API failed: HTTP ${availResponse.statusCode}`,
@@ -565,7 +574,6 @@ export async function fetchFIFA({
         httpStatus: availResponse.statusCode,
         retryable: true,
         latencyMs: Date.now() - start,
-        // Return productId so runQuery can still persist it even on API failure
         _extractedProductId: productId,
       };
     }
@@ -588,6 +596,9 @@ export async function fetchFIFA({
     }
 
     // ── Phase: Process priceRangeCategories ──
+    // Reset consecutive 403 counter — we got a successful API response
+    resetCooldownEscalation();
+
     const categories = data.priceRangeCategories || [];
     const isBroadMode = !section;
 
@@ -601,6 +612,15 @@ export async function fetchFIFA({
     let isAvailable = false;
     let cheapestMatchingPrice = null;
     let priceExceeded = false;
+    // Track which category/categories produced the cheapest price
+    let cheapestPriceCategories = [];
+    // Track which category/categories produced the cheapest price-exceeded price
+    let cheapestExceededCategories = [];
+    let cheapestExceededPrice = null;
+
+    console.log(
+      `[FIFA] 📋 Processing ${categories.length} categories (targets: ${isBroadMode ? "ALL (broad mode)" : targetCategoryNames.join(", ")})`,
+    );
 
     for (const cat of categories) {
       const catNameEN = cat.name?.en || "";
@@ -617,15 +637,6 @@ export async function fetchFIFA({
       const catAreaBlocks = cat.areaBlocksAvailability || {};
       const totalSeats = countAvailableSeats(cat, catAreaBlocks);
 
-      console.log(
-        `[FIFA]   📊 "${catNameEN}": ${totalSeats} resale seats (minSeats=${minSeats})`,
-      );
-
-      if (totalSeats < minSeats) {
-        // Not enough seats in this category, skip it
-        continue;
-      }
-
       // --- Price extraction (resale: seatPriceRanges with 15% tax) ---
       const catId = cat.id?.toString();
       const seatPriceRanges =
@@ -638,21 +649,46 @@ export async function fetchFIFA({
         priceCents = Math.round(basePrice * 1.15);
       }
 
-      if (priceCents == null) continue;
+      console.log(
+        `[FIFA]   📊 "${catNameEN}": ${totalSeats} resale seats, price=${priceCents ?? "N/A"} cents (minSeats=${minSeats}, maxPrice=${maxPrice ?? "none"})`,
+      );
 
-      // Track cheapest matching price
-      if (
-        cheapestMatchingPrice === null ||
-        priceCents < cheapestMatchingPrice
-      ) {
-        cheapestMatchingPrice = priceCents;
+      if (totalSeats < minSeats) {
+        console.log(`[FIFA]      ↳ skipped (not enough seats)`);
+        continue;
       }
 
-      // Check price constraint
+      if (priceCents == null) {
+        console.log(`[FIFA]      ↳ skipped (no price data)`);
+        continue;
+      }
+
+      // Check price constraint and track cheapest
       if (!maxPrice || priceCents <= maxPrice) {
+        // Price is within budget
+        if (cheapestMatchingPrice === null || priceCents < cheapestMatchingPrice) {
+          // New cheapest — replace
+          cheapestMatchingPrice = priceCents;
+          cheapestPriceCategories = [catNameEN];
+          console.log(`[FIFA]      ↳ ✅ NEW cheapest available price: ${priceCents} cents ("${catNameEN}")`);
+        } else if (priceCents === cheapestMatchingPrice) {
+          // Tied with current cheapest — add
+          cheapestPriceCategories.push(catNameEN);
+          console.log(`[FIFA]      ↳ ✅ TIED cheapest available price: ${priceCents} cents ("${catNameEN}")`);
+        } else {
+          console.log(`[FIFA]      ↳ available but not cheapest (${priceCents} > ${cheapestMatchingPrice})`);
+        }
         isAvailable = true;
       } else {
+        // Price exceeds budget — track separately for price-exceeded reporting
+        if (cheapestExceededPrice === null || priceCents < cheapestExceededPrice) {
+          cheapestExceededPrice = priceCents;
+          cheapestExceededCategories = [catNameEN];
+        } else if (priceCents === cheapestExceededPrice) {
+          cheapestExceededCategories.push(catNameEN);
+        }
         priceExceeded = true;
+        console.log(`[FIFA]      ↳ ⚠️ price exceeded (${priceCents} > maxPrice ${maxPrice})`);
       }
     }
 
@@ -661,16 +697,35 @@ export async function fetchFIFA({
       priceExceeded = false;
     }
 
+    // Determine the foundSection string — only the categories that produced the displayed price
+    let foundSection = null;
+    if (isAvailable && cheapestPriceCategories.length > 0) {
+      foundSection = cheapestPriceCategories.join(", ");
+    } else if (!isAvailable && priceExceeded && cheapestExceededCategories.length > 0) {
+      foundSection = cheapestExceededCategories.join(", ");
+    }
+
+    // Use the correct price for the result
+    const displayPrice = isAvailable ? cheapestMatchingPrice : (priceExceeded ? cheapestExceededPrice : cheapestMatchingPrice);
+
     const latencyMs = Date.now() - start;
 
+    // Summary log
+    if (cheapestPriceCategories.length > 1) {
+      console.log(
+        `[FIFA] 🔗 ${cheapestPriceCategories.length} categories TIED at minimum price ${cheapestMatchingPrice}: ${cheapestPriceCategories.join(", ")}`,
+      );
+    }
     console.log(
-      `[FIFA] ✅ Availability API success: available=${isAvailable} price=${cheapestMatchingPrice} priceExceeded=${!isAvailable && priceExceeded} (${latencyMs}ms)`,
+      `[FIFA] ✅ Availability API success: available=${isAvailable} price=${displayPrice} ` +
+      `foundSection="${foundSection || "none"}" priceExceeded=${!isAvailable && priceExceeded} (${latencyMs}ms)`,
     );
 
     return {
       success: true,
       isAvailable,
-      foundPrice: cheapestMatchingPrice,
+      foundPrice: displayPrice,
+      foundSection,
       priceExceeded: !isAvailable && priceExceeded,
       eventName,
       eventDate,

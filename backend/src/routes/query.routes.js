@@ -13,6 +13,7 @@ import { fetchNLManifestSections } from "../manifests/fetchNLManifestSections.js
 import { fetchPLManifestSections } from "../manifests/fetchPLManifestSections.js";
 import { fetchSEManifestSections } from "../manifests/fetchSEManifestSections.js";
 import { fetchUKManifestSections } from "../manifests/fetchUKManifestSections.js";
+import { fetchFRManifestSections } from "../manifests/fetchFRManifestSections.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
@@ -40,12 +41,12 @@ router.get("/manifest-sections", async (req, res) => {
     }
 
     if (
-      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FIFA"].includes(
+      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA"].includes(
         parsed.domain,
       )
     ) {
       return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX ve FIFA etki alanları için desteklenir, alınan: ${parsed.domain}`,
+        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR ve FIFA etki alanları için desteklenir, alınan: ${parsed.domain}`,
       });
     }
 
@@ -93,6 +94,12 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchMXManifestSections({
         eventId: parsed.eventId,
       });
+    } else if (parsed.domain === "FR") {
+      result = await fetchFRManifestSections({
+        eventId: parsed.eventId,
+        seanceId: req.query.seanceId,
+        eventUrl: url,
+      });
     } else if (parsed.domain === "FIFA") {
       result = await fetchFIFAManifestSections({
         eventId: parsed.eventId,
@@ -108,6 +115,92 @@ router.get("/manifest-sections", async (req, res) => {
   } catch (err) {
     console.error("[manifest-sections] Unexpected error:", err.message);
     res.status(500).json({ error: "Dahili sunucu hatası" });
+  }
+});
+
+// ── Séance list helper for Ticketmaster FR ────
+router.get("/seances", async (req, res) => {
+  try {
+    const { url } = req.query;
+
+    if (!url) {
+      return res
+        .status(400)
+        .json({ error: "Gerekli sorgu parametresi eksik: url" });
+    }
+
+    let parsed;
+    try {
+      parsed = parseTicketmasterUrl(url);
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
+
+    if (parsed.domain !== "FR") {
+      return res.json({ seances: [] });
+    }
+
+    const eventId = parsed.eventId.toString();
+    const partnerId = "78768";
+    const headersFR = {
+      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      Accept: "application/json, text/plain, */*",
+      "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+      Referer: "https://www.ticketmaster.fr/",
+      Cookie: process.env.TM_FR_COOKIE || "",
+    };
+
+    const seancesUrl = parsed.isPack
+      ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${eventId}/${partnerId}?codLang=FR&codCoMod=WEB`
+      : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${eventId}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
+    
+    const axios = (await import("axios")).default;
+    const response = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
+    
+    const isHtml = typeof response.data === "string" && response.data.trim().startsWith("<");
+    if (isHtml || (response.status === 200 && !Array.isArray(response.data) && !parsed.isPack)) {
+      const errorMsg = (typeof response.data === "string" && response.data.includes("queue-it"))
+        ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
+        : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+      
+      console.warn(`[seances] Request got blocked/redirected to queue page (isHtml=${isHtml})`);
+      return res.status(502).json({ error: errorMsg });
+    }
+    
+    let rawSeances = [];
+    if (response.status === 200) {
+      if (parsed.isPack) {
+        rawSeances = response.data?.seances || [];
+      } else if (Array.isArray(response.data)) {
+        rawSeances = response.data;
+      }
+    }
+
+    if (response.status === 200 && rawSeances.length > 0) {
+      const seances = rawSeances.map(s => ({
+        idseanc: s.idseanc,
+        dateSeance: s.dateSeance,
+        hasPlacesDispo: s.hasPlacesDispo,
+        llgseanc: s.llgseanc,
+      }));
+      return res.json({ seances });
+    }
+    
+    return res.status(502).json({ error: "Failed to fetch seances from Ticketmaster FR" });
+  } catch (err) {
+    console.error("[seances] Unexpected error:", err.message);
+    
+    const resData = err.response?.data;
+    const isHtml = typeof resData === "string" && resData.trim().startsWith("<");
+    if (isHtml || err.response?.status === 403 || err.response?.status === 502) {
+      const containsQueueIt = typeof resData === "string" && resData.includes("queue-it");
+      const errorMsg = containsQueueIt
+        ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
+        : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+      return res.status(502).json({ error: errorMsg });
+    }
+    
+    res.status(500).json({ error: `Dahili sunucu hatası: ${err.message}` });
   }
 });
 
@@ -154,6 +247,8 @@ router.post("/", async (req, res) => {
       orderNo,
       saleSite,
       description,
+      seanceId,
+      seanceDate,
     } = req.body;
 
     if (!url || !orderNo) {
@@ -246,6 +341,13 @@ router.post("/", async (req, res) => {
       metadata = await fetchEventMetadata(eventUrl);
     }
 
+    // Pre-warm FR cache to fetch and cache Séance ID & Price Categories immediately
+    if (domain === "FR") {
+      fetchFRManifestSections({ eventId, seanceId, eventUrl }).catch((err) => {
+        console.warn(`[POST /] FR Cache pre-warming failed for eventId ${eventId}:`, err.message);
+      });
+    }
+
     try {
       const query = await prisma.query.create({
         data: {
@@ -255,6 +357,8 @@ router.post("/", async (req, res) => {
           eventSlug,
           eventName,
           eventUrl,
+          seanceId: seanceId?.toString() || null,
+          seanceDate: seanceDate?.toString() || null,
           section: sectionValue,
           minSeats: seats,
           maxPrice: maxPriceCents,
@@ -393,6 +497,8 @@ router.patch("/:id", async (req, res) => {
       orderNo,
       saleSite,
       description,
+      seanceId,
+      seanceDate,
     } = req.body;
 
     const updateData = {};
@@ -508,6 +614,14 @@ router.patch("/:id", async (req, res) => {
     // ── Accept description (free-text, nullable) ────
     if (description !== undefined) {
       updateData.description = description?.trim() || null;
+    }
+
+    if (seanceId !== undefined) {
+      updateData.seanceId = seanceId?.toString() || null;
+    }
+
+    if (seanceDate !== undefined) {
+      updateData.seanceDate = seanceDate?.toString() || null;
     }
 
     // ── Update database ────

@@ -9,6 +9,7 @@ import { fetchNL } from "../fetchers/fetch-nl.js";
 import { fetchPL } from "../fetchers/fetch-pl.js";
 import { fetchSE } from "../fetchers/fetch-se.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
+import { fetchFR } from "../fetchers/fetch-fr.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import {
   normalizePricesToEUR,
@@ -59,11 +60,10 @@ export async function runQuery(queryId) {
     let sectionsToCheck;
     if (!sectionString) {
       sectionsToCheck = [null]; // null means broad availability mode
-    } else if (query.domain === "FIFA") {
-      // FIFA: Do NOT split into separate sections.
-      // The availability API returns ALL categories in one response.
-      // fetchFIFA's parseFifaSectionString() handles multi-category matching
-      // internally, so we pass the entire section string as one item.
+    } else if (query.domain === "FIFA" || query.domain === "FR") {
+      // FIFA and FR: Do NOT split into separate sections.
+      // The availability API returns ALL categories/blocks in one response.
+      // Both fetchers handle multi-section matching internally in one call.
       sectionsToCheck = [sectionString];
     } else {
       sectionsToCheck = sectionString
@@ -143,6 +143,15 @@ export async function runQuery(queryId) {
           minSeats: query.minSeats || 1,
           maxPrice: query.maxPrice,
         });
+      } else if (query.domain === "FR") {
+        sectionResult = await fetchFR({
+          eventId: query.eventId,
+          seanceId: query.seanceId,
+          section: section,
+          minSeats: query.minSeats || 1,
+          maxPrice: query.maxPrice,
+          eventUrl: query.eventUrl,
+        });
       } else if (query.domain === "FIFA") {
         // FIFA is resale-only — extract variant and enforce
         let variant = "resale"; // default resale-only
@@ -199,7 +208,7 @@ export async function runQuery(queryId) {
           // Handle cooldown skip — don't mark as ERROR
           if (sectionResult._fifaCooldownSkipped) {
             console.log(
-              `[runQuery] FIFA query ${queryId} skipped (cooldown active)`,
+              `[runQuery] FIFA query ${queryId} skipped (cooldown active) — preserving previous state`,
             );
             // Return early with a non-error result — preserve previous state
             const latencyMs = Date.now() - start;
@@ -232,6 +241,45 @@ export async function runQuery(queryId) {
               priceExceeded: query.priceExceeded,
               errorMessage: sectionResult.errorMessage,
               errorCategory: "COOLDOWN_SKIP",
+            };
+          }
+
+          // Handle FIFA availability 403 — soft temporary state, preserve previous query state
+          if (sectionResult._fifaAvail403) {
+            console.log(
+              `[runQuery] FIFA query ${queryId} got availability 403 — SOFT TEMPORARY, preserving previous state ` +
+              `(status=${query.status}, foundPrice=${query.foundPrice}, foundSection=${query.foundSection}, priceExceeded=${query.priceExceeded})`,
+            );
+            const latencyMs = Date.now() - start;
+            await prisma.checkResult.create({
+              data: {
+                queryId: queryId,
+                status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                isAvailable: query.isAvailable ?? false,
+                foundPrice: query.foundPrice ?? null,
+                priceExceeded: query.priceExceeded ?? false,
+                foundSection: query.foundSection ?? null,
+                eventName: query.eventName,
+                errorMessage: sectionResult.errorMessage,
+                latencyMs,
+              },
+            });
+            // Update lastCheckedAt only — do NOT change status, foundPrice, etc.
+            await prisma.query.update({
+              where: { id: queryId },
+              data: { lastCheckedAt: new Date() },
+            });
+            return {
+              ...query,
+              updatedQuery: query,
+              previousStatus: query.status,
+              previousIsAvailable: query.isAvailable,
+              currentStatus: query.status,
+              currentIsAvailable: query.isAvailable,
+              foundPrice: query.foundPrice,
+              priceExceeded: query.priceExceeded,
+              errorMessage: sectionResult.errorMessage,
+              errorCategory: "FIFA_TEMP_403",
             };
           }
         }
@@ -276,29 +324,35 @@ export async function runQuery(queryId) {
           mergedResult.priceExceeded = true;
         }
 
-        if (sectionResult.isAvailable) {
-          mergedResult.isAvailable = true;
-          // Track which section found tickets
-          if (section) {
-            mergedResult.foundSections.push(section);
-          }
-          // Track available prices separately
-          if (sectionResult.foundPrice != null) {
-            if (
-              lowestAvailablePrice == null ||
-              sectionResult.foundPrice < lowestAvailablePrice
-            ) {
-              lowestAvailablePrice = sectionResult.foundPrice;
+          if (sectionResult.isAvailable) {
+            mergedResult.isAvailable = true;
+            // Track which section found tickets
+            // FIFA & FR: use the fetcher's own foundSection (tracks which category or block produced the seats)
+            if ((query.domain === "FIFA" || query.domain === "FR") && sectionResult.foundSection) {
+              mergedResult.foundSections.push(sectionResult.foundSection);
+            } else if (section) {
+              mergedResult.foundSections.push(section);
             }
-          }
-        } else if (
-          sectionResult.priceExceeded &&
-          sectionResult.foundPrice != null
-        ) {
-          // Track price-exceeded sections too
-          if (section) {
-            mergedResult.foundSections.push(section);
-          }
+            // Track available prices separately
+            if (sectionResult.foundPrice != null) {
+              if (
+                lowestAvailablePrice == null ||
+                sectionResult.foundPrice < lowestAvailablePrice
+              ) {
+                lowestAvailablePrice = sectionResult.foundPrice;
+              }
+            }
+          } else if (
+            sectionResult.priceExceeded &&
+            sectionResult.foundPrice != null
+          ) {
+            // Track price-exceeded sections too
+            // FIFA & FR: use the fetcher's own foundSection for price-exceeded categories/blocks
+            if ((query.domain === "FIFA" || query.domain === "FR") && sectionResult.foundSection) {
+              mergedResult.foundSections.push(sectionResult.foundSection);
+            } else if (section) {
+              mergedResult.foundSections.push(section);
+            }
           // Track price-exceeded prices separately (only when not available)
           if (
             lowestPriceExceededPrice == null ||

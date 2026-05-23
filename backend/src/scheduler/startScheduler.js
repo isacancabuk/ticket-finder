@@ -13,16 +13,19 @@ const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
  * @param {Function} querySelectorFn - Function that returns the next query to run
  *                                     (defaults to getNextQueryToRun for backward compatibility)
  * @param {number} tickIntervalMs - Tick interval in milliseconds (defaults to 8000ms)
+ * @param {number} jitterMs - Random jitter added to each tick (0 = no jitter)
  */
 export function startScheduler(
   lane = "all",
   querySelectorFn = getNextQueryToRun,
   tickIntervalMs = DEFAULT_TICK_INTERVAL_MS,
+  jitterMs = 0,
 ) {
   let isRunning = false;
 
+  const jitterStr = jitterMs > 0 ? ` + 0–${jitterMs}ms jitter` : "";
   console.log(
-    `[scheduler-${lane}] Scheduler started (tick every ${tickIntervalMs}ms)`,
+    `[scheduler-${lane}] Scheduler started (tick every ${tickIntervalMs}ms${jitterStr})`,
   );
 
   setInterval(async () => {
@@ -34,6 +37,12 @@ export function startScheduler(
     isRunning = true;
 
     try {
+      // Apply random jitter before running the query
+      if (jitterMs > 0) {
+        const delay = Math.random() * jitterMs;
+        await new Promise((r) => setTimeout(r, delay));
+      }
+
       const query = await querySelectorFn();
 
       if (!query) {

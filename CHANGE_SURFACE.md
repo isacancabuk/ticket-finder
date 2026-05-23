@@ -3,11 +3,11 @@
 Use this guide to know exactly which files to edit when making common changes to the application.
 
 ## 1. Adding a new query input field
-*e.g. adding a "description" constraint, note, or "salesSite".*
+*e.g. adding a "description" constraint, note, "salesSite", "gogoPrice", or "tixPrice".*
 - **`backend/prisma/schema.prisma`**: Add the field to the `Query` model. Create migration `npx prisma db push`.
-- **`backend/src/routes/query.routes.js`**: Parse the field from `req.body` in `POST /` (for creation) and `PATCH /:id` (for editing). Add validation.
+- **`backend/src/routes/query.routes.js`**: Parse the field from `req.body` in `POST /` (for creation) and `PATCH /:id` (for editing). Add validation (e.g. convert decimal inputs to cents).
 - **`frontend/src/App.jsx`**: Add it to the formData payloads in `rootAction` under `intent === "create"` and `intent === "edit"`.
-- **`frontend/src/Header/HeaderSection.jsx`**: Add the visual input binding to `INPUTS` configuration const.
+- **`frontend/src/Header/HeaderSection.jsx`**: Add the visual input binding to `INPUTS` configuration const or forms.
 - **`frontend/src/Main/QueryModal.jsx`**: Add it to editing form fields inside the modal render logic.
 
 ## 2. Changing Prisma schema / database fields
@@ -15,7 +15,7 @@ Use this guide to know exactly which files to edit when making common changes to
 - **Action**: Always run `npx prisma db push` or `npx prisma migrate dev` directly after doing this. Restart the node process and regenerate Prisma clients.
 
 ## 3. Changing UI Card, Modal, or Filter Layout
-- **`frontend/src/Main/Card.jsx` & `Card.module.css`**: Add/remove variables, handling flags, UI logic (profit margin calculations, localized label rendering). CSS handles text wrapping for fields like `description`.
+- **`frontend/src/Main/Card.jsx` & `Card.module.css`**: Add/remove variables, handling flags, UI logic (profit margin calculations, localized label rendering, displaying bench pricing like GOGO and Tix). CSS handles text wrapping for fields like `description`.
 - **`frontend/src/Main/QueryModal.jsx`**: Modify the Log table columns or Modal editing forms.
 - **`frontend/src/Main/FilterBar.jsx`**: Modify search, dropdowns, or reset logic for filtering cards on the dashboard.
 
@@ -24,17 +24,24 @@ Use this guide to know exactly which files to edit when making common changes to
 - **Queue Logic**: `backend/src/services/getNextQueryToRun.js` so the loop knows whether to ignore this new status.
 - **UI Mapping**: `frontend/src/Main/MainSection.jsx` (`getDisplayStatus`) and `frontend/src/Main/Card.jsx` (`STATUS_LABELS`).
 
-## 5. Changing Availability Checking Logic
+## 5. Changing Availability Checking & Scraping Logic
 - **`backend/src/fetchers/fetch-*.js`**: Modify scraping logic (e.g., broad mode checking, seat mapping). Fetchers are organized by domain (DE, ES, UK, MX, FIFA, etc.).
+- **`backend/src/services/priceMapFetcher.js`**: Swapping or updating the algorithm that downloads event page HTML and extracts raw `__NEXT_DATA__` JSON price structures (`getPriceMap`).
 - **`backend/src/services/runQuery.js`**: Maps the result of `fetch-*` into DB mutations. Modifying how `isAvailable` or `foundSectionStr` are merged or retained across errors happens here.
 
 ## 6. Changing Telegram Notifications
-- **`backend/src/services/buildTelegramMessage.js`**: Centralizing formatting logic for Telegram messages (e.g., adding local currency symbols, changing profit math markdown, adding ticket breakdowns, or appending the `description` field).
+- **`backend/src/services/buildTelegramMessage.js`**: Centralizing formatting logic for Telegram messages (e.g., adding local currency symbols, changing profit math markdown, adding ticket breakdowns, displaying GOGO and Tix reference prices, or appending the `description` field).
 - **`backend/src/services/buildNotificationDecision.js`**: Modify rules for *when* a ping goes out.
 
-## 7. Changing Section Picker UI or APIs
+## 7. Changing Section Picker UI, APIs, or Sorting
+- **`backend/src/utils/classifyManifestSection.js`**: Swapping sorting priority tiers or regex tags (e.g., gold circle, standing, VIP loges, numeric tiers) to modify section classification order in the picker list.
 - **`backend/src/routes/query.routes.js` & `backend/src/manifests/`**: The `GET /queries/manifest-sections` endpoint extracts sections by importing tools from the dedicated `manifests` directory.
 - **`frontend/src/Header/HeaderSection.jsx` & `SectionPicker.jsx`**: The component fetching the sections and mutating the `sectionInputRef` natively. Includes search filter state logic. CSS updates live in `SectionPicker.module.css`.
+
+## 8. Modifying Theme, Dark/Light Mode, or Visual Palette
+- **`frontend/src/ThemeContext.jsx`**: Contains the state, system preference listeners (`matchMedia`), and local storage syncing for the dynamic theme setup.
+- **`frontend/src/Main/ThemeToggle.jsx` & `ThemeToggle.module.css`**: Manages the dark/light SVG button UI rendering.
+- **`frontend/src/index.css`**: Centralizes styling, color variables (`--bg-app`, `--border-card`), status colors, and transitions for light vs dark selectors.
 
 ---
 

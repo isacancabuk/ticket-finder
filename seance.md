@@ -1,0 +1,80 @@
+[
+    {
+        "idLot": "W-164463",
+        "creationDate": "2026-05-21T15:44:05.000+02:00",
+        "idInitialOrder": 403741684,
+        "idSeance": 4249137,
+        "categoryCode": "3V",
+        "llcCategory": "CAT2 VR",
+        "idNatureClient": 1,
+        "llgNatureClient": "TARIF NORMAL",
+        "llgRevente": "REVENTE CERTIFIÉE",
+        "llgReventeEn": "RESALE",
+        "llgCategory": "CAT 2 VISIBILITE REDUITE",
+        "llgCategoryEn": "CAT 2 REDUCED VISIBILITY",
+        "numerote": true,
+        "reventeModeCode": "U",
+        "nbBillets": 1,
+        "billetsRevente": [
+            {
+                "codebarre": null,
+                "montantRevente": 121.90,
+                "montantInitiale": 106.00,
+                "statutRevente": "A",
+                "idzone": 118,
+                "refzone": "H11",
+                "llgzone": "H11",
+                "rangPlace": "57",
+                "numeroPlace": "17",
+                "typePlace": "COQUE",
+                "llcspecp": "INTER",
+                "numeroFiscal": 1012810886,
+                "ordonnancementPlace": 63164,
+                "x": 3500,
+                "y": 1791,
+                "xMini": 52,
+                "yMini": 27,
+                "paymentDate": null
+            }
+        ]
+    },
+    {
+        "idLot": "P-162745",
+        "creationDate": "2026-05-16T20:14:29.000+02:00",
+        "idInitialOrder": 421748349,
+        "idSeance": 4249137,
+        "categoryCode": "OP",
+        "llcCategory": "PELOR",
+        "idNatureClient": 1,
+        "llgNatureClient": "TARIF NORMAL",
+        "llgRevente": "REVENTE CERTIFIÉE",
+        "llgReventeEn": "RESALE",
+        "llgCategory": "PELOUSE OR",
+        "llgCategoryEn": null,
+        "numerote": false,
+        "reventeModeCode": "U",
+        "nbBillets": 1,
+        "billetsRevente": [
+            {
+                "codebarre": null,
+                "montantRevente": 185.15,
+                "montantInitiale": 161.00,
+                "statutRevente": "A",
+                "idzone": 45894,
+                "refzone": "Gor",
+                "llgzone": "G Or",
+                "rangPlace": "1",
+                "numeroPlace": "462",
+                "typePlace": "PELOUSE",
+                "llcspecp": "PELOUSE",
+                "numeroFiscal": 1039595083,
+                "ordonnancementPlace": 228057668,
+                "x": 0,
+                "y": 0,
+                "xMini": 0,
+                "yMini": 0,
+                "paymentDate": null
+            }
+        ]
+    }
+]

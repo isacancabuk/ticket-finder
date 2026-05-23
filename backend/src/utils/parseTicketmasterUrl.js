@@ -16,6 +16,7 @@ export function parseTicketmasterUrl(url) {
 
   // Normalize hostname: strip "www."
   const hostname = parsed.hostname.replace(/^www\./, "");
+  let isPack = false;
 
   // ── FIFA URL handling ──────────────────────────────────────
   // Pattern: fwc26-{shop|resale}-{currency}.tickets.fifa.com/secure/selection/event/seat/performance/{perfId}/lang/en
@@ -71,6 +72,7 @@ export function parseTicketmasterUrl(url) {
     "ticketmaster.se": "SE",
     "ticketmaster.ch": "CH",
     "ticketmaster.com.mx": "MX",
+    "ticketmaster.fr": "FR",
   };
 
   const domain = domainMap[hostname];
@@ -87,29 +89,60 @@ export function parseTicketmasterUrl(url) {
     throw new Error("URL path has no segments — cannot extract event ID");
   }
 
-  // eventId = last segment
-  // DE/ES use numeric-only IDs; UK uses alphanumeric (hex) IDs
-  const eventId = segments[segments.length - 1];
-  if (domain === "UK" || domain === "MX") {
-    if (!/^[A-Za-z0-9]+$/.test(eventId)) {
-      throw new Error(
-        `${domain} Event ID must be alphanumeric, got: "${eventId}"`,
-      );
+  let eventId = null;
+  let eventSlug = null;
+
+  if (domain === "FR") {
+    const idmanifIdx = segments.indexOf("idmanif");
+    const idpackIdx = segments.indexOf("idpack");
+    if (idmanifIdx !== -1 && idmanifIdx + 1 < segments.length) {
+      eventId = segments[idmanifIdx + 1];
+      if (idmanifIdx > 0) {
+        eventSlug = decodeURIComponent(segments[idmanifIdx - 1]);
+      }
+    } else if (idpackIdx !== -1 && idpackIdx + 1 < segments.length) {
+      eventId = segments[idpackIdx + 1];
+      isPack = true;
+      if (idpackIdx > 0) {
+        eventSlug = decodeURIComponent(segments[idpackIdx - 1]);
+      }
+    } else {
+      eventId = segments[segments.length - 1];
+      if (segments.length >= 2) {
+        const potentialSlug = segments[segments.length - 2];
+        if (potentialSlug === "idpack" || potentialSlug === "idmanif") {
+          if (potentialSlug === "idpack") isPack = true;
+          if (segments.length >= 3) {
+            eventSlug = decodeURIComponent(segments[segments.length - 3]);
+          }
+        } else {
+          eventSlug = decodeURIComponent(potentialSlug);
+        }
+      }
+    }
+
+    if (!/^\d+$/.test(eventId)) {
+      throw new Error(`FR Event ID (idmanif/idpack) must be numeric, got: "${eventId}"`);
     }
   } else {
-    if (!/^\d+$/.test(eventId)) {
-      throw new Error(`Event ID must be numeric, got: "${eventId}"`);
+    eventId = segments[segments.length - 1];
+    if (domain === "UK" || domain === "MX") {
+      if (!/^[A-Za-z0-9]+$/.test(eventId)) {
+        throw new Error(
+          `${domain} Event ID must be alphanumeric, got: "${eventId}"`,
+        );
+      }
+    } else {
+      if (!/^\d+$/.test(eventId)) {
+        throw new Error(`Event ID must be numeric, got: "${eventId}"`);
+      }
     }
-  }
 
-  // eventSlug extraction:
-  // DE/ES: /slug/{numericId}        → slug is segments[length - 2]
-  // UK:    /slug/event/{alphaId}    → slug is segments[length - 3]
-  let eventSlug = null;
-  if ((domain === "UK" || domain === "MX") && segments.length >= 3) {
-    eventSlug = decodeURIComponent(segments[segments.length - 3]);
-  } else if (segments.length >= 2) {
-    eventSlug = decodeURIComponent(segments[segments.length - 2]);
+    if ((domain === "UK" || domain === "MX") && segments.length >= 3) {
+      eventSlug = decodeURIComponent(segments[segments.length - 3]);
+    } else if (segments.length >= 2) {
+      eventSlug = decodeURIComponent(segments[segments.length - 2]);
+    }
   }
 
   // Derive eventName from slug
@@ -132,5 +165,6 @@ export function parseTicketmasterUrl(url) {
     eventSlug,
     eventName,
     eventUrl: url,
+    isPack: !!isPack,
   };
 }

@@ -28,6 +28,7 @@ const DOMAIN_CURRENCY = {
   SE: "SEK",
   CH: "CHF",
   MX: "MXN",
+  FR: "EUR",
   FIFA: "USD",
 };
 
@@ -77,6 +78,7 @@ export default function Card({ query, onClick }) {
     maxPrice,
     gogoPrice,
     tixPrice,
+    seanceDate,
   } = query;
   const isFifa = domain === "FIFA";
   const site = isFifa ? "FifaLogo.svg" : "TicketMaster";
@@ -226,6 +228,11 @@ export default function Card({ query, onClick }) {
           <p className={`text-2xl font-bold text-center ${styles.eventTitle}`}>
             {eventName || "Unknown Event"}
           </p>
+          {seanceDate && (
+            <p className="text-xs font-bold text-center mt-1.5" style={{ color: "var(--text-info)" }}>
+              Seçilen Seans: {seanceDate}
+            </p>
+          )}
           <p className={`text-lg font-bold ${styles.textMuted}`}>
             ARANAN: {section || "Tümü"}
             {minSeats && minSeats > 1 ? ` x ${minSeats}` : ""}

@@ -9,6 +9,7 @@ import {
   getNextNonUKQueryToRun,
   getNextMXQueryToRun,
   getNextFIFAQueryToRun,
+  getNextFRQueryToRun,
 } from "./services/getNextQueryToRun.js";
 
 const app = express();
@@ -52,7 +53,10 @@ if (mode === "all" || mode === "mx") {
   startScheduler("mx", getNextMXQueryToRun, 30 * 1000);
 }
 if (mode === "all" || mode === "fifa") {
-  startScheduler("fifa", getNextFIFAQueryToRun, 45 * 1000);
+  startScheduler("fifa", getNextFIFAQueryToRun, 75 * 1000, 15 * 1000);
+}
+if (mode === "all" || mode === "fr") {
+  startScheduler("fr", getNextFRQueryToRun, 30 * 1000);
 }
 if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");

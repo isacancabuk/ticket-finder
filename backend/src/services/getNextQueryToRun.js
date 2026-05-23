@@ -135,6 +135,36 @@ export async function getNextNonUKQueryToRun() {
 }
 
 /**
+ * Returns the next FR query that should be checked.
+ * Used by the dedicated FR scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextFRQueryToRun() {
+  // Prioritise never-checked queries
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "FR",
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const query = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "FR",
+    },
+    orderBy: OLDEST_FIRST,
+  });
+
+  return query;
+}
+
+/**
  * Returns the next MX query that should be checked.
  * Used by the dedicated MX scheduler lane.
  *

@@ -1,4 +1,6 @@
 import axios from "axios";
+import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
+
 
 /**
  * Fetches the event page HTML and extracts structured metadata from LD+JSON.
@@ -84,6 +86,48 @@ export async function fetchEventMetadata(eventUrl) {
          headers["Referer"] = "https://www.ticketmaster.co.uk/";
          headers["Origin"] = "https://www.ticketmaster.co.uk";
       }
+    } else if (eventUrl.includes("ticketmaster.fr")) {
+      const tmFrCookie = process.env.TM_FR_COOKIE || "";
+      if (tmFrCookie) {
+         headers["Cookie"] = tmFrCookie;
+         headers["Referer"] = "https://www.ticketmaster.fr/";
+         headers["Origin"] = "https://www.ticketmaster.fr";
+      }
+
+      // Special handling for FR: fetch metadata via API rather than page HTML
+      let eventId = null;
+      try {
+        const parsed = parseTicketmasterUrl(eventUrl);
+        eventId = parsed.eventId;
+      } catch {
+        const match = eventUrl.match(/\/idmanif\/(\d+)/) || eventUrl.match(/\/idmanif=(\d+)/);
+        if (match) {
+          eventId = match[1];
+        }
+      }
+
+      if (eventId && /^\d+$/.test(eventId)) {
+        headers["Accept"] = "application/json, text/plain, */*";
+        const metadataUrl = `https://www.ticketmaster.fr/api/manifestations/idmanif/${eventId}?responseGroup=ManifestationDetailDto&idTiers=78768&codlang=FR&userCountry=FR&codCoMod=WEB`;
+        const apiRes = await axios.get(metadataUrl, {
+          timeout: 5000,
+          headers,
+        });
+
+        if (apiRes.status === 200 && apiRes.data) {
+          const locationName = apiRes.data.location || null;
+          const ville = apiRes.data.ville || null;
+          const eventLocation = locationName && ville ? `${locationName} - ${ville}` : (locationName || ville || null);
+
+          let eventDate = null;
+          if (apiRes.data.startDate) {
+            eventDate = apiRes.data.startDate.split("T")[0];
+          }
+
+          return { eventLocation, eventDate };
+        }
+      }
+      return empty;
     }
 
     const res = await axios.get(eventUrl, {

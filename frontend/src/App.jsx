@@ -27,6 +27,8 @@ async function rootAction({ request }) {
       description: formData.get("description") || "",
       gogoPrice: formData.get("gogoPrice") || "",
       tixPrice: formData.get("tixPrice") || "",
+      seanceId: formData.get("seanceId") || "",
+      seanceDate: formData.get("seanceDate") || "",
     };
 
     const res = await apiFetch("/queries", {
@@ -81,6 +83,13 @@ async function rootAction({ request }) {
       gogoPrice: formData.get("gogoPrice"),
       tixPrice: formData.get("tixPrice"),
     };
+
+    if (formData.has("seanceId")) {
+      body.seanceId = formData.get("seanceId");
+    }
+    if (formData.has("seanceDate")) {
+      body.seanceDate = formData.get("seanceDate");
+    }
 
     const res = await apiFetch(`/queries/${id}`, {
       method: "PATCH",

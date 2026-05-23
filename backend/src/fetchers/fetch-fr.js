@@ -1,0 +1,779 @@
+import axios from "axios";
+import { normalizeError } from "../utils/normalizeError.js";
+import { frCache } from "../utils/frCache.js";
+import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
+
+const TM_FR_COOKIE = process.env.TM_FR_COOKIE || "";
+
+if (!TM_FR_COOKIE) {
+  console.warn(
+    "[fetch-fr] WARNING: TM_FR_COOKIE is not set in .env — FR requests will fail."
+  );
+}
+
+const headersFR = {
+  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+  Accept: "application/json, text/plain, */*",
+  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+  Referer: "https://www.ticketmaster.fr/",
+  Cookie: TM_FR_COOKIE,
+};
+
+const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
+
+// Checks if a window of seats is consecutive (all diffs are consistently either 1 or 2)
+function isConsecutiveGroup(windowSeats) {
+  if (windowSeats.length < 2) return true;
+  
+  const diffs = [];
+  for (let k = 1; k < windowSeats.length; k++) {
+    const diff = windowSeats[k].num - windowSeats[k - 1].num;
+    diffs.push(diff);
+  }
+  
+  const firstDiff = diffs[0];
+  if (firstDiff !== 1 && firstDiff !== 2) return false;
+  
+  return diffs.every(d => d === firstDiff);
+}
+
+/**
+ * French Ticketmaster Fetcher
+ *
+ * Checks if seats matching the constraints (section, minSeats, maxPrice) are available.
+ *
+ * @param {object} opts
+ * @param {string} opts.eventId - Numeric manifestation ID (idmanif)
+ * @param {string|null} opts.section - Tribune block (e.g. "T1") or Category code (e.g. "CO")
+ * @param {number} [opts.minSeats=1] - Minimum consecutive seats needed
+ * @param {number|null} opts.maxPrice - Max price per ticket in cents
+ * @returns {Promise<{
+ *   success: boolean,
+ *   isAvailable: boolean,
+ *   foundPrice: number|null,
+ *   priceExceeded: boolean,
+ *   eventName?: string,
+ *   eventDate?: string,
+ *   latencyMs: number
+ * }>}
+ */
+export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1, maxPrice, eventUrl = null }) {
+  const idmanif = eventId.toString();
+  const start = Date.now();
+
+  let isPack = false;
+  if (eventUrl) {
+    try {
+      const parsed = parseTicketmasterUrl(eventUrl);
+      isPack = parsed.isPack;
+    } catch (err) {
+      // ignore
+    }
+  }
+
+  try {
+    // 1. Get Séance ID (check cache first)
+    let idseanc = seanceId ? seanceId.toString() : null;
+    let activeSeanceDate = null;
+    let seancesArray = [];
+    const cachedSeance = frCache.getSeance(idmanif);
+
+    if (cachedSeance) {
+      if (!idseanc) {
+        idseanc = cachedSeance.idseanc ? cachedSeance.idseanc.toString() : null;
+      }
+      seancesArray = cachedSeance.seancesArray || [];
+      if (seancesArray.length > 0 && idseanc) {
+        const matchingSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
+        if (matchingSeance && matchingSeance.dateSeance) {
+          activeSeanceDate = matchingSeance.dateSeance.split("T")[0];
+        }
+      }
+    } else {
+      const seancesUrl = isPack
+        ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
+        : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
+      const res = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
+      
+      const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
+      if (isHtml || (res.status === 200 && !Array.isArray(res.data) && !isPack)) {
+        const errorMsg = (typeof res.data === "string" && res.data.includes("queue-it"))
+          ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
+          : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+        
+        return {
+          success: false,
+          errorMessage: errorMsg,
+          errorCategory: "AUTH_OR_BLOCK",
+          latencyMs: Date.now() - start,
+        };
+      }
+      
+      let rawSeances = [];
+      if (res.status === 200) {
+        if (isPack) {
+          rawSeances = res.data?.seances || [];
+        } else if (Array.isArray(res.data)) {
+          rawSeances = res.data;
+        }
+      }
+
+      if (res.status === 200 && rawSeances.length > 0) {
+        seancesArray = rawSeances;
+        if (!idseanc) {
+          const activeSeance = rawSeances.find(s => s.hasPlacesDispo) || rawSeances[0];
+          idseanc = activeSeance.idseanc ? activeSeance.idseanc.toString() : null;
+        }
+        
+        if (idseanc) {
+          const matchingSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
+          if (matchingSeance && matchingSeance.dateSeance) {
+            activeSeanceDate = matchingSeance.dateSeance.split("T")[0];
+          }
+        }
+        
+        frCache.setSeance(idmanif, idseanc, rawSeances);
+      } else {
+        return {
+          success: true,
+          isAvailable: false,
+          foundPrice: null,
+          priceExceeded: false,
+          latencyMs: Date.now() - start,
+        };
+      }
+    }
+
+    if (!idseanc) {
+      return {
+        success: false,
+        errorMessage: "COULD_NOT_OBTAIN_SEANCE_ID",
+        errorCategory: "API_ERROR",
+        latencyMs: Date.now() - start,
+      };
+    }
+
+    // 2. Get Pricing Grid in Cents (check cache first)
+    let priceMap = frCache.getPriceMap(idseanc);
+    if (!priceMap) {
+      if (isPack) {
+        const seanceObj = seancesArray.find(s => s.idseanc.toString() === idseanc.toString());
+        if (seanceObj && Array.isArray(seanceObj.infoCategories)) {
+          priceMap = {};
+          const categoryNames = {};
+          seanceObj.infoCategories.forEach(item => {
+            const catCode = item.llcCatPl || item.codCatPl;
+            const priceEuros = item.priceMin || item.priceOrdre;
+            if (catCode && priceEuros != null) {
+              priceMap[catCode] = priceEuros;
+              categoryNames[catCode] = item.llgCatPl || item.llcCatPl || catCode;
+            }
+          });
+          frCache.setPriceMap(idseanc, priceMap, categoryNames);
+        }
+      } else {
+        const priceUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/ism/${idseanc}/${partnerId}?codCodMod=WEB&codLang=FR`;
+        const res = await axios.post(priceUrl, {}, { headers: headersFR, timeout: 30000 });
+        
+        if (res.status === 200 && Array.isArray(res.data)) {
+          priceMap = {};
+          const categoryNames = {};
+          res.data.forEach(item => {
+            if (item.codcatpl && item.mntplace != null) {
+              // Store in Euros to match fetchFRManifestSections!
+              priceMap[item.codcatpl] = item.mntplace;
+              categoryNames[item.codcatpl] = item.llgcatpl || item.llccatpl || item.codcatpl;
+            }
+          });
+          frCache.setPriceMap(idseanc, priceMap, categoryNames);
+        } else {
+          return {
+            success: false,
+            errorMessage: "FAILED_TO_FETCH_PRICING_GRID",
+            errorCategory: "API_ERROR",
+            latencyMs: Date.now() - start,
+          };
+        }
+      }
+    }
+
+    // 3. Fetch Interactive Map Seats (Real-time availability - do not cache)
+    if (isPack) {
+      const activeSeance = seancesArray.find(s => s.idseanc.toString() === idseanc.toString());
+      const infoCategories = activeSeance?.infoCategories || [];
+      
+      const sectionsList = section
+        ? section.split(/[\s,]+/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0)
+        : [];
+      
+      let cheapestAvailablePrice = null;
+      let cheapestAvailableBlocks = [];
+      let cheapestExceededPrice = null;
+      let cheapestExceededBlocks = [];
+
+      infoCategories.forEach(catInfo => {
+        const catCode = catInfo.llcCatPl || catInfo.codCatPl;
+        if (!catCode) return;
+
+        const matchesSection = sectionsList.length === 0 || sectionsList.some(sec => {
+          return (
+            catCode.toUpperCase() === sec ||
+            (catInfo.llgCatPl && catInfo.llgCatPl.toUpperCase() === sec)
+          );
+        });
+
+        if (!matchesSection) return;
+
+        const nbPlaces = catInfo.nbPlaces || 0;
+        if (nbPlaces >= minSeats) {
+          const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
+          const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
+          const blockLabel = catInfo.llgCatPl || catInfo.llcCatPl || catCode;
+
+          if (priceCents != null) {
+            const isWithinBudget = !maxPrice || priceCents <= maxPrice;
+            if (isWithinBudget) {
+              if (cheapestAvailablePrice === null || priceCents < cheapestAvailablePrice) {
+                cheapestAvailablePrice = priceCents;
+                cheapestAvailableBlocks = [blockLabel];
+              } else if (priceCents === cheapestAvailablePrice) {
+                if (!cheapestAvailableBlocks.includes(blockLabel)) {
+                  cheapestAvailableBlocks.push(blockLabel);
+                }
+              }
+            } else {
+              if (cheapestExceededPrice === null || priceCents < cheapestExceededPrice) {
+                cheapestExceededPrice = priceCents;
+                cheapestExceededBlocks = [blockLabel];
+              } else if (priceCents === cheapestExceededPrice) {
+                if (!cheapestExceededBlocks.includes(blockLabel)) {
+                  cheapestExceededBlocks.push(blockLabel);
+                }
+              }
+            }
+          }
+        }
+      });
+
+      const latencyMs = Date.now() - start;
+
+      if (cheapestAvailableBlocks.length > 0) {
+        const foundSection = cheapestAvailableBlocks.join(", ");
+        return {
+          success: true,
+          isAvailable: true,
+          foundPrice: cheapestAvailablePrice,
+          priceExceeded: false,
+          foundSection,
+          eventDate: activeSeanceDate,
+          latencyMs,
+        };
+      } else if (cheapestExceededBlocks.length > 0) {
+        const foundSection = cheapestExceededBlocks.join(", ");
+        return {
+          success: true,
+          isAvailable: false,
+          foundPrice: cheapestExceededPrice,
+          priceExceeded: true,
+          foundSection,
+          eventDate: activeSeanceDate,
+          latencyMs,
+        };
+      }
+
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        eventDate: activeSeanceDate,
+        latencyMs,
+      };
+    }
+
+    const planUrl = `https://www.ticketmaster.fr/api/ism/donnee-plan-interactif/${idseanc}/${partnerId}/${idmanif}/WEB?ts=${Date.now()}`;
+    const cacheBustingHeaders = {
+      ...headersFR,
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    };
+
+    const fetchPlanData = async (eVal) => {
+      const payload = {
+        idseanc: idseanc.toString(),
+        param: JSON.stringify({ e: eVal }),
+      };
+
+      let data = null;
+      try {
+        const res = await axios.post(planUrl, payload, { headers: cacheBustingHeaders, timeout: 30000 });
+        if (res.status === 200 && Array.isArray(res.data)) {
+          data = res.data;
+        }
+      } catch (planErr) {
+        console.warn(`[fetch-fr] JSON payload POST failed for e: ${eVal}, retrying with form-urlencoded...`, planErr.message);
+      }
+
+      if (!data) {
+        try {
+          const qs = (await import("qs")).default;
+          const formPayload = qs.stringify(payload);
+          const res = await axios.post(planUrl, formPayload, {
+            headers: {
+              ...cacheBustingHeaders,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            timeout: 30000,
+          });
+          if (res.status === 200 && Array.isArray(res.data)) {
+            data = res.data;
+          }
+        } catch (formErr) {
+          console.warn(`[fetch-fr] form-urlencoded POST also failed for e: ${eVal}`, formErr.message);
+        }
+      }
+      return data;
+    };
+
+    let seatsData = null;
+    let gaSeatsData = null;
+    let isResaleMap = false;
+    let normalizedSeats = [];
+
+    const getNormalizedSeats = (data) => {
+      if (!data || !Array.isArray(data)) return [];
+      const categories = data[1] || [];
+      const blocks = data[2] || [];
+      const seats = data[3] || [];
+
+      const detectResale =
+        blocks.length === 0 &&
+        seats.length === 0 &&
+        Array.isArray(data[0]) &&
+        Array.isArray(data[1]) &&
+        data[1].length > 0 &&
+        Array.isArray(data[1][0]) &&
+        data[1][0].length === 11;
+
+      const detectGA =
+        seats.length > 0 &&
+        Array.isArray(seats[0]) &&
+        seats[0].length === 9;
+
+      const norm = [];
+      if (detectResale) {
+        const listings = data[0] || [];
+        const resaleSeats = data[1] || [];
+
+        resaleSeats.forEach(s => {
+          const listingIdx = parseInt(s[0], 10);
+          const listing = listings[listingIdx];
+          const categoryCode = listing ? listing[6] : null;
+          const blockName = s[6];
+          const rowName = s[7];
+          const seatNum = parseInt(s[8], 10);
+          const rowId = s[9];
+
+          const priceStr = s[4] ? s[4].replace(",", ".") : null;
+          const seatPriceEuros = priceStr ? parseFloat(priceStr) : null;
+          const priceCents = seatPriceEuros != null ? Math.round(seatPriceEuros * 100) : null;
+
+          norm.push({
+            seatId: s[1],
+            categoryCode,
+            blockName,
+            rowName,
+            seatNum,
+            rowId,
+            priceCents,
+          });
+        });
+      } else if (detectGA) {
+        seats.forEach(s => {
+          const catIdx = parseInt(s[5], 10);
+          const categoryCode = categories[catIdx] ? categories[catIdx][0] : null;
+          const blockIdx = parseInt(s[6], 10);
+          const block = blocks[blockIdx];
+          const blockName = block ? block[1] || block[0] : "DEBOUT";
+          
+          const availableQty = parseInt(s[8], 10);
+          if (availableQty > 0) {
+            const seatPriceEuros = categoryCode ? priceMap[categoryCode] : null;
+            const priceCents = seatPriceEuros != null ? Math.round(seatPriceEuros * 100) : null;
+            
+            norm.push({
+              seatId: s[0],
+              categoryCode,
+              blockName,
+              rowName: "Placement Libre",
+              seatNum: null,
+              rowId: `${blockName}_GA`,
+              priceCents,
+              isGA: true,
+              availableQty,
+            });
+          }
+        });
+      } else {
+        const availableSeats = seats.filter(s => s[9] === "1");
+        availableSeats.forEach(s => {
+          const catIdx = parseInt(s[2], 10);
+          const categoryCode = categories[catIdx] ? categories[catIdx][0] : null;
+          const blockIdx = parseInt(s[4], 10);
+          const block = blocks[blockIdx];
+          const blockName = block ? block[2] || block[1] : null;
+          const rowName = s[6];
+          const seatNum = parseInt(s[7], 10);
+          const rowId = s[11];
+
+          const seatPriceEuros = categoryCode ? priceMap[categoryCode] : null;
+          const priceCents = seatPriceEuros != null ? Math.round(seatPriceEuros * 100) : null;
+
+          norm.push({
+            seatId: s[0],
+            categoryCode,
+            blockName,
+            rowName,
+            seatNum,
+            rowId,
+            priceCents,
+          });
+        });
+      }
+      return { detectResale, norm };
+    };
+
+    console.log("[fetch-fr] Fetching standard seats map (e:2)...");
+    seatsData = await fetchPlanData(2);
+    if (seatsData) {
+      const parsed = getNormalizedSeats(seatsData);
+      isResaleMap = parsed.detectResale;
+      normalizedSeats.push(...parsed.norm);
+    }
+
+    console.log("[fetch-fr] Waiting 5 seconds before checking GA/Standing map (e:3)...");
+    await new Promise((r) => setTimeout(r, 5000));
+
+    console.log("[fetch-fr] Fetching GA/Standing seats map (e:3)...");
+    gaSeatsData = await fetchPlanData(3);
+    if (gaSeatsData) {
+      const parsed = getNormalizedSeats(gaSeatsData);
+      normalizedSeats.push(...parsed.norm);
+    }
+
+    // If e:2/e:3 didn't yield any available seats, check e:5 for resale tickets
+    if (normalizedSeats.length === 0) {
+      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 5 seconds before checking resale seats with e:5...");
+      await new Promise((r) => setTimeout(r, 5000));
+      console.log("[fetch-fr] Checking resale seats with e:5...");
+      const resaleSeatsData = await fetchPlanData(5);
+      if (resaleSeatsData) {
+        const parsed = getNormalizedSeats(resaleSeatsData);
+        if (parsed.norm.length > 0) {
+          console.log(`[fetch-fr] Found ${parsed.norm.length} resale seats with e:5!`);
+          seatsData = resaleSeatsData;
+          isResaleMap = parsed.detectResale;
+          normalizedSeats = parsed.norm;
+        }
+      }
+    }
+
+    // Fallback: if both e:2 and e:5 returned no seats (e.g. Nuxt HTML redirect), check resale lots API directly
+    if (normalizedSeats.length === 0) {
+      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 5 seconds before checking resale lot fallback API...");
+      await new Promise((r) => setTimeout(r, 5000));
+      console.log("[fetch-fr] Checking resale lot fallback API...");
+      try {
+        const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
+        const resalePayload = {
+          idseanc: Number(idseanc),
+          nbrbillets: 1
+        };
+        const res = await axios.post(resaleLotUrl, resalePayload, { headers: cacheBustingHeaders, timeout: 30000 });
+        if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
+          console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API!`);
+          isResaleMap = true; // Resale lot tickets are resale
+          res.data.forEach(lot => {
+            const categoryCode = lot.categoryCode;
+            const blockName = lot.billetsRevente?.[0]?.refzone;
+            lot.billetsRevente?.forEach(ticket => {
+              normalizedSeats.push({
+                seatId: ticket.ordonnancementPlace?.toString() || ticket.numeroFiscal?.toString(),
+                categoryCode,
+                blockName: ticket.refzone || blockName,
+                rowName: ticket.rangPlace,
+                seatNum: parseInt(ticket.numeroPlace, 10),
+                rowId: `${ticket.refzone || blockName}_${ticket.rangPlace}`,
+                priceCents: ticket.montantRevente != null ? Math.round(ticket.montantRevente * 100) : null
+              });
+            });
+          });
+        }
+      } catch (lotErr) {
+        console.warn("[fetch-fr] Resale lot fallback API failed:", lotErr.message);
+      }
+    }
+
+    if (normalizedSeats.length === 0) {
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        eventDate: activeSeanceDate,
+        latencyMs: Date.now() - start,
+      };
+    }
+
+    // Parse multiple sections if present
+    const sectionsList = section
+      ? section.split(/[\s,]+/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0)
+      : [];
+
+    let cheapestAvailablePrice = null;
+    let cheapestAvailableBlocks = [];
+    let cheapestExceededPrice = null;
+    let cheapestExceededBlocks = [];
+
+    // 1. Process General Admission / Standing areas from infoCategories
+    // We check categories in sectionsList (or if sectionsList is empty, all categories in priceMap)
+    // that have 0 mapped seats in normalizedSeats.
+    const categoriesToCheck = sectionsList.length > 0
+      ? sectionsList.filter(sec => priceMap[sec] !== undefined)
+      : Object.keys(priceMap);
+
+    categoriesToCheck.forEach(catCode => {
+      const totalSeatsInMapForCat = normalizedSeats.filter(s => {
+        return s.categoryCode && s.categoryCode.toUpperCase() === catCode;
+      }).length;
+
+      if (totalSeatsInMapForCat === 0) {
+        // Fall back to infoCategories real-time availability in the seance details
+        const activeSeance = seancesArray ? seancesArray.find(s => s.idseanc.toString() === idseanc.toString()) : null;
+        const infoCategories = activeSeance?.infoCategories || [];
+        const catInfo = infoCategories.find(c => c.codCatPl && c.codCatPl.toUpperCase() === catCode);
+
+        if (catInfo) {
+          const nbPlaces = catInfo.nbPlaces || 0;
+          if (nbPlaces >= minSeats) {
+            const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
+            const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
+            const blockLabel = `${catInfo.llgCatPl || catInfo.llcCatPl || catCode} (Placement Libre)`;
+
+            if (priceCents != null) {
+              const isWithinBudget = !maxPrice || priceCents <= maxPrice;
+              if (isWithinBudget) {
+                if (cheapestAvailablePrice === null || priceCents < cheapestAvailablePrice) {
+                  cheapestAvailablePrice = priceCents;
+                  cheapestAvailableBlocks = [blockLabel];
+                } else if (priceCents === cheapestAvailablePrice) {
+                  if (!cheapestAvailableBlocks.includes(blockLabel)) {
+                    cheapestAvailableBlocks.push(blockLabel);
+                  }
+                }
+              } else {
+                if (cheapestExceededPrice === null || priceCents < cheapestExceededPrice) {
+                  cheapestExceededPrice = priceCents;
+                  cheapestExceededBlocks = [blockLabel];
+                } else if (priceCents === cheapestExceededPrice) {
+                  if (!cheapestExceededBlocks.includes(blockLabel)) {
+                    cheapestExceededBlocks.push(blockLabel);
+                  }
+                }
+              }
+            } else {
+              // No price available
+              if (cheapestAvailablePrice === null) {
+                if (!cheapestAvailableBlocks.includes(blockLabel)) {
+                  cheapestAvailableBlocks.push(blockLabel);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // 2. Process General Admission seats from e:3 (Placement Libre)
+    normalizedSeats.filter(s => s.isGA).forEach(firstSeat => {
+      // Check quantity
+      if (firstSeat.availableQty < minSeats) return;
+
+      // Check if it matches sectionsList (using prefix match for blockNames)
+      const matchesSection = sectionsList.length === 0 || sectionsList.some(sec => {
+        const isCategory = priceMap[sec] !== undefined;
+        if (isCategory) {
+          return firstSeat.categoryCode && firstSeat.categoryCode.toUpperCase() === sec;
+        }
+        return (
+          (firstSeat.blockName && firstSeat.blockName.toUpperCase().startsWith(sec)) ||
+          (firstSeat.rowName && firstSeat.rowName.toUpperCase() === sec)
+        );
+      });
+
+      if (!matchesSection) return;
+
+      const blockLabel = firstSeat.categoryCode
+        ? `${firstSeat.categoryCode} (${firstSeat.blockName})`
+        : firstSeat.blockName;
+
+      if (firstSeat.priceCents != null) {
+        const isWithinBudget = !maxPrice || firstSeat.priceCents <= maxPrice;
+        if (isWithinBudget) {
+          if (cheapestAvailablePrice === null || firstSeat.priceCents < cheapestAvailablePrice) {
+            cheapestAvailablePrice = firstSeat.priceCents;
+            cheapestAvailableBlocks = [blockLabel];
+          } else if (firstSeat.priceCents === cheapestAvailablePrice) {
+            if (!cheapestAvailableBlocks.includes(blockLabel)) {
+              cheapestAvailableBlocks.push(blockLabel);
+            }
+          }
+        } else {
+          if (cheapestExceededPrice === null || firstSeat.priceCents < cheapestExceededPrice) {
+            cheapestExceededPrice = firstSeat.priceCents;
+            cheapestExceededBlocks = [blockLabel];
+          } else if (firstSeat.priceCents === cheapestExceededPrice) {
+            if (!cheapestExceededBlocks.includes(blockLabel)) {
+              cheapestExceededBlocks.push(blockLabel);
+            }
+          }
+        }
+      } else {
+        if (cheapestAvailablePrice === null) {
+          if (!cheapestAvailableBlocks.includes(blockLabel)) {
+            cheapestAvailableBlocks.push(blockLabel);
+          }
+        }
+      }
+    });
+
+    // 3. Process Mapped Seats (numbered seats from the plans)
+    // Filter seats based on sectionsList constraint and exclude GA seats
+    const matchedSeats = normalizedSeats.filter(s => !s.isGA).filter(s => {
+      if (sectionsList.length === 0) return true;
+
+      return sectionsList.some(sec => {
+        const isCategory = priceMap[sec] !== undefined;
+        if (isCategory) {
+          return s.categoryCode && s.categoryCode.toUpperCase() === sec;
+        }
+        return (
+          (s.blockName && s.blockName.toUpperCase().startsWith(sec)) ||
+          (s.rowName && s.rowName.toUpperCase() === sec)
+        );
+      });
+    });
+
+    // Group by blockName + rowName to uniquely define a physical row for both standard and resale seats
+    const rows = {};
+    matchedSeats.forEach(s => {
+      const rowKey = `${s.blockName || ""}_${s.rowName || ""}`;
+      if (!rows[rowKey]) {
+        rows[rowKey] = [];
+      }
+      rows[rowKey].push(s);
+    });
+
+    // Search for adjacent seats of minSeats size in each row
+    for (const rowKey of Object.keys(rows)) {
+      const rowSeats = rows[rowKey];
+      
+      const sorted = rowSeats
+        .map(s => ({
+          seat: s,
+          num: s.seatNum,
+        }))
+        .filter(x => x.num !== null && !isNaN(x.num))
+        .sort((a, b) => a.num - b.num);
+
+      if (sorted.length < minSeats) continue;
+
+      for (let i = 0; i <= sorted.length - minSeats; i++) {
+        const windowSeats = sorted.slice(i, i + minSeats);
+        if (isConsecutiveGroup(windowSeats)) {
+          const firstSeat = windowSeats[0].seat;
+          const blockLabel = firstSeat.categoryCode
+            ? `${firstSeat.categoryCode} (${firstSeat.blockName})`
+            : firstSeat.blockName;
+
+          if (firstSeat.priceCents != null) {
+            const isWithinBudget = !maxPrice || firstSeat.priceCents <= maxPrice;
+            if (isWithinBudget) {
+              if (cheapestAvailablePrice === null || firstSeat.priceCents < cheapestAvailablePrice) {
+                cheapestAvailablePrice = firstSeat.priceCents;
+                cheapestAvailableBlocks = [blockLabel];
+              } else if (firstSeat.priceCents === cheapestAvailablePrice) {
+                if (!cheapestAvailableBlocks.includes(blockLabel)) {
+                  cheapestAvailableBlocks.push(blockLabel);
+                }
+              }
+            } else {
+              if (cheapestExceededPrice === null || firstSeat.priceCents < cheapestExceededPrice) {
+                cheapestExceededPrice = firstSeat.priceCents;
+                cheapestExceededBlocks = [blockLabel];
+              } else if (firstSeat.priceCents === cheapestExceededPrice) {
+                if (!cheapestExceededBlocks.includes(blockLabel)) {
+                  cheapestExceededBlocks.push(blockLabel);
+                }
+              }
+            }
+          } else {
+            // Fallback if price is not found on grid: treat as matching but unknown price
+            if (cheapestAvailablePrice === null) {
+              if (!cheapestAvailableBlocks.includes(blockLabel)) {
+                cheapestAvailableBlocks.push(blockLabel);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const latencyMs = Date.now() - start;
+
+    if (cheapestAvailableBlocks.length > 0) {
+      const foundSection = cheapestAvailableBlocks.join(", ");
+      return {
+        success: true,
+        isAvailable: true,
+        foundPrice: cheapestAvailablePrice,
+        priceExceeded: false,
+        foundSection,
+        eventDate: activeSeanceDate,
+        latencyMs,
+      };
+    } else if (cheapestExceededBlocks.length > 0) {
+      const foundSection = cheapestExceededBlocks.join(", ");
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: cheapestExceededPrice,
+        priceExceeded: true,
+        foundSection,
+        eventDate: activeSeanceDate,
+        latencyMs,
+      };
+    }
+
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      eventDate: activeSeanceDate,
+      latencyMs,
+    };
+  } catch (err) {
+    const latencyMs = Date.now() - start;
+    const normalized = normalizeError(err);
+    return {
+      success: false,
+      errorMessage: `${normalized.category}: ${normalized.message}`,
+      errorCategory: normalized.category,
+      httpStatus: normalized.httpStatus,
+      retryable: normalized.retryable,
+      latencyMs,
+    };
+  }
+}

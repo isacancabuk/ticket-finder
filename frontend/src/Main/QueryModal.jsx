@@ -4,7 +4,7 @@ import { useFetcher } from "react-router-dom";
 import { apiFetch } from "../api";
 import styles from "./QueryModal.module.css";
 
-const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", MX: "MXN", FIFA: "USD" };
+const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", MX: "MXN", FR: "EUR", FIFA: "USD" };
 const CURRENCY_OPTIONS = [{ code: "EUR" }, { code: "GBP" }, { code: "USD" }, { code: "MXN" }];
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
 
@@ -361,6 +361,12 @@ export default function QueryModal({ query, onClose }) {
               <div className={styles.infoItem}>
                 <span className={styles.infoLabel}>Tarih</span>
                 <span className={styles.infoValue}>{query.eventDate}</span>
+              </div>
+            )}
+            {query.seanceDate && (
+              <div className={styles.infoItem} style={{ gridColumn: '1 / -1' }}>
+                <span className={styles.infoLabel}>Seçilen Seans (TM FR)</span>
+                <span className={styles.infoValue} style={{ color: "var(--text-info)", fontWeight: "bold" }}>{query.seanceDate}</span>
               </div>
             )}
             {query.lastCheckedAt && (

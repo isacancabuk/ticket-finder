@@ -20,7 +20,9 @@ export function buildTelegramMessage(query) {
 
   // Format event date
   let formattedDate = "–";
-  if (query.eventDate) {
+  if (query.seanceDate) {
+    formattedDate = query.seanceDate;
+  } else if (query.eventDate) {
     try {
       const dateStr =
         query.eventDate instanceof Date

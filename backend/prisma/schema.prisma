@@ -16,6 +16,7 @@ enum Domain {
   SE
   CH
   MX
+  FR
   FIFA
 }
 
@@ -40,6 +41,8 @@ model Query {
   eventId           String
   eventSlug         String?
   eventUrl          String
+  seanceId          String?                     // specific date/seance ID
+  seanceDate        String?                     // formatted date string
   section           String?                     // null = broad availability check (any section)
   minSeats          Int          @default(1)
   maxPrice          Int?                        // per-ticket ceiling in cents, null = no limit

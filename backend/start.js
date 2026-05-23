@@ -26,6 +26,11 @@ async function start() {
         description: 'Sadece DE, ES, NL, vb. sorgularını çalıştırır. (API sunucusu başlatmaz)',
       },
       {
+        name: 'FR Scheduler (Ek Terminal)',
+        value: 'fr',
+        description: 'Sadece FR sorgularını çalıştırır. (API sunucusu başlatmaz, 10sn aralıkla)',
+      },
+      {
         name: 'MX Scheduler (Ek Terminal)',
         value: 'mx',
         description: 'Sadece MX sorgularını çalıştırır. (API sunucusu başlatmaz)',

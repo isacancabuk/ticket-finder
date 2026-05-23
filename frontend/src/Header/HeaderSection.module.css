@@ -102,3 +102,43 @@
   font-family: 'Segoe UI', sans-serif;
   padding: 10px;
 }
+
+.seancesErrorAlert {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background-color: var(--card-bg-error);
+  border: 1.5px solid var(--card-border-error);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.08);
+  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  margin-top: 5px;
+  margin-bottom: 5px;
+}
+
+.seancesErrorIcon {
+  font-size: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.seancesErrorText {
+  flex: 1;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
