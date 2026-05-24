@@ -32,6 +32,8 @@ const DOMAIN_CURRENCY = {
   FIFA: "USD",
 };
 
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA"];
+
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
   return `${(cents / 100).toFixed(2)}\u00A0${currencyCode}`;
@@ -161,7 +163,7 @@ export default function Card({ query, onClick }) {
     >
       <div className={styles.imgDiv}>
         <div className="flex items-center gap-3">
-          {domain === "FR" && query.placesCount != null && (
+          {SEAT_COUNT_DOMAINS.includes(domain) && query.placesCount != null && (
             <div
               className="flex items-center justify-center font-bold text-white text-xs rounded-full"
               style={{

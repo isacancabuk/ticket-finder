@@ -206,10 +206,14 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       let cheapestExceededPrice = null;
       let cheapestExceededBlocks = [];
       let totalMatchingPlaces = 0;
+      let absoluteTotalPlaces = 0;
 
       infoCategories.forEach(catInfo => {
         const catCode = catInfo.llcCatPl || catInfo.codCatPl;
         if (!catCode) return;
+
+        const nbPlaces = catInfo.nbPlaces || 0;
+        absoluteTotalPlaces += nbPlaces;
 
         const matchesSection = sectionsList.length === 0 || sectionsList.some(sec => {
           return (
@@ -220,9 +224,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
         if (!matchesSection) return;
 
-        const nbPlaces = catInfo.nbPlaces || 0;
+        totalMatchingPlaces += nbPlaces;
         if (nbPlaces >= minSeats) {
-          totalMatchingPlaces += nbPlaces;
           const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
           const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
           const blockLabel = catInfo.llgCatPl || catInfo.llcCatPl || catCode;
@@ -263,7 +266,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           priceExceeded: false,
           foundSection,
           eventDate: activeSeanceDate,
-          placesCount: totalMatchingPlaces,
+          placesCount: absoluteTotalPlaces,
           latencyMs,
         };
       } else if (cheapestExceededBlocks.length > 0) {
@@ -275,7 +278,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           priceExceeded: true,
           foundSection,
           eventDate: activeSeanceDate,
-          placesCount: totalMatchingPlaces,
+          placesCount: absoluteTotalPlaces,
           latencyMs,
         };
       }
@@ -286,7 +289,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         foundPrice: null,
         priceExceeded: false,
         eventDate: activeSeanceDate,
-        placesCount: totalMatchingPlaces,
+        placesCount: absoluteTotalPlaces,
         latencyMs,
       };
     }
@@ -492,7 +495,11 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         };
         const res = await axios.post(resaleLotUrl, resalePayload, { headers: cacheBustingHeaders, timeout: 30000 });
         if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
-          console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API!`);
+          const lotSections = res.data.map(lot => {
+            const blockName = lot.billetsRevente?.[0]?.refzone || lot.categoryCode || "unknown";
+            return blockName;
+          });
+          console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API! (Sections: ${lotSections.join(", ")})`);
           isResaleMap = true; // Resale lot tickets are resale
           res.data.forEach(lot => {
             const categoryCode = lot.categoryCode;
@@ -537,6 +544,34 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     let cheapestExceededBlocks = [];
     let totalMatchingPlaces = 0;
 
+    // Calculate absolute total available tickets on the page (unfiltered by section and minSeats)
+    let absoluteTotalPlaces = 0;
+    
+    // 1. General Admission from infoCategories (unfiltered by sectionsList)
+    const allCategories = Object.keys(priceMap);
+    allCategories.forEach(catCode => {
+      const totalSeatsInMapForCat = normalizedSeats.filter(s => {
+        return s.categoryCode && s.categoryCode.toUpperCase() === catCode;
+      }).length;
+
+      if (totalSeatsInMapForCat === 0) {
+        const activeSeance = seancesArray ? seancesArray.find(s => s.idseanc.toString() === idseanc.toString()) : null;
+        const infoCategories = activeSeance?.infoCategories || [];
+        const catInfo = infoCategories.find(c => c.codCatPl && c.codCatPl.toUpperCase() === catCode);
+        if (catInfo) {
+          absoluteTotalPlaces += (catInfo.nbPlaces || 0);
+        }
+      }
+    });
+
+    // 2. General Admission from normalizedSeats (unfiltered by sectionsList)
+    normalizedSeats.filter(s => s.isGA).forEach(firstSeat => {
+      absoluteTotalPlaces += firstSeat.availableQty;
+    });
+
+    // 3. Numbered seats from normalizedSeats (unfiltered by sectionsList)
+    absoluteTotalPlaces += normalizedSeats.filter(s => !s.isGA).length;
+
     // 1. Process General Admission / Standing areas from infoCategories
     // We check categories in sectionsList (or if sectionsList is empty, all categories in priceMap)
     // that have 0 mapped seats in normalizedSeats.
@@ -554,11 +589,10 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         const activeSeance = seancesArray ? seancesArray.find(s => s.idseanc.toString() === idseanc.toString()) : null;
         const infoCategories = activeSeance?.infoCategories || [];
         const catInfo = infoCategories.find(c => c.codCatPl && c.codCatPl.toUpperCase() === catCode);
-
         if (catInfo) {
           const nbPlaces = catInfo.nbPlaces || 0;
+          totalMatchingPlaces += nbPlaces;
           if (nbPlaces >= minSeats) {
-            totalMatchingPlaces += nbPlaces;
             const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
             const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
             const blockLabel = `${catInfo.llgCatPl || catInfo.llcCatPl || catCode} (Placement Libre)`;
@@ -599,9 +633,6 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // 2. Process General Admission seats from e:3 (Placement Libre)
     normalizedSeats.filter(s => s.isGA).forEach(firstSeat => {
-      // Check quantity
-      if (firstSeat.availableQty < minSeats) return;
-
       // Check if it matches sectionsList (using prefix match for blockNames)
       const matchesSection = sectionsList.length === 0 || sectionsList.some(sec => {
         const isCategory = priceMap[sec] !== undefined;
@@ -617,6 +648,9 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       if (!matchesSection) return;
 
       totalMatchingPlaces += firstSeat.availableQty;
+
+      // Check quantity
+      if (firstSeat.availableQty < minSeats) return;
 
       const blockLabel = firstSeat.categoryCode
         ? `${firstSeat.categoryCode} (${firstSeat.blockName})`
@@ -736,7 +770,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       }
     }
 
-    totalMatchingPlaces += countedSeatIds.size;
+    totalMatchingPlaces += matchedSeats.length;
+    console.log(`[fetch-fr] Absolute total available: ${absoluteTotalPlaces} | Matching section "${section || "Tümü"}": ${totalMatchingPlaces}`);
 
     const latencyMs = Date.now() - start;
 
@@ -749,7 +784,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         priceExceeded: false,
         foundSection,
         eventDate: activeSeanceDate,
-        placesCount: totalMatchingPlaces,
+        placesCount: absoluteTotalPlaces,
         latencyMs,
       };
     } else if (cheapestExceededBlocks.length > 0) {
@@ -761,7 +796,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         priceExceeded: true,
         foundSection,
         eventDate: activeSeanceDate,
-        placesCount: totalMatchingPlaces,
+        placesCount: absoluteTotalPlaces,
         latencyMs,
       };
     }
@@ -772,7 +807,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       foundPrice: null,
       priceExceeded: false,
       eventDate: activeSeanceDate,
-      placesCount: totalMatchingPlaces,
+      placesCount: absoluteTotalPlaces,
       latencyMs,
     };
   } catch (err) {

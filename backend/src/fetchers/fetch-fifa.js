@@ -602,6 +602,20 @@ export async function fetchFIFA({
     const categories = data.priceRangeCategories || [];
     const isBroadMode = !section;
 
+    // Calculate absolute total available tickets (unfiltered by category/minSeats)
+    let placesCount = 0;
+    if (Array.isArray(categories)) {
+      for (const cat of categories) {
+        const catAreaBlocks = cat.areaBlocksAvailability || {};
+        for (const blockId of Object.keys(catAreaBlocks)) {
+          const blockAvail = catAreaBlocks[blockId];
+          if (blockAvail && typeof blockAvail.availabilityResale === "number") {
+            placesCount += blockAvail.availabilityResale;
+          }
+        }
+      }
+    }
+
     // Build a set of target category names for multi-category matching
     // Handles both comma-separated ("Category 1,Category 3") and
     // space-separated from section picker ("CATEGORY 1 CATEGORY 2 CATEGORY 3")
@@ -727,6 +741,7 @@ export async function fetchFIFA({
       foundPrice: displayPrice,
       foundSection,
       priceExceeded: !isAvailable && priceExceeded,
+      placesCount,
       eventName,
       eventDate,
       latencyMs,

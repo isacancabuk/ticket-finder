@@ -7,6 +7,7 @@ import styles from "./QueryModal.module.css";
 const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", MX: "MXN", FR: "EUR", FIFA: "USD" };
 const CURRENCY_OPTIONS = [{ code: "EUR" }, { code: "GBP" }, { code: "USD" }, { code: "MXN" }];
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -58,6 +59,8 @@ export default function QueryModal({ query, onClose }) {
           logUrl += "?filter=significant";
         } else if (logFilter === "found") {
           logUrl += "?filter=found";
+        } else if (logFilter === "trend") {
+          logUrl += "?filter=all";
         }
         const res = await apiFetch(logUrl);
         if (res.ok && !cancelled) {
@@ -488,61 +491,147 @@ export default function QueryModal({ query, onClose }) {
               >
                 Tümü
               </button>
+              {SEAT_COUNT_DOMAINS.includes(query.domain) && (
+                <button
+                  className={`${styles.filterTab} ${logFilter === "trend" ? styles.activeTab : ""}`}
+                  onClick={() => setLogFilter("trend")}
+                >
+                  Bilet Trendi
+                </button>
+              )}
             </div>
           </div>
-          <div className={styles.logsContent}>
-            {logsLoading ? (
-              <div className={styles.logsPlaceholder}>
-                <p>Yükleniyor...</p>
-              </div>
-            ) : logs.length === 0 ? (
-              <div className={styles.logsPlaceholder}>
-                <p>
-                  İlk kontrol bekleniyor veya parametre eşleşen log
-                  bulunamadı...
-                </p>
-              </div>
-            ) : (
-              <div className={styles.logsTable}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Zaman</th>
-                      <th>Durum</th>
-                      <th>Fiyat</th>
-                      <th>Bulunan Bölüm</th>
-                      <th>Mevcut</th>
-                      <th>Gecikme</th>
-                      <th>Hata</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map((log) => {
-                      const logDisplayStatus = getDisplayStatus(log);
-                      const rowStatus = STATUS_LABELS[logDisplayStatus] || logDisplayStatus;
-                      const rowClass = logDisplayStatus === "price_exceeded" ? styles.logRowPriceExceeded : "";
 
-                      return (
-                        <tr key={log.id} className={rowClass}>
-                          <td>{new Date(log.checkedAt).toLocaleString()}</td>
-                          <td>{rowStatus}</td>
-                          <td>{formatPrice(log.foundPrice, DOMAIN_CURRENCY[query.domain] || "EUR")}</td>
-                          <td style={{ fontWeight: 600 }}>{log.foundSection || "–"}</td>
-                          <td>{log.isAvailable ? "Evet" : "Hayır"}</td>
-                          <td>
-                            {log.latencyMs != null ? `${log.latencyMs}ms` : "–"}
-                          </td>
-                          <td className={styles.logError}>
-                            {log.errorMessage || "–"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          {logFilter === "trend" ? (
+            /* Spacious Graphical Trend View */
+            <div className={styles.trendViewContainer}>
+              {logsLoading ? (
+                <div className={styles.logsPlaceholder}>
+                  <p>Yükleniyor...</p>
+                </div>
+              ) : (() => {
+                const hourlyData = [];
+                if (logs && logs.length > 0) {
+                  const hoursMap = {};
+                  logs.forEach(log => {
+                    if (log.placesCount != null) {
+                      const date = new Date(log.checkedAt);
+                      const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
+                      const dayStr = `${date.getDate()}/${(date.getMonth() + 1)}`;
+                      const key = `${dayStr} ${hourStr}`;
+                      if (hoursMap[key] === undefined || log.placesCount > hoursMap[key].count) {
+                        hoursMap[key] = {
+                          label: hourStr,
+                          fullLabel: `${dayStr} - ${hourStr}`,
+                          count: log.placesCount,
+                          time: date.getTime()
+                        };
+                      }
+                    }
+                  });
+
+                  const sortedHours = Object.values(hoursMap)
+                    .sort((a, b) => a.time - b.time)
+                    .slice(-12);
+                    
+                  hourlyData.push(...sortedHours);
+                }
+
+                if (hourlyData.length === 0) {
+                  return (
+                    <div className={styles.logsPlaceholder}>
+                      <p>Son 12 saat içinde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
+                    </div>
+                  );
+                }
+
+                const maxCount = Math.max(...hourlyData.map(h => h.count), 1);
+
+                return (
+                  <div className={styles.chartSection} style={{ border: "none", background: "none", padding: 0, marginBottom: 0 }}>
+                    <h4 className={styles.chartTitle} style={{ marginBottom: "20px" }}>Müsait Bilet Sayısı Trendi (Son 12 Saatlik Dilim)</h4>
+                    <div className={styles.chartContainer} style={{ height: "140px", padding: "10px 10px" }}>
+                      {hourlyData.map((data, idx) => {
+                        const percentHeight = Math.max((data.count / maxCount) * 100, 4);
+                        return (
+                          <div key={idx} className={styles.chartBarWrapper}>
+                            <div className={styles.chartBarValue} style={{ fontSize: "11px" }}>{data.count}</div>
+                            <div className={styles.chartBarContainer} style={{ width: "14px", borderRadius: "7px" }}>
+                              <div
+                                className={styles.chartBar}
+                                style={{
+                                  height: `${percentHeight}%`,
+                                  backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
+                                  boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
+                                  borderRadius: "7px"
+                                }}
+                              />
+                            </div>
+                            <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            /* Traditional Logs Table View */
+            <div className={styles.logsContent}>
+              {logsLoading ? (
+                <div className={styles.logsPlaceholder}>
+                  <p>Yükleniyor...</p>
+                </div>
+              ) : logs.length === 0 ? (
+                <div className={styles.logsPlaceholder}>
+                  <p>
+                    İlk kontrol bekleniyor veya parametre eşleşen log
+                    bulunamadı...
+                  </p>
+                </div>
+              ) : (
+                <div className={styles.logsTable}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Zaman</th>
+                        <th>Durum</th>
+                        <th>Fiyat</th>
+                        <th>Bulunan Bölüm</th>
+                        <th>Mevcut</th>
+                        <th>Bilet Sayısı</th>
+                        <th>Hata</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logs.map((log) => {
+                        const logDisplayStatus = getDisplayStatus(log);
+                        const rowStatus = STATUS_LABELS[logDisplayStatus] || logDisplayStatus;
+                        const rowClass = logDisplayStatus === "price_exceeded" ? styles.logRowPriceExceeded : "";
+
+                        return (
+                          <tr key={log.id} className={rowClass}>
+                            <td>{new Date(log.checkedAt).toLocaleString()}</td>
+                            <td>{rowStatus}</td>
+                            <td>{formatPrice(log.foundPrice, DOMAIN_CURRENCY[query.domain] || "EUR")}</td>
+                            <td style={{ fontWeight: 600 }}>{log.foundSection || "–"}</td>
+                            <td>{log.isAvailable ? "Evet" : "Hayır"}</td>
+                            <td style={{ fontWeight: 700 }}>
+                              {log.placesCount != null ? log.placesCount : "–"}
+                            </td>
+                            <td className={styles.logError}>
+                              {log.errorMessage || "–"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>,

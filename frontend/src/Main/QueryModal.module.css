@@ -463,3 +463,69 @@
 .editCancelBtn:active:not(:disabled) {
     transform: scale(0.97);
 }
+
+/* Chart Section */
+.chartSection {
+    margin-bottom: 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-logs);
+    border-radius: 8px;
+    padding: 14px 18px;
+}
+
+.chartTitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-light);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.chartContainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 80px;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.chartBarWrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+.chartBarValue {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 3px;
+}
+
+.chartBarContainer {
+    flex: 1;
+    width: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+}
+
+.chartBar {
+    width: 100%;
+    border-radius: 5px;
+    transition: height 0.3s ease;
+}
+
+.chartBarLabel {
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 5px;
+}

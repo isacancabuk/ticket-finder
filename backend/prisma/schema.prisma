@@ -93,6 +93,7 @@ model CheckResult {
   foundPrice    Int?                         // price snapshot at check time (cents)
   priceExceeded Boolean       @default(false)
   foundSection  String?                      // section(s) where tickets were found
+  placesCount   Int?                         // snapshot of available ticket count at check time
 
   eventName     String?
   httpStatus    Int?

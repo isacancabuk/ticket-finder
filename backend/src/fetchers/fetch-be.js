@@ -69,6 +69,25 @@ export async function fetchBE({ eventId, section, minSeats = 1, maxPrice }) {
       };
     }
 
+    // Calculate absolute total available tickets (unfiltered by section/minSeats)
+    let placesCount = 0;
+    if (data.groups && data.groups.length > 0) {
+      const uniqueSeats = new Set();
+      for (const g of data.groups) {
+        const places = g.places || {};
+        for (const sectionKey of Object.keys(places)) {
+          const rows = places[sectionKey] || {};
+          for (const rowId of Object.keys(rows)) {
+            const seats = rows[rowId] || [];
+            for (const seat of seats) {
+              uniqueSeats.add(`${sectionKey}_${rowId}_${seat}`);
+            }
+          }
+        }
+      }
+      placesCount = uniqueSeats.size;
+    }
+
     // ── Build offers lookup map ────────────────────────────────
     const offersMap = {};
     if (Array.isArray(data.offers)) {
@@ -235,6 +254,7 @@ export async function fetchBE({ eventId, section, minSeats = 1, maxPrice }) {
       isAvailable,
       foundPrice,
       priceExceeded,
+      placesCount,
       eventName: data?.event?.name,
       latencyMs,
     };

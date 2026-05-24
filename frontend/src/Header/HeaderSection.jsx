@@ -197,7 +197,7 @@ export default function HeaderSection() {
   const hasUrl = urlValue.trim().length > 0;
 
   return (
-    <div className="pt-8 pb-24 w-full flex flex-col items-center justify-center min-h-[360px]">
+    <div className="pt-12 pb-24 w-full flex flex-col items-center justify-start min-h-[360px]">
       <Form
         ref={formRef}
         method="POST"

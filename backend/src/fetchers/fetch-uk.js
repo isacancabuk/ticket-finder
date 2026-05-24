@@ -234,11 +234,14 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
     }
   }
 
+  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
+
   return {
     success: true,
     isAvailable,
     foundPrice,
     priceExceeded,
+    placesCount,
     eventName: null, // UK quickpicks API does not return event name
     latencyMs,
   };

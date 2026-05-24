@@ -191,11 +191,14 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
     }
   }
 
+  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
+
   return {
     success: true,
     isAvailable,
     foundPrice,
     priceExceeded,
+    placesCount,
     eventName: null,
     latencyMs,
   };
