@@ -70,6 +70,7 @@ model Query {
   eventLocation     String?                      // city/locality from LD+JSON
   eventDate         String?                      // date portion of startDate
   foundSection      String?                      // populated when tickets are found
+  placesCount       Int?                         // total available seats count
 
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt

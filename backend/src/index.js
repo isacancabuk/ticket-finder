@@ -62,3 +62,7 @@ if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/test-puppeteer.js").catch(console.error);
 }
+if (mode === "fr_cookie") {
+  console.log("Ticketmaster FR Cookie Harvester (Puppeteer) çalıştırılıyor...");
+  import("./fetchers/fr-harvester.js").catch(console.error);
+}

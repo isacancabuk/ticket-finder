@@ -14,6 +14,7 @@ import { fetchPLManifestSections } from "../manifests/fetchPLManifestSections.js
 import { fetchSEManifestSections } from "../manifests/fetchSEManifestSections.js";
 import { fetchUKManifestSections } from "../manifests/fetchUKManifestSections.js";
 import { fetchFRManifestSections } from "../manifests/fetchFRManifestSections.js";
+import { getFrHeaders } from "../utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
@@ -142,12 +143,13 @@ router.get("/seances", async (req, res) => {
 
     const eventId = parsed.eventId.toString();
     const partnerId = "78768";
+    const dynamicHeaders = await getFrHeaders();
     const headersFR = {
-      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "User-Agent": dynamicHeaders.userAgent,
       Accept: "application/json, text/plain, */*",
       "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
       Referer: "https://www.ticketmaster.fr/",
-      Cookie: process.env.TM_FR_COOKIE || "",
+      Cookie: dynamicHeaders.cookieString,
     };
 
     const seancesUrl = parsed.isPack

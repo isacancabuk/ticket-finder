@@ -26,14 +26,14 @@ async function start() {
         description: 'Sadece DE, ES, NL, vb. sorgularını çalıştırır. (API sunucusu başlatmaz)',
       },
       {
-        name: 'FR Scheduler (Ek Terminal)',
-        value: 'fr',
-        description: 'Sadece FR sorgularını çalıştırır. (API sunucusu başlatmaz, 10sn aralıkla)',
-      },
-      {
         name: 'MX Scheduler (Ek Terminal)',
         value: 'mx',
         description: 'Sadece MX sorgularını çalıştırır. (API sunucusu başlatmaz)',
+      },
+      {
+        name: 'FR Scheduler (Ek Terminal)',
+        value: 'fr',
+        description: 'Sadece FR sorgularını çalıştırır. (API sunucusu başlatmaz, 10sn aralıkla)',
       },
       {
         name: 'FIFA Scheduler (Ek Terminal)',
@@ -45,12 +45,17 @@ async function start() {
         value: 'fifa_cookie',
         description: 'Arka planda Puppeteer çalıştırarak FIFA çerezlerini günceller. (API sunucusu başlatmaz)',
       },
+      {
+        name: 'FR Cookie Harvester (Puppeteer)',
+        value: 'fr_cookie',
+        description: 'Arka planda Puppeteer çalıştırarak Ticketmaster FR çerezlerini günceller. (API sunucusu başlatmaz)',
+      },
     ],
   });
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

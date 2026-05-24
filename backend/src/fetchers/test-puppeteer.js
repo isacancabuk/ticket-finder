@@ -238,49 +238,52 @@ function startKeepAlive(page) {
 
           if (consecutive403 >= MAX_CONSECUTIVE_403) {
             console.log(
-              `[${now}] 🔄 Recovery (fetch error): navigating back to resale target page…`,
+              `[${now}] 🔄 Recovery (fetch error): refreshing page…`,
             );
             consecutive403 = 0;
             try {
-              await page.goto(RESALE_TARGET_URL, {
+              await page.reload({
                 waitUntil: "domcontentloaded",
                 timeout: 30000,
               });
-              console.log(`[${now}] ✓ Recovery navigation complete — readiness checks will re-evaluate`);
+              console.log(`[${now}] ✓ Page refreshed — readiness checks will re-evaluate`);
             } catch (navErr) {
-              console.error(`[${now}] ❌ Recovery navigation failed: ${navErr.message}`);
+              console.error(`[${now}] ❌ Page refresh failed: ${navErr.message}`);
             }
           }
           scheduleNext();
           return;
         }
 
-        // Check for 403 (DataDome block)
-        if (result.status === 403) {
+        // Check for 403 or HTTP 0 (opaque redirect = session lost)
+        if (result.status === 403 || result.status === 0) {
           consecutive403++;
+          const reason = result.status === 0
+            ? `HTTP 0 (opaque redirect, type=${result.type})`
+            : `403`;
           console.log(
-            `[${now}] ⚠️ Keep-alive got 403 (${consecutive403}/${MAX_CONSECUTIVE_403} before recovery)`,
+            `[${now}] ⚠️ Keep-alive got ${reason} (${consecutive403}/${MAX_CONSECUTIVE_403} before recovery)`,
           );
 
           if (consecutive403 >= MAX_CONSECUTIVE_403) {
             console.log(
-              `[${now}] 🔄 Recovery: navigating back to resale target page…`,
+              `[${now}] 🔄 Recovery: refreshing page…`,
             );
             consecutive403 = 0;
             try {
-              await page.goto(RESALE_TARGET_URL, {
+              await page.reload({
                 waitUntil: "domcontentloaded",
                 timeout: 30000,
               });
-              console.log(`[${now}] ✓ Recovery navigation complete — readiness checks will re-evaluate`);
+              console.log(`[${now}] ✓ Page refreshed — readiness checks will re-evaluate`);
             } catch (navErr) {
-              console.error(`[${now}] ❌ Recovery navigation failed: ${navErr.message}`);
+              console.error(`[${now}] ❌ Page refresh failed: ${navErr.message}`);
             }
           }
         } else {
-          // Reset counter on any non-403 response
+          // Reset counter on any healthy response
           if (consecutive403 > 0) {
-            console.log(`[${now}] 💓 Keep-alive OK (HTTP ${result.status}) — 403 counter reset`);
+            console.log(`[${now}] 💓 Keep-alive OK (HTTP ${result.status}) — error counter reset`);
           } else {
             console.log(`[${now}] 💓 Keep-alive OK (HTTP ${result.status})`);
           }

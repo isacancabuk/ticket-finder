@@ -3,15 +3,7 @@ import { normalizeError } from "../utils/normalizeError.js";
 import { frCache } from "../utils/frCache.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 
-const TM_FR_COOKIE = process.env.TM_FR_COOKIE || "";
-
-const headersFR = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-  Accept: "application/json, text/plain, */*",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-  Referer: "https://www.ticketmaster.fr/",
-  Cookie: TM_FR_COOKIE,
-};
+import { getFrHeaders } from "../utils/frCookieHelper.js";
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
@@ -25,6 +17,15 @@ const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
  */
 export async function fetchFRManifestSections({ eventId, seanceId = null, eventUrl = null }) {
   const idmanif = eventId.toString();
+
+  const dynamicHeaders = await getFrHeaders();
+  const headersFR = {
+    "User-Agent": dynamicHeaders.userAgent,
+    Accept: "application/json, text/plain, */*",
+    "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+    Referer: "https://www.ticketmaster.fr/",
+    Cookie: dynamicHeaders.cookieString,
+  };
 
   let isPack = false;
   if (eventUrl) {

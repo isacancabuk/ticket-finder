@@ -319,6 +319,11 @@ export async function runQuery(queryId) {
           mergedResult.eventDate = sectionResult.eventDate;
         }
 
+        // Propagate placesCount if returned by the fetcher (e.g. FR)
+        if (sectionResult.placesCount != null) {
+          mergedResult.placesCount = sectionResult.placesCount;
+        }
+
         // Track priceExceeded independently: if ANY section has price exceeded, mark it
         if (sectionResult.priceExceeded) {
           mergedResult.priceExceeded = true;
@@ -394,6 +399,7 @@ export async function runQuery(queryId) {
   let foundPrice = query.foundPrice ?? null;
   let priceExceeded = query.priceExceeded ?? false;
   let foundSectionStr = query.foundSection ?? null;
+  let placesCount = query.placesCount ?? null;
   let httpStatus = null;
   let errorMessage = null;
   let errorCategory = null;
@@ -403,6 +409,7 @@ export async function runQuery(queryId) {
     newStatus = result.isAvailable ? "FOUND" : "FINDING";
     foundPrice = result.foundPrice ?? null;
     priceExceeded = result.priceExceeded ?? false;
+    placesCount = result.placesCount ?? 0;
 
     // Format found sections string (deduplicate and join with comma)
     if (result.foundSections && result.foundSections.length > 0) {
@@ -434,6 +441,7 @@ export async function runQuery(queryId) {
         foundPrice,
         priceExceeded,
         foundSection: foundSectionStr,
+        placesCount,
         lastErrorMessage: errorMessage,
         lastCheckedAt: new Date(),
         // Populate eventName and eventDate from fetcher if not yet set (FIFA populates this from page HTML)

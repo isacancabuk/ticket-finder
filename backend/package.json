@@ -6,7 +6,9 @@
     "dev": "node start.js",
     "start": "node src/index.js",
     "db:push": "prisma db push",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "harvester:fr": "node src/fetchers/fr-harvester.js",
+    "harvester:fifa": "node src/fetchers/test-puppeteer.js"
   },
   "keywords": [],
   "author": "",

@@ -3,21 +3,7 @@ import { normalizeError } from "../utils/normalizeError.js";
 import { frCache } from "../utils/frCache.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 
-const TM_FR_COOKIE = process.env.TM_FR_COOKIE || "";
-
-if (!TM_FR_COOKIE) {
-  console.warn(
-    "[fetch-fr] WARNING: TM_FR_COOKIE is not set in .env — FR requests will fail."
-  );
-}
-
-const headersFR = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-  Accept: "application/json, text/plain, */*",
-  "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-  Referer: "https://www.ticketmaster.fr/",
-  Cookie: TM_FR_COOKIE,
-};
+import { getFrHeaders } from "../utils/frCookieHelper.js";
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
@@ -60,6 +46,15 @@ function isConsecutiveGroup(windowSeats) {
 export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1, maxPrice, eventUrl = null }) {
   const idmanif = eventId.toString();
   const start = Date.now();
+
+  const dynamicHeaders = await getFrHeaders();
+  const headersFR = {
+    "User-Agent": dynamicHeaders.userAgent,
+    Accept: "application/json, text/plain, */*",
+    "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+    Referer: "https://www.ticketmaster.fr/",
+    Cookie: dynamicHeaders.cookieString,
+  };
 
   let isPack = false;
   if (eventUrl) {
@@ -210,6 +205,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       let cheapestAvailableBlocks = [];
       let cheapestExceededPrice = null;
       let cheapestExceededBlocks = [];
+      let totalMatchingPlaces = 0;
 
       infoCategories.forEach(catInfo => {
         const catCode = catInfo.llcCatPl || catInfo.codCatPl;
@@ -226,6 +222,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
         const nbPlaces = catInfo.nbPlaces || 0;
         if (nbPlaces >= minSeats) {
+          totalMatchingPlaces += nbPlaces;
           const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
           const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
           const blockLabel = catInfo.llgCatPl || catInfo.llcCatPl || catCode;
@@ -266,6 +263,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           priceExceeded: false,
           foundSection,
           eventDate: activeSeanceDate,
+          placesCount: totalMatchingPlaces,
           latencyMs,
         };
       } else if (cheapestExceededBlocks.length > 0) {
@@ -277,6 +275,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           priceExceeded: true,
           foundSection,
           eventDate: activeSeanceDate,
+          placesCount: totalMatchingPlaces,
           latencyMs,
         };
       }
@@ -287,6 +286,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         foundPrice: null,
         priceExceeded: false,
         eventDate: activeSeanceDate,
+        placesCount: totalMatchingPlaces,
         latencyMs,
       };
     }
@@ -452,8 +452,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       normalizedSeats.push(...parsed.norm);
     }
 
-    console.log("[fetch-fr] Waiting 5 seconds before checking GA/Standing map (e:3)...");
-    await new Promise((r) => setTimeout(r, 5000));
+    console.log("[fetch-fr] Waiting 10 seconds before checking GA/Standing map (e:3)...");
+    await new Promise((r) => setTimeout(r, 10000));
 
     console.log("[fetch-fr] Fetching GA/Standing seats map (e:3)...");
     gaSeatsData = await fetchPlanData(3);
@@ -464,8 +464,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // If e:2/e:3 didn't yield any available seats, check e:5 for resale tickets
     if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 5 seconds before checking resale seats with e:5...");
-      await new Promise((r) => setTimeout(r, 5000));
+      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 10 seconds before checking resale seats with e:5...");
+      await new Promise((r) => setTimeout(r, 10000));
       console.log("[fetch-fr] Checking resale seats with e:5...");
       const resaleSeatsData = await fetchPlanData(5);
       if (resaleSeatsData) {
@@ -481,8 +481,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // Fallback: if both e:2 and e:5 returned no seats (e.g. Nuxt HTML redirect), check resale lots API directly
     if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 5 seconds before checking resale lot fallback API...");
-      await new Promise((r) => setTimeout(r, 5000));
+      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 10 seconds before checking resale lot fallback API...");
+      await new Promise((r) => setTimeout(r, 10000));
       console.log("[fetch-fr] Checking resale lot fallback API...");
       try {
         const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
@@ -535,6 +535,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     let cheapestAvailableBlocks = [];
     let cheapestExceededPrice = null;
     let cheapestExceededBlocks = [];
+    let totalMatchingPlaces = 0;
 
     // 1. Process General Admission / Standing areas from infoCategories
     // We check categories in sectionsList (or if sectionsList is empty, all categories in priceMap)
@@ -557,6 +558,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         if (catInfo) {
           const nbPlaces = catInfo.nbPlaces || 0;
           if (nbPlaces >= minSeats) {
+            totalMatchingPlaces += nbPlaces;
             const priceEuros = catInfo.priceMin || catInfo.priceOrdre;
             const priceCents = priceEuros != null ? Math.round(priceEuros * 100) : null;
             const blockLabel = `${catInfo.llgCatPl || catInfo.llcCatPl || catCode} (Placement Libre)`;
@@ -613,6 +615,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       });
 
       if (!matchesSection) return;
+
+      totalMatchingPlaces += firstSeat.availableQty;
 
       const blockLabel = firstSeat.categoryCode
         ? `${firstSeat.categoryCode} (${firstSeat.blockName})`
@@ -676,22 +680,24 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     });
 
     // Search for adjacent seats of minSeats size in each row
+    const countedSeatIds = new Set();
     for (const rowKey of Object.keys(rows)) {
       const rowSeats = rows[rowKey];
       
       const sorted = rowSeats
-        .map(s => ({
-          seat: s,
-          num: s.seatNum,
-        }))
-        .filter(x => x.num !== null && !isNaN(x.num))
-        .sort((a, b) => a.num - b.num);
+         .map(s => ({
+           seat: s,
+           num: s.seatNum,
+         }))
+         .filter(x => x.num !== null && !isNaN(x.num))
+         .sort((a, b) => a.num - b.num);
 
       if (sorted.length < minSeats) continue;
 
       for (let i = 0; i <= sorted.length - minSeats; i++) {
         const windowSeats = sorted.slice(i, i + minSeats);
         if (isConsecutiveGroup(windowSeats)) {
+          windowSeats.forEach(ws => countedSeatIds.add(ws.seat.seatId));
           const firstSeat = windowSeats[0].seat;
           const blockLabel = firstSeat.categoryCode
             ? `${firstSeat.categoryCode} (${firstSeat.blockName})`
@@ -730,6 +736,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       }
     }
 
+    totalMatchingPlaces += countedSeatIds.size;
+
     const latencyMs = Date.now() - start;
 
     if (cheapestAvailableBlocks.length > 0) {
@@ -741,6 +749,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         priceExceeded: false,
         foundSection,
         eventDate: activeSeanceDate,
+        placesCount: totalMatchingPlaces,
         latencyMs,
       };
     } else if (cheapestExceededBlocks.length > 0) {
@@ -752,6 +761,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         priceExceeded: true,
         foundSection,
         eventDate: activeSeanceDate,
+        placesCount: totalMatchingPlaces,
         latencyMs,
       };
     }
@@ -762,6 +772,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       foundPrice: null,
       priceExceeded: false,
       eventDate: activeSeanceDate,
+      placesCount: totalMatchingPlaces,
       latencyMs,
     };
   } catch (err) {

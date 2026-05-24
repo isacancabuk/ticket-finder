@@ -161,6 +161,25 @@ export default function Card({ query, onClick }) {
     >
       <div className={styles.imgDiv}>
         <div className="flex items-center gap-3">
+          {domain === "FR" && query.placesCount != null && (
+            <div
+              className="flex items-center justify-center font-bold text-white text-xs rounded-full"
+              style={{
+                width: "24px",
+                height: "24px",
+                backgroundColor: query.placesCount > 0 ? "#10b981" : "#ef4444", // Emerald green vs Red
+                boxShadow: query.placesCount > 0 ? "0 0 10px rgba(16, 185, 129, 0.6)" : "0 0 10px rgba(239, 68, 68, 0.6)",
+                border: "1px solid rgba(255, 255, 255, 0.25)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0
+              }}
+              title={`Mevcut Bilet Sayısı: ${query.placesCount}`}
+            >
+              {query.placesCount}
+            </div>
+          )}
           <img
             src={imgUrl}
             alt={site}
