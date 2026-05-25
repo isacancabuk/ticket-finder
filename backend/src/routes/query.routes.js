@@ -251,6 +251,7 @@ router.post("/", async (req, res) => {
       description,
       seanceId,
       seanceDate,
+      priority,
     } = req.body;
 
     if (!url || !orderNo) {
@@ -327,6 +328,18 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Validate priority (0-10, default 5)
+    let priorityValue = 5;
+    if (priority !== undefined && priority !== null && priority !== "") {
+      const parsedPriority = parseInt(priority, 10);
+      if (isNaN(parsedPriority) || parsedPriority < 0 || parsedPriority > 10) {
+        return res.status(400).json({
+          error: "Öncelik 0 ile 10 arasında bir tam sayı olmalıdır",
+        });
+      }
+      priorityValue = parsedPriority;
+    }
+
     // Parse the Ticketmaster URL
     let parsed;
     try {
@@ -373,6 +386,7 @@ router.post("/", async (req, res) => {
           description: description?.trim() || null,
           eventLocation: metadata.eventLocation,
           eventDate: metadata.eventDate,
+          priority: priorityValue,
         },
       });
 
@@ -501,6 +515,7 @@ router.patch("/:id", async (req, res) => {
       description,
       seanceId,
       seanceDate,
+      priority,
     } = req.body;
 
     const updateData = {};
@@ -624,6 +639,21 @@ router.patch("/:id", async (req, res) => {
 
     if (seanceDate !== undefined) {
       updateData.seanceDate = seanceDate?.toString() || null;
+    }
+
+    // ── Validate priority ────
+    if (priority !== undefined) {
+      if (priority === null || priority === "") {
+        updateData.priority = 5; // reset to default
+      } else {
+        const parsedPriority = parseInt(priority, 10);
+        if (isNaN(parsedPriority) || parsedPriority < 0 || parsedPriority > 10) {
+          return res.status(400).json({
+            error: "Öncelik 0 ile 10 arasında bir tam sayı olmalıdır",
+          });
+        }
+        updateData.priority = parsedPriority;
+      }
     }
 
     // ── Update database ────

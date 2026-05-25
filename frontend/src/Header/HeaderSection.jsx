@@ -197,7 +197,7 @@ export default function HeaderSection() {
   const hasUrl = urlValue.trim().length > 0;
 
   return (
-    <div className="pt-12 pb-24 w-full flex flex-col items-center justify-start min-h-[360px]">
+    <div className="pb-24 w-full flex flex-col items-center justify-start min-h-[360px]" style={{ paddingTop: "40px" }}>
       <Form
         ref={formRef}
         method="POST"
@@ -398,41 +398,57 @@ export default function HeaderSection() {
           </p>
         </div>
 
-        {/* Row 3: Max Fiyat | GOGO Fiyatı | Tix Fiyatı | İstek Başlat */}
-        <div className="col-span-1">
-          <Input
-            type="number"
-            name="maxPrice"
-            placeholder="Max. Fiyat"
-            required={false}
-          />
-          <p className={styles.helperText}>
-            Boş: Herhangi fiyat
-          </p>
-        </div>
+        {/* Row 3: Max Fiyat | GOGO Fiyatı | Tix Fiyatı | Öncelik | İstek Başlat — 5 cols */}
+        <div className="col-span-4">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "20px" }}>
+            <div>
+              <Input
+                type="number"
+                name="maxPrice"
+                placeholder="Max. Fiyat"
+                required={false}
+              />
+              <p className={styles.helperText}>
+                Boş: Herhangi fiyat
+              </p>
+            </div>
 
-        <div className="col-span-1">
-          <Input
-            type="number"
-            name="gogoPrice"
-            placeholder="GOGO Fiyatı"
-            required={false}
-          />
-        </div>
+            <div>
+              <Input
+                type="number"
+                name="gogoPrice"
+                placeholder="GOGO Fiyatı"
+                required={false}
+              />
+            </div>
 
-        <div className="col-span-1">
-          <Input
-            type="number"
-            name="tixPrice"
-            placeholder="Tix Fiyatı"
-            required={false}
-          />
-        </div>
+            <div>
+              <Input
+                type="number"
+                name="tixPrice"
+                placeholder="Tix Fiyatı"
+                required={false}
+              />
+            </div>
 
-        <div className="col-span-1 flex">
-          <Button disabled={isSubmitting}>
-            {isSubmitting ? "İşleniyor..." : "İstek Başlat"}
-          </Button>
+            <div>
+              <Input
+                type="number"
+                name="priority"
+                placeholder="Öncelik (0-10)"
+                required={false}
+              />
+              <p className={styles.helperText}>
+                Varsayılan: 5
+              </p>
+            </div>
+
+            <div style={{ display: "flex" }}>
+              <Button disabled={isSubmitting}>
+                {isSubmitting ? "İşleniyor..." : "İstek Başlat"}
+              </Button>
+            </div>
+          </div>
         </div>
       </Form>
       {actionData?.error && (

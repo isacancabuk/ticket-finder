@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useFetcher } from "react-router-dom";
 import { apiFetch } from "../api";
@@ -39,6 +39,19 @@ export default function QueryModal({ query, onClose }) {
   const [logsLoading, setLogsLoading] = useState(true);
   const [logFilter, setLogFilter] = useState("significant");
   const [isEditing, setIsEditing] = useState(false);
+  const chartScrollRef = useRef(null);
+
+  // Automatically scroll the trend chart to the far right so the latest hours are visible first
+  useEffect(() => {
+    if (logFilter === "trend" && chartScrollRef.current) {
+      const timer = setTimeout(() => {
+        if (chartScrollRef.current) {
+          chartScrollRef.current.scrollLeft = chartScrollRef.current.scrollWidth;
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [logFilter, logs, logsLoading]);
 
   // Close modal or stop edit mode after action completes
   useEffect(() => {
@@ -506,7 +519,7 @@ export default function QueryModal({ query, onClose }) {
             /* Spacious Graphical Trend View */
             <div className={styles.trendViewContainer}>
               {logsLoading ? (
-                <div className={styles.logsPlaceholder}>
+                <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%" }}>
                   <p>Yükleniyor...</p>
                 </div>
               ) : (() => {
@@ -532,15 +545,15 @@ export default function QueryModal({ query, onClose }) {
 
                   const sortedHours = Object.values(hoursMap)
                     .sort((a, b) => a.time - b.time)
-                    .slice(-12);
+                    .slice(-24);
                     
                   hourlyData.push(...sortedHours);
                 }
 
                 if (hourlyData.length === 0) {
                   return (
-                    <div className={styles.logsPlaceholder}>
-                      <p>Son 12 saat içinde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
+                    <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%" }}>
+                      <p>Son 24 saat içinde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
                     </div>
                   );
                 }
@@ -548,31 +561,33 @@ export default function QueryModal({ query, onClose }) {
                 const maxCount = Math.max(...hourlyData.map(h => h.count), 1);
 
                 return (
-                  <div className={styles.chartSection} style={{ border: "none", background: "none", padding: 0, marginBottom: 0 }}>
-                    <h4 className={styles.chartTitle} style={{ marginBottom: "20px" }}>Müsait Bilet Sayısı Trendi (Son 12 Saatlik Dilim)</h4>
-                    <div className={styles.chartContainer} style={{ height: "140px", padding: "10px 10px" }}>
-                      {hourlyData.map((data, idx) => {
-                        const percentHeight = Math.max((data.count / maxCount) * 100, 4);
-                        return (
-                          <div key={idx} className={styles.chartBarWrapper}>
-                            <div className={styles.chartBarValue} style={{ fontSize: "11px" }}>{data.count}</div>
-                            <div className={styles.chartBarContainer} style={{ width: "14px", borderRadius: "7px" }}>
-                              <div
-                                className={styles.chartBar}
-                                style={{
-                                  height: `${percentHeight}%`,
-                                  backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
-                                  boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
-                                  borderRadius: "7px"
-                                }}
-                              />
+                  <>
+                    <h4 className={styles.chartTitle} style={{ marginBottom: "15px" }}>Müsait Bilet Sayısı Trendi (Son 24 Saatlik Dilim)</h4>
+                    <div className={styles.chartScrollWrapper} ref={chartScrollRef}>
+                      <div className={styles.chartContainer} style={{ height: "140px", padding: "10px 10px", minWidth: "1200px" }}>
+                        {hourlyData.map((data, idx) => {
+                          const percentHeight = Math.max((data.count / maxCount) * 100, 4);
+                          return (
+                            <div key={idx} className={styles.chartBarWrapper}>
+                              <div className={styles.chartBarValue} style={{ fontSize: "11px" }}>{data.count}</div>
+                              <div className={styles.chartBarContainer} style={{ width: "14px", borderRadius: "7px" }}>
+                                <div
+                                  className={styles.chartBar}
+                                  style={{
+                                    height: `${percentHeight}%`,
+                                    backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
+                                    boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
+                                    borderRadius: "7px"
+                                  }}
+                                />
+                              </div>
+                              <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
                             </div>
-                            <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 );
               })()}
             </div>

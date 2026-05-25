@@ -66,6 +66,15 @@ const SORT_PRIORITY = {
   STOPPED: 6,
 };
 
+function getTicketCountGroup(count) {
+  const val = count ?? 0;
+  if (val === 0) return "0";
+  if (val >= 1 && val <= 50) return "1-50";
+  if (val >= 51 && val <= 100) return "50-100";
+  if (val >= 101 && val <= 500) return "100-500";
+  return "500+";
+}
+
 // Apply a subset of filters (excluding the specified filter group)
 function applyFilters(mapped, filterState, excludeFilter) {
   return mapped.filter((q) => {
@@ -99,6 +108,12 @@ function applyFilters(mapped, filterState, excludeFilter) {
       if (!filterState.selectedSaleSites.has(qSaleSite)) return false;
     }
 
+    // Ticket Count filter (multi-select: empty set = show all)
+    if (excludeFilter !== "ticketCount" && filterState.selectedTicketCounts && filterState.selectedTicketCounts.size > 0) {
+      const group = getTicketCountGroup(q.placesCount);
+      if (!filterState.selectedTicketCounts.has(group)) return false;
+    }
+
     return true;
   });
 }
@@ -110,6 +125,7 @@ export default function MainSection({ queries = [], onCardClick }) {
     selectedSites: new Set(),
     selectedSaleSites: new Set(),
     selectedStatuses: new Set(),
+    selectedTicketCounts: new Set(),
     sortDateAsc: false,
     sortByProfit: "HIGH", // HIGH, LOW
     primarySort: "profit", // "profit" or "date"
@@ -167,6 +183,16 @@ export default function MainSection({ queries = [], onCardClick }) {
     return counts;
   }, [mappedQueries, filterState]);
 
+  const ticketCountCounts = useMemo(() => {
+    const filtered = applyFilters(mappedQueries, filterState, "ticketCount");
+    const counts = { "0": 0, "1-50": 0, "50-100": 0, "100-500": 0, "500+": 0 };
+    filtered.forEach((q) => {
+      const group = getTicketCountGroup(q.placesCount);
+      counts[group] = (counts[group] || 0) + 1;
+    });
+    return counts;
+  }, [mappedQueries, filterState]);
+
   // Final displayed queries: apply ALL filters + sorting
   const displayedQueries = useMemo(() => {
     if (mappedQueries.length === 0) return [];
@@ -212,7 +238,7 @@ export default function MainSection({ queries = [], onCardClick }) {
   }
 
   return (
-    <div className="flex flex-col items-center w-full pb-20">
+    <div className="flex flex-col items-center w-full pb-20" style={{ marginTop: "40px" }}>
       <FilterBar
         filterState={filterState}
         onFilterChange={setFilterState}
@@ -220,6 +246,7 @@ export default function MainSection({ queries = [], onCardClick }) {
         countryCounts={countryCounts}
         platformCounts={platformCounts}
         saleSiteCounts={saleSiteCounts}
+        ticketCountCounts={ticketCountCounts}
       />
 
       <div className="flex flex-col items-center">

@@ -18,15 +18,66 @@ const OLDEST_FIRST = [
   { createdAt: "asc" },
 ];
 
+/** Number of candidates to fetch for priority-weighted scoring. */
+const CANDIDATE_POOL_SIZE = 50;
+
+/**
+ * Computes a priority-weighted staleness score for a query.
+ *
+ * Formula: score = secondsSinceLastCheck × (1 + priority²)
+ *
+ * Quadratic scaling ensures high-priority queries get a dramatic advantage:
+ *   - Priority 0:  multiplier = 1×   (baseline)
+ *   - Priority 3:  multiplier = 10×
+ *   - Priority 5:  multiplier = 26×  (default)
+ *   - Priority 7:  multiplier = 50×
+ *   - Priority 10: multiplier = 101× (p10 is ~3.9× faster than p5)
+ *
+ * Time always dominates eventually (anti-starvation guarantee):
+ * a p=0 query waiting 101 seconds outscores a p=10 query at 1 second.
+ *
+ * @param {object} query - Query record with lastCheckedAt and priority fields
+ * @returns {number} Weighted staleness score
+ */
+function computePriorityScore(query) {
+  const now = Date.now();
+  const lastChecked = query.lastCheckedAt
+    ? new Date(query.lastCheckedAt).getTime()
+    : 0; // never-checked queries get maximum staleness
+  const secondsSinceLastCheck = (now - lastChecked) / 1000;
+  const priority = query.priority ?? 5;
+  return secondsSinceLastCheck * (1 + priority * priority);
+}
+
+/**
+ * Selects the highest-scoring query from a pool of candidates.
+ *
+ * @param {Array} candidates - Array of query records
+ * @returns {object|null} The highest-scoring query, or null if empty
+ */
+function selectByPriorityScore(candidates) {
+  if (!candidates || candidates.length === 0) return null;
+  let best = candidates[0];
+  let bestScore = computePriorityScore(best);
+
+  for (let i = 1; i < candidates.length; i++) {
+    const score = computePriorityScore(candidates[i]);
+    if (score > bestScore) {
+      best = candidates[i];
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /**
  * Returns the next query that should be checked by the scheduler.
  *
  * Selection logic:
- *   1. If a domain was selected on the previous tick, prefer the oldest
- *      eligible query from a DIFFERENT domain (diversity / anti-repeat).
- *   2. If no different-domain query exists (or this is the first tick),
- *      fall back to the oldest eligible query regardless of domain
- *      (preserves current oldest-first fairness).
+ *   0. Never-checked queries are prioritised first (lastCheckedAt IS NULL).
+ *   1. Fetch top candidates ordered by lastCheckedAt ASC (stale-first).
+ *   2. Apply priority-weighted scoring to select the best candidate.
+ *   3. Domain diversity: prefer queries from a different domain than last time.
  *
  * @returns {Promise<import("@prisma/client").Query | null>}
  */
@@ -45,28 +96,32 @@ export async function getNextQueryToRun() {
     return neverChecked;
   }
 
-  // Phase 1: try to pick a query from a different domain than last time
+  // Phase 1: try to pick from a different domain than last time (diversity)
   if (lastSelectedDomain) {
-    const preferred = await prisma.query.findFirst({
+    const candidates = await prisma.query.findMany({
       where: {
         ...ELIGIBLE_WHERE,
         domain: { not: lastSelectedDomain },
       },
       orderBy: OLDEST_FIRST,
+      take: CANDIDATE_POOL_SIZE,
     });
 
+    const preferred = selectByPriorityScore(candidates);
     if (preferred) {
       lastSelectedDomain = preferred.domain;
       return preferred;
     }
   }
 
-  // Phase 2: fallback — oldest eligible query from any domain
-  const fallback = await prisma.query.findFirst({
+  // Phase 2: fallback — all eligible queries from any domain
+  const candidates = await prisma.query.findMany({
     where: ELIGIBLE_WHERE,
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
+  const fallback = selectByPriorityScore(candidates);
   if (fallback) {
     lastSelectedDomain = fallback.domain;
   }
@@ -93,15 +148,16 @@ export async function getNextUKQueryToRun() {
 
   if (neverChecked) return neverChecked;
 
-  const query = await prisma.query.findFirst({
+  const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "UK",
     },
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  return query;
+  return selectByPriorityScore(candidates);
 }
 
 /**
@@ -123,15 +179,16 @@ export async function getNextNonUKQueryToRun() {
 
   if (neverChecked) return neverChecked;
 
-  const query = await prisma.query.findFirst({
+  const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH"] },
     },
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  return query;
+  return selectByPriorityScore(candidates);
 }
 
 /**
@@ -153,15 +210,16 @@ export async function getNextFRQueryToRun() {
 
   if (neverChecked) return neverChecked;
 
-  const query = await prisma.query.findFirst({
+  const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "FR",
     },
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  return query;
+  return selectByPriorityScore(candidates);
 }
 
 /**
@@ -183,15 +241,16 @@ export async function getNextMXQueryToRun() {
 
   if (neverChecked) return neverChecked;
 
-  const query = await prisma.query.findFirst({
+  const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "MX",
     },
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  return query;
+  return selectByPriorityScore(candidates);
 }
 
 /**
@@ -213,14 +272,14 @@ export async function getNextFIFAQueryToRun() {
 
   if (neverChecked) return neverChecked;
 
-  const query = await prisma.query.findFirst({
+  const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "FIFA",
     },
     orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  return query;
+  return selectByPriorityScore(candidates);
 }
-

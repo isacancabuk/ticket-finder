@@ -54,6 +54,7 @@ model Query {
   tixPrice          Int?                        // optional: Tix price in cents (EUR)
   description       String?                     // optional free-text note / description
   fifaProductId     String?                     // cached FIFA product ID to avoid repeated HTML parsing
+  priority          Int          @default(5)    // 0-10, higher = checked more frequently
 
   isActive          Boolean      @default(true)
 
@@ -79,6 +80,8 @@ model Query {
   results           CheckResult[]
 
   // Unique constraint removed to allow multiple queries for same event+section
+
+  @@index([domain, status, priority, lastCheckedAt])
 }
 
 model CheckResult {

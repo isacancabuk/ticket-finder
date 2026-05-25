@@ -15,19 +15,23 @@ Use this guide to know exactly which files to edit when making common changes to
 - **Action**: Always run `npx prisma db push` or `npx prisma migrate dev` directly after doing this. Restart the node process and regenerate Prisma clients.
 
 ## 3. Changing UI Card, Modal, or Filter Layout
-- **`frontend/src/Main/Card.jsx` & `Card.module.css`**: Add/remove variables, handling flags, UI logic (profit margin calculations, localized label rendering, displaying bench pricing like GOGO and Tix). CSS handles text wrapping for fields like `description`.
-- **`frontend/src/Main/QueryModal.jsx`**: Modify the Log table columns or Modal editing forms.
-- **`frontend/src/Main/FilterBar.jsx`**: Modify search, dropdowns, or reset logic for filtering cards on the dashboard.
+- **`frontend/src/Main/Card.jsx` & `Card.module.css`**: Add/remove variables, handling flags, profit/loss formatting, and resell pricing pills (GOGO/Tix). Contains responsive capsule placesCount badge logic, and the click-to-copy note/order handler containing `e.stopPropagation()` and sliding toast structures.
+- **`frontend/src/Main/QueryModal.jsx`**: Modify the Log table columns (e.g., "Bilet Sayısı"), details popup editing forms, and the CSS-based Vertical Sparkline Chart under the "Bilet Trendi" navigation tab.
+- **`frontend/src/Main/FilterBar.jsx`**: Modify search queries, platform/country toggles, multi-select ticket count ranges (`0`, `1-50`, `50-100`, `100-500`, `500+`), or clean reset states.
 
 ## 4. Changing Status Logic
 - **Backend Enums**: `backend/prisma/schema.prisma` inside `QueryStatus`.
 - **Queue Logic**: `backend/src/services/getNextQueryToRun.js` so the loop knows whether to ignore this new status.
 - **UI Mapping**: `frontend/src/Main/MainSection.jsx` (`getDisplayStatus`) and `frontend/src/Main/Card.jsx` (`STATUS_LABELS`).
 
-## 5. Changing Availability Checking & Scraping Logic
-- **`backend/src/fetchers/fetch-*.js`**: Modify scraping logic (e.g., broad mode checking, seat mapping). Fetchers are organized by domain (DE, ES, UK, MX, FIFA, etc.).
+## 5. Changing Availability Checking, Seating Counts & Scraping Logic
+- **`backend/src/fetchers/fetch-*.js`**: Modify scraping logic (e.g., broad mode checking, seat mapping, or `placesCount` aggregations). Scrapers are structured by domain (FR, DE, ES, UK, MX, FIFA, etc.).
 - **`backend/src/services/priceMapFetcher.js`**: Swapping or updating the algorithm that downloads event page HTML and extracts raw `__NEXT_DATA__` JSON price structures (`getPriceMap`).
-- **`backend/src/services/runQuery.js`**: Maps the result of `fetch-*` into DB mutations. Modifying how `isAvailable` or `foundSectionStr` are merged or retained across errors happens here.
+- **`backend/src/services/runQuery.js`**: Maps the result of `fetch-*` into DB mutations (including `placesCount` updates). Modifying how `isAvailable` or `foundSectionStr` are merged or retained across errors happens here.
+
+## 5a. Managing Cookie Harvester Daemons & Start CLIs
+- **`backend/src/fetchers/fr-harvester.js` & `fifa-harvester.js`**: Contains Puppeteer real-browser automation parameters, browser profile configurations, page load URLs, and randomized reload timing blocks.
+- **`backend/start.js` & `backend/src/index.js`**: Interactive command-line selections for selecting and firing specific harvester processes. Watcher ignores are placed inside backend nodemon packages.
 
 ## 6. Changing Telegram Notifications
 - **`backend/src/services/buildTelegramMessage.js`**: Centralizing formatting logic for Telegram messages (e.g., adding local currency symbols, changing profit math markdown, adding ticket breakdowns, displaying GOGO and Tix reference prices, or appending the `description` field).

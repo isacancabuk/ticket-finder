@@ -43,12 +43,28 @@ It is critical to distinguish between the different price variables in the syste
 
 ## Scraper Execution (`fetchers/fetch-*`)
 
-- **Dynamic Price Maps (`priceMapFetcher.js`):** European Ticketmaster scrapers (DE, ES, NL, BE, SE, CH, PL) fetch the event page HTML to extract `__NEXT_DATA__` and construct a dynamic `priceType -> priceLevel -> price` mapping using `getPriceMap()`. This ensures accurate cents-level pricing evaluations.
+- **Dynamic Price Maps (`priceMapFetcher.js`):** European Ticketmaster scrapers (DE, ES, NL, BE, SE, CH, PL, FR) fetch the event page HTML to extract `__NEXT_DATA__` and construct a dynamic `priceType -> priceLevel -> price` mapping using `getPriceMap()`. This ensures accurate cents-level pricing evaluations.
 - **Section Sorting (`classifyManifestSection.js`):** Manifest sections are classified into priority buckets (Floor/Standing, Premium named Loge/Box, non-numeric codes, and numeric seating sections) using `sortManifestSections()`.
 - **Broad Availability Mode:** If `section` is null or empty, the scraper operates in Broad Availability Mode, matching *any* active section.
 - **Multiple Sections:** If `section` contains multiple codes (separated by spaces or commas), it iterates through them to check.
 - **Seat Validations:** Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
-- Returns `isAvailable`, `foundPrice` (or a special `-1` flag for queued/unavailable prices to prevent discarding valid queue access), `priceExceeded`, and an array of `foundSections` which `runQuery.js` joins into a string.
+- **Returns:** Scrapers return `isAvailable`, `foundPrice` (or a special `-1` price flag), `priceExceeded`, an array of `foundSections`, and crucially, the stadium-wide **`placesCount`** representing the absolute total of active tickets.
+
+## 🍪 Automated Cookie Harvesting & Keep-Alive Daemon
+
+To prevent Akamai 403 blocks and DataDome queue barriers, the architecture integrates a browser-driven dynamic cookie harvesting engine (`fr-harvester.js` and `fifa-harvester.js`):
+- **100% Session Profile Isolation:** Puppeteer instances are run inside isolated browser profiles (`fifa-session-puppeteer` vs `fr-session-puppeteer`) to completely prevent cookies from merging or locking local files.
+- **Akamai Telemetry Keep-Alive:** Instead of simply saving cookies, a scheduler triggers page reloads every 2.5 to 3.5 minutes (randomized) in the browser context. This fires native cryptographic telemetry checks, keeping `_abck` sessions active indefinitely.
+- **System Sync:** The Express backend server automatically reads fresh cookies from `/backend/src/fetchers/*-cookies.json` and overrides its outgoing header payload. It aligns its `User-Agent` to perfectly match the browser fingerprint that generated the cookie.
+- **Watcher Exclusions:** Node watchers are configured to ignore mutations on `fr-cookies.json` and `fifa-cookies.json` to prevent reboot loops during backend execution.
+
+## 📊 Live Seating Availability Engine (`placesCount`)
+
+The system aggregates the absolute available seat counts across **all 11 active domains** (FR, BE, CH, DE, ES, NL, PL, SE, UK, MX, and FIFA):
+- **Map-Based TM Domains:** Scrapes interactive SVG seatmap data, parses categories and rows, and filters duplicates using a unique `Set` to prevent overlapping count issues.
+- **List/Quickpicks TM Domains (UK, MX):** Dynamically extracts the absolute available seat count directly from the top-level `"total"` response parameters.
+- **FIFA Resale Engine:** Accumulates the `availabilityResale` sums across all active stadium blocks and seating category IDs.
+- **Decoupled Constraint Evaluation:** The `placesCount` is completely independent of user active section filters or `minSeats` constraints. It maps the stadium-wide ticket environment at all times, while alerts/found flags still strictly validate filters.
 
 ## The Status System (Backend vs Frontend)
 
@@ -58,6 +74,12 @@ The frontend relies on combinations of fields to render a derived "Display Statu
 - If `priceExceeded == true` and `foundPrice != null` -> `Fiyat Aşıldı`
 - If `status === "FOUND"` -> `Bulundu`
 - If `status === "ERROR"` -> `HATA` (regardless of `isAvailable`)
+- **Pill Badge Stretching:** The placesCount circular indicator next to the card logo removes the fixed `24px` width. For 3-4 digit counts (e.g. `1536`), it leverages `minWidth: "24px"` and `padding: "0 6px"` inline parameters with tailwind `rounded-full` classes to gracefully adapt into an elegant capsule.
+
+## 📉 Logs sparkline trend visualizer & Faceted Filters
+
+- **Hourly Seating Trend Chart:** Relational DB schemas map a historical check record model (`CheckResult.placesCount`). Under the **"Bilet Trendi"** log tab, the UI renders a custom CSS-only vertical bar interactive sparkline chart tracing ticket numbers over the last 24 active check hours. "Latency" is replaced with business-centric "Bilet Sayısı" metrics in log grids.
+- **Faceted Ticket Count Filters:** The dashboard integrates a range-based multi-select filter (`0`, `1-50`, `50-100`, `100-500`, `500+`). The filter uses faceted cross-filtering: selecting a range instantly updates lists, but leaves the counts on sibling ranges in the same group unaffected, allowing intuitive multi-selection.
 
 ## Telegram Notification Triggers
 
@@ -65,6 +87,7 @@ The frontend relies on combinations of fields to render a derived "Display Statu
 - Because `runQuery.js` retains `isAvailable` during an `ERROR` state, a `FOUND -> ERROR -> FOUND` sequence will *not* trigger a duplicate notification, keeping channels quiet during temporary IP blocks.
 - Localized entirely in Turkish and statically injects the calculated profit/loss margin, found section, user `description` notes, and individual ticket pricing if `minSeats > 1`.
 - If GOGO Price (`gogoPrice`) or Tix Price (`tixPrice`) are present, they are dynamically formatted and appended as `🟣 GOGO Fiyatı` or `🟣 Tix Fiyatı` within the notification.
+- Absolute stadium available ticket count (`placesCount`) is appended prominently at the bottom of the notification.
 
 ---
 

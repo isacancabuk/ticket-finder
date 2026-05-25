@@ -455,8 +455,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       normalizedSeats.push(...parsed.norm);
     }
 
-    console.log("[fetch-fr] Waiting 10 seconds before checking GA/Standing map (e:3)...");
-    await new Promise((r) => setTimeout(r, 10000));
+    console.log("[fetch-fr] Waiting 3 seconds before checking GA/Standing map (e:3)...");
+    await new Promise((r) => setTimeout(r, 3000));
 
     console.log("[fetch-fr] Fetching GA/Standing seats map (e:3)...");
     gaSeatsData = await fetchPlanData(3);
@@ -467,8 +467,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // If e:2/e:3 didn't yield any available seats, check e:5 for resale tickets
     if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 10 seconds before checking resale seats with e:5...");
-      await new Promise((r) => setTimeout(r, 10000));
+      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 3 seconds before checking resale seats with e:5...");
+      await new Promise((r) => setTimeout(r, 3000));
       console.log("[fetch-fr] Checking resale seats with e:5...");
       const resaleSeatsData = await fetchPlanData(5);
       if (resaleSeatsData) {
@@ -484,8 +484,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // Fallback: if both e:2 and e:5 returned no seats (e.g. Nuxt HTML redirect), check resale lots API directly
     if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 10 seconds before checking resale lot fallback API...");
-      await new Promise((r) => setTimeout(r, 10000));
+      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 3 seconds before checking resale lot fallback API...");
+      await new Promise((r) => setTimeout(r, 3000));
       console.log("[fetch-fr] Checking resale lot fallback API...");
       try {
         const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;

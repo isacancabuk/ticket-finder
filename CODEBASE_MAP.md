@@ -20,35 +20,37 @@ The backend is a Node.js Express server structured around Prisma ORM.
 - `src/prisma.js` - Initializes the Prisma database client adapter.
 
 ### Database (`/backend/prisma`)
-- `prisma/schema.prisma` - Defines `Query` and `CheckResult` models, enums (`QueryStatus`), fields (`description`, `gogoPrice`, `tixPrice`, `salesSite`), and indexing configurations. Unique constraints have been removed to support identical query overlaps.
+- `prisma/schema.prisma` - Defines `Query` and `CheckResult` models, enums (`QueryStatus`), fields (`description`, `gogoPrice`, `tixPrice`, `salesSite`, `placesCount`), and indexing configurations. Unique constraints have been removed to support identical query overlaps.
 
 ### API Routes (`/backend/src/routes`)
 - `query.routes.js` - Defines all REST endpoints (`GET /`, `POST /`, `PATCH /:id`, `DELETE /:id`, etc.). Handles query payload validations (such as converting GOGO, Tix, and Max prices between decimals and cents), DB mutations, logs querying, and section manifest hooks.
 
 ### Manifests (`/backend/src/manifests`)
 - Centralized helper scripts fetching section layouts across countries.
-- `fetchBEManifestSections.js`, `fetchCHManifestSections.js`, `fetchDEManifestSections.js`, `fetchESManifestSections.js`, `fetchMXManifestSections.js`, `fetchNLManifestSections.js`, `fetchPLManifestSections.js`, `fetchSEManifestSections.js`, `fetchUKManifestSections.js` - Dynamic scripters executing cross-domain section scrapes, sorted via `classifyManifestSection.js`.
+- `fetchFRManifestSections.js`, `fetchBEManifestSections.js`, `fetchCHManifestSections.js`, `fetchDEManifestSections.js`, `fetchESManifestSections.js`, `fetchMXManifestSections.js`, `fetchNLManifestSections.js`, `fetchPLManifestSections.js`, `fetchSEManifestSections.js`, `fetchUKManifestSections.js` - Dynamic scripters executing cross-domain section scrapes, sorted via `classifyManifestSection.js`.
 - `fetchFIFAManifestSections.js` - Specialized helper that returns static FIFA seating category options.
 
 ### Services (`/backend/src/services`)
 Centralized business logic for processing queries.
-- `runQuery.js` - Executes scraper cycles, processes pricing validations, retains previous availability during failures, and records outcomes to `CheckResult`.
+- `runQuery.js` - Executes scraper cycles, processes pricing validations, retains previous availability during failures, and records outcomes (including `placesCount`) to `CheckResult`.
 - `getNextQueryToRun.js` - Round-robin style database queue selection.
 - `priceMapFetcher.js` - Dynamic scraper helper that parses Ticketmaster `__NEXT_DATA__` JSON block structure to construct event `priceType -> priceLevel -> price` cents-level mappings. Caches results in-memory.
+- `frCookieHelper.js` - Dynamic helper reading harvested French cookies and mapping corresponding User-Agents.
 - `fxService.js` - Exchange rate provider using the **Frankfurter API**. Incorporates a 24-hour cache.
 - `sendTelegramMessage.js` - Low-level Telegram Bot client.
 - `buildNotificationDecision.js` - Rules for determining whether a query check state transition warrants a Telegram alert.
-- `buildTelegramMessage.js` - Constructs Turkish-formatted notifications. Integrates dynamic currency calculations, per-seat pricing details, GOGO/Tix reference benchmarks, description notes, and found section markers.
+- `buildTelegramMessage.js` - Constructs Turkish-formatted notifications. Integrates dynamic currency calculations, per-seat pricing details, GOGO/Tix reference benchmarks, description notes, found section markers, and absolute ticket numbers (`placesCount`).
 
 ### Scheduler (`/backend/src/scheduler`)
-- `startScheduler.js` - The check loop implementation using sequential non-overlapping checking. Supports interactive CLI selection (`start.js`) to choose specific scheduler modules.
+- `startScheduler.js` - The check loop implementation using sequential non-overlapping checking. Supports interactive CLI selection (`start.js`) to choose specific scheduler and harvester modules.
 
 ### Scraping / Verification (`/backend/src/fetchers`)
 - Scrapers performing exact site API checks.
-- `fetch-de.js`, `fetch-es.js`, `fetch-nl.js`, `fetch-be.js`, `fetch-se.js`, `fetch-ch.js`, `fetch-pl.js` - Scrapers for European regions. Integrate with `priceMapFetcher` to map dynamic seat prices.
-- `fetch-uk.js` - Ticketmaster UK scraper wrapping quickpicks API.
-- `fetch-mx.js` - Ticketmaster Mexico scraper supporting alphanumeric IDs.
+- `fetch-fr.js`, `fetch-de.js`, `fetch-es.js`, `fetch-nl.js`, `fetch-be.js`, `fetch-se.js`, `fetch-ch.js`, `fetch-pl.js` - Scrapers for European regions. Integrate with `priceMapFetcher` to map dynamic seat prices, and parse stadium-wide availability counts.
+- `fetch-uk.js` - Ticketmaster UK scraper wrapping quickpicks API, reading top-level `"total"` ticket count numbers.
+- `fetch-mx.js` - Ticketmaster Mexico scraper supporting alphanumeric IDs, reading top-level `"total"` ticket count numbers.
 - `fetch-fifa.js` - Resilient specialized scraper for FIFA using puppeteer, intelligent request throttling (15s minimum), and active session-cookie refreshes.
+- `fr-harvester.js` & `fifa-harvester.js` - Automated browser cookie harvesting & Akamai/DataDome keep-alive engines running Puppeteer.
 
 ### Utilities (`/backend/src/utils`)
 - `enrichQueryResponse.js` - Calculates cross-currency profit/loss (`salePrice - FX(foundPrice)`) before sending query records to the frontend.
@@ -56,7 +58,7 @@ Centralized business logic for processing queries.
 - `fetchEventMetadata.js` - Extracts date/location schema details using LD+JSON markup.
 - `parseTicketmasterUrl.js` - Extracts ID, site, domain, and slugs from urls.
 - `normalizeError.js` - Parses connection issues into human-readable logs.
-- `currencyConfig.js` - Mappings for regional native currencies and supported sale selections.
+- `currencyConfig.js` - Mappings for regional native currencies and supported sale selections. selections.
 
 ---
 

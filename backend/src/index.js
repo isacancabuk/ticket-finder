@@ -56,7 +56,7 @@ if (mode === "all" || mode === "fifa") {
   startScheduler("fifa", getNextFIFAQueryToRun, 75 * 1000, 15 * 1000);
 }
 if (mode === "all" || mode === "fr") {
-  startScheduler("fr", getNextFRQueryToRun, 30 * 1000);
+  startScheduler("fr", getNextFRQueryToRun, 15 * 1000);
 }
 if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");

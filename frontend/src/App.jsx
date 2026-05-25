@@ -29,6 +29,7 @@ async function rootAction({ request }) {
       tixPrice: formData.get("tixPrice") || "",
       seanceId: formData.get("seanceId") || "",
       seanceDate: formData.get("seanceDate") || "",
+      priority: formData.get("priority") || "5",
     };
 
     const res = await apiFetch("/queries", {
@@ -82,6 +83,7 @@ async function rootAction({ request }) {
       description: formData.get("description"),
       gogoPrice: formData.get("gogoPrice"),
       tixPrice: formData.get("tixPrice"),
+      priority: formData.get("priority"),
     };
 
     if (formData.has("seanceId")) {

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useRevalidator } from "react-router-dom";
+import { apiFetch } from "../api";
 import styles from "./Card.module.css";
 import "/node_modules/flag-icons/css/flag-icons.min.css";
 
@@ -81,7 +83,9 @@ export default function Card({ query, onClick }) {
     gogoPrice,
     tixPrice,
     seanceDate,
+    priority,
   } = query;
+  const currentPriority = priority ?? 5;
   const isFifa = domain === "FIFA";
   const site = isFifa ? "FifaLogo.svg" : "TicketMaster";
   const imgUrl = new URL(`../assets/${site}.png`, import.meta.url).href;
@@ -145,6 +149,25 @@ export default function Card({ query, onClick }) {
   };
 
   const [copied, setCopied] = useState(false);
+  const [descCopied, setDescCopied] = useState(false);
+  const [localPriority, setLocalPriority] = useState(currentPriority);
+  const revalidator = useRevalidator();
+
+  const handlePriorityClick = useCallback(async (e, level) => {
+    e.stopPropagation();
+    setLocalPriority(level);
+    try {
+      await apiFetch(`/queries/${query.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ priority: level }),
+      });
+      revalidator.revalidate();
+    } catch (err) {
+      console.error("Failed to update priority:", err);
+      setLocalPriority(currentPriority);
+    }
+  }, [query.id, currentPriority, revalidator]);
 
   const handleOrderNoClick = (e) => {
     e.stopPropagation();
@@ -152,6 +175,15 @@ export default function Card({ query, onClick }) {
       navigator.clipboard.writeText(orderNo).catch(() => {});
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
+    }
+  };
+
+  const handleDescriptionClick = (e) => {
+    e.stopPropagation();
+    if (description) {
+      navigator.clipboard.writeText(description).catch(() => {});
+      setDescCopied(true);
+      setTimeout(() => setDescCopied(false), 1500);
     }
   };
 
@@ -167,8 +199,10 @@ export default function Card({ query, onClick }) {
             <div
               className="flex items-center justify-center font-bold text-white text-xs rounded-full"
               style={{
-                width: "24px",
+                minWidth: "24px",
+                width: "auto",
                 height: "24px",
+                padding: "0 6px",
                 backgroundColor: query.placesCount > 0 ? "#10b981" : "#ef4444", // Emerald green vs Red
                 boxShadow: query.placesCount > 0 ? "0 0 10px rgba(16, 185, 129, 0.6)" : "0 0 10px rgba(239, 68, 68, 0.6)",
                 border: "1px solid rgba(255, 255, 255, 0.25)",
@@ -200,9 +234,19 @@ export default function Card({ query, onClick }) {
           )}
         </div>
         {description && (
-          <p className={styles.description} title={description}>
+          <p 
+            className={styles.description} 
+            title="Kopyalamak için tıkla"
+            onClick={handleDescriptionClick}
+            style={{ position: "absolute" }}
+          >
             <span className={`${styles.textSecondary} font-extrabold`}>NOT:</span>{" "}
             {description}
+            {descCopied && (
+              <span className={styles.copiedToast} style={{ right: "auto", left: "0px", top: "-24px" }}>
+                Kopyalandı!
+              </span>
+            )}
           </p>
         )}
         <p 
@@ -332,6 +376,33 @@ export default function Card({ query, onClick }) {
             ↗
           </a>
         )}
+      </div>
+
+      {/* Priority dot row — below all content */}
+      <div className={styles.priorityRow}>
+        <span>ÖNCELİK</span>
+        <div className={styles.priorityDots}>
+          {Array.from({ length: 10 }, (_, i) => {
+            const level = i + 1;
+            const isActive = level <= localPriority;
+            let colorClass = "";
+            if (isActive) {
+              if (level <= 3) colorClass = styles.low;
+              else if (level <= 6) colorClass = styles.medium;
+              else if (level <= 8) colorClass = styles.high;
+              else colorClass = styles.critical;
+            }
+            return (
+              <div
+                key={level}
+                className={`${styles.priorityDot} ${colorClass}`}
+                title={`Öncelik: ${level}`}
+                onClick={(e) => handlePriorityClick(e, level)}
+              />
+            );
+          })}
+        </div>
+        <span className={styles.priorityLabel}>{localPriority}/10</span>
       </div>
     </div>
   );

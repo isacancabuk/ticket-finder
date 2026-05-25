@@ -33,6 +33,14 @@ const PROFIT_SORTS = [
   { label: "↑ En Düşük", value: "LOW" },
 ];
 
+const TICKET_COUNT_CONFIG = [
+  { key: "0", label: "0 Bilet", color: "#94a3b8" },
+  { key: "1-50", label: "1-50 arası", color: "#0ea5e9" },
+  { key: "50-100", label: "50-100 arası", color: "#10b981" },
+  { key: "100-500", label: "100-500 arası", color: "#8b5cf6" },
+  { key: "500+", label: "500+", color: "#f59e0b" },
+];
+
 // Helper to toggle a value in a Set (immutable)
 function toggleInSet(set, value) {
   const next = new Set(set);
@@ -51,12 +59,14 @@ export default function FilterBar({
   countryCounts = {},
   platformCounts = {},
   saleSiteCounts = {},
+  ticketCountCounts = {},
 }) {
   const {
     searchQuery,
     selectedCountries,
     selectedSites,
     selectedSaleSites,
+    selectedTicketCounts,
     sortDateAsc,
     selectedStatuses,
     sortByProfit,
@@ -74,6 +84,7 @@ export default function FilterBar({
       selectedSites: new Set(),
       selectedSaleSites: new Set(),
       selectedStatuses: new Set(),
+      selectedTicketCounts: new Set(),
       sortDateAsc: false,
       sortByProfit: "HIGH",
       primarySort: "profit",
@@ -247,6 +258,30 @@ export default function FilterBar({
                 <span className={styles.filterBadgeDot} style={{ background: "#8b5cf6" }} />
                 <span className={styles.filterBadgeCount}>{count}</span>
                 <span className={styles.filterBadgeLabel}>{key}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Ticket Count Badges */}
+        <div className={styles.badgeRow}>
+          {TICKET_COUNT_CONFIG.map(({ key, label, color }) => {
+            const count = ticketCountCounts[key] || 0;
+            const isActive = selectedTicketCounts?.has(key) || false;
+            const isDisabled = count === 0;
+            return (
+              <button
+                key={key}
+                className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
+                style={{ "--badge-color": color }}
+                onClick={() => {
+                  if (isDisabled) return;
+                  handleChange({ selectedTicketCounts: toggleInSet(selectedTicketCounts, key) });
+                }}
+              >
+                <span className={styles.filterBadgeDot} style={{ background: color }} />
+                <span className={styles.filterBadgeCount}>{count}</span>
+                <span className={styles.filterBadgeLabel}>{label}</span>
               </button>
             );
           })}

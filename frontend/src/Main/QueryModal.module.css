@@ -529,3 +529,24 @@
     color: var(--text-muted);
     margin-top: 5px;
 }
+
+.trendViewContainer {
+    height: 250px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-logs);
+    border-radius: 8px;
+    background: var(--bg-logs-placeholder);
+    padding: 16px 20px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.chartScrollWrapper {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}

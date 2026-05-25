@@ -2,7 +2,7 @@
 
 This document outlines the partially implemented, fully implemented, and rough edges of the current Ticket Availability Checker.
 
-## Working Features (Implemented Today)
+### Working Features (Implemented Today)
 
 - **Query Creation & Editing:** Users can create queries via the header UI. `section`, `maxPrice`, `description`, `gogoPrice`, and `tixPrice` constraints are fully optional.
 - **Section Picker Helper:** A visual "Bölümler" button fetches the manifest for the event URL and provides a dropdown to select one or multiple sections easily, complete with a **search filter**. It shows visually which sections are currently selected in the input.
@@ -13,17 +13,24 @@ This document outlines the partially implemented, fully implemented, and rough e
 - **Dynamic Price Mapping:** European scrapers leverage `priceMapFetcher.js` to extract dynamic event price hierarchies directly from `__NEXT_DATA__` JSON payloads. This provides precise pricing matches for sections.
 - **Minimum Seat Logic:** `minSeats` property is actively evaluated by checking group quantities. Multi-seat queries correctly convert and display the single-seat price in EUR.
 - **Reseller Benchmarking (GOGO & Tix):** Users can define GOGO (`gogoPrice`) and Tix (`tixPrice`) reference values for queries. These bench prices display on Cards, in modals, and within Telegram alerts.
-- **Profit/Loss Notifications:** Fully Turkish-localized Telegram notifications that dynamically calculate and append actual profit/loss logic based on `salePrice`. Shows found section, per-ticket price breakdowns if minSeats > 1, benchmark prices (GOGO/Tix) when set, and any user-provided `description` notes.
+- **Profit/Loss Notifications:** Fully Turkish-localized Telegram notifications that dynamically calculate and append actual profit/loss logic based on `salePrice`. Shows found section, per-ticket price breakdowns if minSeats > 1, benchmark prices (GOGO/Tix) when set, any user-provided `description` notes, and the stadium-wide available ticket count.
 - **Duplicate Notification Prevention:** Scrapes that fail with temporary errors retain the previous availability state (`isAvailable`), preventing annoying notification spam when the block lifts.
 - **Query Status Pausing & Visibility:** Users can halt queries (`STOPPED`). Tickets explicitly marked as `PURCHASED` accurately transition and remain visibly tracked with final profit details.
 - **Queue-Based Ticket Availability:** When ticket prices are missing due to queuing or missing NEXT_DATA, the system accurately flags the ticket as found (using a special `-1` price flag) to prevent ignoring valid tickets, displaying "Price information unavailable" in the UI and Telegram notifications.
 - **Dark Mode Support (Theme System):** Full-featured dark/light theme integration via React Context, synced with OS system preferences (`prefers-color-scheme`) and cached in `localStorage`. Transition-smoothed styling is applied globally via Vanilla CSS custom variables.
+- **Automated Cookie Harvesting (FR & FIFA):** Integrated dynamic background cookie refresh systems (`fr-harvester.js` & `fifa-harvester.js`) with isolated storage profiles (`fr-session-puppeteer` & `fifa-session-puppeteer`) and automated keep-alive page reloads. The backend automatically aligns its User-Agent headers to match the Puppeteer browser signature. Nodemon ignores harvester output updates to prevent backend reboot loops.
+- **Stadium-wide Ticket Availability counting (`placesCount`):** Aggregates and updates stadium-wide ticket availability on all 11 active domains (FR, BE, CH, DE, ES, NL, PL, SE, UK, MX, FIFA). The count is **completely decoupled** from user active section filters or `minSeats` constraints.
+- **Responsive Capsule Badges:** Bilet count badge next to Card logo removes fixed size constraints. For 3-4 digit counts (e.g. `1536`), it stretches into an elegant pill/capsule shape using `minWidth` and padding styles.
+- **Description Note Click-to-Copy:** Click-to-copy note/description trigger (`NOT:`) added to query cards. Copying fires clipboard commands, stops modal query logs details popup propagation (`e.stopPropagation()`), and displays a green sliding `"Kopyalandı!"` alert above the text.
+- **Form Layout Shifting Fix:** Input forms stay vertically static (`justify-start` & `pt-12`). Dynamic seance/date select fields expand downwards seamlessly without layout shifts.
+- **Seating Trend Log Charts:** Log details modals have dedicated "Bilet Trendi" logs tab mapping historical `placesCount` data via a sleek, custom CSS-only vertical bar interactive sparkline chart tracing ticket numbers over the last 24 active hours. Maps "Bilet Sayısı" in place of "Latency" in check logs tables.
+- **Faceted Count Filter Buttons:** Multi-select range groupings (`0`, `1-50 arası`, `50-100 arası`, `100-500 arası`, `500+`) added inside the dashboard filter bar. Operates under a faceted model: range filters narrow down listed cards instantly, but leave matching sibling counts in the same group unaffected, allowing intuitive multi-selection.
 
 ## Current Query Definition (Fields)
 
 - `url`: The TM page url
 - `site`: The explicit provider parsed from the URL (e.g. `TICKETMASTER`)
-- `domain`: `DE`, `ES`, or `UK`
+- `domain`: `DE`, `ES`, `UK`, `FR`, etc.
 - `section`: Target section text (Nullable — null checks all sections, space-separated for multiple).
 - `minSeats`: Count of tickets desired.
 - `maxPrice`: Ceiling cost (Nullable — null accepts any price). Evaluated strictly in the domain's native currency.
@@ -34,14 +41,15 @@ This document outlines the partially implemented, fully implemented, and rough e
 - `tixPrice`: Optional reference price in cents (EUR) for Tix benchmark comparisons.
 - `orderNo`: User operational identification text.
 - `description`: Optional free-text field for query notes visible across the UI and Telegram.
+- `placesCount`: Prisma DB field snapshotting the absolute available ticket count.
 
 ## Current UI Behavior
 
 - **Dynamic Theme Swapper:** Theme Toggle component mounted at the dashboard header allowing immediate, animated transitions between Dark and Light mode.
 - **Card Grid:** Cards automatically filter by derived status strings (Tümü, Bulundu, Fiyat Aşıldı, Aranıyor, vb.). Includes a real-time status summary counter tracking query states.
 - **Card Localization:** Sale pricing, found pricing, profit, loss, and benchmark text are completely in Turkish. Displays GOGO and Tix rates as reference pills when they are configured.
-- **Filter Bar:** A robust filter bar exists for Order No/Event Name text search, Status, Platform, Country, and Sort Direction (including a profit-based sorting option), complete with a "Temizle" reset button.
-- **Log Table:** The modal includes a detailed Logs table. It natively surfaces the `Bulunan Bölüm` (Found Section) in its own column, along with price, latency, and specific error messages.
+- **Faceted Filter & Range Bar:** Robust filter bar for search tags (Order No/Event Name), Status, Platform, Country, and Sort Toggles (including profit-based sorting), accompanied by dynamic, color-coded, multi-select Ticket Count Range badges (`0`, `1-50`, `50-100`, `100-500`, `500+`) that disable automatically on 0 matches. Incorporates a single-click "Temizle" reset button.
+- **Log Table & Trend Tab:** The modal includes a detailed Logs table. It natively surfaces the `Bulunan Bölüm` (Found Section) and `Bilet Sayısı` columns, alongside price, date, and specific error messages. The **"Bilet Trendi"** tab renders the vertical bar sparkline availability chart.
 
 ## Current Pricing & Domain Integrations
 

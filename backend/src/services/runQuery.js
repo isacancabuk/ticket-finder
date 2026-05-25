@@ -1,20 +1,82 @@
 import prisma from "../prisma.js";
-import { fetchBE } from "../fetchers/fetch-be.js";
-import { fetchCH } from "../fetchers/fetch-ch.js";
+import axios from "axios";
 import { fetchFIFA } from "../fetchers/fetch-fifa.js";
 import { fetchMX } from "../fetchers/fetch-mx.js";
-import { fetchDE } from "../fetchers/fetch-de.js";
-import { fetchES } from "../fetchers/fetch-es.js";
-import { fetchNL } from "../fetchers/fetch-nl.js";
-import { fetchPL } from "../fetchers/fetch-pl.js";
-import { fetchSE } from "../fetchers/fetch-se.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
 import { fetchFR } from "../fetchers/fetch-fr.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
+import { normalizeError } from "../utils/normalizeError.js";
+import { getPriceMap } from "./priceMapFetcher.js";
+import {
+  evaluateAvailability,
+  calculatePlacesCount,
+  buildOffersMap,
+} from "./evaluateAvailability.js";
 import {
   normalizePricesToEUR,
   calculateProfitLoss,
 } from "../utils/enrichQueryResponse.js";
+
+/**
+ * EU map-based domains that return ALL sections in a single API response.
+ * For these domains, we make ONE direct HTTP call and evaluate criteria in memory.
+ */
+const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH"];
+
+/**
+ * Domain-specific configuration for direct HTTP fetching (same as runQueryGroup).
+ */
+const EU_DOMAIN_CONFIG = {
+  DE: {
+    baseUrl: "https://availability.ticketmaster.de/api/v2/TM_DE/availability",
+    cookieEnv: "TM_DE_COOKIE",
+    referer: "https://www.ticketmaster.de/",
+    origin: "https://www.ticketmaster.de",
+    priceDomain: "de",
+  },
+  ES: {
+    baseUrl: "https://availability.ticketmaster.es/api/v2/TM_ES/availability",
+    cookieEnv: "TM_ES_COOKIE",
+    referer: "https://www.ticketmaster.es/",
+    origin: "https://www.ticketmaster.es",
+    priceDomain: "es",
+  },
+  NL: {
+    baseUrl: "https://availability.ticketmaster.nl/api/v2/TM_NL/availability",
+    cookieEnv: "TM_NL_COOKIE",
+    referer: "https://www.ticketmaster.nl/",
+    origin: "https://www.ticketmaster.nl",
+    priceDomain: "nl",
+  },
+  PL: {
+    baseUrl: "https://availability.ticketmaster.pl/api/v2/TM_PL/availability",
+    cookieEnv: "TM_PL_COOKIE",
+    referer: "https://www.ticketmaster.pl/",
+    origin: "https://www.ticketmaster.pl",
+    priceDomain: "pl",
+  },
+  BE: {
+    baseUrl: "https://availability.ticketmaster.be/api/v2/TM_BE/availability",
+    cookieEnv: "TM_BE_COOKIE",
+    referer: "https://www.ticketmaster.be/",
+    origin: "https://www.ticketmaster.be",
+    priceDomain: "be",
+  },
+  SE: {
+    baseUrl: "https://availability.ticketmaster.se/api/v2/TM_SE/availability",
+    cookieEnv: "TM_SE_COOKIE",
+    referer: "https://www.ticketmaster.se/",
+    origin: "https://www.ticketmaster.se",
+    priceDomain: "se",
+  },
+  CH: {
+    baseUrl: "https://availability.ticketmaster.ch/api/v2/TM_CH/availability",
+    cookieEnv: "TM_CH_COOKIE",
+    referer: "https://www.ticketmaster.ch/",
+    origin: "https://www.ticketmaster.ch",
+    priceDomain: "ch",
+  },
+};
 
 /**
  * Executes a query and updates the database with the result.
@@ -53,294 +115,306 @@ export async function runQuery(queryId) {
   let result;
 
   try {
-    // Parse multiple sections
-    // FIFA: split on comma only (category names contain spaces, e.g. "Category 1")
-    // Ticketmaster: split on space or comma (section codes are single tokens, e.g. "101 102")
-    const sectionString = query.section ? query.section.trim() : null;
-    let sectionsToCheck;
-    if (!sectionString) {
-      sectionsToCheck = [null]; // null means broad availability mode
-    } else if (query.domain === "FIFA" || query.domain === "FR") {
-      // FIFA and FR: Do NOT split into separate sections.
-      // The availability API returns ALL categories/blocks in one response.
-      // Both fetchers handle multi-section matching internally in one call.
-      sectionsToCheck = [sectionString];
-    } else {
-      sectionsToCheck = sectionString
-        .split(/[\s,]+/)
-        .filter((s) => s.length > 0);
-    }
+    // ── EU map-based domains: single HTTP fetch + in-memory evaluation ───
+    // Instead of calling per-domain fetchers (which each make their own
+    // API + priceMap calls), we make ONE availability API call and ONE
+    // priceMap call, then evaluate section criteria entirely in memory.
+    if (EU_MAP_DOMAINS.includes(query.domain)) {
+      const config = EU_DOMAIN_CONFIG[query.domain];
+      const cookie = process.env[config.cookieEnv] || "";
+      const apiUrl = `${config.baseUrl}/${query.eventId}?subChannelId=1`;
+      const headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+        Accept: "application/json, text/plain, */*",
+        Referer: config.referer,
+        Origin: config.origin,
+        Cookie: cookie,
+      };
 
-    // Check each section and merge results
-    let mergedResult = {
-      success: false,
-      isAvailable: false,
-      foundPrice: null,
-      priceExceeded: false,
-      foundSections: [],
-    };
+      try {
+        const res = await axios.get(apiUrl, { headers, timeout: 10000 });
+        const data = res.data;
 
-    // Track prices separately to avoid mixing available vs price-exceeded results
-    let lowestAvailablePrice = null;
-    let lowestPriceExceededPrice = null;
-
-    for (const section of sectionsToCheck) {
-      let sectionResult;
-
-      if (query.domain === "DE") {
-        sectionResult = await fetchDE({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "ES") {
-        sectionResult = await fetchES({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "NL") {
-        sectionResult = await fetchNL({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "PL") {
-        sectionResult = await fetchPL({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "BE") {
-        sectionResult = await fetchBE({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "SE") {
-        sectionResult = await fetchSE({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "CH") {
-        sectionResult = await fetchCH({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "MX") {
-        sectionResult = await fetchMX({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else if (query.domain === "FR") {
-        sectionResult = await fetchFR({
-          eventId: query.eventId,
-          seanceId: query.seanceId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-          eventUrl: query.eventUrl,
-        });
-      } else if (query.domain === "FIFA") {
-        // FIFA is resale-only — extract variant and enforce
-        let variant = "resale"; // default resale-only
-        try {
-          const parsed = parseTicketmasterUrl(query.eventUrl);
-          if (parsed.variant) {
-            variant = parsed.variant;
-          }
-        } catch {
-          // If parsing fails, use default resale variant
-        }
-
-        // Fail explicitly if variant is not resale
-        if (variant !== "resale") {
-          console.error(
-            `[runQuery] FIFA query ${queryId} has non-resale variant "${variant}" — failing explicitly`,
-          );
-          sectionResult = {
+        if (!data || typeof data !== "object" || !Array.isArray(data.groups)) {
+          result = {
             success: false,
-            errorMessage: `FIFA_VARIANT_ERROR: Only resale variant is supported, got: "${variant}"`,
-            errorCategory: "CONFIG_ERROR",
-            retryable: false,
+            errorMessage: "PARSING_ERROR: response missing expected structure",
+            errorCategory: "PARSING_ERROR",
+            httpStatus: res.status,
           };
         } else {
-          sectionResult = await fetchFIFA({
+          // Single fetch succeeded — evaluate in memory
+          const placesCount = calculatePlacesCount(data);
+          const offersMap = buildOffersMap(data);
+          const priceMap = await getPriceMap(query.eventId, config.priceDomain, cookie);
+
+          const sectionString = query.section ? query.section.trim() : null;
+          const evalResult = evaluateAvailability({
+            data,
+            offersMap,
+            priceMap,
+            section: sectionString,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            placesCount,
+          });
+
+          result = {
+            success: true,
+            isAvailable: evalResult.isAvailable ?? false,
+            foundPrice: evalResult.foundPrice ?? null,
+            priceExceeded: evalResult.priceExceeded ?? false,
+            foundSections: evalResult.foundSections || [],
+            placesCount,
+            eventName: data.event?.name || null,
+          };
+        }
+      } catch (fetchErr) {
+        const normalized = normalizeError(fetchErr);
+        result = {
+          success: false,
+          errorMessage: `${normalized.category}: ${normalized.message}`,
+          errorCategory: normalized.category,
+          httpStatus: normalized.httpStatus,
+          retryable: normalized.retryable,
+        };
+      }
+    } else {
+      // ── Non-EU domains: UK, MX, FR, FIFA ──────────────────────
+      // These domains have special fetch patterns (pagination, cookies, throttling).
+      // Section loop is preserved for these.
+      const sectionString = query.section ? query.section.trim() : null;
+      let sectionsToCheck;
+      if (!sectionString) {
+        sectionsToCheck = [null]; // null means broad availability mode
+      } else if (query.domain === "FIFA" || query.domain === "FR") {
+        // FIFA and FR: Do NOT split into separate sections.
+        // The availability API returns ALL categories/blocks in one response.
+        // Both fetchers handle multi-section matching internally in one call.
+        sectionsToCheck = [sectionString];
+      } else {
+        sectionsToCheck = sectionString
+          .split(/[\s,]+/)
+          .filter((s) => s.length > 0);
+      }
+
+      // Check each section and merge results
+      let mergedResult = {
+        success: false,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        foundSections: [],
+      };
+
+      // Track prices separately to avoid mixing available vs price-exceeded results
+      let lowestAvailablePrice = null;
+      let lowestPriceExceededPrice = null;
+
+      for (const section of sectionsToCheck) {
+        let sectionResult;
+
+        if (query.domain === "FR") {
+          sectionResult = await fetchFR({
+            eventId: query.eventId,
+            seanceId: query.seanceId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            eventUrl: query.eventUrl,
+          });
+        } else if (query.domain === "FIFA") {
+          // FIFA is resale-only — extract variant and enforce
+          let variant = "resale"; // default resale-only
+          try {
+            const parsed = parseTicketmasterUrl(query.eventUrl);
+            if (parsed.variant) {
+              variant = parsed.variant;
+            }
+          } catch {
+            // If parsing fails, use default resale variant
+          }
+
+          // Fail explicitly if variant is not resale
+          if (variant !== "resale") {
+            console.error(
+              `[runQuery] FIFA query ${queryId} has non-resale variant "${variant}" — failing explicitly`,
+            );
+            sectionResult = {
+              success: false,
+              errorMessage: `FIFA_VARIANT_ERROR: Only resale variant is supported, got: "${variant}"`,
+              errorCategory: "CONFIG_ERROR",
+              retryable: false,
+            };
+          } else {
+            sectionResult = await fetchFIFA({
+              eventId: query.eventId,
+              section: section,
+              minSeats: query.minSeats || 1,
+              maxPrice: query.maxPrice,
+              variant: "resale",
+              productId: query.fifaProductId || null,
+            });
+
+            // Persist extracted productId to DB if not already stored
+            if (
+              sectionResult._extractedProductId &&
+              !query.fifaProductId
+            ) {
+              try {
+                await prisma.query.update({
+                  where: { id: queryId },
+                  data: { fifaProductId: sectionResult._extractedProductId },
+                });
+                console.log(
+                  `[runQuery] FIFA productId persisted: ${sectionResult._extractedProductId} (queryId=${queryId})`,
+                );
+              } catch (persistErr) {
+                console.error(
+                  `[runQuery] Failed to persist FIFA productId: ${persistErr.message}`,
+                );
+              }
+            }
+
+            // Handle cooldown skip — don't mark as ERROR
+            if (sectionResult._fifaCooldownSkipped) {
+              console.log(
+                `[runQuery] FIFA query ${queryId} skipped (cooldown active) — preserving previous state`,
+              );
+              // Return early with a non-error result — preserve previous state
+              const latencyMs = Date.now() - start;
+              await prisma.checkResult.create({
+                data: {
+                  queryId: queryId,
+                  status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                  isAvailable: query.isAvailable ?? false,
+                  foundPrice: query.foundPrice ?? null,
+                  priceExceeded: query.priceExceeded ?? false,
+                  foundSection: query.foundSection ?? null,
+                  placesCount: query.placesCount ?? null,
+                  eventName: query.eventName,
+                  errorMessage: sectionResult.errorMessage,
+                  latencyMs,
+                },
+              });
+              // Restore the lastCheckedAt without changing status
+              await prisma.query.update({
+                where: { id: queryId },
+                data: { lastCheckedAt: new Date() },
+              });
+              return {
+                ...query,
+                updatedQuery: query,
+                previousStatus: query.status,
+                previousIsAvailable: query.isAvailable,
+                currentStatus: query.status,
+                currentIsAvailable: query.isAvailable,
+                foundPrice: query.foundPrice,
+                priceExceeded: query.priceExceeded,
+                errorMessage: sectionResult.errorMessage,
+                errorCategory: "COOLDOWN_SKIP",
+              };
+            }
+
+            // Handle FIFA availability 403 — soft temporary state, preserve previous query state
+            if (sectionResult._fifaAvail403) {
+              console.log(
+                `[runQuery] FIFA query ${queryId} got availability 403 — SOFT TEMPORARY, preserving previous state ` +
+                `(status=${query.status}, foundPrice=${query.foundPrice}, foundSection=${query.foundSection}, priceExceeded=${query.priceExceeded})`,
+              );
+              const latencyMs = Date.now() - start;
+              await prisma.checkResult.create({
+                data: {
+                  queryId: queryId,
+                  status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                  isAvailable: query.isAvailable ?? false,
+                  foundPrice: query.foundPrice ?? null,
+                  priceExceeded: query.priceExceeded ?? false,
+                  foundSection: query.foundSection ?? null,
+                  placesCount: query.placesCount ?? null,
+                  eventName: query.eventName,
+                  errorMessage: sectionResult.errorMessage,
+                  latencyMs,
+                },
+              });
+              // Update lastCheckedAt only — do NOT change status, foundPrice, etc.
+              await prisma.query.update({
+                where: { id: queryId },
+                data: { lastCheckedAt: new Date() },
+              });
+              return {
+                ...query,
+                updatedQuery: query,
+                previousStatus: query.status,
+                previousIsAvailable: query.isAvailable,
+                currentStatus: query.status,
+                currentIsAvailable: query.isAvailable,
+                foundPrice: query.foundPrice,
+                priceExceeded: query.priceExceeded,
+                errorMessage: sectionResult.errorMessage,
+                errorCategory: "FIFA_TEMP_403",
+              };
+            }
+          }
+        } else if (query.domain === "MX") {
+          sectionResult = await fetchMX({
             eventId: query.eventId,
             section: section,
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
-            variant: "resale",
-            productId: query.fifaProductId || null,
           });
-
-          // Persist extracted productId to DB if not already stored
-          if (
-            sectionResult._extractedProductId &&
-            !query.fifaProductId
-          ) {
-            try {
-              await prisma.query.update({
-                where: { id: queryId },
-                data: { fifaProductId: sectionResult._extractedProductId },
-              });
-              console.log(
-                `[runQuery] FIFA productId persisted: ${sectionResult._extractedProductId} (queryId=${queryId})`,
-              );
-            } catch (persistErr) {
-              console.error(
-                `[runQuery] Failed to persist FIFA productId: ${persistErr.message}`,
-              );
-            }
-          }
-
-          // Handle cooldown skip — don't mark as ERROR
-          if (sectionResult._fifaCooldownSkipped) {
-            console.log(
-              `[runQuery] FIFA query ${queryId} skipped (cooldown active) — preserving previous state`,
-            );
-            // Return early with a non-error result — preserve previous state
-            const latencyMs = Date.now() - start;
-            await prisma.checkResult.create({
-              data: {
-                queryId: queryId,
-                status: query.status === "FOUND" ? "FOUND" : "FINDING",
-                isAvailable: query.isAvailable ?? false,
-                foundPrice: query.foundPrice ?? null,
-                priceExceeded: query.priceExceeded ?? false,
-                foundSection: query.foundSection ?? null,
-                placesCount: query.placesCount ?? null,
-                eventName: query.eventName,
-                errorMessage: sectionResult.errorMessage,
-                latencyMs,
-              },
-            });
-            // Restore the lastCheckedAt without changing status
-            await prisma.query.update({
-              where: { id: queryId },
-              data: { lastCheckedAt: new Date() },
-            });
-            return {
-              ...query,
-              updatedQuery: query,
-              previousStatus: query.status,
-              previousIsAvailable: query.isAvailable,
-              currentStatus: query.status,
-              currentIsAvailable: query.isAvailable,
-              foundPrice: query.foundPrice,
-              priceExceeded: query.priceExceeded,
-              errorMessage: sectionResult.errorMessage,
-              errorCategory: "COOLDOWN_SKIP",
-            };
-          }
-
-          // Handle FIFA availability 403 — soft temporary state, preserve previous query state
-          if (sectionResult._fifaAvail403) {
-            console.log(
-              `[runQuery] FIFA query ${queryId} got availability 403 — SOFT TEMPORARY, preserving previous state ` +
-              `(status=${query.status}, foundPrice=${query.foundPrice}, foundSection=${query.foundSection}, priceExceeded=${query.priceExceeded})`,
-            );
-            const latencyMs = Date.now() - start;
-            await prisma.checkResult.create({
-              data: {
-                queryId: queryId,
-                status: query.status === "FOUND" ? "FOUND" : "FINDING",
-                isAvailable: query.isAvailable ?? false,
-                foundPrice: query.foundPrice ?? null,
-                priceExceeded: query.priceExceeded ?? false,
-                foundSection: query.foundSection ?? null,
-                placesCount: query.placesCount ?? null,
-                eventName: query.eventName,
-                errorMessage: sectionResult.errorMessage,
-                latencyMs,
-              },
-            });
-            // Update lastCheckedAt only — do NOT change status, foundPrice, etc.
-            await prisma.query.update({
-              where: { id: queryId },
-              data: { lastCheckedAt: new Date() },
-            });
-            return {
-              ...query,
-              updatedQuery: query,
-              previousStatus: query.status,
-              previousIsAvailable: query.isAvailable,
-              currentStatus: query.status,
-              currentIsAvailable: query.isAvailable,
-              foundPrice: query.foundPrice,
-              priceExceeded: query.priceExceeded,
-              errorMessage: sectionResult.errorMessage,
-              errorCategory: "FIFA_TEMP_403",
-            };
-          }
-        }
-      } else if (query.domain === "UK") {
-        sectionResult = await fetchUK({
-          eventId: query.eventId,
-          section: section,
-          minSeats: query.minSeats || 1,
-          maxPrice: query.maxPrice,
-        });
-      } else {
-        throw new Error("UNSUPPORTED_DOMAIN");
-      }
-
-      // Merge results: if any section found tickets, mark as found
-      if (sectionResult.success) {
-        if (!mergedResult.success) {
-          // Reset mergedResult back to a clean success state in case it was overwritten by a previous error
-          mergedResult = {
-            success: true,
-            isAvailable: false,
-            foundPrice: null,
-            priceExceeded: false,
-            foundSections: [],
-          };
+        } else if (query.domain === "UK") {
+          sectionResult = await fetchUK({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+          });
         } else {
-          mergedResult.success = true;
+          throw new Error("UNSUPPORTED_DOMAIN");
         }
 
-        // Propagate eventName if returned by the fetcher (e.g. FIFA)
-        if (sectionResult.eventName && !mergedResult.eventName) {
-          mergedResult.eventName = sectionResult.eventName;
-        }
+        // Merge results: if any section found tickets, mark as found
+        if (sectionResult.success) {
+          if (!mergedResult.success) {
+            mergedResult = {
+              success: true,
+              isAvailable: false,
+              foundPrice: null,
+              priceExceeded: false,
+              foundSections: [],
+            };
+          } else {
+            mergedResult.success = true;
+          }
 
-        // Propagate eventDate if returned by the fetcher (e.g. FIFA)
-        if (sectionResult.eventDate && !mergedResult.eventDate) {
-          mergedResult.eventDate = sectionResult.eventDate;
-        }
+          // Propagate eventName if returned by the fetcher (e.g. FIFA)
+          if (sectionResult.eventName && !mergedResult.eventName) {
+            mergedResult.eventName = sectionResult.eventName;
+          }
 
-        // Propagate placesCount if returned by the fetcher (e.g. FR)
-        if (sectionResult.placesCount != null) {
-          mergedResult.placesCount = sectionResult.placesCount;
-        }
+          // Propagate eventDate if returned by the fetcher (e.g. FIFA)
+          if (sectionResult.eventDate && !mergedResult.eventDate) {
+            mergedResult.eventDate = sectionResult.eventDate;
+          }
 
-        // Track priceExceeded independently: if ANY section has price exceeded, mark it
-        if (sectionResult.priceExceeded) {
-          mergedResult.priceExceeded = true;
-        }
+          // Propagate placesCount if returned by the fetcher
+          if (sectionResult.placesCount != null) {
+            mergedResult.placesCount = sectionResult.placesCount;
+          }
+
+          // Track priceExceeded independently
+          if (sectionResult.priceExceeded) {
+            mergedResult.priceExceeded = true;
+          }
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            // Track which section found tickets
-            // FIFA & FR: use the fetcher's own foundSection (tracks which category or block produced the seats)
             if ((query.domain === "FIFA" || query.domain === "FR") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
             }
-            // Track available prices separately
             if (sectionResult.foundPrice != null) {
               if (
                 lowestAvailablePrice == null ||
@@ -353,39 +427,37 @@ export async function runQuery(queryId) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            // Track price-exceeded sections too
-            // FIFA & FR: use the fetcher's own foundSection for price-exceeded categories/blocks
             if ((query.domain === "FIFA" || query.domain === "FR") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
             }
-          // Track price-exceeded prices separately (only when not available)
-          if (
-            lowestPriceExceededPrice == null ||
-            sectionResult.foundPrice < lowestPriceExceededPrice
-          ) {
-            lowestPriceExceededPrice = sectionResult.foundPrice;
+            if (
+              lowestPriceExceededPrice == null ||
+              sectionResult.foundPrice < lowestPriceExceededPrice
+            ) {
+              lowestPriceExceededPrice = sectionResult.foundPrice;
+            }
+          }
+        } else {
+          // If any section fails, propagate error
+          if (!mergedResult.success) {
+            mergedResult = sectionResult;
           }
         }
-      } else {
-        // If any section fails, propagate error
-        if (!mergedResult.success) {
-          mergedResult = sectionResult;
-        }
       }
-    }
 
-    // Set final foundPrice: prefer available prices over price-exceeded prices
-    if (lowestAvailablePrice != null) {
-      mergedResult.foundPrice = lowestAvailablePrice;
-      mergedResult.priceExceeded = false;
-    } else if (lowestPriceExceededPrice != null) {
-      mergedResult.foundPrice = lowestPriceExceededPrice;
-      mergedResult.priceExceeded = true;
-    }
+      // Set final foundPrice: prefer available prices over price-exceeded prices
+      if (lowestAvailablePrice != null) {
+        mergedResult.foundPrice = lowestAvailablePrice;
+        mergedResult.priceExceeded = false;
+      } else if (lowestPriceExceededPrice != null) {
+        mergedResult.foundPrice = lowestPriceExceededPrice;
+        mergedResult.priceExceeded = true;
+      }
 
-    result = mergedResult;
+      result = mergedResult;
+    }
   } catch (err) {
     result = {
       success: false,
