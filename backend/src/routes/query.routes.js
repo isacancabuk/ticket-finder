@@ -719,4 +719,63 @@ router.get("/:id/logs", async (req, res) => {
   }
 });
 
+// Get aggregated seating availability trends for a query
+router.get("/:id/trend", async (req, res) => {
+  try {
+    const queryId = req.params.id;
+    const range = req.query.range || "24h";
+
+    let data = [];
+    if (range === "24h") {
+      data = await prisma.$queryRaw`
+        SELECT 
+          DATE_TRUNC('hour', "checkedAt") AS "bucket",
+          MAX("placesCount") AS "count"
+        FROM "CheckResult"
+        WHERE "queryId" = ${queryId}
+          AND "checkedAt" >= NOW() - INTERVAL '24 hours'
+          AND "placesCount" IS NOT NULL
+        GROUP BY DATE_TRUNC('hour', "checkedAt")
+        ORDER BY "bucket" ASC;
+      `;
+    } else if (range === "7d") {
+      data = await prisma.$queryRaw`
+        SELECT 
+          DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour' AS "bucket",
+          MAX("placesCount") AS "count"
+        FROM "CheckResult"
+        WHERE "queryId" = ${queryId}
+          AND "checkedAt" >= NOW() - INTERVAL '7 days'
+          AND "placesCount" IS NOT NULL
+        GROUP BY 
+          DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour'
+        ORDER BY "bucket" ASC;
+      `;
+    } else {
+      // "all" - group by day
+      data = await prisma.$queryRaw`
+        SELECT 
+          DATE_TRUNC('day', "checkedAt") AS "bucket",
+          MAX("placesCount") AS "count"
+        FROM "CheckResult"
+        WHERE "queryId" = ${queryId}
+          AND "placesCount" IS NOT NULL
+        GROUP BY DATE_TRUNC('day', "checkedAt")
+        ORDER BY "bucket" ASC;
+      `;
+    }
+
+    // Map database results to safe JSON values
+    const formatted = data.map((row) => ({
+      bucket: row.bucket,
+      count: row.count !== null ? Number(row.count) : null,
+    }));
+
+    res.json(formatted);
+  } catch (err) {
+    console.error("[query.routes] Failed to load trend metrics:", err.message);
+    res.status(500).json({ error: "Dahili sunucu hatası" });
+  }
+});
+
 export default router;

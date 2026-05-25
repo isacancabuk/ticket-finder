@@ -3,11 +3,12 @@
 Use this guide to know exactly which files to edit when making common changes to the application.
 
 ## 1. Adding a new query input field
-*e.g. adding a "description" constraint, note, "salesSite", "gogoPrice", or "tixPrice".*
+*e.g. adding a "description" constraint, note, "salesSite", "gogoPrice", "tixPrice", or "priority".*
 - **`backend/prisma/schema.prisma`**: Add the field to the `Query` model. Create migration `npx prisma db push`.
 - **`backend/src/routes/query.routes.js`**: Parse the field from `req.body` in `POST /` (for creation) and `PATCH /:id` (for editing). Add validation (e.g. convert decimal inputs to cents).
 - **`frontend/src/App.jsx`**: Add it to the formData payloads in `rootAction` under `intent === "create"` and `intent === "edit"`.
 - **`frontend/src/Header/HeaderSection.jsx`**: Add the visual input binding to `INPUTS` configuration const or forms.
+- **`frontend/src/Main/Card.jsx`**: For inline-editable fields like `priority`, add click-to-adjust UI with direct PATCH API calls.
 - **`frontend/src/Main/QueryModal.jsx`**: Add it to editing form fields inside the modal render logic.
 
 ## 2. Changing Prisma schema / database fields
@@ -25,13 +26,19 @@ Use this guide to know exactly which files to edit when making common changes to
 - **UI Mapping**: `frontend/src/Main/MainSection.jsx` (`getDisplayStatus`) and `frontend/src/Main/Card.jsx` (`STATUS_LABELS`).
 
 ## 5. Changing Availability Checking, Seating Counts & Scraping Logic
-- **`backend/src/fetchers/fetch-*.js`**: Modify scraping logic (e.g., broad mode checking, seat mapping, or `placesCount` aggregations). Scrapers are structured by domain (FR, DE, ES, UK, MX, FIFA, etc.).
+- **`backend/src/fetchers/fetch-*.js`**: Modify scraping logic (e.g., broad mode checking, seat mapping, or `placesCount` aggregations). Scrapers are structured by domain (FR, DE, ES, UK, MX, FIFA, etc.). Note: EU fetchers (DE, ES, NL, etc.) are no longer called directly by `runQuery.js` — they remain available for standalone use but grouped/individual EU execution now uses direct HTTP + `evaluateAvailability.js`.
+- **`backend/src/services/evaluateAvailability.js`**: Shared in-memory evaluation module. Processes raw API response `groups` and `offers` against query criteria (section, minSeats, maxPrice). Used by both `runQuery.js` (single queries) and `runQueryGroup.js` (grouped queries) for EU map-based domains.
+- **`backend/src/services/runQueryGroup.js`**: Grouped execution service for EU map-based domains. Performs a single API fetch per event, then evaluates each sibling query's criteria independently via `evaluateAvailability.js`.
 - **`backend/src/services/priceMapFetcher.js`**: Swapping or updating the algorithm that downloads event page HTML and extracts raw `__NEXT_DATA__` JSON price structures (`getPriceMap`).
-- **`backend/src/services/runQuery.js`**: Maps the result of `fetch-*` into DB mutations (including `placesCount` updates). Modifying how `isAvailable` or `foundSectionStr` are merged or retained across errors happens here.
+- **`backend/src/services/runQuery.js`**: For EU domains, makes a single direct HTTP call to the availability API and evaluates via `evaluateAvailability.js`. For non-EU domains (UK, MX, FR, FIFA), calls per-domain fetchers. Maps results into DB mutations (including `placesCount` updates). Modifying how `isAvailable` or `foundSectionStr` are merged or retained across errors happens here.
 
-## 5a. Managing Cookie Harvester Daemons & Start CLIs
+## 5a. Managing Scheduler, Priority Scoring & Query Grouping
+- **`backend/src/services/getNextQueryToRun.js`**: Contains the quadratic priority scoring formula (`1 + priority²`), candidate pool size, and per-lane selector functions. Modify to change how queries are selected each tick.
+- **`backend/src/scheduler/startScheduler.js`**: The check loop implementation. Contains grouping detection logic (EU domain grouping by `eventId + domain`, FR séance grouping by `eventId + seanceId`). Routes queries to `runQueryGroup` (EU grouped), `runQuery` (individual), or sequential FR execution.
+- **`backend/start.js` & `backend/src/index.js`**: Interactive command-line selections for selecting and firing specific scheduler and harvester modules. Watcher ignores are placed inside backend nodemon packages.
+
+## 5b. Managing Cookie Harvester Daemons
 - **`backend/src/fetchers/fr-harvester.js` & `fifa-harvester.js`**: Contains Puppeteer real-browser automation parameters, browser profile configurations, page load URLs, and randomized reload timing blocks.
-- **`backend/start.js` & `backend/src/index.js`**: Interactive command-line selections for selecting and firing specific harvester processes. Watcher ignores are placed inside backend nodemon packages.
 
 ## 6. Changing Telegram Notifications
 - **`backend/src/services/buildTelegramMessage.js`**: Centralizing formatting logic for Telegram messages (e.g., adding local currency symbols, changing profit math markdown, adding ticket breakdowns, displaying GOGO and Tix reference prices, or appending the `description` field).

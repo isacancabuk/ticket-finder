@@ -39,14 +39,22 @@ It is critical to distinguish between the different price variables in the syste
 
 - Runs centrally inside `src/scheduler/startScheduler.js` and can be initialized via an interactive CLI selection process (`start.js`) allowing developers to choose which scraper/scheduler instance to run to prevent log clutter.
 - An asynchronous `setInterval` ticks sequentially. It avoids overlaps with an `isRunning` lock.
-- Uses `getNextQueryToRun.js` enforcing a round-robin style single-thread queue across all active queries.
+- **Priority-weighted Selection:** Uses `getNextQueryToRun.js` with quadratic priority scoring: `score = secondsSinceLastCheck × (1 + priority²)`. Priority 10 queries accumulate score ~3.9× faster than priority 5, ensuring dramatically more frequent checks. A candidate pool of 50 queries is evaluated each tick.
+- **Anti-starvation Guarantee:** Time always dominates — a priority-0 query waiting long enough will eventually outsccore any priority-10 query.
+- **Domain Diversity:** The main `getNextQueryToRun()` function prefers different domains than the last selected query.
+
+## Query Grouping
+
+- **EU Map-based Domains (DE, ES, NL, PL, BE, SE, CH):** When the scheduler picks a query, it checks for sibling queries sharing the same `eventId + domain`. If found, `runQueryGroup.js` executes a **single API fetch** and evaluates each query's criteria independently in memory via `evaluateAvailability.js`. This eliminates redundant API calls.
+- **FR Séance-based Grouping:** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance + pricing grid data across the group.
+- **Non-groupable Domains:** UK, MX (quickpicks API) and FIFA (special handling) continue to use individual execution.
 
 ## Scraper Execution (`fetchers/fetch-*`)
 
 - **Dynamic Price Maps (`priceMapFetcher.js`):** European Ticketmaster scrapers (DE, ES, NL, BE, SE, CH, PL, FR) fetch the event page HTML to extract `__NEXT_DATA__` and construct a dynamic `priceType -> priceLevel -> price` mapping using `getPriceMap()`. This ensures accurate cents-level pricing evaluations.
 - **Section Sorting (`classifyManifestSection.js`):** Manifest sections are classified into priority buckets (Floor/Standing, Premium named Loge/Box, non-numeric codes, and numeric seating sections) using `sortManifestSections()`.
 - **Broad Availability Mode:** If `section` is null or empty, the scraper operates in Broad Availability Mode, matching *any* active section.
-- **Multiple Sections:** If `section` contains multiple codes (separated by spaces or commas), it iterates through them to check.
+- **Multiple Sections:** EU map-based domains handle multi-section queries in a single API call — the `evaluateAvailability.js` module evaluates all sections against the shared response in memory. UK and MX require per-section API calls due to their quickpicks API design. FR and FIFA handle multi-section matching internally within their fetchers.
 - **Seat Validations:** Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
 - **Returns:** Scrapers return `isAvailable`, `foundPrice` (or a special `-1` price flag), `priceExceeded`, an array of `foundSections`, and crucially, the stadium-wide **`placesCount`** representing the absolute total of active tickets.
 
@@ -76,10 +84,9 @@ The frontend relies on combinations of fields to render a derived "Display Statu
 - If `status === "ERROR"` -> `HATA` (regardless of `isAvailable`)
 - **Pill Badge Stretching:** The placesCount circular indicator next to the card logo removes the fixed `24px` width. For 3-4 digit counts (e.g. `1536`), it leverages `minWidth: "24px"` and `padding: "0 6px"` inline parameters with tailwind `rounded-full` classes to gracefully adapt into an elegant capsule.
 
-## 📉 Logs sparkline trend visualizer & Faceted Filters
-
-- **Hourly Seating Trend Chart:** Relational DB schemas map a historical check record model (`CheckResult.placesCount`). Under the **"Bilet Trendi"** log tab, the UI renders a custom CSS-only vertical bar interactive sparkline chart tracing ticket numbers over the last 24 active check hours. "Latency" is replaced with business-centric "Bilet Sayısı" metrics in log grids.
-- **Faceted Ticket Count Filters:** The dashboard integrates a range-based multi-select filter (`0`, `1-50`, `50-100`, `100-500`, `500+`). The filter uses faceted cross-filtering: selecting a range instantly updates lists, but leaves the counts on sibling ranges in the same group unaffected, allowing intuitive multi-selection.
+- **Logs sparkline trend visualizer & Faceted Filters:**
+  - **High-Performance Seating Trend Chart:** Historical check record availability (`CheckResult.placesCount`) is aggregated directly in PostgreSQL via a dedicated raw SQL endpoint (`/queries/:id/trend?range=...`). This aggregates by **hour** (for `24h` and `7d` ranges) and by **day** (for `all` history). The frontend modal renders a scrollable vertical-bar sparkline chart with responsive column widths and custom dynamic tooltips/labels. "Latency" is replaced with business-centric "Bilet Sayısı" metrics in log grids.
+  - **Faceted Ticket Count Filters:** The dashboard integrates a range-based multi-select filter (`0`, `1-50`, `50-100`, `100-500`, `500+`). The filter uses faceted cross-filtering: selecting a range instantly updates lists, but leaves the counts on sibling ranges in the same group unaffected, allowing intuitive multi-selection.
 
 ## Telegram Notification Triggers
 

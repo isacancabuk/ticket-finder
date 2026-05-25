@@ -39,6 +39,7 @@ export default function QueryModal({ query, onClose }) {
   const [logsLoading, setLogsLoading] = useState(true);
   const [logFilter, setLogFilter] = useState("significant");
   const [isEditing, setIsEditing] = useState(false);
+  const [trendRange, setTrendRange] = useState("24h");
   const chartScrollRef = useRef(null);
 
   // Automatically scroll the trend chart to the far right so the latest hours are visible first
@@ -73,7 +74,7 @@ export default function QueryModal({ query, onClose }) {
         } else if (logFilter === "found") {
           logUrl += "?filter=found";
         } else if (logFilter === "trend") {
-          logUrl += "?filter=all";
+          logUrl = `/queries/${query.id}/trend?range=${trendRange}`;
         }
         const res = await apiFetch(logUrl);
         if (res.ok && !cancelled) {
@@ -91,7 +92,7 @@ export default function QueryModal({ query, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [query.id, logFilter]);
+  }, [query.id, logFilter, trendRange]);
 
   // Close modal after delete completes
   useEffect(() => {
@@ -518,76 +519,105 @@ export default function QueryModal({ query, onClose }) {
           {logFilter === "trend" ? (
             /* Spacious Graphical Trend View */
             <div className={styles.trendViewContainer}>
+              <div className={styles.trendHeader}>
+                <h4 className={styles.chartTitle} style={{ margin: 0 }}>
+                  {trendRange === "24h" && "Müsait Bilet Sayısı Trendi (Son 24 Saat)"}
+                  {trendRange === "7d" && "Müsait Bilet Sayısı Trendi (Son 7 Gün)"}
+                  {trendRange === "all" && "Müsait Bilet Sayısı Trendi (Tüm Zamanlar)"}
+                </h4>
+                <div className={styles.trendRangeTabs}>
+                  <button
+                    className={`${styles.trendRangeTab} ${trendRange === "24h" ? styles.activeTrendRangeTab : ""}`}
+                    onClick={() => setTrendRange("24h")}
+                  >
+                    Son 24 Saat
+                  </button>
+                  <button
+                    className={`${styles.trendRangeTab} ${trendRange === "7d" ? styles.activeTrendRangeTab : ""}`}
+                    onClick={() => setTrendRange("7d")}
+                  >
+                    Son 7 Gün
+                  </button>
+                  <button
+                    className={`${styles.trendRangeTab} ${trendRange === "all" ? styles.activeTrendRangeTab : ""}`}
+                    onClick={() => setTrendRange("all")}
+                  >
+                    Tümü
+                  </button>
+                </div>
+              </div>
+
               {logsLoading ? (
-                <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%" }}>
+                <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
                   <p>Yükleniyor...</p>
                 </div>
               ) : (() => {
-                const hourlyData = [];
-                if (logs && logs.length > 0) {
-                  const hoursMap = {};
-                  logs.forEach(log => {
-                    if (log.placesCount != null) {
-                      const date = new Date(log.checkedAt);
-                      const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
-                      const dayStr = `${date.getDate()}/${(date.getMonth() + 1)}`;
-                      const key = `${dayStr} ${hourStr}`;
-                      if (hoursMap[key] === undefined || log.placesCount > hoursMap[key].count) {
-                        hoursMap[key] = {
-                          label: hourStr,
-                          fullLabel: `${dayStr} - ${hourStr}`,
-                          count: log.placesCount,
-                          time: date.getTime()
-                        };
-                      }
-                    }
-                  });
+                const trendData = (logs || []).map(item => {
+                  if (!item.bucket) return null;
+                  const date = new Date(item.bucket);
+                  let label = "";
+                  let fullLabel = "";
+                  if (trendRange === "24h") {
+                    const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
+                    label = hourStr;
+                    const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                    fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
+                  } else if (trendRange === "7d") {
+                    const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
+                    const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                    label = `${dayStr} ${hourStr}`;
+                    fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
+                  } else {
+                    // all
+                    const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                    label = dayStr;
+                    fullLabel = `${dayStr}/${date.getFullYear()}`;
+                  }
+                  return {
+                    label,
+                    fullLabel,
+                    count: item.count || 0,
+                    time: date.getTime()
+                  };
+                }).filter(Boolean);
 
-                  const sortedHours = Object.values(hoursMap)
-                    .sort((a, b) => a.time - b.time)
-                    .slice(-24);
-                    
-                  hourlyData.push(...sortedHours);
-                }
-
-                if (hourlyData.length === 0) {
+                if (trendData.length === 0) {
                   return (
-                    <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%" }}>
-                      <p>Son 24 saat içinde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
+                    <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
+                      <p>Seçilen zaman diliminde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
                     </div>
                   );
                 }
 
-                const maxCount = Math.max(...hourlyData.map(h => h.count), 1);
+                const maxCount = Math.max(...trendData.map(h => h.count), 1);
+                // Exact fits to 720px width without scrolling unless necessary
+                const containerMinWidth = Math.max(720, trendData.length * 28);
 
                 return (
-                  <>
-                    <h4 className={styles.chartTitle} style={{ marginBottom: "15px" }}>Müsait Bilet Sayısı Trendi (Son 24 Saatlik Dilim)</h4>
-                    <div className={styles.chartScrollWrapper} ref={chartScrollRef}>
-                      <div className={styles.chartContainer} style={{ height: "140px", padding: "10px 10px", minWidth: "1200px" }}>
-                        {hourlyData.map((data, idx) => {
-                          const percentHeight = Math.max((data.count / maxCount) * 100, 4);
-                          return (
-                            <div key={idx} className={styles.chartBarWrapper}>
-                              <div className={styles.chartBarValue} style={{ fontSize: "11px" }}>{data.count}</div>
-                              <div className={styles.chartBarContainer} style={{ width: "14px", borderRadius: "7px" }}>
-                                <div
-                                  className={styles.chartBar}
-                                  style={{
-                                    height: `${percentHeight}%`,
-                                    backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
-                                    boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
-                                    borderRadius: "7px"
-                                  }}
-                                />
-                              </div>
-                              <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
+                  <div className={styles.chartScrollWrapper} ref={chartScrollRef}>
+                    <div className={styles.chartContainer} style={{ height: "135px", padding: "10px 10px", minWidth: `${containerMinWidth}px`, justifyContent: "space-around" }}>
+                      {trendData.map((data, idx) => {
+                        const percentHeight = Math.max((data.count / maxCount) * 100, 4);
+                        return (
+                          <div key={idx} className={styles.chartBarWrapper} title={`${data.fullLabel}\nMüsait Bilet: ${data.count}`}>
+                            <div className={styles.chartBarValue} style={{ fontSize: "10px" }}>{data.count}</div>
+                            <div className={styles.chartBarContainer} style={{ width: "16px", borderRadius: "8px" }}>
+                              <div
+                                className={styles.chartBar}
+                                style={{
+                                  height: `${percentHeight}%`,
+                                  backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
+                                  boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
+                                  borderRadius: "8px"
+                                }}
+                              />
                             </div>
-                          );
-                        })}
-                      </div>
+                            <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  </>
+                  </div>
                 );
               })()}
             </div>
