@@ -34,7 +34,7 @@ Use this guide to know exactly which files to edit when making common changes to
 
 ## 5a. Managing Scheduler, Priority Scoring & Query Grouping
 - **`backend/src/services/getNextQueryToRun.js`**: Contains the quadratic priority scoring formula (`1 + priority²`), candidate pool size, and per-lane selector functions. Modify to change how queries are selected each tick.
-- **`backend/src/scheduler/startScheduler.js`**: The check loop implementation. Contains grouping detection logic (EU domain grouping by `eventId + domain`, FR séance grouping by `eventId + seanceId`). Routes queries to `runQueryGroup` (EU grouped), `runQuery` (individual), or sequential FR execution.
+- **`backend/src/scheduler/startScheduler.js`**: The check loop implementation. Contains grouping detection logic (EU domain grouping by `eventId + domain`, FR séance grouping by `eventId + seanceId`). Routes queries to `runQueryGroup` (EU grouped), `runQuery` (individual), or sequential FR execution (with `frCache` sharing of séance data, pricing grids, and interactive seat maps).
 - **`backend/start.js` & `backend/src/index.js`**: Interactive command-line selections for selecting and firing specific scheduler and harvester modules. Watcher ignores are placed inside backend nodemon packages.
 
 ## 5b. Managing Cookie Harvester Daemons

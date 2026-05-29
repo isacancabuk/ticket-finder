@@ -46,7 +46,7 @@ It is critical to distinguish between the different price variables in the syste
 ## Query Grouping
 
 - **EU Map-based Domains (DE, ES, NL, PL, BE, SE, CH):** When the scheduler picks a query, it checks for sibling queries sharing the same `eventId + domain`. If found, `runQueryGroup.js` executes a **single API fetch** and evaluates each query's criteria independently in memory via `evaluateAvailability.js`. This eliminates redundant API calls.
-- **FR Séance-based Grouping:** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance + pricing grid data across the group.
+- **FR Séance-based Grouping:** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance, pricing grid, and interactive seat map data (with a 30-second TTL), completely eliminating redundant heavy API fetches and delays across the group.
 - **Non-groupable Domains:** UK, MX (quickpicks API) and FIFA (special handling) continue to use individual execution.
 
 ## Scraper Execution (`fetchers/fetch-*`)

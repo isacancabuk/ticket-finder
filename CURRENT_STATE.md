@@ -12,7 +12,7 @@ This document outlines the partially implemented, fully implemented, and rough e
 - **Multi-Domain & FIFA Checks:** Reliable API/HTML based scraping for European Ticketmaster domains (DE, ES, NL, BE, SE, CH, PL), UK, MX (alphanumeric IDs), and FIFA. FIFA integration leverages intelligent request throttling, 15-second minimum intervals, and dynamic cookie refreshes to avoid DataDome 403 Forbidden errors.
 - **Priority-weighted Scheduling:** Each query has a `priority` field (0-10, default 5). The scheduler uses quadratic scoring: `score = seconds × (1 + priority²)`. Priority 10 queries accumulate score ~3.9× faster than priority 5, resulting in dramatically more frequent checks. Anti-starvation is guaranteed — time always dominates eventually.
 - **Query Grouping (EU Domains):** When the scheduler picks an EU map-based query, it detects sibling queries sharing the same `eventId + domain`. `runQueryGroup.js` performs a **single API fetch** and evaluates each query's criteria independently in memory via `evaluateAvailability.js`, eliminating redundant API calls.
-- **Query Grouping (FR Séance):** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance + pricing grid data across the group.
+- **Query Grouping (FR Séance):** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance, pricing grid, and interactive seat maps (with a 30-second TTL), completely eliminating redundant heavy API fetches and setTimeout delays across the group.
 - **Inline Priority Editing:** Priority can be adjusted directly on cards via a 10-dot color-coded selector (grey 1-3, blue 4-6, amber 7-8, emerald 9-10). Clicking a dot patches the priority via API immediately.
 - **Dynamic Price Mapping:** European scrapers leverage `priceMapFetcher.js` to extract dynamic event price hierarchies directly from `__NEXT_DATA__` JSON payloads. This provides precise pricing matches for sections.
 - **Minimum Seat Logic:** `minSeats` property is actively evaluated by checking group quantities. Multi-seat queries correctly convert and display the single-seat price in EUR.
@@ -69,7 +69,6 @@ The system evaluates availability and user pricing actively:
 ## Current Rough Edges / Known Limitations
 
 - **TM Cookie dependency:** There is no automated session rotation for domains that require them. When `.env` cookie strings expire, scrapers might return continuous `401 Unauthorized` or `403 Forbidden` errors.
-- **FR Seat Map Redundancy in Groups:** FR grouped queries share séance + pricing data via frCache, but seat map API calls (e:2, e:3) are still made per-query since the FR fetcher tightly couples fetch and evaluation. This is a known trade-off for code simplicity.
 
 ---
 

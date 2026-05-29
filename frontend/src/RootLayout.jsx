@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useLoaderData, useRevalidator } from "react-router-dom";
+import { apiFetch } from "./api";
 import HeaderSection from "./Header/HeaderSection";
 import MainSection from "./Main/MainSection";
 import QueryModal from "./Main/QueryModal";
@@ -20,6 +21,36 @@ export function RootLayout() {
     }, 10_000);
 
     return () => clearInterval(interval);
+  }, [revalidator]);
+
+  // Auto-expire: stop queries whose event date has passed
+  // Runs on first mount and every 5 minutes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function runAutoExpire() {
+      try {
+        const res = await apiFetch("/queries/auto-expire", { method: "POST" });
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          if (data.expired > 0 && revalidator.state === "idle") {
+            revalidator.revalidate();
+          }
+        }
+      } catch {
+        // Auto-expire is non-critical — silently fail
+      }
+    }
+
+    // Run immediately on mount
+    runAutoExpire();
+
+    // Then every 5 minutes
+    const interval = setInterval(runAutoExpire, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [revalidator]);
 
   // Keep selectedQuery in sync with fresh data after revalidation or change in queries

@@ -108,26 +108,55 @@ export function startScheduler(
         const siblings = await prisma.query.findMany({ where: siblingWhere });
 
         if (siblings.length > 1) {
+          const eventName = query.eventName || "Unknown Event";
           console.log(
-            `[scheduler-${lane}] 🔗 FR séance group: ${siblings.length} queries for event ${query.eventId} (séance=${groupKey || "default"})`,
+            `[scheduler-${lane}] 🔗 FR séance group: ${siblings.length} queries for "${eventName}" (eventId=${query.eventId}, séance=${groupKey || "default"})`,
           );
           results = [];
-          for (const sibling of siblings) {
+          const queryCount = siblings.length;
+
+          for (let i = 0; i < queryCount; i++) {
+            const sibling = siblings[i];
+            const isLast = i === queryCount - 1;
+            const treeChar = isLast ? "└─" : "├─";
+            const sectionLabel = sibling.section || "Tümü";
+            const seatsLabel = sibling.minSeats || 1;
+            const priceLabel = sibling.maxPrice
+              ? `${(sibling.maxPrice / 100).toFixed(0)}€`
+              : "∞";
+
             try {
-              console.log(
-                `[scheduler-${lane}]   ├─ Running FR query ${sibling.id.slice(0, 8)}… section=${sibling.section || "ALL"} minSeats=${sibling.minSeats || 1}`,
-              );
               const result = await runQuery(sibling.id);
               results.push(result);
+
+              // Build match label matching runQueryGroup style
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr = result.foundPrice != null && result.foundPrice !== -1
+                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  : "fiyat yok";
+                const sectionStr = result.updatedQuery?.foundSection || "—";
+                matchLabel = `✅ MATCH (${priceStr} in ${sectionStr})`;
+              } else if (result.priceExceeded) {
+                const priceStr = result.foundPrice != null
+                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  : "—";
+                matchLabel = `⚠️ PRICE_EXCEEDED (${priceStr})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+
+              console.log(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+              );
             } catch (err) {
               console.error(
-                `[scheduler-${lane}]   ├─ FR query ${sibling.id.slice(0, 8)}… failed: ${err.message}`,
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,
               );
             }
           }
-          console.log(
-            `[scheduler-${lane}]   └─ FR group complete: ${results.length}/${siblings.length} queries processed`,
-          );
         } else {
           console.log(
             `[scheduler-${lane}] Running query (domain=FR eventId=${query.eventId} eventName="${query.eventName || "Unknown Event"}" section=${query.section || "ALL"} priority=${query.priority ?? 5})`,

@@ -73,6 +73,8 @@ export function parseTicketmasterUrl(url) {
     "ticketmaster.ch": "CH",
     "ticketmaster.com.mx": "MX",
     "ticketmaster.fr": "FR",
+    "ticketmaster.it": "IT",
+    "shop.ticketmaster.it": "IT",
   };
 
   const domain = domainMap[hostname];
@@ -123,6 +125,42 @@ export function parseTicketmasterUrl(url) {
 
     if (!/^\d+$/.test(eventId)) {
       throw new Error(`FR Event ID (idmanif/idpack) must be numeric, got: "${eventId}"`);
+    }
+  } else if (domain === "IT") {
+    if (hostname === "shop.ticketmaster.it") {
+      const lastSegment = segments[segments.length - 1] || "";
+      const shopMatch = lastSegment.match(/[-_](\d+)\.html$/);
+      if (!shopMatch) {
+        throw new Error(`Invalid Ticketmaster IT Shop URL: could not extract product ID from "${lastSegment}"`);
+      }
+      eventId = shopMatch[1];
+      eventSlug = lastSegment.replace(/[-_]\d+\.html$/, "");
+    } else {
+      const eventIdx = segments.indexOf("event");
+      if (eventIdx !== -1 && eventIdx + 1 < segments.length) {
+        eventId = segments[eventIdx + 1];
+        if (eventIdx > 0) {
+          eventSlug = decodeURIComponent(segments[eventIdx - 1]);
+        }
+      } else {
+        if (segments[segments.length - 1] === "ticketmaster" && segments.length >= 2) {
+          eventId = segments[segments.length - 2];
+          if (segments.length >= 4 && segments[segments.length - 3] === "event") {
+            eventSlug = decodeURIComponent(segments[segments.length - 4]);
+          } else if (segments.length >= 3) {
+            eventSlug = decodeURIComponent(segments[segments.length - 3]);
+          }
+        } else {
+          eventId = segments[segments.length - 1];
+          if (segments.length >= 2) {
+            eventSlug = decodeURIComponent(segments[segments.length - 2]);
+          }
+        }
+      }
+    }
+
+    if (!/^[A-Za-z0-9]+$/.test(eventId)) {
+      throw new Error(`IT Event ID must be alphanumeric, got: "${eventId}"`);
     }
   } else {
     eventId = segments[segments.length - 1];

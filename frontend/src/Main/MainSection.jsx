@@ -131,12 +131,32 @@ export default function MainSection({ queries = [], onCardClick }) {
     primarySort: "profit", // "profit" or "date"
   });
 
-  // Pre-compute displayStatus for all queries
+  // Pre-compute displayStatus and isExpired for all queries
   const mappedQueries = useMemo(() => {
-    return queries.map((q) => ({
-      ...q,
-      displayStatus: getDisplayStatus(q),
-    }));
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+    return queries.map((q) => {
+      const displayStatus = getDisplayStatus(q);
+
+      // Determine if this stopped query was auto-expired (date has passed)
+      let isExpired = false;
+      if (displayStatus === "STOPPED") {
+        const dateStr = q.seanceDate || q.eventDate;
+        if (dateStr) {
+          const parsedTime = parseDate(dateStr);
+          if (parsedTime > 0 && parsedTime < todayStart) {
+            isExpired = true;
+          }
+        }
+      }
+
+      return {
+        ...q,
+        displayStatus,
+        isExpired,
+      };
+    });
   }, [queries]);
 
   // Cross-filter counts: each count excludes its own filter group

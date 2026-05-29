@@ -93,7 +93,16 @@ export async function fetchEventMetadata(eventUrl) {
          headers["Referer"] = "https://www.ticketmaster.fr/";
          headers["Origin"] = "https://www.ticketmaster.fr";
       }
+    } else if (eventUrl.includes("ticketmaster.it")) {
+      const tmItCookie = process.env.TM_IT_COOKIE || "";
+      if (tmItCookie) {
+         headers["Cookie"] = tmItCookie;
+         headers["Referer"] = "https://www.ticketmaster.it/";
+         headers["Origin"] = "https://www.ticketmaster.it";
+      }
+    }
 
+    if (eventUrl.includes("ticketmaster.fr")) {
       // Special handling for FR: fetch metadata via API rather than page HTML
       let eventId = null;
       try {

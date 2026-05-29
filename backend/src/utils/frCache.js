@@ -6,6 +6,7 @@ const cache = {
   priceMaps: new Map(),    // idseanc -> { priceMap, timestamp }
   blocks: new Map(),       // idseanc -> { blocks, timestamp }
   metadata: new Map(),     // idmanif -> { eventLocation, eventDate, timestamp }
+  seatsMap: new Map(),     // idseanc -> { normalizedSeats, isResaleMap, absoluteTotalPlaces, timestamp }
 };
 
 export const frCache = {
@@ -76,6 +77,21 @@ export const frCache = {
     cache.metadata.set(idmanif.toString(), {
       eventLocation,
       eventDate,
+      timestamp: Date.now(),
+    });
+  },
+
+  getSeatsMap(idseanc) {
+    const entry = cache.seatsMap.get(idseanc.toString());
+    if (entry && Date.now() - entry.timestamp < 30 * 1000) { // 30 seconds TTL
+      return entry.data;
+    }
+    return null;
+  },
+
+  setSeatsMap(idseanc, data) {
+    cache.seatsMap.set(idseanc.toString(), {
+      data,
       timestamp: Date.now(),
     });
   },

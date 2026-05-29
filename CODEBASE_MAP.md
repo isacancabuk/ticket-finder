@@ -44,7 +44,7 @@ Centralized business logic for processing queries.
 - `buildTelegramMessage.js` - Constructs Turkish-formatted notifications. Integrates dynamic currency calculations, per-seat pricing details, GOGO/Tix reference benchmarks, description notes, found section markers, and absolute ticket numbers (`placesCount`).
 
 ### Scheduler (`/backend/src/scheduler`)
-- `startScheduler.js` - The check loop implementation using sequential non-overlapping checking. Contains query grouping detection: EU domains are grouped by `eventId + domain` and routed to `runQueryGroup.js`; FR queries are grouped by `eventId + seanceId` and executed sequentially with `frCache` reuse. UK, MX, FIFA use individual execution. Supports interactive CLI selection (`start.js`) to choose specific scheduler and harvester modules.
+- `startScheduler.js` - The check loop implementation using sequential non-overlapping checking. Contains query grouping detection: EU domains are grouped by `eventId + domain` and routed to `runQueryGroup.js`; FR queries are grouped by `eventId + seanceId` and executed sequentially with `frCache` reuse (séance data, pricing grids, and interactive seat maps). UK, MX, FIFA use individual execution. Supports interactive CLI selection (`start.js`) to choose specific scheduler and harvester modules.
 
 ### Scraping / Verification (`/backend/src/fetchers`)
 - Scrapers performing exact site API checks.

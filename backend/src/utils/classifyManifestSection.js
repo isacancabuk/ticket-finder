@@ -38,6 +38,7 @@ export function classifySectionPriority(item) {
     "ga ",
     "steh",
     "innenraum",
+    "parterre",
   ];
   if (floorKeywords.some((kw) => combined.includes(kw))) {
     return 0;

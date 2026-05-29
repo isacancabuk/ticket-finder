@@ -294,13 +294,25 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       };
     }
 
-    const planUrl = `https://www.ticketmaster.fr/api/ism/donnee-plan-interactif/${idseanc}/${partnerId}/${idmanif}/WEB?ts=${Date.now()}`;
-    const cacheBustingHeaders = {
-      ...headersFR,
-      "Cache-Control": "no-cache, no-store, must-revalidate",
-      "Pragma": "no-cache",
-      "Expires": "0",
-    };
+    // 3. Fetch Interactive Map Seats (Real-time availability - cache for 30s to allow grouped queries to share)
+    let cachedSeats = frCache.getSeatsMap(idseanc);
+    let normalizedSeats = [];
+    let isResaleMap = false;
+    let absoluteTotalPlaces = 0;
+
+    if (cachedSeats) {
+      console.log(`[fetch-fr] Using cached seats map for seance ${idseanc}`);
+      normalizedSeats = cachedSeats.normalizedSeats;
+      isResaleMap = cachedSeats.isResaleMap;
+      absoluteTotalPlaces = cachedSeats.absoluteTotalPlaces;
+    } else {
+      const planUrl = `https://www.ticketmaster.fr/api/ism/donnee-plan-interactif/${idseanc}/${partnerId}/${idmanif}/WEB?ts=${Date.now()}`;
+      const cacheBustingHeaders = {
+        ...headersFR,
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+      };
 
     const fetchPlanData = async (eVal) => {
       const payload = {
@@ -339,10 +351,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       return data;
     };
 
-    let seatsData = null;
-    let gaSeatsData = null;
-    let isResaleMap = false;
-    let normalizedSeats = [];
+      let seatsData = null;
+      let gaSeatsData = null;
 
     const getNormalizedSeats = (data) => {
       if (!data || !Array.isArray(data)) return [];
@@ -419,7 +429,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           }
         });
       } else {
-        const availableSeats = seats.filter(s => s[9] === "1");
+        // Ticketmaster empty/orphan seat rule bypass: treat all physical seats present in JSON as unsold
+        const availableSeats = seats;
         availableSeats.forEach(s => {
           const catIdx = parseInt(s[2], 10);
           const categoryCode = categories[catIdx] ? categories[catIdx][0] : null;
@@ -465,88 +476,74 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       normalizedSeats.push(...parsed.norm);
     }
 
-    // If e:2/e:3 didn't yield any available seats, check e:5 for resale tickets
-    if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] No available seats found in e:2/e:3. Waiting 3 seconds before checking resale seats with e:5...");
-      await new Promise((r) => setTimeout(r, 3000));
-      console.log("[fetch-fr] Checking resale seats with e:5...");
-      const resaleSeatsData = await fetchPlanData(5);
-      if (resaleSeatsData) {
-        const parsed = getNormalizedSeats(resaleSeatsData);
-        if (parsed.norm.length > 0) {
-          console.log(`[fetch-fr] Found ${parsed.norm.length} resale seats with e:5!`);
-          seatsData = resaleSeatsData;
-          isResaleMap = parsed.detectResale;
-          normalizedSeats = parsed.norm;
-        }
+    // Unconditionally check for resale tickets with e:5 to merge them with standard tickets
+    console.log("[fetch-fr] Waiting 3 seconds before checking resale seats with e:5...");
+    await new Promise((r) => setTimeout(r, 3000));
+    console.log("[fetch-fr] Checking resale seats with e:5...");
+    const resaleSeatsData = await fetchPlanData(5);
+    if (resaleSeatsData) {
+      const parsed = getNormalizedSeats(resaleSeatsData);
+      if (parsed.norm.length > 0) {
+        console.log(`[fetch-fr] Found ${parsed.norm.length} resale seats with e:5!`);
+        isResaleMap = isResaleMap || parsed.detectResale;
+        normalizedSeats.push(...parsed.norm);
       }
     }
 
-    // Fallback: if both e:2 and e:5 returned no seats (e.g. Nuxt HTML redirect), check resale lots API directly
-    if (normalizedSeats.length === 0) {
-      console.log("[fetch-fr] Standard and resale maps returned no seats. Waiting 3 seconds before checking resale lot fallback API...");
-      await new Promise((r) => setTimeout(r, 3000));
-      console.log("[fetch-fr] Checking resale lot fallback API...");
-      try {
-        const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
-        const resalePayload = {
-          idseanc: Number(idseanc),
-          nbrbillets: 1
-        };
-        const res = await axios.post(resaleLotUrl, resalePayload, { headers: cacheBustingHeaders, timeout: 30000 });
-        if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
-          const lotSections = res.data.map(lot => {
-            const blockName = lot.billetsRevente?.[0]?.refzone || lot.categoryCode || "unknown";
-            return blockName;
-          });
-          console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API! (Sections: ${lotSections.join(", ")})`);
-          isResaleMap = true; // Resale lot tickets are resale
-          res.data.forEach(lot => {
-            const categoryCode = lot.categoryCode;
-            const blockName = lot.billetsRevente?.[0]?.refzone;
-            lot.billetsRevente?.forEach(ticket => {
-              normalizedSeats.push({
-                seatId: ticket.ordonnancementPlace?.toString() || ticket.numeroFiscal?.toString(),
-                categoryCode,
-                blockName: ticket.refzone || blockName,
-                rowName: ticket.rangPlace,
-                seatNum: parseInt(ticket.numeroPlace, 10),
-                rowId: `${ticket.refzone || blockName}_${ticket.rangPlace}`,
-                priceCents: ticket.montantRevente != null ? Math.round(ticket.montantRevente * 100) : null
-              });
+    // Unconditionally check the resale lots API (lotbilletrevente) to merge them as well
+    console.log("[fetch-fr] Waiting 3 seconds before checking resale lot API...");
+    await new Promise((r) => setTimeout(r, 3000));
+    console.log("[fetch-fr] Checking resale lot API...");
+    try {
+      const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
+      const resalePayload = {
+        idseanc: Number(idseanc),
+        nbrbillets: 1
+      };
+      const res = await axios.post(resaleLotUrl, resalePayload, { headers: cacheBustingHeaders, timeout: 30000 });
+      if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
+        const lotSections = res.data.map(lot => {
+          const blockName = lot.billetsRevente?.[0]?.refzone || lot.categoryCode || "unknown";
+          return blockName;
+        });
+        console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API! (Sections: ${lotSections.join(", ")})`);
+        isResaleMap = true;
+        res.data.forEach(lot => {
+          const categoryCode = lot.categoryCode;
+          const blockName = lot.billetsRevente?.[0]?.refzone;
+          lot.billetsRevente?.forEach(ticket => {
+            normalizedSeats.push({
+              seatId: ticket.ordonnancementPlace?.toString() || ticket.numeroFiscal?.toString(),
+              categoryCode,
+              blockName: ticket.refzone || blockName,
+              rowName: ticket.rangPlace,
+              seatNum: parseInt(ticket.numeroPlace, 10),
+              rowId: `${ticket.refzone || blockName}_${ticket.rangPlace}`,
+              priceCents: ticket.montantRevente != null ? Math.round(ticket.montantRevente * 100) : null
             });
           });
-        }
-      } catch (lotErr) {
-        console.warn("[fetch-fr] Resale lot fallback API failed:", lotErr.message);
+        });
       }
+    } catch (lotErr) {
+      console.warn("[fetch-fr] Resale lot API failed:", lotErr.message);
     }
 
-    if (normalizedSeats.length === 0) {
-      return {
-        success: true,
-        isAvailable: false,
-        foundPrice: null,
-        priceExceeded: false,
-        eventDate: activeSeanceDate,
-        latencyMs: Date.now() - start,
-      };
-    }
-
-    // Parse multiple sections if present
-    const sectionsList = section
-      ? section.split(/[\s,]+/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0)
-      : [];
-
-    let cheapestAvailablePrice = null;
-    let cheapestAvailableBlocks = [];
-    let cheapestExceededPrice = null;
-    let cheapestExceededBlocks = [];
-    let totalMatchingPlaces = 0;
+    // Filter duplicates: if the seat is present in both standard and resale lot APIs,
+    // we keep the record that has the precise resale price (s.priceCents is not null) or standard one
+    const seenSeats = new Map();
+    normalizedSeats.forEach(s => {
+      const seatKey = s.seatNum != null 
+        ? `${s.blockName || ""}_${s.rowName || ""}_${s.seatNum}`
+        : `${s.seatId}`;
+      
+      const existing = seenSeats.get(seatKey);
+      if (!existing || (s.priceCents != null && existing.priceCents === null)) {
+        seenSeats.set(seatKey, s);
+      }
+    });
+    normalizedSeats = Array.from(seenSeats.values());
 
     // Calculate absolute total available tickets on the page (unfiltered by section and minSeats)
-    let absoluteTotalPlaces = 0;
-    
     // 1. General Admission from infoCategories (unfiltered by sectionsList)
     const allCategories = Object.keys(priceMap);
     allCategories.forEach(catCode => {
@@ -571,6 +568,36 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // 3. Numbered seats from normalizedSeats (unfiltered by sectionsList)
     absoluteTotalPlaces += normalizedSeats.filter(s => !s.isGA).length;
+
+    // Cache the result for subsequent queries in the same seance group
+    frCache.setSeatsMap(idseanc, {
+      normalizedSeats,
+      isResaleMap,
+      absoluteTotalPlaces
+    });
+  }
+
+  if (normalizedSeats.length === 0) {
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      eventDate: activeSeanceDate,
+      latencyMs: Date.now() - start,
+    };
+  }
+
+  // Parse multiple sections if present
+  const sectionsList = section
+    ? section.split(/[\s,]+/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0)
+    : [];
+
+  let cheapestAvailablePrice = null;
+  let cheapestAvailableBlocks = [];
+  let cheapestExceededPrice = null;
+  let cheapestExceededBlocks = [];
+  let totalMatchingPlaces = 0;
 
     // 1. Process General Admission / Standing areas from infoCategories
     // We check categories in sectionsList (or if sectionsList is empty, all categories in priceMap)

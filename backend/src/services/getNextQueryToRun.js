@@ -171,7 +171,7 @@ export async function getNextNonUKQueryToRun() {
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH"] },
+      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "IT"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -182,7 +182,7 @@ export async function getNextNonUKQueryToRun() {
   const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH"] },
+      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "IT"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

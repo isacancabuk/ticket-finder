@@ -32,9 +32,10 @@ const DOMAIN_CURRENCY = {
   MX: "MXN",
   FR: "EUR",
   FIFA: "USD",
+  IT: "EUR",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -251,9 +252,22 @@ export default function Card({ query, onClick }) {
         )}
         <p 
           className={`font-bold text-2xl ${styles.statusText} ${styles.textSecondary}`} 
-          style={{ position: "absolute", left: "687px", top: "18px" }}
+          style={{ position: "absolute", left: "687px", top: "18px", display: "flex", alignItems: "center", gap: "8px" }}
         >
           {statusLabel}
+          {query.isExpired && (
+            <span 
+              style={{ 
+                fontSize: "0.55em", 
+                color: "#f97316", 
+                fontWeight: 800,
+                letterSpacing: "0.5px",
+                whiteSpace: "nowrap"
+              }}
+            >
+              ⏰ TARİH GEÇTİ
+            </span>
+          )}
         </p>
       </div>
 

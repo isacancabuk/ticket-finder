@@ -16,6 +16,7 @@ const COUNTRY_LABELS = {
   DE: "🇩🇪 DE",
   ES: "🇪🇸 ES",
   FR: "🇫🇷 FR",
+  IT: "🇮🇹 IT",
   MX: "🇲🇽 MX",
   NL: "🇳🇱 NL",
   PL: "🇵🇱 PL",
@@ -92,7 +93,7 @@ export default function FilterBar({
   };
 
   // All possible keys for each filter (used to show 0-count disabled badges)
-  const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "MX", "NL", "PL", "SE", "UK"];
+  const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "IT", "MX", "NL", "PL", "SE", "UK"];
   const ALL_PLATFORMS = ["ticketmaster", "fifa"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 

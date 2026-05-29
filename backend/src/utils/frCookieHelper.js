@@ -1,51 +1,63 @@
 import { readFile } from "fs/promises";
 import path from "path";
 
-const MAX_COOKIE_AGE_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_COOKIE_AGE_MS = 2 * 60 * 1000; // 2 dakika
 
 /**
  * Dynamically loads the harvested French Ticketmaster cookies.
- * Falls back to process.env.TM_FR_COOKIE if fr-cookies.json doesn't exist
- * or is expired.
+ * If fr-cookies.json doesn't exist, is corrupt, or cookies are expired,
+ * the process exits immediately.
  *
- * @returns {Promise<{ cookieString: string, userAgent: string, source: "harvested"|"static" }>}
+ * @returns {Promise<{ cookieString: string, userAgent: string, source: "harvested" }>}
  */
 export async function getFrHeaders() {
   const defaultUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36";
-  const staticCookie = process.env.TM_FR_COOKIE || "";
 
+  let raw;
   try {
     const filePath = path.resolve("fr-cookies.json");
-    const raw = await readFile(filePath, "utf-8");
-    const parsed = JSON.parse(raw);
+    raw = await readFile(filePath, "utf-8");
+  } catch {
+    console.error(`\n${'═'.repeat(70)}`);
+    console.error(`[FR] 💀 FATAL: fr-cookies.json bulunamadı. Harvester çalışmıyor olabilir.`);
+    console.error(`[FR] 💀 Process sonlandırılıyor...`);
+    console.error(`${'═'.repeat(70)}\n`);
+    process.exit(1);
+  }
 
-    if (parsed && parsed.cookieString) {
-      const age = Date.now() - (parsed._harvestedAt || 0);
-      if (age <= MAX_COOKIE_AGE_MS) {
-        return {
-          cookieString: parsed.cookieString,
-          userAgent: parsed.userAgent || defaultUA,
-          source: "harvested"
-        };
-      } else {
-        console.warn(`[frCookieHelper] ⚠️ Harvested FR cookies are expired (age: ${Math.round(age / 60000)}m)`);
-        // If no static cookie is set in .env, use the harvested one anyway as the best effort
-        if (!staticCookie) {
-          return {
-            cookieString: parsed.cookieString,
-            userAgent: parsed.userAgent || defaultUA,
-            source: "harvested"
-          };
-        }
-      }
-    }
-  } catch (err) {
-    // File not found or corrupt — silent fallback
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    console.error(`\n${'═'.repeat(70)}`);
+    console.error(`[FR] 💀 FATAL: fr-cookies.json parse edilemedi. Dosya bozuk olabilir.`);
+    console.error(`[FR] 💀 Process sonlandırılıyor...`);
+    console.error(`${'═'.repeat(70)}\n`);
+    process.exit(1);
+  }
+
+  if (!parsed?.cookieString) {
+    console.error(`\n${'═'.repeat(70)}`);
+    console.error(`[FR] 💀 FATAL: fr-cookies.json içinde cookieString yok.`);
+    console.error(`[FR] 💀 Process sonlandırılıyor...`);
+    console.error(`${'═'.repeat(70)}\n`);
+    process.exit(1);
+  }
+
+  const age = Date.now() - (parsed._harvestedAt || 0);
+  if (age > MAX_COOKIE_AGE_MS) {
+    const ageMin = Math.round(age / 60000);
+    const maxMin = MAX_COOKIE_AGE_MS / 60000;
+    console.error(`\n${'═'.repeat(70)}`);
+    console.error(`[FR] 💀 FATAL: Cookie'ler ${ageMin} dakikadır refresh edilmedi (max ${maxMin} dk).`);
+    console.error(`[FR] 💀 Harvester çalışmıyor olabilir. Process sonlandırılıyor...`);
+    console.error(`${'═'.repeat(70)}\n`);
+    process.exit(1);
   }
 
   return {
-    cookieString: staticCookie,
-    userAgent: defaultUA,
-    source: "static"
+    cookieString: parsed.cookieString,
+    userAgent: parsed.userAgent || defaultUA,
+    source: "harvested"
   };
 }

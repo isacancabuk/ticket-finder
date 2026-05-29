@@ -1,7 +1,7 @@
 import { gotScraping } from "got-scraping";
 import { readFile } from "fs/promises";
 
-const MAX_COOKIE_AGE_MS = 30 * 60 * 1000; // 30 dakika
+const MAX_COOKIE_AGE_MS = 5 * 60 * 1000; // 5 dakika
 
 // Cache: aynı perfId için productId ve metadata tekrar çekilmesin
 const metadataCache = new Map();
@@ -136,9 +136,21 @@ async function loadFifaCookies(variant = "resale") {
   // Age check
   const age = Date.now() - (variantCookies._harvestedAt || 0);
   if (age > MAX_COOKIE_AGE_MS) {
-    throw new Error(
-      `FIFA_COOKIE_EXPIRED: ${variant} çerezleri ${Math.round(age / 60000)} dakika önce alınmış (max ${MAX_COOKIE_AGE_MS / 60000} dk). Tarayıcıyı kontrol edin.`,
+    const ageMin = Math.round(age / 60000);
+    const maxMin = MAX_COOKIE_AGE_MS / 60000;
+    console.error(
+      `\n${'═'.repeat(70)}`,
     );
+    console.error(
+      `[FIFA] 💀 FATAL: Cookie'ler ${ageMin} dakikadır refresh edilmedi (max ${maxMin} dk).`,
+    );
+    console.error(
+      `[FIFA] 💀 Harvester çalışmıyor olabilir. Process sonlandırılıyor...`,
+    );
+    console.error(
+      `${'═'.repeat(70)}\n`,
+    );
+    process.exit(1);
   }
 
   // Validate critical cookies are present
@@ -354,24 +366,18 @@ async function fetchPageMetadata(perfId, cookieString, baseUrl) {
 function parseFifaSectionString(sectionStr) {
   if (!sectionStr) return [];
 
-  // If it contains commas, split on comma (explicit delimiter)
-  if (sectionStr.includes(",")) {
-    return sectionStr
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter((s) => s.length > 0);
-  }
-
-  // No commas — try to detect "Category N" patterns (e.g. "CATEGORY 1 CATEGORY 2 CATEGORY 3")
-  // This regex matches "category" followed by optional space and a number/letter suffix
-  const categoryPattern = /category\s+\S+/gi;
+  // Regex to extract all valid FIFA category patterns: "Category N" or "Wheelchair"
+  const categoryPattern = /(?:category\s+\d|wheelchair)/gi;
   const matches = sectionStr.match(categoryPattern);
   if (matches && matches.length > 0) {
     return matches.map((m) => m.trim().toLowerCase());
   }
 
-  // Fallback: treat entire string as one category name
-  return [sectionStr.trim().toLowerCase()].filter((s) => s.length > 0);
+  // If no standard patterns match, fallback to splitting by commas or spaces
+  return sectionStr
+    .split(/[\s,]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length > 0);
 }
 
 /**
