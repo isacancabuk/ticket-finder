@@ -367,13 +367,18 @@ function parseFifaSectionString(sectionStr) {
   if (!sectionStr) return [];
 
   // Regex to extract all valid FIFA category patterns: "Category N" or "Wheelchair"
-  const categoryPattern = /(?:category\s+\d|wheelchair)/gi;
+  // Supports internal commas/spaces between Category and digit (e.g. "Category, 3" -> "category 3")
+  const categoryPattern = /(?:category[\s,]+\d|wheelchair)/gi;
   const matches = sectionStr.match(categoryPattern);
   if (matches && matches.length > 0) {
-    return matches.map((m) => m.trim().toLowerCase());
+    return matches.map((m) => {
+      let normalized = m.trim().toLowerCase();
+      normalized = normalized.replace(/category[\s,]+/i, "category ");
+      return normalized;
+    });
   }
 
-  // If no standard patterns match, fallback to splitting by commas or spaces
+  // If no standard patterns match, fallback to splitting by space + commas
   return sectionStr
     .split(/[\s,]+/)
     .map((s) => s.trim().toLowerCase())

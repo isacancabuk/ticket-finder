@@ -94,6 +94,7 @@ export function evaluateAvailability({
   minSeats = 1,
   maxPrice,
   placesCount,
+  domain,
 }) {
   let isAvailable = false;
   let priceExceeded = false;
@@ -102,12 +103,12 @@ export function evaluateAvailability({
   // Broad mode: when section is null, match ANY section
   const isBroadMode = !section;
 
-  // For multi-section queries (e.g. "101 102 103"), we need to check each section
-  // against the single API response
+  const splitRegex = domain === "IT" ? /,+/ : /[\s,]+/;
   const sectionsToCheck = isBroadMode
     ? [null]
     : section
-        .split(/[\s,]+/)
+        .split(splitRegex)
+        .map((s) => s.trim())
         .filter((s) => s.length > 0);
 
   // Track prices separately to avoid mixing available vs price-exceeded results

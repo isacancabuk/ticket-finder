@@ -41,7 +41,7 @@ function base32Decode(str) {
 
 function matchesSection(seatSection, targetSection) {
   if (!targetSection) return true;
-  const targets = targetSection.split(/[\s,]+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
+  const targets = targetSection.split(/,+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
   return targets.some((target) => 
     seatSection.toUpperCase() === target ||
     seatSection.toUpperCase().startsWith(`${target}-`) ||
@@ -72,9 +72,22 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice }) {
 
   try {
     // 1. Fetch best-seats (Product prices)
-    const bestSeatsUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/best-seats/it-IT/ticketmaster`;
-    console.log(`[fetch-it] Fetching best-seats...`);
-    const bestSeatsRes = await axios.get(bestSeatsUrl, { headers: headersIT, timeout: 15000 });
+    let channel = "ticketmaster";
+    let bestSeatsRes;
+    try {
+      const bestSeatsUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/best-seats/it-IT/${channel}`;
+      console.log(`[fetch-it] Fetching best-seats with channel "${channel}"...`);
+      bestSeatsRes = await axios.get(bestSeatsUrl, { headers: headersIT, timeout: 15000 });
+    } catch (err) {
+      if (err.response?.status === 404 && channel === "ticketmaster") {
+        console.log(`[fetch-it] Received 404 for best-seats with channel "ticketmaster", retrying with channel "default"...`);
+        channel = "default";
+        const bestSeatsUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/best-seats/it-IT/${channel}`;
+        bestSeatsRes = await axios.get(bestSeatsUrl, { headers: headersIT, timeout: 15000 });
+      } else {
+        throw err;
+      }
+    }
     const bestSeats = bestSeatsRes.data;
 
     if (!bestSeats || !Array.isArray(bestSeats.prices)) {
@@ -86,8 +99,8 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice }) {
     await delay(3000);
 
     // 2. Fetch map master seat layout
-    const mapUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/it-IT/ticketmaster`;
-    console.log(`[fetch-it] Fetching map...`);
+    const mapUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/it-IT/${channel}`;
+    console.log(`[fetch-it] Fetching map with channel "${channel}"...`);
     const mapRes = await axios.get(mapUrl, { headers: headersIT, timeout: 15000 });
     const mapData = mapRes.data;
 
@@ -100,8 +113,8 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice }) {
     await delay(3000);
 
     // 3. Fetch live availability status
-    const statusUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/ticketmaster`;
-    console.log(`[fetch-it] Fetching status...`);
+    const statusUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/${channel}`;
+    console.log(`[fetch-it] Fetching status with channel "${channel}"...`);
     const statusRes = await axios.get(statusUrl, { headers: headersIT, timeout: 15000 });
     const statusData = statusRes.data;
 

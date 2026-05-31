@@ -188,7 +188,7 @@ export async function runQueryGroup(queries) {
     try {
       // Evaluate this query's criteria against the shared payload
       const sectionString = query.section ? query.section.trim() : null;
-      const evalResult = evaluateAvailability({
+       const evalResult = evaluateAvailability({
         data,
         offersMap,
         priceMap,
@@ -196,6 +196,7 @@ export async function runQueryGroup(queries) {
         minSeats: query.minSeats || 1,
         maxPrice: query.maxPrice,
         placesCount,
+        domain: domain,
       });
 
       // Determine status

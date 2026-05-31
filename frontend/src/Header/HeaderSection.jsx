@@ -50,7 +50,7 @@ export default function HeaderSection() {
 
     const currentSectionVal = sectionInputRef.current?.value || "";
     const currentCodes = currentSectionVal
-      .split(/[\s,]+/)
+      .split(/,+/)
       .map((c) => c.trim().toUpperCase())
       .filter(Boolean);
     setPickerSelectedCodes(currentCodes);
@@ -88,7 +88,7 @@ export default function HeaderSection() {
       // Get current value
       const currentValue = sectionInputRef.current.value;
       const currentCodes = currentValue
-        .split(/[\s,]+/)
+        .split(/,+/)
         .map((c) => c.trim().toUpperCase())
         .filter(Boolean);
 

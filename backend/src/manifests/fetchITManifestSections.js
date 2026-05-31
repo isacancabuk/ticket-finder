@@ -85,13 +85,29 @@ export async function fetchITManifestSections({ eventId }) {
     }
   }
 
-  const url = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/ticketmaster`;
+  let channel = "ticketmaster";
+  let url = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/${channel}`;
+  let res;
 
   try {
-    const res = await axios.get(url, {
-      headers: headersIT,
-      timeout: 15000,
-    });
+    try {
+      res = await axios.get(url, {
+        headers: headersIT,
+        timeout: 15000,
+      });
+    } catch (err) {
+      if (err.response?.status === 404 && channel === "ticketmaster") {
+        console.log(`[fetchITManifestSections] Received 404 with channel "ticketmaster", retrying with channel "default"...`);
+        channel = "default";
+        url = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/${channel}`;
+        res = await axios.get(url, {
+          headers: headersIT,
+          timeout: 15000,
+        });
+      } else {
+        throw err;
+      }
+    }
 
     const data = res.data;
 

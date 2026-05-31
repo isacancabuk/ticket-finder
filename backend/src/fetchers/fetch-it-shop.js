@@ -24,7 +24,7 @@ function matchesSection(seatSection, targetSection) {
   if (!targetSection) return true;
   if (!seatSection) return false;
   const targets = targetSection
-    .split(/[\s,]+/)
+    .split(/,+/)
     .map((t) => t.trim().toUpperCase())
     .filter(Boolean);
   return targets.some(

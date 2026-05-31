@@ -158,6 +158,7 @@ export async function runQuery(queryId) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
             placesCount,
+            domain: query.domain,
           });
 
           result = {
@@ -194,8 +195,10 @@ export async function runQuery(queryId) {
         // These fetchers handle multi-section matching internally in one call.
         sectionsToCheck = [sectionString];
       } else {
+        const splitRegex = query.domain === "IT" ? /,+/ : /[\s,]+/;
         sectionsToCheck = sectionString
-          .split(/[\s,]+/)
+          .split(splitRegex)
+          .map((s) => s.trim())
           .filter((s) => s.length > 0);
       }
 
