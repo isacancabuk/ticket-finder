@@ -74,7 +74,7 @@ export function buildTelegramMessage(query) {
   lines.push(
     `🎤 Etkinlik: ${eventName}`,
     `📅 Tarih: ${formattedDate}`,
-    `📍 Bölüm: ${section}`,
+    `📍 Aranan Bölüm: ${section}`,
   );
 
   if (query.foundSection) {

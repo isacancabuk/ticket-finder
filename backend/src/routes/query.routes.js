@@ -15,6 +15,7 @@ import { fetchSEManifestSections } from "../manifests/fetchSEManifestSections.js
 import { fetchUKManifestSections } from "../manifests/fetchUKManifestSections.js";
 import { fetchFRManifestSections } from "../manifests/fetchFRManifestSections.js";
 import { fetchITManifestSections } from "../manifests/fetchITManifestSections.js";
+import { fetchANDREManifestSections } from "../manifests/fetchANDREManifestSections.js";
 import { getFrHeaders } from "../utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
 import {
@@ -43,12 +44,12 @@ router.get("/manifest-sections", async (req, res) => {
     }
 
     if (
-      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "IT"].includes(
+      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "IT", "ANDRE"].includes(
         parsed.domain,
       )
     ) {
       return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA ve IT etki alanları için desteklenir, alınan: ${parsed.domain}`,
+        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, IT ve ANDRE etki alanları için desteklenir, alınan: ${parsed.domain}`,
       });
     }
 
@@ -109,6 +110,10 @@ router.get("/manifest-sections", async (req, res) => {
       });
     } else if (parsed.domain === "IT") {
       result = await fetchITManifestSections({
+        eventId: parsed.eventId,
+      });
+    } else if (parsed.domain === "ANDRE") {
+      result = await fetchANDREManifestSections({
         eventId: parsed.eventId,
       });
     }
@@ -375,7 +380,7 @@ router.post("/", async (req, res) => {
           site,
           eventId,
           eventSlug,
-          eventName,
+          eventName: metadata.eventName || eventName,
           eventUrl,
           seanceId: seanceId?.toString() || null,
           seanceDate: seanceDate?.toString() || null,

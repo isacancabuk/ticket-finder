@@ -5,6 +5,7 @@ import { fetchMX } from "../fetchers/fetch-mx.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
 import { fetchFR } from "../fetchers/fetch-fr.js";
 import { fetchIT } from "../fetchers/fetch-it.js";
+import { fetchANDRE } from "../fetchers/fetch-andre.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
@@ -189,8 +190,8 @@ export async function runQuery(queryId) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null means broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT") {
-        // FIFA, FR and IT: Do NOT split into separate sections.
+      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") {
+        // FIFA, FR, IT and ANDRE: Do NOT split into separate sections.
         // The availability API returns ALL categories/blocks in one response.
         // These fetchers handle multi-section matching internally in one call.
         sectionsToCheck = [sectionString];
@@ -381,6 +382,13 @@ export async function runQuery(queryId) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
           });
+        } else if (query.domain === "ANDRE") {
+          sectionResult = await fetchANDRE({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+          });
         } else {
           throw new Error("UNSUPPORTED_DOMAIN");
         }
@@ -421,7 +429,7 @@ export async function runQuery(queryId) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -438,7 +446,7 @@ export async function runQuery(queryId) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);

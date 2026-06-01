@@ -17,6 +17,61 @@ export async function fetchEventMetadata(eventUrl) {
 
   if (!eventUrl) return empty;
 
+  // ── Andre Rieu (Paylogic) metadata fetching ───────────────
+  if (eventUrl.includes("andrerieu.com")) {
+    try {
+      const match = eventUrl.match(/andrerieu.com\/([a-f0-9]{32})/i);
+      const eventId = match ? match[1] : null;
+      if (eventId) {
+        // 1. Fetch JWT token from sales API
+        const salesUrl = `https://shopping-api.paylogic.com/sales/${eventId}`;
+        const salesRes = await axios.get(salesUrl, {
+          timeout: 10000,
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+            Accept: "application/json, text/plain, */*",
+          },
+        });
+        const token = salesRes.data?.jwt_token;
+
+        if (token) {
+          // 2. Fetch storefront using the JWT Bearer token
+          const metadataUrl = `https://shopping-api.paylogic.com/storefront?sale=https://shopping-api.paylogic.com/sales/${eventId}`;
+          const res = await axios.get(metadataUrl, {
+            timeout: 10000,
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+              Accept: "application/json, text/plain, */*",
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (res.status === 200 && res.data) {
+            const event = res.data._embedded?.["shop:event"];
+            if (event) {
+              const title = event.title?.en || event.title?.nl || "Andre Rieu Event";
+              const locationName = event.location?.name || "";
+              const city = event.location?.city || "";
+              const country = event.location?.country || "";
+              const locationParts = [locationName, city, country].filter(Boolean);
+              const eventLocation = locationParts.join(" - ") || null;
+
+              let eventDate = null;
+              if (event.event_start) {
+                eventDate = event.event_start.split("T")[0];
+              }
+
+              return { eventLocation, eventDate, eventName: title };
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(`[fetchEventMetadata] Failed to fetch Andre Rieu metadata: ${err.message}`);
+    }
+    return empty;
+  }
+
   try {
     const headers = {
       "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",

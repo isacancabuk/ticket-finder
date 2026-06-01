@@ -33,9 +33,10 @@ const DOMAIN_CURRENCY = {
   FR: "EUR",
   FIFA: "USD",
   IT: "EUR",
+  ANDRE: "EUR",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT", "ANDRE"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -63,6 +64,7 @@ const STATUS_LABELS = {
 
 export default function Card({ query, onClick }) {
   const {
+    site,
     eventName,
     domain,
     section,
@@ -88,8 +90,10 @@ export default function Card({ query, onClick }) {
   } = query;
   const currentPriority = priority ?? 5;
   const isFifa = domain === "FIFA";
-  const site = isFifa ? "FifaLogo.svg" : "TicketMaster";
-  const imgUrl = new URL(`../assets/${site}.png`, import.meta.url).href;
+  const isAndre = domain === "ANDRE";
+  const isCustomBrand = isFifa || isAndre;
+  const siteName = isFifa ? "FifaLogo.svg" : isAndre ? "AndreRieu" : "TicketMaster";
+  const imgUrl = new URL(`../assets/${siteName}.png`, import.meta.url).href;
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
   // flag-icons uses ISO 3166-1 alpha-2: UK → gb
@@ -222,7 +226,7 @@ export default function Card({ query, onClick }) {
             alt={site}
             style={isFifa ? { maxWidth: "80px", height: "auto" } : undefined}
           />
-          {!isFifa && (
+          {!isCustomBrand && (
             <div className="flex flex-row items-center justify-center gap-1 px-2 py-1">
               <span
                 className={`fi fi-${countryCode}`}

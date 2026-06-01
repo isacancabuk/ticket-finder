@@ -1,22 +1,17 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { getITShopCredentials } from "../utils/itShopCookieProvider.js";
 
-const TM_IT_SHOP_COOKIE = process.env.TM_IT_SHOP_COOKIE || "";
-
-if (!TM_IT_SHOP_COOKIE) {
-  console.warn(
-    "[fetch-it-shop] WARNING: TM_IT_SHOP_COOKIE is not set in .env — IT Shop requests will fail."
-  );
+function getHeaders(cookie, userAgent) {
+  return {
+    "User-Agent": userAgent,
+    Accept: "application/json, text/plain, */*",
+    "Content-Type": "application/json",
+    Referer: "https://shop.ticketmaster.it/",
+    Origin: "https://shop.ticketmaster.it",
+    Cookie: cookie,
+  };
 }
-
-const headersITShop = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  Accept: "application/json, text/plain, */*",
-  "Content-Type": "application/json",
-  Referer: "https://shop.ticketmaster.it/",
-  Origin: "https://shop.ticketmaster.it",
-  Cookie: TM_IT_SHOP_COOKIE,
-};
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -39,6 +34,9 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
   const start = Date.now();
   const idProduct = parseInt(eventId, 10);
 
+  let creds = await getITShopCredentials();
+  let headers = getHeaders(creds.cookieString, creds.userAgent);
+
   try {
     // -------------------------------------------------------------------------
     // Phase 1: Sending LOAD command to get performance ID, section views & prices
@@ -51,17 +49,51 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
       cdLanguage: "it",
     };
 
-    const loadRes = await axios.post(
-      "https://shop.ticketmaster.it/mapHandler.json",
-      loadPayload,
-      { headers: headersITShop, timeout: 15000 }
-    );
-    const loadData = loadRes.data;
-
-    if (!loadData || loadData.cdResponseCode !== "OK") {
-      throw new Error(
-        `LOAD phase failed with response code: ${loadData?.cdResponseCode || "EMPTY"}`
+    let loadRes;
+    try {
+      loadRes = await axios.post(
+        "https://shop.ticketmaster.it/mapHandler.json",
+        loadPayload,
+        { headers, timeout: 15000 }
       );
+    } catch (err) {
+      if (err.response?.status === 403 || err.response?.status === 412) {
+        console.warn(`[fetch-it-shop] 🛡️ LOAD command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+        creds = await getITShopCredentials(true); // force fresh credentials
+        headers = getHeaders(creds.cookieString, creds.userAgent);
+        console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
+        loadRes = await axios.post(
+          "https://shop.ticketmaster.it/mapHandler.json",
+          loadPayload,
+          { headers, timeout: 15000 }
+        );
+      } else {
+        throw err;
+      }
+    }
+
+    let loadData = loadRes.data;
+
+    // Self-healing retry if response indicates session or parsing error
+    if (!loadData || loadData.cdResponseCode !== "OK") {
+      console.warn(
+        `[fetch-it-shop] 🛡️ LOAD command returned non-OK response code: "${loadData?.cdResponseCode || "EMPTY"}". Triggering self-healing...`
+      );
+      creds = await getITShopCredentials(true); // force fresh credentials
+      headers = getHeaders(creds.cookieString, creds.userAgent);
+      console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
+      loadRes = await axios.post(
+        "https://shop.ticketmaster.it/mapHandler.json",
+        loadPayload,
+        { headers, timeout: 15000 }
+      );
+      loadData = loadRes.data;
+
+      if (!loadData || loadData.cdResponseCode !== "OK") {
+        throw new Error(
+          `LOAD phase failed after retry with response code: ${loadData?.cdResponseCode || "EMPTY"}`
+        );
+      }
     }
 
     const performanceInfo = loadData.performanceInfo || {};
@@ -177,26 +209,58 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
         addSeatExtraInfo: false,
       };
 
-      const viewRes = await axios.post(
-        "https://shop.ticketmaster.it/mapHandler.json",
-        loadViewPayload,
-        { headers: headersITShop, timeout: 15000 }
-      );
-      const viewData = viewRes.data;
+      let viewRes;
+      try {
+        viewRes = await axios.post(
+          "https://shop.ticketmaster.it/mapHandler.json",
+          loadViewPayload,
+          { headers, timeout: 15000 }
+        );
+      } catch (err) {
+        if (err.response?.status === 403 || err.response?.status === 412) {
+          console.warn(`[fetch-it-shop] 🛡️ LOADVIEW command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+          creds = await getITShopCredentials(true); // force fresh credentials
+          headers = getHeaders(creds.cookieString, creds.userAgent);
+          console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
+          viewRes = await axios.post(
+            "https://shop.ticketmaster.it/mapHandler.json",
+            loadViewPayload,
+            { headers, timeout: 15000 }
+          );
+        } else {
+          throw err;
+        }
+      }
 
+      let viewData = viewRes.data;
+
+      // Self-healing retry if response indicates session or parsing error
       if (!viewData || viewData.cdResponseCode !== "OK") {
         console.warn(
-          `[fetch-it-shop] LOADVIEW request failed for section ${view.cdSection}`
+          `[fetch-it-shop] LOADVIEW response not OK: "${viewData?.cdResponseCode || "EMPTY"}". Triggering self-healing...`
         );
-        continue;
+        creds = await getITShopCredentials(true); // force fresh credentials
+        headers = getHeaders(creds.cookieString, creds.userAgent);
+        console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
+        viewRes = await axios.post(
+          "https://shop.ticketmaster.it/mapHandler.json",
+          loadViewPayload,
+          { headers, timeout: 15000 }
+        );
+        viewData = viewRes.data;
+
+        if (!viewData || viewData.cdResponseCode !== "OK") {
+          console.warn(
+            `[fetch-it-shop] LOADVIEW request failed after retry for section ${view.cdSection}`
+          );
+          continue;
+        }
       }
 
       const seats = viewData.viewInfo?.seatInfoList || [];
       const statuses = viewData.viewInfo?.seatStatusInfoList || [];
 
       const statusMap = new Map(statuses.map((s) => [s.idSeat, s]));
-
-
 
       // Identify available seats
       const availableSeats = seats.filter((s) => {

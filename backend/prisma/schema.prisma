@@ -19,11 +19,13 @@ enum Domain {
   FR
   FIFA
   IT
+  ANDRE
 }
 
 enum Site {
   TICKETMASTER
   FIFA
+  ANDRE
 }
 
 enum QueryStatus {

@@ -18,6 +18,23 @@ export function parseTicketmasterUrl(url) {
   const hostname = parsed.hostname.replace(/^www\./, "");
   let isPack = false;
 
+  // ── Andre Rieu URL handling ────────────────────────────────
+  if (hostname.includes("andrerieu.com")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const eventId = segments[0]; // the 32-char UUID
+    if (!eventId || !/^[a-f0-9]{32}$/i.test(eventId)) {
+      throw new Error(`Invalid Andre Rieu Event ID: ${eventId}`);
+    }
+    return {
+      site: "ANDRE",
+      domain: "ANDRE",
+      eventId,
+      eventSlug: null,
+      eventName: "Andre Rieu Event", // Will be enriched from metadata fetch
+      eventUrl: url,
+    };
+  }
+
   // ── FIFA URL handling ──────────────────────────────────────
   // Pattern: fwc26-{shop|resale}-{currency}.tickets.fifa.com/secure/selection/event/seat/performance/{perfId}/lang/en
   const fifaMatch = hostname.match(
