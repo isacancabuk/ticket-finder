@@ -98,9 +98,9 @@ export default function FilterBar({
   const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 
-  // Merge known keys with any extra from data, then sort (exclude FIFA from countries)
+  // Merge known keys with any extra from data, then sort (exclude FIFA and ANDRE from countries/domains)
   const sortedCountryKeys = [...new Set([...ALL_COUNTRIES, ...Object.keys(countryCounts)])]
-    .filter((k) => k !== "FIFA")
+    .filter((k) => k !== "FIFA" && k !== "ANDRE")
     .sort((a, b) => {
       const iA = ALL_COUNTRIES.indexOf(a);
       const iB = ALL_COUNTRIES.indexOf(b);
