@@ -24,6 +24,20 @@ function isConsecutiveGroup(windowSeats) {
 }
 
 /**
+ * Checks if a block name matches a searched section code.
+ * - If `sec` is letter-only (e.g. "E", "Z"), use prefix matching so "E" matches "E1", "E14", etc.
+ * - If `sec` contains digits (e.g. "E2", "Z1"), require exact match so "E2" does NOT match "E21".
+ */
+function matchesFRBlock(blockNameUpper, sec) {
+  if (!blockNameUpper || !sec) return false;
+  const isLetterOnly = /^[A-Z]+$/i.test(sec);
+  if (isLetterOnly) {
+    return blockNameUpper === sec || blockNameUpper.startsWith(sec);
+  }
+  return blockNameUpper === sec;
+}
+
+/**
  * French Ticketmaster Fetcher
  *
  * Checks if seats matching the constraints (section, minSeats, maxPrice) are available.
@@ -667,7 +681,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           return firstSeat.categoryCode && firstSeat.categoryCode.toUpperCase() === sec;
         }
         return (
-          (firstSeat.blockName && firstSeat.blockName.toUpperCase().startsWith(sec)) ||
+          (firstSeat.blockName && matchesFRBlock(firstSeat.blockName.toUpperCase(), sec)) ||
           (firstSeat.rowName && firstSeat.rowName.toUpperCase() === sec)
         );
       });
@@ -724,7 +738,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           return s.categoryCode && s.categoryCode.toUpperCase() === sec;
         }
         return (
-          (s.blockName && s.blockName.toUpperCase().startsWith(sec)) ||
+          (s.blockName && matchesFRBlock(s.blockName.toUpperCase(), sec)) ||
           (s.rowName && s.rowName.toUpperCase() === sec)
         );
       });

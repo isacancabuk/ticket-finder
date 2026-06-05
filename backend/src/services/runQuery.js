@@ -5,6 +5,7 @@ import { fetchMX } from "../fetchers/fetch-mx.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
 import { fetchFR } from "../fetchers/fetch-fr.js";
 import { fetchIT } from "../fetchers/fetch-it.js";
+import { fetchTicketOne } from "../fetchers/fetch-ticketone.js";
 import { fetchANDRE } from "../fetchers/fetch-andre.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
@@ -84,10 +85,14 @@ const EU_DOMAIN_CONFIG = {
  * Executes a query and updates the database with the result.
  *
  * @param {string} queryId - ID of the query to run
- * @returns {Promise<void>}
+ * @param {object} [options] - Optional execution options
+ * @param {object|null} [options.fifaSharedData] - Pre-fetched FIFA availability data for grouped execution.
+ *   When provided, fetchFIFA skips all HTTP calls and evaluates directly.
+ * @returns {Promise<object>}
  */
 
-export async function runQuery(queryId) {
+export async function runQuery(queryId, options = {}) {
+  const { fifaSharedData = null } = options;
   const query = await prisma.query.findUnique({
     where: { id: queryId },
   });
@@ -190,8 +195,8 @@ export async function runQuery(queryId) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null means broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") {
-        // FIFA, FR, IT and ANDRE: Do NOT split into separate sections.
+      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") {
+        // FIFA, FR, IT, ANDRE and TICKETONE: Do NOT split into separate sections.
         // The availability API returns ALL categories/blocks in one response.
         // These fetchers handle multi-section matching internally in one call.
         sectionsToCheck = [sectionString];
@@ -259,6 +264,7 @@ export async function runQuery(queryId) {
               maxPrice: query.maxPrice,
               variant: "resale",
               productId: query.fifaProductId || null,
+              _sharedData: fifaSharedData,
             });
 
             // Persist extracted productId to DB if not already stored
@@ -375,12 +381,21 @@ export async function runQuery(queryId) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
           });
+        } else if (query.domain === "IT" && query.site === "TICKETONE") {
+          sectionResult = await fetchTicketOne({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            eventUrl: query.eventUrl,
+          });
         } else if (query.domain === "IT") {
           sectionResult = await fetchIT({
             eventId: query.eventId,
             section: section,
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
+            eventUrl: query.eventUrl,
           });
         } else if (query.domain === "ANDRE") {
           sectionResult = await fetchANDRE({
@@ -422,6 +437,11 @@ export async function runQuery(queryId) {
             mergedResult.placesCount = sectionResult.placesCount;
           }
 
+          // Propagate FIFA shared payload for grouped execution
+          if (sectionResult._sharedPayload && !mergedResult._sharedPayload) {
+            mergedResult._sharedPayload = sectionResult._sharedPayload;
+          }
+
           // Track priceExceeded independently
           if (sectionResult.priceExceeded) {
             mergedResult.priceExceeded = true;
@@ -429,7 +449,7 @@ export async function runQuery(queryId) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -446,7 +466,7 @@ export async function runQuery(queryId) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -587,6 +607,8 @@ export async function runQuery(queryId) {
       priceExceeded,
       errorMessage,
       errorCategory,
+      // FIFA grouped execution: pass shared payload to scheduler
+      _fifaSharedPayload: result._sharedPayload || null,
     };
   } catch (dbErr) {
     console.error(

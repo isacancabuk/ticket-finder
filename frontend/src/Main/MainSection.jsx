@@ -43,8 +43,12 @@ function getDisplayStatus(query) {
 
 // Helper: get site name from query
 function getQuerySite(q) {
-  if (q.site) return q.site.toLowerCase();
+  if (q.site) {
+    if (q.site.toLowerCase() === "ticketone") return "ticketone";
+    return q.site.toLowerCase();
+  }
   if (q.url) {
+    if (q.url.toLowerCase().includes("ticketone")) return "ticketone";
     if (q.url.toLowerCase().includes("ticketmaster")) return "ticketmaster";
     if (q.url.toLowerCase().includes("fifa")) return "fifa";
   }

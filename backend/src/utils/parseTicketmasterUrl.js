@@ -18,6 +18,61 @@ export function parseTicketmasterUrl(url) {
   const hostname = parsed.hostname.replace(/^www\./, "");
   let isPack = false;
 
+  // ── TicketOne URL handling ───────────────────────────────────
+  // Pattern: ticketone.it/event/{slug}-{numericEventId}/
+  if (hostname.includes("ticketone.it")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    // Find the "event" segment index
+    const eventIdx = segments.indexOf("event");
+    let eventId = null;
+    let eventSlug = null;
+
+    if (eventIdx !== -1 && eventIdx + 1 < segments.length) {
+      const slugPart = segments[eventIdx + 1];
+      // eventId is the last numeric chunk after the final dash
+      const idMatch = slugPart.match(/[-_](\d{6,})$/);
+      if (idMatch) {
+        eventId = idMatch[1];
+        eventSlug = slugPart.replace(/[-_]\d{6,}$/, "");
+      } else if (/^\d+$/.test(slugPart)) {
+        eventId = slugPart;
+      }
+    }
+
+    // Fallback: try last segment
+    if (!eventId) {
+      const lastSeg = segments[segments.length - 1] || "";
+      const fallbackMatch = lastSeg.match(/(\d{6,})/);
+      if (fallbackMatch) {
+        eventId = fallbackMatch[1];
+      }
+    }
+
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(
+        `Invalid TicketOne Event ID: could not extract numeric ID from URL`
+      );
+    }
+
+    // Derive eventName from slug
+    let eventName = null;
+    if (eventSlug) {
+      eventName = eventSlug
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim();
+    }
+
+    return {
+      site: "TICKETONE",
+      domain: "IT",
+      eventId,
+      eventSlug,
+      eventName: eventName || "TicketOne Event",
+      eventUrl: url,
+    };
+  }
+
   // ── Andre Rieu URL handling ────────────────────────────────
   if (hostname.includes("andrerieu.com")) {
     const segments = parsed.pathname.split("/").filter(Boolean);

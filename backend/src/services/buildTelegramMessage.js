@@ -81,6 +81,10 @@ export function buildTelegramMessage(query) {
     lines.push(`✅ Bulunan Bölüm: ${query.foundSection}`);
   }
 
+  if (query.placesCount != null && query.placesCount > 0) {
+    lines.push(`🎫 Toplam Bilet: ${query.placesCount}`);
+  }
+
   lines.push(
     `💺 Min. Koltuk: ${minSeats}`,
     `🏷️ Satış Fiyatı: ${salePriceStr} (EUR)`,

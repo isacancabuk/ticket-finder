@@ -1,0 +1,60 @@
+{
+  "generalAdmissions": [
+    [
+      134231438,
+      0,
+      0
+    ],
+    [
+      3,
+      0,
+      0
+    ]
+  ],
+  "priceCategories": [
+    {
+      "color": "#b610ff",
+      "id": 39332818,
+      "name": "Curva Sud e Nord ALTI",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#ff5555",
+      "id": 39332819,
+      "name": "Curva Sud e Nord Vis. Limitata",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#302bff",
+      "id": 39332812,
+      "name": "Tribuna Monte Mario Gold",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#0baee9",
+      "id": 39332809,
+      "name": "Platea Cat 3",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#b99297",
+      "id": 39332816,
+      "name": "Distinti Sud/Ovest e Nord/Ovest ALTI",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#9f1057",
+      "id": 39332810,
+      "name": "Platea Cat 4",
+      "textColor": "#ffffff"
+    },
+    {
+      "color": "#f1075e",
+      "id": 39332811,
+      "name": "Platea Cat 5",
+      "textColor": "#ffffff"
+    }
+  ],
+  "seatmapId": "37406",
+  "seatmapVersion": 12
+}

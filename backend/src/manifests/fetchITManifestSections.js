@@ -1,9 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../utils/classifyManifestSection.js";
+import { getITShopCredentials } from "../utils/itShopCookieProvider.js";
 
 const TM_IT_COOKIE = process.env.TM_IT_COOKIE || "";
-const TM_IT_SHOP_COOKIE = process.env.TM_IT_SHOP_COOKIE || "";
 
 const headersIT = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -13,37 +13,106 @@ const headersIT = {
   Cookie: TM_IT_COOKIE,
 };
 
-const headersITShop = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  Accept: "application/json, text/plain, */*",
-  "Content-Type": "application/json",
-  Referer: "https://shop.ticketmaster.it/",
-  Origin: "https://shop.ticketmaster.it",
-  Cookie: TM_IT_SHOP_COOKIE,
-};
-
 /**
  * Fetches the manifest for a Ticketmaster IT event and extracts
  * section code + name pairs from the map/status zones.
  */
-export async function fetchITManifestSections({ eventId }) {
+export async function fetchITManifestSections({ eventId, eventUrl }) {
+  // Directly delegate to HTML parsing mode if it is a category/HTML-only event URL
+  if (eventUrl && eventUrl.includes("/tickets/")) {
+    console.log(`[fetchITManifestSections] 📝 Event detected as HTML-only (category page). Delegating directly to fetchITManifestSectionsFromHTML...`);
+    return fetchITManifestSectionsFromHTML({ eventUrl });
+  }
+
   if (/^\d+$/.test(eventId)) {
     const idProduct = parseInt(eventId, 10);
     const url = "https://shop.ticketmaster.it/mapHandler.json";
+    
+    // Parse cdApplication from eventUrl
+    let cdApplication = "PARTNER2";
+    if (eventUrl && eventUrl.includes("/partner/")) {
+      cdApplication = "PARTNER0";
+    }
+
+    let creds = await getITShopCredentials(cdApplication, eventUrl);
+    let headers = {
+      "User-Agent": creds.userAgent,
+      Accept: "application/json, text/plain, */*",
+      "Content-Type": "application/json",
+      Referer: eventUrl || "https://shop.ticketmaster.it/",
+      Origin: "https://shop.ticketmaster.it",
+      Cookie: creds.cookieString,
+    };
+
+    const payload = {
+      idProduct: idProduct,
+      idProductItem: null,
+      idProductItemSel: null,
+      idPerformance: null,
+      cdCommand: "LOAD",
+      cdApplication: cdApplication,
+      cdLanguage: "it",
+      cdFilter: "",
+      cdValuta: null,
+      mapMode: null,
+      idHold: null,
+      idHoldCode: null,
+      cdDelivery: null,
+      cdCard: null,
+      cdCardCode: null,
+      idVenueSchemaView: null,
+      idSeat: null,
+      idSeats: null,
+      cdPriceSection: null,
+      cdSection: null,
+      qtSeats: null,
+      seatSelectionInfos: null,
+      isJoinedSeats: null,
+      isLoadSeats: null,
+      isSeason: false,
+      isFiscal: null,
+      idTicketNumberSeasonFreeTurn: null,
+      idHoldCodeTo: null,
+      seatInfoSelectedList: null,
+      cdHoldCodeAlias: null
+    };
+
     try {
-      const res = await axios.post(
-        url,
-        {
-          idProduct: idProduct,
-          cdCommand: "LOAD",
-          cdApplication: "PARTNER2",
-          cdLanguage: "it",
-        },
-        {
-          headers: headersITShop,
-          timeout: 15000,
+      let res;
+      try {
+        res = await axios.post(
+          url,
+          payload,
+          {
+            headers: headers,
+            timeout: 15000,
+          }
+        );
+      } catch (err) {
+        if (err.response?.status === 403 || err.response?.status === 412) {
+          console.warn("[fetchITManifestSections] LOAD got 403/412. Triggering self-healing cookie refresh...");
+          creds = await getITShopCredentials(cdApplication, eventUrl, true); // Force refresh
+          headers = {
+            "User-Agent": creds.userAgent,
+            Accept: "application/json, text/plain, */*",
+            "Content-Type": "application/json",
+            Referer: eventUrl || "https://shop.ticketmaster.it/",
+            Origin: "https://shop.ticketmaster.it",
+            Cookie: creds.cookieString,
+          };
+          console.log("[fetchITManifestSections] Retrying LOAD with fresh session cookies...");
+          res = await axios.post(
+            url,
+            payload,
+            {
+              headers: headers,
+              timeout: 15000,
+            }
+          );
+        } else {
+          throw err;
         }
-      );
+      }
 
       const data = res.data;
       if (
@@ -51,10 +120,11 @@ export async function fetchITManifestSections({ eventId }) {
         data.cdResponseCode !== "OK" ||
         !Array.isArray(data.venueSchemaViewList)
       ) {
-        return {
-          success: false,
-          error: `LOAD response code is not OK: ${data?.cdResponseCode || "EMPTY"}`,
-        };
+        console.warn(
+          `[fetchITManifestSections] mapHandler LOAD did not return OK (received: "${data?.cdResponseCode || "EMPTY"}"). ` +
+          `Falling back to HTML parsing mode to retrieve categories as sections.`
+        );
+        return fetchITManifestSectionsFromHTML({ eventUrl });
       }
 
       // Extract unique sections from venueSchemaViewList
@@ -151,6 +221,106 @@ export async function fetchITManifestSections({ eventId }) {
     return {
       success: false,
       error: `${normalized.category}: ${normalized.message}`,
+    };
+  }
+}
+
+/**
+ * HTML Parsing Fallback Mode: fetches raw HTML of the event page and parses
+ * available ticket categories as section names.
+ */
+async function fetchITManifestSectionsFromHTML({ eventUrl }) {
+  // Parse cdApplication from eventUrl
+  let cdApplication = "PARTNER2";
+  if (eventUrl && eventUrl.includes("/partner/")) {
+    cdApplication = "PARTNER0";
+  }
+
+  let creds = await getITShopCredentials(cdApplication, eventUrl);
+  let headers = {
+    "User-Agent": creds.userAgent,
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    Referer: eventUrl || "https://shop.ticketmaster.it/",
+    Origin: "https://shop.ticketmaster.it",
+    Cookie: creds.cookieString,
+  };
+
+  try {
+    console.log(`[fetchITManifestSections-html] Fetching HTML content to parse categories: ${eventUrl}...`);
+    let htmlRes;
+    try {
+      htmlRes = await axios.get(eventUrl, { headers, timeout: 15000 });
+    } catch (err) {
+      if (err.response?.status === 403 || err.response?.status === 412) {
+        console.warn(`[fetchITManifestSections-html] 🛡️ HTML fetch got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+        creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+        headers.Cookie = creds.cookieString;
+        headers["User-Agent"] = creds.userAgent;
+        console.log("[fetchITManifestSections-html] 🔄 Retrying HTML fetch with fresh session cookies...");
+        htmlRes = await axios.get(eventUrl, { headers, timeout: 15000 });
+      } else {
+        throw err;
+      }
+    }
+
+    let html = htmlRes.data;
+    if (typeof html !== "string") {
+      throw new Error("HTML response is not a valid string");
+    }
+
+    // Check if we got blocked by Incapsula/Imperva
+    if (html.includes("Incapsula") && html.includes("incident_id")) {
+      console.warn(`[fetchITManifestSections-html] 🛡️ HTML response detected as Incapsula block page. Triggering self-healing cookie refresh...`);
+      creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+      headers.Cookie = creds.cookieString;
+      headers["User-Agent"] = creds.userAgent;
+      console.log("[fetchITManifestSections-html] 🔄 Retrying HTML fetch with fresh session cookies...");
+      const retryRes = await axios.get(eventUrl, { headers, timeout: 15000 });
+      html = retryRes.data;
+      if (typeof html !== "string" || (html.includes("Incapsula") && html.includes("incident_id"))) {
+        throw new Error("HTML fetch repeatedly blocked by Incapsula even after cookie refresh.");
+      }
+    }
+
+    // Regex to find all ticket type rows: <tr class="tr-1-2"> ... </tr>
+    const trRegex = /<tr class="tr-1-2">([\s\S]*?)<\/tr>/g;
+    let match;
+    const sections = [];
+    const seenNames = new Set();
+
+    while ((match = trRegex.exec(html)) !== null) {
+      const block = match[1];
+
+      // Extract Name
+      const nameMatch = block.match(/<h3 class="text_h4">([\s\S]*?)<\/h3>/i);
+      if (!nameMatch) continue;
+      
+      let name = nameMatch[1].replace(/<[^>]*>/g, "").trim();
+      // Remove newline/br descriptions and keep clean category title
+      name = name.split(/\r?\n|<br\s*\/?>/i)[0].trim();
+
+      if (name && !seenNames.has(name.toUpperCase())) {
+        seenNames.add(name.toUpperCase());
+        sections.push({
+          code: name.toUpperCase(),
+          name: name
+        });
+      }
+    }
+
+    console.log(`[fetchITManifestSections-html] Extracted ${sections.length} categories as sections.`);
+
+    if (sections.length === 0) {
+      throw new Error("Could not parse any categories from HTML content.");
+    }
+
+    return { success: true, sections };
+  } catch (err) {
+    const normalized = normalizeError(err);
+    return {
+      success: false,
+      error: `HTML_PARSING_FAILED: ${normalized.category}: ${normalized.message}`,
     };
   }
 }

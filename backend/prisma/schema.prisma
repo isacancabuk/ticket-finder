@@ -26,6 +26,7 @@ enum Site {
   TICKETMASTER
   FIFA
   ANDRE
+  TICKETONE
 }
 
 enum QueryStatus {

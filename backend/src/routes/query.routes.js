@@ -15,6 +15,7 @@ import { fetchSEManifestSections } from "../manifests/fetchSEManifestSections.js
 import { fetchUKManifestSections } from "../manifests/fetchUKManifestSections.js";
 import { fetchFRManifestSections } from "../manifests/fetchFRManifestSections.js";
 import { fetchITManifestSections } from "../manifests/fetchITManifestSections.js";
+import { fetchTicketOneManifestSections } from "../manifests/fetchTicketOneManifestSections.js";
 import { fetchANDREManifestSections } from "../manifests/fetchANDREManifestSections.js";
 import { getFrHeaders } from "../utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
@@ -46,10 +47,10 @@ router.get("/manifest-sections", async (req, res) => {
     if (
       !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "IT", "ANDRE"].includes(
         parsed.domain,
-      )
+      ) && parsed.site !== "TICKETONE"
     ) {
       return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, IT ve ANDRE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, IT, TICKETONE ve ANDRE etki alanları için desteklenir, alınan: ${parsed.domain}`,
       });
     }
 
@@ -108,9 +109,15 @@ router.get("/manifest-sections", async (req, res) => {
         eventId: parsed.eventId,
         variant: parsed.variant || "resale",
       });
+    } else if (parsed.domain === "IT" && parsed.site === "TICKETONE") {
+      result = await fetchTicketOneManifestSections({
+        eventId: parsed.eventId,
+        eventUrl: url,
+      });
     } else if (parsed.domain === "IT") {
       result = await fetchITManifestSections({
         eventId: parsed.eventId,
+        eventUrl: url,
       });
     } else if (parsed.domain === "ANDRE") {
       result = await fetchANDREManifestSections({

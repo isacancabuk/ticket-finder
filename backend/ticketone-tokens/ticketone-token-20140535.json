@@ -1,0 +1,141 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29678054&expiryTime=29678064&chash=3lIRAMCS74&signature=YYj6d8nc_zQ5ztLBoDt-4cO_P316IhymXtH4IfpiOsE",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29678054&expiryTime=29678064&chash=3lIRAMCS74&signature=YYj6d8nc_zQ5ztLBoDt-4cO_P316IhymXtH4IfpiOsE&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29678054&expiryTime=29678064&chash=3lIRAMCS74&signature=YYj6d8nc_zQ5ztLBoDt-4cO_P316IhymXtH4IfpiOsE&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 13,
+      "cType": "web",
+      "evId": 20140535
+    },
+    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=20140535&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29678054&expiryTime=29678064&chash=3lIRAMCS74&signature=YYj6d8nc_zQ5ztLBoDt-4cO_P316IhymXtH4IfpiOsE&fun=json&areaId=0",
+    "metadata": {
+      "eventName": "Eros Ramazzotti",
+      "eventLocation": "Stadio Olimpico, ROMA",
+      "eventDate": "2026-06-16"
+    },
+    "priceCategories": [
+      {
+        "id": 39332812,
+        "name": "Tribuna Monte Mario Gold",
+        "priceAsInt": 95000,
+        "priceEur": 95,
+        "priceCents": 9500,
+        "formattedPrice": "€ 95,00",
+        "available": true
+      },
+      {
+        "id": 39332811,
+        "name": "Platea Cat 5",
+        "priceAsInt": 79000,
+        "priceEur": 79,
+        "priceCents": 7900,
+        "formattedPrice": "€ 79,00",
+        "available": true
+      },
+      {
+        "id": 39332814,
+        "name": "Tribuna Monte Mario Laterale",
+        "priceAsInt": 79000,
+        "priceEur": 79,
+        "priceCents": 7900,
+        "formattedPrice": "€ 79,00",
+        "available": false
+      },
+      {
+        "id": 39332813,
+        "name": "Tribuna Monte Mario",
+        "priceAsInt": 85000,
+        "priceEur": 85,
+        "priceCents": 8500,
+        "formattedPrice": "€ 85,00",
+        "available": false
+      },
+      {
+        "id": 39332810,
+        "name": "Platea Cat 4",
+        "priceAsInt": 89000,
+        "priceEur": 89,
+        "priceCents": 8900,
+        "formattedPrice": "€ 89,00",
+        "available": true
+      },
+      {
+        "id": 39332809,
+        "name": "Platea Cat 3",
+        "priceAsInt": 99000,
+        "priceEur": 99,
+        "priceCents": 9900,
+        "formattedPrice": "€ 99,00",
+        "available": true
+      },
+      {
+        "id": 39332808,
+        "name": "Platea Cat 2",
+        "priceAsInt": 110000,
+        "priceEur": 110,
+        "priceCents": 11000,
+        "formattedPrice": "€ 110,00",
+        "available": false
+      },
+      {
+        "id": 39332819,
+        "name": "Curva Sud e Nord Vis. Limitata",
+        "priceAsInt": 49000,
+        "priceEur": 49,
+        "priceCents": 4900,
+        "formattedPrice": "€ 49,00",
+        "available": true
+      },
+      {
+        "id": 39332816,
+        "name": "Distinti Sud/Ovest e Nord/Ovest ALTI",
+        "priceAsInt": 65000,
+        "priceEur": 65,
+        "priceCents": 6500,
+        "formattedPrice": "€ 65,00",
+        "available": true
+      },
+      {
+        "id": 39332815,
+        "name": "Distinti Sud/Ovest e Nord/Ovest BASSI",
+        "priceAsInt": 75000,
+        "priceEur": 75,
+        "priceCents": 7500,
+        "formattedPrice": "€ 75,00",
+        "available": false
+      },
+      {
+        "id": 39332807,
+        "name": "Platea Cat 1",
+        "priceAsInt": 120000,
+        "priceEur": 120,
+        "priceCents": 12000,
+        "formattedPrice": "€ 120,00",
+        "available": false
+      },
+      {
+        "id": 39332818,
+        "name": "Curva Sud e Nord ALTI",
+        "priceAsInt": 49000,
+        "priceEur": 49,
+        "priceCents": 4900,
+        "formattedPrice": "€ 49,00",
+        "available": true
+      },
+      {
+        "id": 39332817,
+        "name": "Curva Sud e Nord BASSI",
+        "priceAsInt": 55000,
+        "priceEur": 55,
+        "priceCents": 5500,
+        "formattedPrice": "€ 55,00",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/eros-ramazzotti-una-storia-importante-world-tour-stadio-olimpico-20140535/"
+  },
+  "_harvestedAt": 1780683252699
+}

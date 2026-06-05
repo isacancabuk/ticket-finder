@@ -17,6 +17,25 @@ export async function fetchEventMetadata(eventUrl) {
 
   if (!eventUrl) return empty;
 
+  // ── TicketOne (Eventim IT) metadata fetching ───────────────
+  if (eventUrl.includes("ticketone.it")) {
+    try {
+      const { getTicketOneTokens } = await import("./ticketoneTokenProvider.js");
+      const tokens = await getTicketOneTokens(eventUrl);
+      const metadata = tokens.metadata || {};
+      return {
+        eventLocation: metadata.eventLocation || null,
+        eventDate: metadata.eventDate || null,
+        eventName: metadata.eventName || null,
+      };
+    } catch (err) {
+      console.warn(
+        `[fetchEventMetadata] Failed to fetch TicketOne metadata: ${err.message}`
+      );
+      return empty;
+    }
+  }
+
   // ── Andre Rieu (Paylogic) metadata fetching ───────────────
   if (eventUrl.includes("andrerieu.com")) {
     try {

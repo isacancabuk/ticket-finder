@@ -30,12 +30,31 @@ function matchesSection(seatSection, targetSection) {
   );
 }
 
-export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) {
+export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, eventUrl }) {
   const start = Date.now();
   const idProduct = parseInt(eventId, 10);
 
-  let creds = await getITShopCredentials();
-  let headers = getHeaders(creds.cookieString, creds.userAgent);
+  // Directly delegate to HTML parsing mode if it is a category/HTML-only event URL
+  if (eventUrl && eventUrl.includes("/tickets/")) {
+    console.log(`[fetch-it-shop] 📝 Event detected as HTML-only (category page). Delegating directly to fetchITShopFromHTML...`);
+    return fetchITShopFromHTML({ eventId, section, minSeats, maxPrice, eventUrl });
+  }
+
+  // Parse cdApplication from eventUrl
+  let cdApplication = "PARTNER2";
+  if (eventUrl && eventUrl.includes("/partner/")) {
+    cdApplication = "PARTNER0";
+  }
+
+  let creds = await getITShopCredentials(cdApplication, eventUrl);
+  let headers = {
+    "User-Agent": creds.userAgent,
+    Accept: "application/json, text/plain, */*",
+    "Content-Type": "application/json",
+    Referer: eventUrl || "https://shop.ticketmaster.it/",
+    Origin: "https://shop.ticketmaster.it",
+    Cookie: creds.cookieString,
+  };
 
   try {
     // -------------------------------------------------------------------------
@@ -44,9 +63,35 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
     console.log(`[fetch-it-shop] Sending LOAD command for product ${idProduct}...`);
     const loadPayload = {
       idProduct: idProduct,
+      idProductItem: null,
+      idProductItemSel: null,
+      idPerformance: null,
       cdCommand: "LOAD",
-      cdApplication: "PARTNER2",
+      cdApplication: cdApplication,
       cdLanguage: "it",
+      cdFilter: "",
+      cdValuta: null,
+      mapMode: null,
+      idHold: null,
+      idHoldCode: null,
+      cdDelivery: null,
+      cdCard: null,
+      cdCardCode: null,
+      idVenueSchemaView: null,
+      idSeat: null,
+      idSeats: null,
+      cdPriceSection: null,
+      cdSection: null,
+      qtSeats: null,
+      seatSelectionInfos: null,
+      isJoinedSeats: null,
+      isLoadSeats: null,
+      isSeason: false,
+      isFiscal: null,
+      idTicketNumberSeasonFreeTurn: null,
+      idHoldCodeTo: null,
+      seatInfoSelectedList: null,
+      cdHoldCodeAlias: null
     };
 
     let loadRes;
@@ -59,8 +104,15 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
     } catch (err) {
       if (err.response?.status === 403 || err.response?.status === 412) {
         console.warn(`[fetch-it-shop] 🛡️ LOAD command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
-        creds = await getITShopCredentials(true); // force fresh credentials
-        headers = getHeaders(creds.cookieString, creds.userAgent);
+        creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+        headers = {
+          "User-Agent": creds.userAgent,
+          Accept: "application/json, text/plain, */*",
+          "Content-Type": "application/json",
+          Referer: eventUrl || "https://shop.ticketmaster.it/",
+          Origin: "https://shop.ticketmaster.it",
+          Cookie: creds.cookieString,
+        };
         console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
         loadRes = await axios.post(
           "https://shop.ticketmaster.it/mapHandler.json",
@@ -74,13 +126,24 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
 
     let loadData = loadRes.data;
 
-    // Self-healing retry if response indicates session or parsing error
+    // Self-healing: retry with fresh cookies if LOAD returns ANY non-OK response.
+    // The mapHandler API can return various error codes (SESSION_EXPIRED, SESSION_INVALID,
+    // INTERNAL, etc.) when the session/cookie is invalid or expired. All of these warrant
+    // a cookie refresh attempt before giving up.
     if (!loadData || loadData.cdResponseCode !== "OK") {
+      const failCode = loadData?.cdResponseCode || "EMPTY";
       console.warn(
-        `[fetch-it-shop] 🛡️ LOAD command returned non-OK response code: "${loadData?.cdResponseCode || "EMPTY"}". Triggering self-healing...`
+        `[fetch-it-shop] 🛡️ LOAD command returned non-OK code: "${failCode}". Triggering cookie self-healing...`
       );
-      creds = await getITShopCredentials(true); // force fresh credentials
-      headers = getHeaders(creds.cookieString, creds.userAgent);
+      creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+      headers = {
+        "User-Agent": creds.userAgent,
+        Accept: "application/json, text/plain, */*",
+        "Content-Type": "application/json",
+        Referer: eventUrl || "https://shop.ticketmaster.it/",
+        Origin: "https://shop.ticketmaster.it",
+        Cookie: creds.cookieString,
+      };
       console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
       loadRes = await axios.post(
         "https://shop.ticketmaster.it/mapHandler.json",
@@ -88,12 +151,21 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
         { headers, timeout: 15000 }
       );
       loadData = loadRes.data;
+    }
 
-      if (!loadData || loadData.cdResponseCode !== "OK") {
-        throw new Error(
-          `LOAD phase failed after retry with response code: ${loadData?.cdResponseCode || "EMPTY"}`
+    if (!loadData || loadData.cdResponseCode !== "OK") {
+      const responseCode = loadData?.cdResponseCode || "EMPTY";
+      // Only fall back to HTML for /tickets/ pages (which have HTML table structure).
+      // Partner pages (/partner/) are map-based and have NO HTML tables, so HTML parsing always fails.
+      if (eventUrl && eventUrl.includes("/tickets/")) {
+        console.warn(
+          `[fetch-it-shop] mapHandler LOAD phase did not return OK (received: "${responseCode}"). ` +
+          `Attempting seamless HTML parsing fallback for /tickets/ page...`
         );
+        return fetchITShopFromHTML({ eventId, section, minSeats, maxPrice, eventUrl });
       }
+      // For partner pages, propagate error so scheduler can retry with fresh cookies
+      throw new Error(`mapHandler LOAD returned "${responseCode}" — session may be expired or invalid`);
     }
 
     const performanceInfo = loadData.performanceInfo || {};
@@ -181,7 +253,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
         idProductItemSel: null,
         idPerformance: idPerformance,
         cdCommand: "LOADVIEW",
-        cdApplication: "PARTNER2",
+        cdApplication: cdApplication,
         cdLanguage: "it",
         cdFilter: null,
         cdValuta: null,
@@ -219,8 +291,15 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
       } catch (err) {
         if (err.response?.status === 403 || err.response?.status === 412) {
           console.warn(`[fetch-it-shop] 🛡️ LOADVIEW command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
-          creds = await getITShopCredentials(true); // force fresh credentials
-          headers = getHeaders(creds.cookieString, creds.userAgent);
+          creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+          headers = {
+            "User-Agent": creds.userAgent,
+            Accept: "application/json, text/plain, */*",
+            "Content-Type": "application/json",
+            Referer: eventUrl || "https://shop.ticketmaster.it/",
+            Origin: "https://shop.ticketmaster.it",
+            Cookie: creds.cookieString,
+          };
           console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
           viewRes = await axios.post(
             "https://shop.ticketmaster.it/mapHandler.json",
@@ -234,13 +313,21 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
 
       let viewData = viewRes.data;
 
-      // Self-healing retry if response indicates session or parsing error
+      // Self-healing: retry with fresh cookies on any non-OK LOADVIEW response
       if (!viewData || viewData.cdResponseCode !== "OK") {
+        const failCode = viewData?.cdResponseCode || "EMPTY";
         console.warn(
-          `[fetch-it-shop] LOADVIEW response not OK: "${viewData?.cdResponseCode || "EMPTY"}". Triggering self-healing...`
+          `[fetch-it-shop] 🛡️ LOADVIEW returned non-OK code: "${failCode}". Triggering cookie self-healing...`
         );
-        creds = await getITShopCredentials(true); // force fresh credentials
-        headers = getHeaders(creds.cookieString, creds.userAgent);
+        creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
+        headers = {
+          "User-Agent": creds.userAgent,
+          Accept: "application/json, text/plain, */*",
+          "Content-Type": "application/json",
+          Referer: eventUrl || "https://shop.ticketmaster.it/",
+          Origin: "https://shop.ticketmaster.it",
+          Cookie: creds.cookieString,
+        };
         console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
         viewRes = await axios.post(
           "https://shop.ticketmaster.it/mapHandler.json",
@@ -248,21 +335,19 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
           { headers, timeout: 15000 }
         );
         viewData = viewRes.data;
+      }
 
-        if (!viewData || viewData.cdResponseCode !== "OK") {
-          console.warn(
-            `[fetch-it-shop] LOADVIEW request failed after retry for section ${view.cdSection}`
-          );
-          continue;
-        }
+      if (!viewData || viewData.cdResponseCode !== "OK") {
+        console.warn(
+          `[fetch-it-shop] LOADVIEW request failed for section ${view.cdSection} with response code: ${viewData?.cdResponseCode || "EMPTY"}`
+        );
+        continue;
       }
 
       const seats = viewData.viewInfo?.seatInfoList || [];
       const statuses = viewData.viewInfo?.seatStatusInfoList || [];
-
       const statusMap = new Map(statuses.map((s) => [s.idSeat, s]));
 
-      // Identify available seats
       const availableSeats = seats.filter((s) => {
         const stat = statusMap.get(s.idSeat);
         return stat && stat.idSeatStatus === 0;
@@ -405,6 +490,283 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice }) 
       responseBody: normalized.responseBody,
       retryable: normalized.retryable,
       latencyMs,
+    };
+  }
+}
+
+/**
+ * HTML Parsing Fallback Mode: fetches raw HTML of the event page and parses
+ * available ticket categories, prices, and availability directly from the server-rendered markup.
+ */
+export async function fetchITShopFromHTML({ eventId, section, minSeats = 1, maxPrice, eventUrl }) {
+  const start = Date.now();
+
+  // Parse cdApplication from eventUrl
+  let cdApplication = "PARTNER2";
+  if (eventUrl && eventUrl.includes("/partner/")) {
+    cdApplication = "PARTNER0";
+  }
+
+  // IMPORTANT: For /tickets/ pages, use the COMMON cookie pool (harvested from partner pages)
+  // instead of creating per-event cookies. Incapsula issues fresh JS challenges for each new
+  // event-specific cookie, but partner-page cookies are domain-wide and work for /tickets/ too.
+  const cookieUrl = (eventUrl && eventUrl.includes("/tickets/")) ? null : eventUrl;
+
+  /**
+   * Detects whether the HTML response is an Incapsula block/challenge page.
+   * Catches both:
+   * - JS Challenge pages (small HTML with _Incapsula_Resource script, no real content)
+   * - Block pages (contain "Incapsula" + "incident_id")
+   */
+  function isIncapsulaResponse(html) {
+    if (!html || typeof html !== "string") return { blocked: true, reason: "invalid_response" };
+    if (html.includes("_Incapsula_Resource")) return { blocked: true, reason: "js_challenge" };
+    if (html.includes("Incapsula") && html.includes("incident_id")) return { blocked: true, reason: "incident_block" };
+    if (html.includes("Request unsuccessful") && html.includes("Incapsula")) return { blocked: true, reason: "request_unsuccessful" };
+    if (html.length < 500 && !html.includes("<tr") && !html.includes("<table")) return { blocked: true, reason: "empty_shell" };
+    return { blocked: false, reason: null };
+  }
+
+  let creds = await getITShopCredentials(cdApplication, cookieUrl);
+  let headers = {
+    "User-Agent": creds.userAgent,
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    Referer: eventUrl || "https://shop.ticketmaster.it/",
+    Origin: "https://shop.ticketmaster.it",
+    Cookie: creds.cookieString,
+  };
+
+  try {
+    console.log(`[fetch-it-shop-html] Fetching HTML content for category-based event: ${eventUrl}...`);
+    
+    let html = null;
+    const MAX_FETCH_ATTEMPTS = 3;
+    
+    for (let attempt = 1; attempt <= MAX_FETCH_ATTEMPTS; attempt++) {
+      let htmlRes;
+      try {
+        htmlRes = await axios.get(eventUrl, { headers, timeout: 15000 });
+      } catch (err) {
+        if (err.response?.status === 403 || err.response?.status === 412) {
+          console.warn(`[fetch-it-shop-html] 🛡️ HTML fetch got HTTP ${err.response.status} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS}). Attempting cookie self-healing...`);
+          creds = await getITShopCredentials(cdApplication, cookieUrl, true);
+          headers.Cookie = creds.cookieString;
+          headers["User-Agent"] = creds.userAgent;
+          if (attempt < MAX_FETCH_ATTEMPTS) continue;
+          throw err;
+        } else {
+          throw err;
+        }
+      }
+
+      const rawHtml = htmlRes.data;
+      if (typeof rawHtml !== "string") {
+        throw new Error("HTML response is not a valid string");
+      }
+
+      // Check if we got blocked by Incapsula/Imperva (JS challenge or block page)
+      const blockCheck = isIncapsulaResponse(rawHtml);
+      if (blockCheck.blocked) {
+        console.warn(`[fetch-it-shop-html] 🛡️ Incapsula block detected (reason: ${blockCheck.reason}, html_length: ${rawHtml.length}, attempt ${attempt}/${MAX_FETCH_ATTEMPTS}). Triggering cookie self-healing...`);
+        creds = await getITShopCredentials(cdApplication, cookieUrl, true);
+        headers.Cookie = creds.cookieString;
+        headers["User-Agent"] = creds.userAgent;
+        if (attempt < MAX_FETCH_ATTEMPTS) {
+          // Short delay before retry to let new cookies propagate
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        throw new Error(`HTML fetch blocked by Incapsula (reason: ${blockCheck.reason}) even after ${MAX_FETCH_ATTEMPTS} cookie refresh attempts.`);
+      }
+
+      // If we got here, the HTML is valid
+      html = rawHtml;
+      if (attempt > 1) {
+        console.log(`[fetch-it-shop-html] ✅ Successfully fetched real HTML content on attempt ${attempt}.`);
+      }
+      break;
+    }
+
+    // Extract eventName from GTM/digitalData or <title>
+    let eventName = "Ticketmaster IT Event";
+    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+    if (titleMatch) {
+      eventName = titleMatch[1].replace(/\s*Tickets\s*\|\s*Ticketmaster\s*/gi, "").trim();
+      // Keep only first part of event title before pipe
+      eventName = eventName.split("|")[0].trim();
+    }
+
+    // Regex to find all ticket type rows: <tr class="tr-1-2"> ... </tr>
+    const trRegex = /<tr class="tr-1-2">([\s\S]*?)<\/tr>/g;
+    let match;
+    const categories = [];
+
+    while ((match = trRegex.exec(html)) !== null) {
+      const block = match[1];
+
+      // Extract Name
+      const nameMatch = block.match(/<h3 class="text_h4">([\s\S]*?)<\/h3>/i);
+      if (!nameMatch) continue;
+      
+      let name = nameMatch[1].replace(/<[^>]*>/g, "").trim();
+      // Remove newline/br descriptions and keep clean category title
+      name = name.split(/\r?\n|<br\s*\/?>/i)[0].trim();
+
+      // Extract Price
+      const priceMatch = block.match(/(\d+(?:\.\d+)?)\s* *€/);
+      let priceCents = null;
+      if (priceMatch) {
+        priceCents = Math.round(parseFloat(priceMatch[1]) * 100);
+      }
+
+      // Extract Availability & Quantity
+      const isUnavailable = block.includes("Currently not available") || block.includes("non disponibile");
+      const hasSelect = block.includes("<select") || block.includes("idProductItemQta");
+      const hasBuyBtn = block.includes("Buy Ticket") || block.includes("Acquista Biglietto") || block.includes("class=\"link_1\"");
+      const isAvailable = !isUnavailable && (hasSelect || hasBuyBtn);
+
+      let qty = 0;
+      if (isAvailable) {
+        const maxQtyMatch = block.match(/qtQtyMax="(\d+)"/i);
+        if (maxQtyMatch) {
+          qty = parseInt(maxQtyMatch[1], 10);
+        } else {
+          // Fallback: parse all option tags to find the highest value
+          const optionRegex = /<option\s+value="(\d+)"/gi;
+          let optMatch;
+          let maxVal = 0;
+          while ((optMatch = optionRegex.exec(block)) !== null) {
+            const val = parseInt(optMatch[1], 10);
+            if (val > maxVal) maxVal = val;
+          }
+          qty = maxVal > 0 ? maxVal : 6; // default to 6 if direct link buy button (package)
+        }
+      }
+
+      categories.push({
+        name,
+        priceCents,
+        isAvailable,
+        qty
+      });
+    }
+
+    console.log(`[fetch-it-shop-html] Parsed ${categories.length} ticket categories from HTML.`);
+
+    if (categories.length === 0) {
+      throw new Error("Could not parse any ticket categories from the HTML content.");
+    }
+
+    // -------------------------------------------------------------------------
+    // Evaluate Availability and Budget limits
+    // -------------------------------------------------------------------------
+    let isAvailable = false;
+    let foundPrice = null;
+    let priceExceeded = false;
+    const foundSectionsSet = new Set();
+
+    const matchesSectionFilter = (catName) => {
+      if (!section) return true;
+      const targets = section.split(/,+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
+      const cleanCat = catName.toUpperCase();
+
+      return targets.some((target) => {
+        if (cleanCat === target) return true;
+
+        // If target is single letter or short code (length <= 2), use strict boundary check to avoid sub-word matching (like S in Settore)
+        if (target.length <= 2) {
+          const regex = new RegExp(`(?:^|[^A-Z0-9°])${target}(?:$|[^A-Z0-9°])`);
+          return regex.test(cleanCat);
+        }
+
+        // For longer descriptors, check substring inclusion
+        return cleanCat.includes(target);
+      });
+    };
+
+    const matchedCats = categories.filter((c) => matchesSectionFilter(c.name));
+
+    // Calculate placesCount as the sum of available quantities of matched categories
+    let placesCount = 0;
+    for (const cat of matchedCats) {
+      if (cat.isAvailable) {
+        placesCount += cat.qty;
+      }
+    }
+
+    if (matchedCats.length === 0) {
+      console.log(`[fetch-it-shop-html] Target section "${section}" not found in event categories.`);
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        foundSection: null,
+        placesCount: 0,
+        eventName,
+        latencyMs: Date.now() - start,
+      };
+    }
+
+    // Evaluate budget and availability
+    const availableCats = matchedCats.filter((c) => c.isAvailable);
+    const availableUnderBudget = availableCats.filter((c) => c.priceCents !== null && (!maxPrice || c.priceCents <= maxPrice));
+
+    if (availableUnderBudget.length > 0) {
+      isAvailable = true;
+      // Get cheapest price under budget
+      for (const cat of availableUnderBudget) {
+        if (foundPrice === null || cat.priceCents < foundPrice) {
+          foundPrice = cat.priceCents;
+        }
+      }
+      // Collect matching categories with cheapest price
+      for (const cat of availableUnderBudget) {
+        if (cat.priceCents === foundPrice) {
+          foundSectionsSet.add(cat.name);
+        }
+      }
+    } else if (availableCats.length > 0) {
+      // Tickets are available but they all exceed the budget
+      priceExceeded = true;
+      for (const cat of availableCats) {
+        if (cat.priceCents !== null && (foundPrice === null || cat.priceCents < foundPrice)) {
+          foundPrice = cat.priceCents;
+        }
+      }
+      for (const cat of availableCats) {
+        if (cat.priceCents === foundPrice) {
+          foundSectionsSet.add(cat.name);
+        }
+      }
+    }
+
+    let foundSection = null;
+    if (foundSectionsSet.size > 0) {
+      foundSection = Array.from(foundSectionsSet).join(", ");
+    }
+
+    return {
+      success: true,
+      isAvailable,
+      foundPrice,
+      priceExceeded,
+      foundSection,
+      placesCount,
+      eventName,
+      latencyMs: Date.now() - start,
+    };
+  } catch (err) {
+    const normalized = normalizeError(err);
+    return {
+      success: false,
+      errorMessage: `${normalized.category}: ${normalized.message}`,
+      errorCategory: normalized.category,
+      httpStatus: normalized.httpStatus,
+      responseBody: normalized.responseBody,
+      retryable: normalized.retryable,
+      latencyMs: Date.now() - start,
     };
   }
 }

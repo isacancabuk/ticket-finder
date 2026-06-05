@@ -63,9 +63,9 @@ function hasConsecutiveSeats(sortedSeats, n) {
   return false;
 }
 
-export async function fetchIT({ eventId, section, minSeats = 1, maxPrice }) {
+export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventUrl }) {
   if (/^\d+$/.test(eventId)) {
-    return fetchITShop({ eventId, section, minSeats, maxPrice });
+    return fetchITShop({ eventId, section, minSeats, maxPrice, eventUrl });
   }
 
   const start = Date.now();

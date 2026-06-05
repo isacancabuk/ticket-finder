@@ -339,7 +339,30 @@ async function fetchPageMetadata(perfId, cookieString, baseUrl) {
       /<meta\s+property="og:title"\s+content="([^"]+)"/,
     );
     if (ogMatch) {
-      eventName = ogMatch[1];
+      const ogTitle = ogMatch[1];
+      // Only use og:title as eventName if it contains team info ("vs").
+      // Otherwise it's just venue/date info (e.g. "Kansas City Stadium | 27.06.2026 - 21:00 | FIFA World Cup 2026™")
+      // which is not a useful event name — leave null so fetchMetadata retries next time.
+      if (/\bvs\.?\b/i.test(ogTitle)) {
+        eventName = ogTitle;
+      } else {
+        console.log(
+          `[FIFA] ℹ️ og:title doesn't contain team info, skipping as eventName: "${ogTitle}"`,
+        );
+        // Try to extract eventDate and eventLocation from og:title if not already set
+        // Format: "Venue | DD.MM.YYYY - HH:MM | Tournament"
+        if (!eventDate || !eventLocation) {
+          const ogParts = ogTitle.split("|").map((s) => s.trim());
+          if (ogParts.length >= 2) {
+            if (!eventLocation && ogParts[0]) {
+              eventLocation = ogParts[0];
+            }
+            if (!eventDate && ogParts[1]) {
+              eventDate = ogParts[1];
+            }
+          }
+        }
+      }
     }
   }
 
@@ -366,13 +389,18 @@ async function fetchPageMetadata(perfId, cookieString, baseUrl) {
 function parseFifaSectionString(sectionStr) {
   if (!sectionStr) return [];
 
-  // Regex to extract all valid FIFA category patterns: "Category N" or "Wheelchair"
-  // Supports internal commas/spaces between Category and digit (e.g. "Category, 3" -> "category 3")
-  const categoryPattern = /(?:category[\s,]+\d|wheelchair)/gi;
+  // Regex to extract all valid FIFA category patterns:
+  //   - "Front Category N" (with optional "front" prefix)
+  //   - "Category N"
+  //   - "Wheelchair"
+  // Supports internal commas/spaces between words (e.g. "Category, 3" -> "category 3")
+  const categoryPattern = /(?:(?:front[\s,]+)?category[\s,]+\d|wheelchair)/gi;
   const matches = sectionStr.match(categoryPattern);
   if (matches && matches.length > 0) {
     return matches.map((m) => {
       let normalized = m.trim().toLowerCase();
+      // Normalize "front  category , 3" -> "front category 3"
+      normalized = normalized.replace(/front[\s,]+category[\s,]+/i, "front category ");
       normalized = normalized.replace(/category[\s,]+/i, "category ");
       return normalized;
     });
@@ -412,6 +440,148 @@ function countAvailableSeats(cat, areaBlocksAvailability) {
 }
 
 /**
+ * Evaluates FIFA availability data against query criteria.
+ * Extracted from fetchFIFA to enable grouped execution (single API call, multiple evaluations).
+ *
+ * @param {object} data - Parsed availability API response
+ * @param {object} opts
+ * @param {string|null} opts.section - Category name(s) to match, null = any category (broad mode)
+ * @param {number} opts.minSeats - Minimum available seats required
+ * @param {number|null} opts.maxPrice - Max per-ticket price in cents (USD), null = no limit
+ * @param {string} [opts.logPrefix="[FIFA]"] - Log prefix for grouped logging
+ * @returns {{ isAvailable: boolean, foundPrice: number|null, foundSection: string|null, priceExceeded: boolean, placesCount: number }}
+ */
+export function evaluateFIFACategories(data, { section, minSeats = 1, maxPrice, logPrefix = "[FIFA]" }) {
+  const categories = data.priceRangeCategories || [];
+  const isBroadMode = !section;
+
+  // Calculate absolute total available tickets (unfiltered by category/minSeats)
+  let placesCount = 0;
+  if (Array.isArray(categories)) {
+    for (const cat of categories) {
+      const catAreaBlocks = cat.areaBlocksAvailability || {};
+      for (const blockId of Object.keys(catAreaBlocks)) {
+        const blockAvail = catAreaBlocks[blockId];
+        if (blockAvail && typeof blockAvail.availabilityResale === "number") {
+          placesCount += blockAvail.availabilityResale;
+        }
+      }
+    }
+  }
+
+  // Build target category names for multi-category matching
+  const targetCategoryNames = isBroadMode
+    ? null
+    : parseFifaSectionString(section);
+
+  let isAvailable = false;
+  let cheapestMatchingPrice = null;
+  let priceExceeded = false;
+  let cheapestPriceCategories = [];
+  let cheapestExceededCategories = [];
+  let cheapestExceededPrice = null;
+
+  console.log(
+    `${logPrefix} 📋 Processing ${categories.length} categories (targets: ${isBroadMode ? "ALL (broad mode)" : targetCategoryNames.join(", ")})`,
+  );
+
+  for (const cat of categories) {
+    const catNameEN = cat.name?.en || "";
+
+    // Section filtering: match category name against target list (case-insensitive)
+    if (targetCategoryNames) {
+      if (!targetCategoryNames.includes(catNameEN.toLowerCase())) {
+        continue;
+      }
+    }
+
+    // MinSeats check via category-level areaBlocksAvailability (resale only)
+    const catAreaBlocks = cat.areaBlocksAvailability || {};
+    const totalSeats = countAvailableSeats(cat, catAreaBlocks);
+
+    // Price extraction (resale: seatPriceRanges with 15% tax)
+    const catId = cat.id?.toString();
+    const seatPriceRanges =
+      data.seatMapPriceRanges?.seatPriceRangesBySeatCat?.[catId];
+
+    let priceCents = null;
+
+    if (seatPriceRanges?.min != null) {
+      const basePrice = seatPriceRanges.min / 10;
+      priceCents = Math.round(basePrice * 1.15);
+    }
+
+    console.log(
+      `${logPrefix}   📊 "${catNameEN}": ${totalSeats} resale seats, price=${priceCents ?? "N/A"} cents (minSeats=${minSeats}, maxPrice=${maxPrice ?? "none"})`,
+    );
+
+    if (totalSeats < minSeats) {
+      console.log(`${logPrefix}      ↳ skipped (not enough seats)`);
+      continue;
+    }
+
+    if (priceCents == null) {
+      console.log(`${logPrefix}      ↳ skipped (no price data)`);
+      continue;
+    }
+
+    // Check price constraint and track cheapest
+    if (!maxPrice || priceCents <= maxPrice) {
+      if (cheapestMatchingPrice === null || priceCents < cheapestMatchingPrice) {
+        cheapestMatchingPrice = priceCents;
+        cheapestPriceCategories = [catNameEN];
+        console.log(`${logPrefix}      ↳ ✅ NEW cheapest available price: ${priceCents} cents ("${catNameEN}")`);
+      } else if (priceCents === cheapestMatchingPrice) {
+        cheapestPriceCategories.push(catNameEN);
+        console.log(`${logPrefix}      ↳ ✅ TIED cheapest available price: ${priceCents} cents ("${catNameEN}")`);
+      } else {
+        console.log(`${logPrefix}      ↳ available but not cheapest (${priceCents} > ${cheapestMatchingPrice})`);
+      }
+      isAvailable = true;
+    } else {
+      if (cheapestExceededPrice === null || priceCents < cheapestExceededPrice) {
+        cheapestExceededPrice = priceCents;
+        cheapestExceededCategories = [catNameEN];
+      } else if (priceCents === cheapestExceededPrice) {
+        cheapestExceededCategories.push(catNameEN);
+      }
+      priceExceeded = true;
+      console.log(`${logPrefix}      ↳ ⚠️ price exceeded (${priceCents} > maxPrice ${maxPrice})`);
+    }
+  }
+
+  // If we found tickets at acceptable price, override priceExceeded
+  if (isAvailable) {
+    priceExceeded = false;
+  }
+
+  // Determine the foundSection string
+  let foundSection = null;
+  if (isAvailable && cheapestPriceCategories.length > 0) {
+    foundSection = cheapestPriceCategories.join(", ");
+  } else if (!isAvailable && priceExceeded && cheapestExceededCategories.length > 0) {
+    foundSection = cheapestExceededCategories.join(", ");
+  }
+
+  const displayPrice = isAvailable ? cheapestMatchingPrice : (priceExceeded ? cheapestExceededPrice : cheapestMatchingPrice);
+
+  // Summary log
+  if (cheapestPriceCategories.length > 1) {
+    console.log(
+      `${logPrefix} 🔗 ${cheapestPriceCategories.length} categories TIED at minimum price ${cheapestMatchingPrice}: ${cheapestPriceCategories.join(", ")}`,
+    );
+  }
+
+  return {
+    isAvailable,
+    foundPrice: displayPrice,
+    foundSection,
+    priceExceeded: !isAvailable && priceExceeded,
+    placesCount,
+  };
+}
+
+/**
  * Checks ticket availability on FIFA WC26 via the seatmap availability API.
  * Resale-only — shop variant is not supported.
  *
@@ -426,6 +596,9 @@ function countAvailableSeats(cat, areaBlocksAvailability) {
  * @param {number|null} opts.maxPrice - Max per-ticket price in cents (USD), null = no limit
  * @param {string} opts.variant - Must be "resale" (enforced)
  * @param {string|null} opts.productId - Pre-cached productId from DB (skips metadata page fetch)
+ * @param {object|null} opts._sharedData - Pre-fetched availability data for grouped execution.
+ *   When provided, skips all HTTP calls (cookies, rate limit, metadata, availability API)
+ *   and goes straight to evaluation. Shape: { data, productId, eventName, eventDate }
  * @returns {Promise<object>}
  */
 export async function fetchFIFA({
@@ -435,9 +608,37 @@ export async function fetchFIFA({
   maxPrice,
   variant = "resale",
   productId: cachedProductId = null,
+  _sharedData = null,
 }) {
   const start = Date.now();
   const perfId = eventId;
+
+  // ── Grouped execution: skip all HTTP calls, just evaluate ──
+  if (_sharedData) {
+    console.log(
+      `[FIFA] 🔗 Using shared availability data for evaluation (perfId=${perfId} section=${section || "ALL"})`,
+    );
+
+    const evalResult = evaluateFIFACategories(_sharedData.data, {
+      section,
+      minSeats,
+      maxPrice,
+    });
+
+    console.log(
+      `[FIFA] ✅ Shared evaluation: available=${evalResult.isAvailable} price=${evalResult.foundPrice} ` +
+      `foundSection="${evalResult.foundSection || "none"}" priceExceeded=${evalResult.priceExceeded} (${Date.now() - start}ms)`,
+    );
+
+    return {
+      success: true,
+      ...evalResult,
+      eventName: _sharedData.eventName,
+      eventDate: _sharedData.eventDate,
+      latencyMs: Date.now() - start,
+      _extractedProductId: _sharedData.productId,
+    };
+  }
 
   // ── Phase: Variant enforcement ──
   if (variant !== "resale") {
@@ -610,154 +811,30 @@ export async function fetchFIFA({
     // Reset consecutive 403 counter — we got a successful API response
     resetCooldownEscalation();
 
-    const categories = data.priceRangeCategories || [];
-    const isBroadMode = !section;
-
-    // Calculate absolute total available tickets (unfiltered by category/minSeats)
-    let placesCount = 0;
-    if (Array.isArray(categories)) {
-      for (const cat of categories) {
-        const catAreaBlocks = cat.areaBlocksAvailability || {};
-        for (const blockId of Object.keys(catAreaBlocks)) {
-          const blockAvail = catAreaBlocks[blockId];
-          if (blockAvail && typeof blockAvail.availabilityResale === "number") {
-            placesCount += blockAvail.availabilityResale;
-          }
-        }
-      }
-    }
-
-    // Build a set of target category names for multi-category matching
-    // Handles both comma-separated ("Category 1,Category 3") and
-    // space-separated from section picker ("CATEGORY 1 CATEGORY 2 CATEGORY 3")
-    const targetCategoryNames = isBroadMode
-      ? null
-      : parseFifaSectionString(section);
-
-    let isAvailable = false;
-    let cheapestMatchingPrice = null;
-    let priceExceeded = false;
-    // Track which category/categories produced the cheapest price
-    let cheapestPriceCategories = [];
-    // Track which category/categories produced the cheapest price-exceeded price
-    let cheapestExceededCategories = [];
-    let cheapestExceededPrice = null;
-
-    console.log(
-      `[FIFA] 📋 Processing ${categories.length} categories (targets: ${isBroadMode ? "ALL (broad mode)" : targetCategoryNames.join(", ")})`,
-    );
-
-    for (const cat of categories) {
-      const catNameEN = cat.name?.en || "";
-
-      // Section filtering: match category name against target list (case-insensitive)
-      if (targetCategoryNames) {
-        if (!targetCategoryNames.includes(catNameEN.toLowerCase())) {
-          continue;
-        }
-      }
-
-      // --- MinSeats check via category-level areaBlocksAvailability (resale only) ---
-      // IMPORTANT: areaBlocksAvailability lives INSIDE each category object, not at the top level
-      const catAreaBlocks = cat.areaBlocksAvailability || {};
-      const totalSeats = countAvailableSeats(cat, catAreaBlocks);
-
-      // --- Price extraction (resale: seatPriceRanges with 15% tax) ---
-      const catId = cat.id?.toString();
-      const seatPriceRanges =
-        data.seatMapPriceRanges?.seatPriceRangesBySeatCat?.[catId];
-
-      let priceCents = null;
-
-      if (seatPriceRanges?.min != null) {
-        const basePrice = seatPriceRanges.min / 10;
-        priceCents = Math.round(basePrice * 1.15);
-      }
-
-      console.log(
-        `[FIFA]   📊 "${catNameEN}": ${totalSeats} resale seats, price=${priceCents ?? "N/A"} cents (minSeats=${minSeats}, maxPrice=${maxPrice ?? "none"})`,
-      );
-
-      if (totalSeats < minSeats) {
-        console.log(`[FIFA]      ↳ skipped (not enough seats)`);
-        continue;
-      }
-
-      if (priceCents == null) {
-        console.log(`[FIFA]      ↳ skipped (no price data)`);
-        continue;
-      }
-
-      // Check price constraint and track cheapest
-      if (!maxPrice || priceCents <= maxPrice) {
-        // Price is within budget
-        if (cheapestMatchingPrice === null || priceCents < cheapestMatchingPrice) {
-          // New cheapest — replace
-          cheapestMatchingPrice = priceCents;
-          cheapestPriceCategories = [catNameEN];
-          console.log(`[FIFA]      ↳ ✅ NEW cheapest available price: ${priceCents} cents ("${catNameEN}")`);
-        } else if (priceCents === cheapestMatchingPrice) {
-          // Tied with current cheapest — add
-          cheapestPriceCategories.push(catNameEN);
-          console.log(`[FIFA]      ↳ ✅ TIED cheapest available price: ${priceCents} cents ("${catNameEN}")`);
-        } else {
-          console.log(`[FIFA]      ↳ available but not cheapest (${priceCents} > ${cheapestMatchingPrice})`);
-        }
-        isAvailable = true;
-      } else {
-        // Price exceeds budget — track separately for price-exceeded reporting
-        if (cheapestExceededPrice === null || priceCents < cheapestExceededPrice) {
-          cheapestExceededPrice = priceCents;
-          cheapestExceededCategories = [catNameEN];
-        } else if (priceCents === cheapestExceededPrice) {
-          cheapestExceededCategories.push(catNameEN);
-        }
-        priceExceeded = true;
-        console.log(`[FIFA]      ↳ ⚠️ price exceeded (${priceCents} > maxPrice ${maxPrice})`);
-      }
-    }
-
-    // If we found tickets at acceptable price, override priceExceeded
-    if (isAvailable) {
-      priceExceeded = false;
-    }
-
-    // Determine the foundSection string — only the categories that produced the displayed price
-    let foundSection = null;
-    if (isAvailable && cheapestPriceCategories.length > 0) {
-      foundSection = cheapestPriceCategories.join(", ");
-    } else if (!isAvailable && priceExceeded && cheapestExceededCategories.length > 0) {
-      foundSection = cheapestExceededCategories.join(", ");
-    }
-
-    // Use the correct price for the result
-    const displayPrice = isAvailable ? cheapestMatchingPrice : (priceExceeded ? cheapestExceededPrice : cheapestMatchingPrice);
+    // Evaluate categories using the shared helper
+    const evalResult = evaluateFIFACategories(data, {
+      section,
+      minSeats,
+      maxPrice,
+    });
 
     const latencyMs = Date.now() - start;
 
-    // Summary log
-    if (cheapestPriceCategories.length > 1) {
-      console.log(
-        `[FIFA] 🔗 ${cheapestPriceCategories.length} categories TIED at minimum price ${cheapestMatchingPrice}: ${cheapestPriceCategories.join(", ")}`,
-      );
-    }
     console.log(
-      `[FIFA] ✅ Availability API success: available=${isAvailable} price=${displayPrice} ` +
-      `foundSection="${foundSection || "none"}" priceExceeded=${!isAvailable && priceExceeded} (${latencyMs}ms)`,
+      `[FIFA] ✅ Availability API success: available=${evalResult.isAvailable} price=${evalResult.foundPrice} ` +
+      `foundSection="${evalResult.foundSection || "none"}" priceExceeded=${evalResult.priceExceeded} (${latencyMs}ms)`,
     );
 
     return {
       success: true,
-      isAvailable,
-      foundPrice: displayPrice,
-      foundSection,
-      priceExceeded: !isAvailable && priceExceeded,
-      placesCount,
+      ...evalResult,
       eventName,
       eventDate,
       latencyMs,
       // Return productId so runQuery can persist it to DB
       _extractedProductId: productId,
+      // Shared payload for grouped execution — siblings can reuse this data
+      _sharedPayload: { data, productId, eventName, eventDate },
     };
   } catch (err) {
     // Only clear cache on page-level errors (HTML parsing/fetch failures).
