@@ -232,11 +232,12 @@ async function harvestFromBrowser(eventUrl, eventId) {
     turnstile: true,
     customArgs: [
       `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+      "--window-position=-2400,-2400", // Off-screen: prevents macOS focus stealing
     ],
   });
 
-  // During local testing/interaction, do not hide Chrome window
-  // restoreFocusOnMac(previousApp);
+  // Immediately hide Chrome and restore focus to the previous app
+  restoreFocusOnMac(previousApp);
 
   try {
     const userAgent = await page.evaluate(() => navigator.userAgent);

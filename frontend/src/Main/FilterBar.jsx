@@ -16,6 +16,7 @@ const COUNTRY_LABELS = {
   DE: "🇩🇪 DE",
   ES: "🇪🇸 ES",
   FR: "🇫🇷 FR",
+  HU: "🇭🇺 HU",
   IT: "🇮🇹 IT",
   MX: "🇲🇽 MX",
   NL: "🇳🇱 NL",
@@ -28,6 +29,7 @@ const PLATFORM_LABELS = {
   ticketmaster: "Ticketmaster",
   fifa: "FIFA",
   andre: "Andre Rieu",
+  funcode: "Funcode",
 };
 
 const PROFIT_SORTS = [
@@ -93,9 +95,8 @@ export default function FilterBar({
     });
   };
 
-  // All possible keys for each filter (used to show 0-count disabled badges)
-  const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "IT", "MX", "NL", "PL", "SE", "UK"];
-  const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre"];
+  const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
+  const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre", "funcode"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data, then sort (exclude FIFA and ANDRE from countries/domains)

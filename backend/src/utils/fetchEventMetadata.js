@@ -1,5 +1,6 @@
 import axios from "axios";
 import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
+import { gotScraping } from "got-scraping";
 
 
 /**
@@ -87,6 +88,47 @@ export async function fetchEventMetadata(eventUrl) {
       }
     } catch (err) {
       console.warn(`[fetchEventMetadata] Failed to fetch Andre Rieu metadata: ${err.message}`);
+    }
+  }
+  // ── Funcode (Hungary) metadata fetching ───────────────────
+  if (eventUrl.includes("funcode.hu")) {
+    try {
+      const hungaryCookie = process.env.HUNGARY_COOKIE || "";
+      const res = await gotScraping({
+        url: eventUrl,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+          Referer: "https://ln.funcode.hu/",
+          Cookie: hungaryCookie,
+        },
+        timeout: { request: 15000 },
+      });
+
+      const html = typeof res.body === "string" ? res.body : "";
+      const match = html.match(/data-page="([^"]+)"/);
+      if (match) {
+        const unescaped = match[1]
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&#039;/g, "'")
+          .replace(/&#x27;/g, "'");
+
+        const parsed = JSON.parse(unescaped);
+        const props = parsed.props || {};
+        const eventName = props.event?.name || null;
+        const eventDate = props.event?.start_date || props.event?.start_datetime?.split(" ")[0] || null;
+        
+        const venueName = props.venue?.name || "";
+        const venueCity = props.venue?.city?.name || props.venue?.city || "";
+        const eventLocation = [venueName, venueCity].filter(Boolean).join(" - ") || null;
+
+        return { eventLocation, eventDate, eventName };
+      }
+    } catch (err) {
+      console.warn(`[fetchEventMetadata] Failed to fetch Funcode metadata: ${err.message}`);
     }
     return empty;
   }

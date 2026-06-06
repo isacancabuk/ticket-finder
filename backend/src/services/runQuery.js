@@ -7,6 +7,7 @@ import { fetchFR } from "../fetchers/fetch-fr.js";
 import { fetchIT } from "../fetchers/fetch-it.js";
 import { fetchTicketOne } from "../fetchers/fetch-ticketone.js";
 import { fetchANDRE } from "../fetchers/fetch-andre.js";
+import { fetchHU } from "../fetchers/fetch-hu.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
@@ -195,8 +196,8 @@ export async function runQuery(queryId, options = {}) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null means broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") {
-        // FIFA, FR, IT, ANDRE and TICKETONE: Do NOT split into separate sections.
+      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") {
+        // FIFA, FR, IT, ANDRE, HU and TICKETONE: Do NOT split into separate sections.
         // The availability API returns ALL categories/blocks in one response.
         // These fetchers handle multi-section matching internally in one call.
         sectionsToCheck = [sectionString];
@@ -404,6 +405,13 @@ export async function runQuery(queryId, options = {}) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
           });
+        } else if (query.domain === "HU") {
+          sectionResult = await fetchHU({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+          });
         } else {
           throw new Error("UNSUPPORTED_DOMAIN");
         }
@@ -449,7 +457,7 @@ export async function runQuery(queryId, options = {}) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -466,7 +474,7 @@ export async function runQuery(queryId, options = {}) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -557,9 +565,27 @@ export async function runQuery(queryId, options = {}) {
         placesCount,
         lastErrorMessage: errorMessage,
         lastCheckedAt: new Date(),
-        // Populate eventName and eventDate from fetcher if not yet set (FIFA populates this from page HTML)
+        // Populate eventName and eventDate from fetcher if not yet set (or generic fallbacks)
         ...(result.eventName &&
-          !query.eventName && { eventName: result.eventName }),
+          (!query.eventName ||
+            [
+              "Funcode Event",
+              "TicketOne Event",
+              "Andre Rieu Event",
+              "Ticketmaster Event",
+              "Ticketmaster UK Event",
+              "Ticketmaster DE Event",
+              "Ticketmaster ES Event",
+              "Ticketmaster NL Event",
+              "Ticketmaster PL Event",
+              "Ticketmaster BE Event",
+              "Ticketmaster SE Event",
+              "Ticketmaster CH Event",
+              "Ticketmaster MX Event",
+              "Ticketmaster FR Event",
+              "Ticketmaster IT Event",
+              "FIFA Event",
+            ].includes(query.eventName)) && { eventName: result.eventName }),
         ...(result.eventDate &&
           !query.eventDate && { eventDate: result.eventDate }),
       },

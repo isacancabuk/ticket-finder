@@ -34,9 +34,10 @@ const DOMAIN_CURRENCY = {
   FIFA: "USD",
   IT: "EUR",
   ANDRE: "EUR",
+  HU: "HUF",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT", "ANDRE"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT", "ANDRE", "HU"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -92,8 +93,9 @@ export default function Card({ query, onClick }) {
   const isFifa = domain === "FIFA";
   const isAndre = domain === "ANDRE";
   const isTicketOne = site === "TICKETONE";
-  const isCustomBrand = isFifa || isAndre || isTicketOne;
-  const siteName = isFifa ? "FifaLogo.svg" : isAndre ? "AndreRieu" : isTicketOne ? "TicketOne.svg" : "TicketMaster";
+  const isFuncode = site === "FUNCODE";
+  const isCustomBrand = isFifa || isAndre || isTicketOne || isFuncode;
+  const siteName = isFifa ? "FifaLogo.svg" : isAndre ? "AndreRieu" : isTicketOne ? "TicketOne.svg" : isFuncode ? "funcode" : "TicketMaster";
   const imgUrl = new URL(`../assets/${siteName}.png`, import.meta.url).href;
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
@@ -246,6 +248,17 @@ export default function Card({ query, onClick }) {
               ></span>
               <span className={`font-bold text-xs ${styles.textSecondary}`}>
                 IT
+              </span>
+            </div>
+          )}
+          {isFuncode && (
+            <div className="flex flex-row items-center justify-center gap-1 px-2 py-1">
+              <span
+                className={`fi fi-${countryCode}`}
+                style={{ fontSize: "1.2rem", borderRadius: "2px" }}
+              ></span>
+              <span className={`font-bold text-xs ${styles.textSecondary}`}>
+                HU
               </span>
             </div>
           )}

@@ -18,6 +18,7 @@ export const DOMAIN_CURRENCY = {
   IT: "EUR",
   ANDRE: "EUR",
   FIFA: "USD",
+  HU: "HUF",
 };
 
 // ISO 4217 → display symbol
@@ -30,10 +31,11 @@ export const CURRENCY_SYMBOLS = {
   SEK: "kr",
   CHF: "CHF",
   MXN: "$",
+  HUF: "Ft",
 };
 
 // Allowed currencies for salePrice input
-export const SUPPORTED_SALE_CURRENCIES = ["EUR", "GBP", "USD", "TRY", "PLN", "SEK", "CHF", "MXN"];
+export const SUPPORTED_SALE_CURRENCIES = ["EUR", "GBP", "USD", "TRY", "PLN", "SEK", "CHF", "MXN", "HUF"];
 
 // System-wide base currency for future FX normalization
 export const BASE_CURRENCY = "EUR";

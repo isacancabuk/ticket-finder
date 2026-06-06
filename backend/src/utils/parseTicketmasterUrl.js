@@ -90,6 +90,31 @@ export function parseTicketmasterUrl(url) {
     };
   }
 
+  // ── Funcode URL handling ──────────────────────────────────
+  if (hostname.includes("funcode.hu")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const eventIdx = segments.indexOf("events");
+    let eventId = null;
+    if (eventIdx !== -1 && eventIdx + 1 < segments.length) {
+      eventId = segments[eventIdx + 1];
+    } else {
+      eventId = segments.find(s => /^\d+$/.test(s));
+    }
+
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(`Invalid Funcode Event ID: could not extract numeric ID from URL`);
+    }
+
+    return {
+      site: "FUNCODE",
+      domain: "HU",
+      eventId,
+      eventSlug: null,
+      eventName: "Funcode Event",
+      eventUrl: url,
+    };
+  }
+
   // ── FIFA URL handling ──────────────────────────────────────
   // Pattern: fwc26-{shop|resale}-{currency}.tickets.fifa.com/secure/selection/event/seat/performance/{perfId}/lang/en
   const fifaMatch = hostname.match(

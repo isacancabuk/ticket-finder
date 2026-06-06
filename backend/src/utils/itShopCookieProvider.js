@@ -1,5 +1,5 @@
 import { connect } from "puppeteer-real-browser";
-import { writeFile, readFile } from "fs/promises";
+import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
 import { exec } from "child_process";
 
@@ -91,7 +91,7 @@ function getCacheKey(cdApplication, eventUrl) {
  */
 function getCookieFilePath(cdApplication, eventUrl) {
   const cacheKey = getCacheKey(cdApplication, eventUrl);
-  return path.resolve(`shop-it-cookies-${cacheKey}.json`);
+  return path.join(COOKIE_DIR, `shop-it-cookies-${cacheKey}.json`);
 }
 
 /**
@@ -167,6 +167,7 @@ async function persistCredentials(cdApplication, eventUrl, cookieString, userAge
       userAgent,
       _harvestedAt: Date.now(),
     };
+    await mkdir(path.dirname(filePath), { recursive: true });
     await writeFile(filePath, JSON.stringify(data, null, 2), "utf-8");
   } catch (err) {
     console.error(`[itShopCookieProvider] ⚠️ Failed to persist credentials to ${path.basename(filePath)}: ${err.message}`);
@@ -174,6 +175,7 @@ async function persistCredentials(cdApplication, eventUrl, cookieString, userAge
 }
 
 const ISOLATED_SESSION_DIR = path.resolve("shop-it-session-puppeteer");
+const COOKIE_DIR = path.resolve("shop-it-cookies");
 
 /**
  * Retrieves all cookies across all domains, subdomains, and paths using CDP
