@@ -1,15 +1,15 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29679212&expiryTime=29679222&chash=UaMy1ICErI&signature=XkJgiTHk3KpT3M3ItfhCjfquwaiWllhoQgT8qAOfmIQ",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29679212&expiryTime=29679222&chash=UaMy1ICErI&signature=XkJgiTHk3KpT3M3ItfhCjfquwaiWllhoQgT8qAOfmIQ&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29679212&expiryTime=29679222&chash=UaMy1ICErI&signature=XkJgiTHk3KpT3M3ItfhCjfquwaiWllhoQgT8qAOfmIQ&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680734&expiryTime=29680744&chash=UaMy1ICErI&signature=HWPkLpWPoKXlrhtjFVoCc26Sx00qTraPL-AEAJo9kPQ",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680734&expiryTime=29680744&chash=UaMy1ICErI&signature=HWPkLpWPoKXlrhtjFVoCc26Sx00qTraPL-AEAJo9kPQ&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680734&expiryTime=29680744&chash=UaMy1ICErI&signature=HWPkLpWPoKXlrhtjFVoCc26Sx00qTraPL-AEAJo9kPQ&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
       "evId": 20140535
     },
-    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=20140535&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29679212&expiryTime=29679222&chash=UaMy1ICErI&signature=XkJgiTHk3KpT3M3ItfhCjfquwaiWllhoQgT8qAOfmIQ&fun=json&areaId=0",
+    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=20140535&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680734&expiryTime=29680744&chash=UaMy1ICErI&signature=HWPkLpWPoKXlrhtjFVoCc26Sx00qTraPL-AEAJo9kPQ&fun=json&areaId=0",
     "metadata": {
       "eventName": "Eros Ramazzotti",
       "eventLocation": "Stadio Olimpico, ROMA",
@@ -137,5 +137,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/eros-ramazzotti-una-storia-importante-world-tour-stadio-olimpico-20140535/"
   },
-  "_harvestedAt": 1780752771008
+  "_harvestedAt": 1780844072035
 }

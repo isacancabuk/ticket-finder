@@ -1,5 +1,6 @@
 import { gotScraping } from "got-scraping";
 import { normalizeError } from "../utils/normalizeError.js";
+import { getHUCredentials } from "../utils/huCookieProvider.js";
 
 const eventCache = new Map();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -36,7 +37,7 @@ function parseEventData(eventPageData) {
   return { priceMap, totalStock };
 }
 
-async function getEventDetails(eventId, cookieString) {
+export async function getEventDetails(eventId, credentials) {
   const now = Date.now();
   if (eventCache.has(eventId)) {
     const cached = eventCache.get(eventId);
@@ -51,10 +52,10 @@ async function getEventDetails(eventId, cookieString) {
   const resHtml = await gotScraping({
     url,
     headers: {
-      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "User-Agent": credentials.userAgent,
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
       Referer: "https://ln.funcode.hu/",
-      Cookie: cookieString,
+      Cookie: credentials.cookieString,
     },
     timeout: { request: 15000 },
   });
@@ -95,7 +96,7 @@ async function getEventDetails(eventId, cookieString) {
   const resJson = await gotScraping({
     url,
     headers: {
-      "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+      "User-Agent": credentials.userAgent,
       Accept: "application/json, text/plain, */*",
       "X-Inertia": "true",
       "X-Inertia-Version": version,
@@ -103,7 +104,7 @@ async function getEventDetails(eventId, cookieString) {
       "X-Inertia-Partial-Only": "tickets,price_bands,seating_plan,bundles,charities,general_admission_spaces,guest_lists,products,season_tickets",
       "X-Requested-With": "XMLHttpRequest",
       Referer: url,
-      Cookie: cookieString,
+      Cookie: credentials.cookieString,
     },
     timeout: { request: 15000 },
     responseType: "json",
@@ -121,6 +122,7 @@ async function getEventDetails(eventId, cookieString) {
     eventDate,
     eventLocation,
     totalStock,
+    seatingPlanSchema: resJson.body?.props?.seating_plan?.schema || null,
     cachedAt: now,
   };
 
@@ -156,11 +158,10 @@ function matchesSection(key, section) {
 
 export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
   const start = Date.now();
-  const hungaryCookie = process.env.HUNGARY_COOKIE || "";
 
-  try {
+  const doFetch = async (creds) => {
     // 1. Fetch cached/fresh event details
-    const eventDetails = await getEventDetails(eventId, hungaryCookie);
+    const eventDetails = await getEventDetails(eventId, creds);
     const { priceMap, eventName, totalStock } = eventDetails;
 
     // 2. Fetch general availability
@@ -168,10 +169,10 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
     const res = await gotScraping({
       url: availUrl,
       headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+        "User-Agent": creds.userAgent,
         Accept: "application/json, text/plain, */*",
         Referer: "https://ln.funcode.hu/",
-        Cookie: hungaryCookie,
+        Cookie: creds.cookieString,
       },
       timeout: { request: 15000 },
       responseType: "json",
@@ -219,10 +220,10 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
           const areaRes = await gotScraping({
             url: areaUrl,
             headers: {
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+              "User-Agent": creds.userAgent,
               Accept: "application/json, text/plain, */*",
               Referer: "https://ln.funcode.hu/",
-              Cookie: hungaryCookie,
+              Cookie: creds.cookieString,
             },
             timeout: { request: 15000 },
             responseType: "json",
@@ -302,6 +303,32 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
         const matchingAreas = [];
         for (const pb of priceBands) {
           const areas = pb.areas || [];
+          const hasAreas = areas.length > 0;
+
+          // Support General Admission matching for categories with no seating plan areas
+          if (!hasAreas && matchesSection(pb.name, targetSec)) {
+            if (pb.has_available_tickets) {
+              const price = priceMap[pb.id];
+              if (price != null) {
+                if (!maxPrice || price <= maxPrice) {
+                  if (lowestAvailablePrice === null || price < lowestAvailablePrice) {
+                    lowestAvailablePrice = price;
+                    matchedSectionName = pb.name;
+                  }
+                } else {
+                  if (lowestPriceExceededPrice === null || price < lowestPriceExceededPrice) {
+                    lowestPriceExceededPrice = price;
+                    matchedSectionName = pb.name;
+                  }
+                }
+              } else {
+                isAvailable = true;
+                matchedSectionName = pb.name;
+              }
+            }
+            continue;
+          }
+
           for (const area of areas) {
             if (matchesSection(area.name, targetSec) || matchesSection(pb.name, targetSec)) {
               matchingAreas.push({
@@ -392,6 +419,31 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
       eventName,
       latencyMs,
     };
+  };
+
+  try {
+    let credentials = await getHUCredentials(eventId, false);
+    try {
+      return await doFetch(credentials);
+    } catch (err) {
+      const isSessionError =
+        err.response?.statusCode === 419 ||
+        err.response?.statusCode === 403 ||
+        err.response?.statusCode === 401 ||
+        err.message.includes("data-page") ||
+        err.message.includes("419") ||
+        err.message.includes("403");
+
+      if (isSessionError) {
+        console.warn(`[fetchHU] ⚠️ Session error detected (status/message: ${err.response?.statusCode || err.message}). Force refreshing cookies...`);
+        // Invalidate cache
+        eventCache.delete(eventId);
+        credentials = await getHUCredentials(eventId, true);
+        console.log(`[fetchHU] 🔄 Retrying fetch with new credentials...`);
+        return await doFetch(credentials);
+      }
+      throw err;
+    }
   } catch (err) {
     const latencyMs = Date.now() - start;
     const normalized = normalizeError(err);

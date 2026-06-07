@@ -186,6 +186,83 @@ export async function fetchTicketOne({
     const eventName =
       metadata?.eventName || "TicketOne Event";
 
+    // ── LITE MODE: Page-level availability (no Eventim API) ─────────
+    if (tokens.liteMode || !seatmapOptions) {
+      console.log(
+        `[fetch-ticketone] 🔄 Lite mode for event ${eventId} — using page-level data`
+      );
+
+      const categories = priceCategories || [];
+      let isAvailable = false;
+      let foundPrice = null;
+      let priceExceeded = false;
+      let foundSectionsSet = new Set();
+
+      // Filter categories by section name if specified
+      const matchingCategories = section
+        ? categories.filter((pc) => matchesSection(pc.name, section))
+        : categories;
+
+      // Find available categories within budget
+      const availableInBudget = matchingCategories.filter(
+        (pc) => pc.available && (!maxPrice || pc.priceCents <= maxPrice)
+      );
+      const availableOverBudget = matchingCategories.filter(
+        (pc) => pc.available && maxPrice && pc.priceCents > maxPrice
+      );
+
+      if (availableInBudget.length > 0) {
+        isAvailable = true;
+        let cheapest = availableInBudget[0];
+        for (const pc of availableInBudget) {
+          if (pc.priceCents < cheapest.priceCents) cheapest = pc;
+        }
+        foundPrice = cheapest.priceCents;
+        for (const pc of availableInBudget) {
+          if (pc.priceCents === foundPrice) {
+            foundSectionsSet.add(pc.name);
+          }
+        }
+      } else if (availableOverBudget.length > 0) {
+        priceExceeded = true;
+        let cheapest = availableOverBudget[0];
+        for (const pc of availableOverBudget) {
+          if (pc.priceCents < cheapest.priceCents) cheapest = pc;
+        }
+        foundPrice = cheapest.priceCents;
+        for (const pc of availableOverBudget) {
+          if (pc.priceCents === foundPrice) {
+            foundSectionsSet.add(pc.name);
+          }
+        }
+      }
+
+      const latencyMs = Date.now() - start;
+      const foundSection =
+        foundSectionsSet.size > 0
+          ? Array.from(foundSectionsSet).join(", ")
+          : null;
+
+      const totalAvail = categories.filter((c) => c.available).length;
+      console.log(
+        `[fetch-ticketone] 📋 Lite result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
+          `section="${foundSection}", availCategories=${totalAvail}/${categories.length}, latency=${latencyMs}ms`
+      );
+
+      return {
+        success: true,
+        isAvailable,
+        foundPrice,
+        priceExceeded,
+        foundSection,
+        placesCount: null, // no seat-level data in lite mode
+        eventName,
+        latencyMs,
+        liteMode: true,
+      };
+    }
+
+    // ── FULL MODE: Eventim API ──────────────────────────────────────
     const apiHeaders = {
       "User-Agent": userAgent,
       Accept: "application/json, text/plain, */*",

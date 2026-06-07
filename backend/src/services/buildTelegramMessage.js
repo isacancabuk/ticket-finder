@@ -82,7 +82,7 @@ export function buildTelegramMessage(query) {
   }
 
   if (query.placesCount != null && query.placesCount > 0) {
-    lines.push(`🎫 Toplam Bilet: ${query.placesCount}`);
+    lines.push(`🎫 Salondaki Toplam Bilet Sayısı: ${query.placesCount}`);
   }
 
   lines.push(

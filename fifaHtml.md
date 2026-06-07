@@ -148,20 +148,31 @@
 
 	
 	
-		<meta property="og:title" content="Kansas City Stadium | 27.06.2026 - 21:00 | FIFA World Cup 2026™" />
+		<meta property="og:title" content="Atlanta Stadium | 24.06.2026 - 18:00 | FIFA World Cup 2026™" />
 	
 	
-		<meta property="og:image" content="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/med/a81b2333-9118-4aab-b079-7f5c2a1bf26c.png" />
+		<meta property="og:image" content="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/med/91914324-a792-4eaa-9677-ebc8976e1523.png" />
 	
 	
 		<meta property="og:type" content="product" />
 	
 	
+		<meta property="og:description" content=" On this page you may see  Obstructed View Tickets  offered with any (or all) standard Ticket Categories, subject to the stadium configuration and match set-up. All categories of Obstructed View Tickets are seated in locations that offer an incomplete view of the match due to an obstruction, which may include railings, camera platforms, or other necessary installations required for match operations or broadcast. 
+ 
+ The obstructed view seats will be color-coded in brown within the seat map. If you have selected the &quot;Book the best seat&quot; tab, you can select the Obstructed View Ticket categories (subject to availability). 
+ 
+ PLEASE NOTE THAT AN OBSTRUCTED VIEW TICKET SEAT WILL HAVE UP TO 25% OF THE SIGHTLINE OF THE MATCH OBSTRUCTED. THE PERCENTAGE OF THE SEAT IN WHICH THE SIGHTLINE OF THE MATCH IS OBSTRUCTED MAY VARY DEPENDING ON THE HEIGHT OF THE PERSON OCCUPYING THE SEAT. BY SELECTING AN OBSTRUCTED VIEW TICKET, YOU ACKNOWLEDGE THAT YOU HAVE BEEN INFORMED OF AND ACCEPT THE OBSTRUCTED SIGHTLINE ASSOCIATED WITH YOUR SEAT. For more information about Obstructed View Seats, you can review the applicable clauses in the    Terms of Sale for General Public   (including clause 3.5.4 and the Frequently Asked Questions   here  ). " />
+		<meta name="description" content=" On this page you may see  Obstructed View Tickets  offered with any (or all) standard Ticket Categories, subject to the stadium configuration and match set-up. All categories of Obstructed View Tickets are seated in locations that offer an incomplete view of the match due to an obstruction, which may include railings, camera platforms, or other necessary installations required for match operations or broadcast. 
+ 
+ The obstructed view seats will be color-coded in brown within the seat map. If you have selected the &quot;Book the best seat&quot; tab, you can select the Obstructed View Ticket categories (subject to availability). 
+ 
+ PLEASE NOTE THAT AN OBSTRUCTED VIEW TICKET SEAT WILL HAVE UP TO 25% OF THE SIGHTLINE OF THE MATCH OBSTRUCTED. THE PERCENTAGE OF THE SEAT IN WHICH THE SIGHTLINE OF THE MATCH IS OBSTRUCTED MAY VARY DEPENDING ON THE HEIGHT OF THE PERSON OCCUPYING THE SEAT. BY SELECTING AN OBSTRUCTED VIEW TICKET, YOU ACKNOWLEDGE THAT YOU HAVE BEEN INFORMED OF AND ACCEPT THE OBSTRUCTED SIGHTLINE ASSOCIATED WITH YOUR SEAT. For more information about Obstructed View Seats, you can review the applicable clauses in the    Terms of Sale for General Public   (including clause 3.5.4 and the Frequently Asked Questions   here  ). " />
+	
 
 
 		
 
-		<title>Seat selection on map [Kansas City Stadium | 27.06.2026 - 21:00 | FIFA World Cup 2026™] - FIFA World Cup 2026™</title>
+		<title>Seat selection on map [Atlanta Stadium | 24.06.2026 - 18:00 | FIFA World Cup 2026™] - FIFA World Cup 2026™</title>
 
 		
 
@@ -730,7 +741,7 @@ body.ie_lte_9 #seat-map-views .view_link_container.selected
         
         
         
-        <h1 class=" accessibility-visually-hidden">Seat selection on map [Kansas City Stadium | 27.06.2026 - 21:00 | FIFA World Cup 2026™] - FIFA World Cup 2026™</h1>
+        <h1 class=" accessibility-visually-hidden">Seat selection on map [Atlanta Stadium | 24.06.2026 - 18:00 | FIFA World Cup 2026™] - FIFA World Cup 2026™</h1>
     
     
 
@@ -1473,6 +1484,8 @@ $(function(){unsupportedBrowser.init();});
 
 
 
+	
+
 
 
 
@@ -1558,6 +1571,8 @@ $(function(){unsupportedBrowser.init();});
 
 
 
+	
+
 
 
 
@@ -1580,7 +1595,7 @@ $(function(){unsupportedBrowser.init();});
 
 
 
-<section id="prod_10229225515651" class=" product_right_img product_SPORTING_EVENT product_season_FWC26" data-product-type="SPORTING_EVENT" _ts15_tags_common_productwidget="">
+<section id="prod_10229225515651" class=" product_right_img product_SPORTING_EVENT product_season_FWC26 truncated" data-product-type="SPORTING_EVENT" _ts15_tags_common_productwidget="">
 
 
 
@@ -1667,7 +1682,7 @@ $(function(){unsupportedBrowser.init();});
 		
 			
 							<span class="product_image_container" _ts15_tags_common_productimage="">
-								<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/large/a81b2333-9118-4aab-b079-7f5c2a1bf26c.png" class="lazy product_image" alt="">
+								<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/large/91914324-a792-4eaa-9677-ebc8976e1523.png" class="lazy product_image" alt="">
 							</span>
 							
 		
@@ -1705,7 +1720,7 @@ $(function(){unsupportedBrowser.init();});
 					</div>
 
 					
-						<p class="semantic-no-styling-no-display location"><span class="site">Kansas City Stadium</span></p>
+						<p class="semantic-no-styling-no-display location"><span class="site">Atlanta Stadium</span></p>
 					
 					
 					<div class="clear"></div>
@@ -1718,22 +1733,22 @@ $(function(){unsupportedBrowser.init();});
 
 			<p class="semantic-no-styling-no-display title ">
 				<span class="team host">
-					Algeria
+					Morocco
 					
-						<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/41d07d77-fe8e-4986-bf9a-c3810ea858e8.png" class="lazy product_image" alt="">
+						<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/1492e65a-938a-4b39-9855-377eb506ef4e.png" class="lazy product_image" alt="">
 					
 				</span>
 				<span class="vs">vs</span>
 				<span class="team opposing">
 					
-						<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/d385cbb3-a7b0-42a1-afe9-e041fb4b0b89.png" class="lazy product_image" alt="">
+						<img data-original="https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/8902e84e-8c76-418c-a494-38dfe826a33c.png" class="lazy product_image" alt="">
 					
-					Austria
+					Haiti
 				</span>
 			</p>
 			<p class="semantic-no-styling-no-display subtitle">FIFA World Cup 2026™</p>
 			<p class="semantic-no-styling round_kind">
-				<span class="round">Match 69</span>
+				<span class="round">Match 50</span>
 				<span class="kind"></span>
 			</p>
 			<div class="clear"></div>
@@ -1753,7 +1768,7 @@ $(function(){unsupportedBrowser.init();});
 						
 					
 
-					<script type="performance/js-date" data-date-start="2026-06-28T01:00:00+0000" data-duration="" data-address="Kansas City Stadium" data-name="FIFA World Cup 2026™"></script>
+					<script type="performance/js-date" data-date-start="2026-06-24T22:00:00+0000" data-duration="" data-address="Atlanta Stadium" data-name="FIFA World Cup 2026™"></script>
 
 
 					
@@ -1763,12 +1778,12 @@ $(function(){unsupportedBrowser.init();});
 						
 							
 							<p class="semantic-no-styling-no-display date"> <span class="unique">  <span class="day">
-										Saturday, 27 June 2026 
+										Wednesday, 24 June 2026 
 								</span>  
 										<span class="separator">-</span>
 									
 									<span class="time">
-										21:00
+										18:00
 
 
 
@@ -1792,7 +1807,7 @@ $(function(){unsupportedBrowser.init();});
 				
 				
 				
-					<span class="location"><span class="site">Kansas City Stadium</span></span>
+					<span class="location"><span class="site">Atlanta Stadium</span></span>
 				
 
 				
@@ -1818,6 +1833,45 @@ $(function(){unsupportedBrowser.init();});
 			
 			
 
+			
+				<div class="description">
+					
+					
+					<p>
+					
+						
+						
+							</p><p>On this page you may see <b>Obstructed View Tickets</b> offered with any (or all) standard Ticket Categories, subject to the stadium configuration and match set-up. All categories of Obstructed View Tickets are seated in locations that offer an incomplete view of the match due to an obstruction, which may include railings, camera platforms, or other necessary installations required for match operations or broadcast.</p>
+<br>
+<p>The obstructed view seats will be color-coded in brown within the seat map. If you have selected the "Book the best seat" tab, you can select the Obstructed View Ticket categories (subject to availability).</p>
+<br>
+<p>PLEASE NOTE THAT AN OBSTRUCTED VIEW TICKET SEAT WILL HAVE UP TO 25% OF THE SIGHTLINE OF THE MATCH OBSTRUCTED. THE PERCENTAGE OF THE SEAT IN WHICH THE SIGHTLINE OF THE MATCH IS OBSTRUCTED MAY VARY DEPENDING ON THE HEIGHT OF THE PERSON OCCUPYING THE SEAT. BY SELECTING AN OBSTRUCTED VIEW TICKET, YOU ACKNOWLEDGE THAT YOU HAVE BEEN INFORMED OF AND ACCEPT THE OBSTRUCTED SIGHTLINE ASSOCIATED WITH YOUR SEAT. For more information about Obstructed View Seats, you can review the applicable clauses in the <a href="https://digitalhub.fifa.com/asset/77321605-af8c-418a-9dc8-5f5bbc765346/FIFA-World-Cup-26-Ticket-Terms-Of-Sale.pdf" target="_blank"> <b>Terms of Sale for General Public</b></a> (including clause 3.5.4 and the Frequently Asked Questions <a href="https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/sections/30066545741341-Stadium-Seating" target="_blank"><b>here</b></a>).</p>
+						
+					
+					<p></p>
+				</div>
+				
+					<div class="description_collapsed_button">
+						
+						<span class="show_more" tabindex="0" aria-label="More" onclick="functions.collapseProductDescriptionDetails(10229225515651);return false;">More</span>
+						<span class="show_less" tabindex="0" aria-label="Less" onclick="functions.collapseProductDescriptionDetails(10229225515651);return false;">Less</span>
+					</div>
+					
+						<script>
+							;(function($, eId) {
+								$(document).ready(function () {
+									let descriptions = $('#prod_' + eId + '.truncated .description');
+									if (descriptions) {
+										let description = descriptions[0];
+										if (description && description.scrollHeight === description.clientHeight) {
+											$(description).siblings('.description_collapsed_button').hide()
+										}
+									}
+								})
+							})($, `10229225515651`)
+						</script>
+					
+				
 			
 
 			
@@ -2132,7 +2186,7 @@ $(function(){unsupportedBrowser.init();});
 				<li>
 				
 					
-						<span class="item current">27.06.2026 - 21:00</span>
+						<span class="item current">24.06.2026 - 18:00</span>
 					
 					
 				
@@ -2247,7 +2301,7 @@ $(function(){unsupportedBrowser.init();});
 
 
 	<script type="application/ld+json">
-	{"name":"Algeria vs. Austria","image":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/med/a81b2333-9118-4aab-b079-7f5c2a1bf26c.png","startDate":"2026-06-27T21:00:00Z","endDate":"2026-06-28T02:00:00Z","location":{"address":"1 Arrowhead Dr, 64129, Kansas City, MO, US","name":"Kansas City Stadium","type":"CivicStructure"},"offers":{"url":"https://fwc26-resale-usd.tickets.fifa.com:443/api/1/redirect/product/performance?id=10229226700959","lowPrice":"$60.00","highPrice":"$450.00","availability":"http://schema.org/InStock","type":"AggregateOffer","category":"primary"},"awayTeam":{"name":"Austria","logo":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/d385cbb3-a7b0-42a1-afe9-e041fb4b0b89.png","type":"SportsTeam"},"homeTeam":{"name":"Algeria","logo":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/41d07d77-fe8e-4986-bf9a-c3810ea858e8.png","type":"SportsTeam"},"context":"http://schema.org","@type":"SportsEvent"}
+	{"name":"Morocco vs. Haiti","image":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/catalog/performance/med/91914324-a792-4eaa-9677-ebc8976e1523.png","startDate":"2026-06-24T18:00:00Z","endDate":"2026-06-24T22:00:00Z","location":{"address":"1 AMB Dr NW, 30313, Atlanta, GA, US","name":"Atlanta Stadium","type":"CivicStructure"},"offers":{"url":"https://fwc26-resale-usd.tickets.fifa.com:443/api/1/redirect/product/performance?id=10229226700938","lowPrice":"$60.00","highPrice":"$500.00","availability":"http://schema.org/InStock","type":"AggregateOffer","category":"primary"},"awayTeam":{"name":"Haiti","logo":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/8902e84e-8c76-418c-a494-38dfe826a33c.png","type":"SportsTeam"},"homeTeam":{"name":"Morocco","logo":"https://fifa.static-p23.online-sales-services.quantum.secutix.com/images/team/med/1492e65a-938a-4b39-9855-377eb506ef4e.png","type":"SportsTeam"},"context":"http://schema.org","@type":"SportsEvent"}
 	</script>
 
 
@@ -2960,7 +3014,7 @@ $(function(){unsupportedBrowser.init();});
 				</div>
 			</li>
 			<li id="tab-2-link" class="content_title seat_auto">
-				<a href="/secured/selection/event/seat?productId=10229225515651&amp;perfId=10229226700959&amp;table=1&amp;productId=10229225515651" class="title">
+				<a href="/secured/selection/event/seat?productId=10229225515651&amp;perfId=10229226700938&amp;table=1&amp;productId=10229225515651" class="title">
 					<div class="icon" aria-hidden="true"></div>
 					<span class="tab_title">Book the best seat</span>
 					<span class="tab_title for_mobile">Best seat</span>
@@ -3061,10 +3115,10 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span alt="27 Jun 2026" class="datepicker_element add_keyboard_support" id="date_picker_10229226700959" _ts15_tags_common_datepicker="">
+<span alt="24 Jun 2026" class="datepicker_element add_keyboard_support" id="date_picker_10229226700938" _ts15_tags_common_datepicker="">
 	<span class="today_label hidden">Today</span>
-	<input tabindex="-1" type="text" id="date_picker_input_10229226700959" value="27 Jun 2026" readonly aria-label="Calendar" disabled>
-	<label for="date_picker_input_10229226700959" tabindex="0" role="button" aria-label="Change date">
+	<input tabindex="-1" type="text" id="date_picker_input_10229226700938" value="24 Jun 2026" readonly aria-label="Calendar" disabled>
+	<label for="date_picker_input_10229226700938" tabindex="0" role="button" aria-label="Change date">
 		<span class="icon"></span>
 		<span class="text"></span>
 	</label>
@@ -3390,7 +3444,7 @@ $(function(){unsupportedBrowser.init();});
 						calendarConfiguration.push({
 							performanceDate:'19.06.2026',
 							numPerformances:4,
-							availability:'GOOD',
+							availability:'LIMITED',
 							advantage:true,
 							performances:[
 								
@@ -4265,7 +4319,7 @@ $(function(){unsupportedBrowser.init();});
 
 						datePicker.setMaxDate("19.07.2026");
 						datePicker.setMinDate("11.06.2026");
-						datePicker.selectedDateText = "27.06.2026";
+						datePicker.selectedDateText = "24.06.2026";
 						datePicker.showAdvantageLegend = true;
 						datePicker.isAllowHideAvailabilityLegend = false;
 						datePicker.legendType = datePicker.LEGEND_TYPE_AVAILABILITY;
@@ -4274,11 +4328,11 @@ $(function(){unsupportedBrowser.init();});
 						datePicker.legendFull = 'Sold out';
 						datePicker.showAccessibilityIndicator = false;
 
-						performances.addDatePicker(10229226700959, datePicker);
+						performances.addDatePicker(10229226700938, datePicker);
 
-						$('#date_picker_input_10229226700959, label[for="date_picker_input_10229226700959"]').bind('click keydown', function (event) {
+						$('#date_picker_input_10229226700938, label[for="date_picker_input_10229226700938"]').bind('click keydown', function (event) {
 							if (event.type === 'click' || (event.type === 'keydown' && event.key === 'Enter')) {
-								performances.showDatePickerPopup(performances.getDatePicker(10229226700959), 'datePickerDialog_10229226700959', '#date_picker_10229226700959', '');
+								performances.showDatePickerPopup(performances.getDatePicker(10229226700938), 'datePickerDialog_10229226700938', '#date_picker_10229226700938', '');
 							}
 						});
 					</script>
@@ -4293,7 +4347,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-						<div class="dialog-content" id="datePickerDialog_10229226700959" title="Select a date" _ts15_tags_datepicker="">
+						<div class="dialog-content" id="datePickerDialog_10229226700938" title="Select a date" _ts15_tags_datepicker="">
 							<div class="datepicker_content"></div>
 							
 
@@ -4357,20 +4411,20 @@ $(function(){unsupportedBrowser.init();});
 	<div class="rs-carousel-mask">
 		<div class="rs-carousel-runner">
 			
-				<div class="sliding_item" id="10229226700955">
+				<div class="sliding_item" id="10229226700941">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700955 .button').tipsy({
+								$('.sliding_item#10229226700941 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Panama vs England, New York/New Jersey Stadium';
+										return 'Switzerland vs Canada, BC Place Vancouver';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700955 .button a'), $('.sliding_item#10229226700955 .button'));
-								$('.sliding_item#10229226700955 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700941 .button a'), $('.sliding_item#10229226700941 .button'));
+								$('.sliding_item#10229226700941 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4449,7 +4503,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700955, '', '');" aria-current="false" aria-label="17:00 Panama vs England, New York/New Jersey Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">17:00</span></a>
+<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700941, '', '');" aria-current="false" aria-label="12:00 Switzerland vs Canada, BC Place Vancouver" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">12:00</span></a>
 
 </span>
 
@@ -4460,20 +4514,20 @@ $(function(){unsupportedBrowser.init();});
 
 				</div>
 			
-				<div class="sliding_item" id="10229226700956">
+				<div class="sliding_item" id="10229226700942">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700956 .button').tipsy({
+								$('.sliding_item#10229226700942 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Croatia vs Ghana, Philadelphia Stadium';
+										return 'Bosnia and Herzegovina vs Qatar, Seattle Stadium';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700956 .button a'), $('.sliding_item#10229226700956 .button'));
-								$('.sliding_item#10229226700956 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700942 .button a'), $('.sliding_item#10229226700942 .button'));
+								$('.sliding_item#10229226700942 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4552,7 +4606,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700956, '', '');" aria-current="false" aria-label="17:00 Croatia vs Ghana, Philadelphia Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">17:00</span></a>
+<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700942, '', '');" aria-current="false" aria-label="12:00 Bosnia and Herzegovina vs Qatar, Seattle Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">12:00</span></a>
 
 </span>
 
@@ -4563,20 +4617,20 @@ $(function(){unsupportedBrowser.init();});
 
 				</div>
 			
-				<div class="sliding_item" id="10229226700957">
+				<div class="sliding_item" id="10229226700937">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700957 .button').tipsy({
+								$('.sliding_item#10229226700937 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Colombia vs Portugal, Miami Stadium';
+										return 'Scotland vs Brazil, Miami Stadium';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700957 .button a'), $('.sliding_item#10229226700957 .button'));
-								$('.sliding_item#10229226700957 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700937 .button a'), $('.sliding_item#10229226700937 .button'));
+								$('.sliding_item#10229226700937 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4655,7 +4709,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700957, '', '');" aria-current="false" aria-label="19:30 Colombia vs Portugal, Miami Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">19:30</span></a>
+<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700937, '', '');" aria-current="false" aria-label="18:00 Scotland vs Brazil, Miami Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">18:00</span></a>
 
 </span>
 
@@ -4666,20 +4720,20 @@ $(function(){unsupportedBrowser.init();});
 
 				</div>
 			
-				<div class="sliding_item" id="10229226700958">
+				<div class="sliding_item" id="10229226700938">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700958 .button').tipsy({
+								$('.sliding_item#10229226700938 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Congo DR vs Uzbekistan, Atlanta Stadium';
+										return 'Morocco vs Haiti, Atlanta Stadium';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700958 .button a'), $('.sliding_item#10229226700958 .button'));
-								$('.sliding_item#10229226700958 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700938 .button a'), $('.sliding_item#10229226700938 .button'));
+								$('.sliding_item#10229226700938 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4758,7 +4812,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700958, '', '');" aria-current="false" aria-label="19:30 Congo DR vs Uzbekistan, Atlanta Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">19:30</span></a>
+<span class="button selected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700938, '', '');" aria-current="true" aria-label="18:00 Morocco vs Haiti, Atlanta Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">18:00</span></a>
 
 </span>
 
@@ -4769,20 +4823,20 @@ $(function(){unsupportedBrowser.init();});
 
 				</div>
 			
-				<div class="sliding_item" id="10229226700959">
+				<div class="sliding_item" id="10229226700940">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700959 .button').tipsy({
+								$('.sliding_item#10229226700940 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Algeria vs Austria, Kansas City Stadium';
+										return 'Czechia vs Mexico, Mexico City Stadium';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700959 .button a'), $('.sliding_item#10229226700959 .button'));
-								$('.sliding_item#10229226700959 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700940 .button a'), $('.sliding_item#10229226700940 .button'));
+								$('.sliding_item#10229226700940 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4861,7 +4915,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button selected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700959, '', '');" aria-current="true" aria-label="21:00 Algeria vs Austria, Kansas City Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">21:00</span></a>
+<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700940, '', '');" aria-current="false" aria-label="19:00 Czechia vs Mexico, Mexico City Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">19:00</span></a>
 
 </span>
 
@@ -4872,20 +4926,20 @@ $(function(){unsupportedBrowser.init();});
 
 				</div>
 			
-				<div class="sliding_item" id="10229226700960">
+				<div class="sliding_item" id="10229226700939">
 					
 						
 						<script type="text/javascript">
 							$(function () {
-								$('.sliding_item#10229226700960 .button').tipsy({
+								$('.sliding_item#10229226700939 .button').tipsy({
 									gravity: 'n',
 									className: 'tipsy-information tipsy-hover',
 									title : function () {
-										return 'Jordan vs Argentina, Dallas Stadium';
+										return 'South Africa vs Korea Republic, Monterrey Stadium';
 									}
 								});
-								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700960 .button a'), $('.sliding_item#10229226700960 .button'));
-								$('.sliding_item#10229226700960 .button').focus(function() {
+								tools.registerSpecificSupportOfTabKeyForTipsy($('.sliding_item#10229226700939 .button a'), $('.sliding_item#10229226700939 .button'));
+								$('.sliding_item#10229226700939 .button').focus(function() {
 									$(this).tipsy()
 								})
 							});
@@ -4964,7 +5018,7 @@ $(function(){unsupportedBrowser.init();});
 	
 		
 			
-<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700960, '', '');" aria-current="false" aria-label="21:00 Jordan vs Argentina, Dallas Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">21:00</span></a>
+<span class="button unselected" _ts15_tags_button=""><a onclick="performances.performanceChanged(10229226700939, '', '');" aria-current="false" aria-label="19:00 South Africa vs Korea Republic, Monterrey Stadium" href="#" role="button" aria-disabled=""><span class="icon"></span><span class="text">19:00</span></a>
 
 </span>
 
@@ -5002,7 +5056,7 @@ $(function(){unsupportedBrowser.init();});
 			});
 
 			setTimeout(function () {
-				carousel.carousel('goToItem', $('.sliding_item#10229226700959').index());
+				carousel.carousel('goToItem', $('.sliding_item#10229226700938').index());
 			}, 100);
 
 		})
@@ -5343,7 +5397,7 @@ $(function(){unsupportedBrowser.init();});
 									apiKey: 'DUMMY',
 									seatMapType:'SALE',
 									productId: 10229225515651,
-									performanceId: 10229226700959,
+									performanceId: 10229226700938,
 									isSeasonTicketMode: false,
 									advantageId: '',
 									contactNumber: '',
@@ -5649,7 +5703,7 @@ $(function(){unsupportedBrowser.init();});
 		
 
 		
-			<form id="EventFormModel" action="/selection/event/submit?perfId=10229226700959" method="post">
+			<form id="EventFormModel" action="/selection/event/submit?perfId=10229226700938" method="post">
 				
 
 
@@ -5659,7 +5713,7 @@ $(function(){unsupportedBrowser.init();});
 <script type="text/javascript" id="reset_form">
 	$(function(){functions.resetEnclosingForm('#reset_form', false);});
 </script>
-				<input type="hidden" name="performanceId" value="10229226700959">
+				<input type="hidden" name="performanceId" value="10229226700938">
 				<input type="hidden" id="cachePage" name="cachePage" value="true">
 				<input type="hidden" name="partnerAdvantageId" value="">
 				<input id="productId" name="productId" type="hidden" value="10229225515651">
@@ -5669,7 +5723,7 @@ $(function(){unsupportedBrowser.init();});
 				<input id="crossSellFormModel.crossSellId" name="crossSellFormModel.crossSellId" type="hidden" value="">
 				<input id="crossSellFormModel.baseProductOperationIds" name="crossSellFormModel.baseProductOperationIds" type="hidden" value="">
 			<div>
-<input type="hidden" name="_csrf" value="a90f9fd4-6a21-4eab-80f7-498fa3076a1c">
+<input type="hidden" name="_csrf" value="23b4a8cd-ce2a-406c-8528-4d2f8734f82b">
 </div></form>
 
 		
@@ -6124,7 +6178,7 @@ $(function(){unsupportedBrowser.init();});
 				<li>
 				
 					
-						<span class="item current">27.06.2026 - 21:00</span>
+						<span class="item current">24.06.2026 - 18:00</span>
 					
 					
 				
@@ -7076,5 +7130,5 @@ $(function(){unsupportedBrowser.init();});
       });
     </script>
 
-	<script type="text/javascript"  src="/cGjABb/e24Gw/I3Bd-/dbPV/YiJ5tDXwYzckhcr91E/InVedjM/NgB5UnE/fbz4B"></script><link rel="stylesheet" type="text/css"  href="/cGjABb/e24Gw/I3Bd-/dbPV/bJJ5zO/QCpSdjM/ADRLdEs/WOGlY"><script  src="/cGjABb/e24Gw/I3Bd-/dbPV/bJJ5zO/QCpSdjM/czIWJgp/4MR8q" async defer></script><div id="sec-overlay" style="display:none;"><div id="sec-container"></div></div></body>
+	<script type="text/javascript"  src="/88k1t3vws6WM/Zg1RkV/3aBo19/3VOLXfb4O1LGtpOz/FTgSUDs/O3FsI/n4DAUgB"></script><link rel="stylesheet" type="text/css"  href="/88k1t3vws6WM/Zg1RkV/3aBo19/pkOL/HXkEUDs/Ml0SA/RZEDzJZ"><script  src="/88k1t3vws6WM/Zg1RkV/3aBo19/pkOL/HXkEUDs/JVRAe/Axta14p" async defer></script><div id="sec-overlay" style="display:none;"><div id="sec-container"></div></div></body>
 </html>

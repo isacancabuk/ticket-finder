@@ -306,7 +306,7 @@ async function harvestFromBrowser(eventUrl, eventId) {
     }
 
     // Poll for seatmapOptions to appear in the page content
-    const maxPollTimeMs = 90 * 1000;
+    const maxPollTimeMs = 15 * 1000; // 15s — if seatmapOptions exists, it's in the initial HTML
     const pollIntervalMs = 2000;
     const pollStart = Date.now();
     let html = "";
@@ -343,10 +343,46 @@ async function harvestFromBrowser(eventUrl, eventId) {
       await new Promise((r) => setTimeout(r, pollIntervalMs));
     }
 
+    // ── Lite mode fallback ──────────────────────────────────────
+    // If seatmapOptions not found, the event likely has no seat map
+    // (sold out or different purchasing flow). Parse what we can.
     if (!seatmapOptions || !seatmapOptions.mappingUrl) {
-      throw new Error(
-        "Could not find seatmapOptions in page content after polling"
+      console.warn(
+        `[ticketoneTokenProvider] ⚠️ seatmapOptions not found — switching to LITE MODE for event ${eventId}`
       );
+
+      // Get the latest page content for parsing
+      if (!html) {
+        html = await page.content().catch(() => "");
+      }
+
+      const metadata = parseEventMetadata(html);
+      const priceCategories = parsePriceData(html);
+
+      await browser.close();
+
+      const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+      const availCount = priceCategories.filter((p) => p.available).length;
+      console.log(
+        `[ticketoneTokenProvider] 🔄 Lite mode tokens for event ${eventId} in ${elapsedSec}s ` +
+          `(${priceCategories.length} categories, ${availCount} available)`
+      );
+
+      const tokens = {
+        seatmapOptions: null,
+        seatMapHandlerUrl: null,
+        metadata,
+        priceCategories,
+        userAgent,
+        eventUrl,
+        liteMode: true,
+      };
+
+      // Cache in memory and persist
+      cachedTokensMap[eventId] = { tokens, _harvestedAt: Date.now() };
+      await persistTokens(eventId, tokens);
+
+      return tokens;
     }
 
     // Parse event metadata from JSON-LD

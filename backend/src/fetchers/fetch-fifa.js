@@ -608,6 +608,7 @@ export async function fetchFIFA({
   maxPrice,
   variant = "resale",
   productId: cachedProductId = null,
+  dbEventName = null,
   _sharedData = null,
 }) {
   const start = Date.now();
@@ -692,8 +693,14 @@ export async function fetchFIFA({
     let eventName = null;
     let eventDate = null;
 
-    if (productId) {
-      // Use cached productId — skip metadata page entirely
+    // Generic/placeholder eventName values that should trigger a re-fetch
+    const GENERIC_EVENT_NAMES = new Set([
+      null, undefined, "", "FIFA Event", "Unknown Event",
+    ]);
+    const needsEventName = GENERIC_EVENT_NAMES.has(dbEventName);
+
+    if (productId && !needsEventName) {
+      // productId cached AND we already have a real eventName — skip metadata page entirely
       console.log(
         `[FIFA] ➕ Using DB-cached productId=${productId} — skipping metadata page fetch`,
       );
@@ -703,12 +710,22 @@ export async function fetchFIFA({
         eventName = cached.eventName;
         eventDate = cached.eventDate;
       }
+      // Fallback: use DB eventName if RAM cache doesn't have it
+      if (!eventName && dbEventName) {
+        eventName = dbEventName;
+      }
     } else {
-      // Fetch metadata page to extract productId
-      // (fetchPageMetadata has its own in-memory cache — only makes HTTP request on cache miss)
+      // Either no productId cached, or eventName is missing/generic — fetch metadata page
+      if (productId && needsEventName) {
+        console.log(
+          `[FIFA] 🔄 productId=${productId} is cached but eventName is missing/generic ("${dbEventName || "null"}") — fetching metadata page to populate name`,
+        );
+      }
       const cacheHadEntry = metadataCache.has(perfId);
       const metadata = await fetchPageMetadata(perfId, cookieString, baseUrl);
-      productId = metadata.productId;
+      if (!productId) {
+        productId = metadata.productId;
+      }
       eventName = metadata.eventName;
       eventDate = metadata.eventDate;
 

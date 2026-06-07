@@ -3,3 +3,7 @@ node_modules
 .env
 
 /generated/prisma
+
+# Harvester caches
+/hu-cookies/
+/hu-session-puppeteer/

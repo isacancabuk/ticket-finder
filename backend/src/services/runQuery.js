@@ -202,7 +202,9 @@ export async function runQuery(queryId, options = {}) {
         // These fetchers handle multi-section matching internally in one call.
         sectionsToCheck = [sectionString];
       } else {
-        const splitRegex = query.domain === "IT" ? /,+/ : /[\s,]+/;
+        // MX and IT section names contain spaces (e.g. "B 1", "E 10"),
+        // so split only by comma to preserve the full section name.
+        const splitRegex = (query.domain === "IT" || query.domain === "MX") ? /,+/ : /[\s,]+/;
         sectionsToCheck = sectionString
           .split(splitRegex)
           .map((s) => s.trim())
@@ -265,6 +267,7 @@ export async function runQuery(queryId, options = {}) {
               maxPrice: query.maxPrice,
               variant: "resale",
               productId: query.fifaProductId || null,
+              dbEventName: query.eventName || null,
               _sharedData: fifaSharedData,
             });
 

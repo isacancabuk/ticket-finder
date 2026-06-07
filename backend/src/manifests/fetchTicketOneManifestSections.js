@@ -1,5 +1,9 @@
 import axios from "axios";
 import { getTicketOneTokens } from "../utils/ticketoneTokenProvider.js";
+import {
+  cacheVenueSections,
+  getCachedVenueSections,
+} from "../utils/venueSectionCache.js";
 
 /**
  * Fetches manifest sections (block names + price categories) for a TicketOne event.
@@ -7,10 +11,14 @@ import { getTicketOneTokens } from "../utils/ticketoneTokenProvider.js";
  *
  * Strategy:
  * 1. Harvest tokens (or use cached)
- * 2. Call SeatMapHandler(areaId=0) to get block names
- * 3. Also return price categories from the HTML parse
- * 4. Combine both into a deduplicated section list
- * 5. If SeatMapHandler 403 → force refresh tokens and retry
+ * 2. If FULL mode (seatmapOptions available):
+ *    a. Call SeatMapHandler(areaId=0) to get block names
+ *    b. Return price categories + block names
+ *    c. Cache sections by venue name for future reuse
+ * 3. If LITE mode (seatmapOptions null — sold-out event):
+ *    a. Return price categories with availability indicators
+ *    b. Look up cached venue sections from another event at the same venue
+ *    c. Append cached venue sections if found
  *
  * @param {{ eventId: string, eventUrl: string }} params
  * @returns {Promise<{ success: boolean, sections: string[], error?: string }>}
@@ -18,8 +26,77 @@ import { getTicketOneTokens } from "../utils/ticketoneTokenProvider.js";
 export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
   try {
     let tokens = await getTicketOneTokens(eventUrl);
-    const { seatmapOptions, priceCategories, userAgent } = tokens;
+    const { seatmapOptions, priceCategories, userAgent, metadata } = tokens;
 
+    // ── LITE MODE ─────────────────────────────────────────────────
+    if (tokens.liteMode || !seatmapOptions) {
+      console.log(
+        `[fetchTicketOneManifestSections] 🔄 Lite mode for event ${eventId} — using page-level data`
+      );
+
+      const sections = [];
+      const seenNames = new Set();
+
+      // 1. Add price categories with availability indicators
+      const freshPriceCategories = priceCategories || [];
+      for (const pc of freshPriceCategories) {
+        const availIcon = pc.available ? "✅" : "❌";
+        const priceStr = pc.formattedPrice || `€${pc.priceEur.toFixed(2)}`;
+        const displayName = `${availIcon} ${pc.name} (${priceStr})`;
+        const upper = pc.name.toUpperCase();
+        if (!seenNames.has(upper)) {
+          seenNames.add(upper);
+          sections.push({
+            code: upper,
+            name: displayName,
+          });
+        }
+      }
+
+      // 2. Try to find cached venue sections from another event at the same venue
+      const venueName =
+        metadata?.eventLocation || tokens.metadata?.eventLocation;
+      if (venueName) {
+        const cached = await getCachedVenueSections(venueName);
+        if (cached) {
+          // Add a separator/header
+          sections.push({
+            code: "__VENUE_HEADER__",
+            name: `── 📍 Mekan Bölümleri (${cached.rawVenueName}) ──`,
+            isHeader: true,
+          });
+
+          // Add cached block names
+          for (const blockName of cached.blockNames) {
+            const upper = blockName.toUpperCase();
+            if (!seenNames.has(upper)) {
+              seenNames.add(upper);
+              sections.push({
+                code: upper,
+                name: blockName,
+              });
+            }
+          }
+
+          console.log(
+            `[fetchTicketOneManifestSections] 📍 Added ${cached.blockNames.length} cached venue sections from "${cached.rawVenueName}"`
+          );
+        } else {
+          console.log(
+            `[fetchTicketOneManifestSections] ℹ️ No cached venue data for "${venueName}". ` +
+              `Add another event at this venue to populate the cache.`
+          );
+        }
+      }
+
+      console.log(
+        `[fetchTicketOneManifestSections] ✅ Lite mode: returning ${sections.length} sections`
+      );
+
+      return { success: true, sections };
+    }
+
+    // ── FULL MODE ─────────────────────────────────────────────────
     const apiHeaders = {
       "User-Agent": userAgent,
       Accept: "application/json, text/plain, */*",
@@ -27,7 +104,7 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
       Origin: "https://www.ticketone.it",
     };
 
-    // ── Fetch SeatMapHandler for block names ────────────────────────
+    // Fetch SeatMapHandler for block names
     let blocks = [];
 
     const buildSeatMapUrl = (opts) =>
@@ -79,7 +156,8 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
     const seenNames = new Set();
 
     // 1. Add price categories (with price info)
-    const freshPriceCategories = tokens.priceCategories || priceCategories || [];
+    const freshPriceCategories =
+      tokens.priceCategories || priceCategories || [];
     for (const pc of freshPriceCategories) {
       const displayName = pc.formattedPrice
         ? `${pc.name} (${pc.formattedPrice})`
@@ -95,14 +173,15 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
     }
 
     // 2. Add block names (grouped by type or area)
+    const blockNames = [];
     if (blocks.length > 0) {
       // Sort blocks by name for nice display
-      const blockNames = blocks
+      const sortedBlockNames = blocks
         .map((b) => b.name)
         .filter((n) => n && n.trim())
         .sort((a, b) => a.localeCompare(b, "it", { numeric: true }));
 
-      for (const name of blockNames) {
+      for (const name of sortedBlockNames) {
         const upper = name.toUpperCase();
         if (!seenNames.has(upper)) {
           seenNames.add(upper);
@@ -110,8 +189,22 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
             code: upper,
             name: name,
           });
+          blockNames.push(name);
         }
       }
+    }
+
+    // 3. Cache venue sections for future reuse by other events at the same venue
+    const venueName =
+      metadata?.eventLocation ||
+      tokens.metadata?.eventLocation;
+    if (venueName && blockNames.length > 0) {
+      // Cache the block names (not price categories — those are event-specific)
+      cacheVenueSections(venueName, sections, blockNames).catch((err) => {
+        console.warn(
+          `[fetchTicketOneManifestSections] ⚠️ Failed to cache venue sections: ${err.message}`
+        );
+      });
     }
 
     console.log(

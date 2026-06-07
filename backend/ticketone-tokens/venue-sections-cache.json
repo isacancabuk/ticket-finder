@@ -1,0 +1,1548 @@
+{
+  "stadio san siro": {
+    "sections": [
+      {
+        "code": "I ANELLO BLU NUMERATO",
+        "name": "I Anello Blu Numerato (€ 74,50)"
+      },
+      {
+        "code": "I ANELLO ROSSO NUMERATO",
+        "name": "I Anello Rosso Numerato (€ 85,00)"
+      },
+      {
+        "code": "PRATO GOLD",
+        "name": "Prato Gold (€ 85,00)"
+      },
+      {
+        "code": "PRATO",
+        "name": "Prato (€ 69,00)"
+      },
+      {
+        "code": "I-II-III ANELLO VIS.LIMITATA",
+        "name": "I-II-III Anello Vis.Limitata (€ 40,25)"
+      },
+      {
+        "code": "III ANELLO VERDE NUMERATO",
+        "name": "III Anello Verde Numerato (€ 46,00)"
+      },
+      {
+        "code": "III ANELLO BLU NUMERATO",
+        "name": "III Anello Blu Numerato (€ 46,00)"
+      },
+      {
+        "code": "III ANELLO ROSSO NUMERATO",
+        "name": "III Anello Rosso Numerato (€ 51,75)"
+      },
+      {
+        "code": "II ANELLO VERDE NUMERATO",
+        "name": "II Anello Verde Numerato (€ 64,00)"
+      },
+      {
+        "code": "II ANELLO BLU NUMERATO",
+        "name": "II Anello Blu Numerato (€ 64,00)"
+      },
+      {
+        "code": "II ANELLO ROSSO NUMERATO",
+        "name": "II Anello Rosso Numerato (€ 69,00)"
+      },
+      {
+        "code": "I ANELLO VERDE NUMERATO",
+        "name": "I Anello Verde Numerato (€ 74,50)"
+      },
+      {
+        "code": "1 ANELLO BLU ",
+        "name": "1 Anello Blu "
+      },
+      {
+        "code": "1 ANELLO VERDE",
+        "name": "1 Anello Verde"
+      },
+      {
+        "code": "1 P.",
+        "name": "1 P."
+      },
+      {
+        "code": "2",
+        "name": "2"
+      },
+      {
+        "code": "2 ANELLO BLU NN",
+        "name": "2 Anello Blu NN"
+      },
+      {
+        "code": "2 ANELLO VERDE",
+        "name": "2 Anello Verde"
+      },
+      {
+        "code": "2 ANELLO VERDE NN",
+        "name": "2 Anello Verde NN"
+      },
+      {
+        "code": "3",
+        "name": "3"
+      },
+      {
+        "code": "3 ANELLO BLU NN",
+        "name": "3 Anello Blu NN"
+      },
+      {
+        "code": "3 ANELLO NON NUM",
+        "name": "3 Anello Non Num"
+      },
+      {
+        "code": "3 ANELLO VERDE NN",
+        "name": "3 Anello Verde NN"
+      },
+      {
+        "code": "4",
+        "name": "4"
+      },
+      {
+        "code": "5 P.",
+        "name": "5 P."
+      },
+      {
+        "code": "6 P.",
+        "name": "6 P."
+      },
+      {
+        "code": "7 P.",
+        "name": "7 P."
+      },
+      {
+        "code": "101",
+        "name": "101"
+      },
+      {
+        "code": "102",
+        "name": "102"
+      },
+      {
+        "code": "103",
+        "name": "103"
+      },
+      {
+        "code": "104",
+        "name": "104"
+      },
+      {
+        "code": "105",
+        "name": "105"
+      },
+      {
+        "code": "106",
+        "name": "106"
+      },
+      {
+        "code": "107",
+        "name": "107"
+      },
+      {
+        "code": "108",
+        "name": "108"
+      },
+      {
+        "code": "109",
+        "name": "109"
+      },
+      {
+        "code": "110",
+        "name": "110"
+      },
+      {
+        "code": "111",
+        "name": "111"
+      },
+      {
+        "code": "112",
+        "name": "112"
+      },
+      {
+        "code": "137",
+        "name": "137"
+      },
+      {
+        "code": "138",
+        "name": "138"
+      },
+      {
+        "code": "139",
+        "name": "139"
+      },
+      {
+        "code": "140",
+        "name": "140"
+      },
+      {
+        "code": "141",
+        "name": "141"
+      },
+      {
+        "code": "142",
+        "name": "142"
+      },
+      {
+        "code": "143",
+        "name": "143"
+      },
+      {
+        "code": "144",
+        "name": "144"
+      },
+      {
+        "code": "145",
+        "name": "145"
+      },
+      {
+        "code": "146",
+        "name": "146"
+      },
+      {
+        "code": "147",
+        "name": "147"
+      },
+      {
+        "code": "148",
+        "name": "148"
+      },
+      {
+        "code": "149",
+        "name": "149"
+      },
+      {
+        "code": "150",
+        "name": "150"
+      },
+      {
+        "code": "151",
+        "name": "151"
+      },
+      {
+        "code": "152",
+        "name": "152"
+      },
+      {
+        "code": "154",
+        "name": "154"
+      },
+      {
+        "code": "155",
+        "name": "155"
+      },
+      {
+        "code": "156",
+        "name": "156"
+      },
+      {
+        "code": "157",
+        "name": "157"
+      },
+      {
+        "code": "159",
+        "name": "159"
+      },
+      {
+        "code": "161",
+        "name": "161"
+      },
+      {
+        "code": "163",
+        "name": "163"
+      },
+      {
+        "code": "165",
+        "name": "165"
+      },
+      {
+        "code": "166",
+        "name": "166"
+      },
+      {
+        "code": "167",
+        "name": "167"
+      },
+      {
+        "code": "168",
+        "name": "168"
+      },
+      {
+        "code": "169",
+        "name": "169"
+      },
+      {
+        "code": "170",
+        "name": "170"
+      },
+      {
+        "code": "172",
+        "name": "172"
+      },
+      {
+        "code": "201",
+        "name": "201"
+      },
+      {
+        "code": "202",
+        "name": "202"
+      },
+      {
+        "code": "203",
+        "name": "203"
+      },
+      {
+        "code": "204",
+        "name": "204"
+      },
+      {
+        "code": "205",
+        "name": "205"
+      },
+      {
+        "code": "206",
+        "name": "206"
+      },
+      {
+        "code": "207",
+        "name": "207"
+      },
+      {
+        "code": "208",
+        "name": "208"
+      },
+      {
+        "code": "209",
+        "name": "209"
+      },
+      {
+        "code": "210",
+        "name": "210"
+      },
+      {
+        "code": "211",
+        "name": "211"
+      },
+      {
+        "code": "212",
+        "name": "212"
+      },
+      {
+        "code": "213",
+        "name": "213"
+      },
+      {
+        "code": "214",
+        "name": "214"
+      },
+      {
+        "code": "215",
+        "name": "215"
+      },
+      {
+        "code": "216",
+        "name": "216"
+      },
+      {
+        "code": "217",
+        "name": "217"
+      },
+      {
+        "code": "218",
+        "name": "218"
+      },
+      {
+        "code": "219",
+        "name": "219"
+      },
+      {
+        "code": "220",
+        "name": "220"
+      },
+      {
+        "code": "221",
+        "name": "221"
+      },
+      {
+        "code": "222",
+        "name": "222"
+      },
+      {
+        "code": "223",
+        "name": "223"
+      },
+      {
+        "code": "224",
+        "name": "224"
+      },
+      {
+        "code": "225",
+        "name": "225"
+      },
+      {
+        "code": "226",
+        "name": "226"
+      },
+      {
+        "code": "227",
+        "name": "227"
+      },
+      {
+        "code": "228",
+        "name": "228"
+      },
+      {
+        "code": "229",
+        "name": "229"
+      },
+      {
+        "code": "230",
+        "name": "230"
+      },
+      {
+        "code": "231",
+        "name": "231"
+      },
+      {
+        "code": "232",
+        "name": "232"
+      },
+      {
+        "code": "233",
+        "name": "233"
+      },
+      {
+        "code": "234",
+        "name": "234"
+      },
+      {
+        "code": "235",
+        "name": "235"
+      },
+      {
+        "code": "236",
+        "name": "236"
+      },
+      {
+        "code": "237",
+        "name": "237"
+      },
+      {
+        "code": "238",
+        "name": "238"
+      },
+      {
+        "code": "239",
+        "name": "239"
+      },
+      {
+        "code": "240",
+        "name": "240"
+      },
+      {
+        "code": "241",
+        "name": "241"
+      },
+      {
+        "code": "242",
+        "name": "242"
+      },
+      {
+        "code": "243",
+        "name": "243"
+      },
+      {
+        "code": "244",
+        "name": "244"
+      },
+      {
+        "code": "245",
+        "name": "245"
+      },
+      {
+        "code": "246",
+        "name": "246"
+      },
+      {
+        "code": "247",
+        "name": "247"
+      },
+      {
+        "code": "248",
+        "name": "248"
+      },
+      {
+        "code": "249",
+        "name": "249"
+      },
+      {
+        "code": "250",
+        "name": "250"
+      },
+      {
+        "code": "251",
+        "name": "251"
+      },
+      {
+        "code": "252",
+        "name": "252"
+      },
+      {
+        "code": "253",
+        "name": "253"
+      },
+      {
+        "code": "254",
+        "name": "254"
+      },
+      {
+        "code": "255",
+        "name": "255"
+      },
+      {
+        "code": "256",
+        "name": "256"
+      },
+      {
+        "code": "257",
+        "name": "257"
+      },
+      {
+        "code": "258",
+        "name": "258"
+      },
+      {
+        "code": "259",
+        "name": "259"
+      },
+      {
+        "code": "260",
+        "name": "260"
+      },
+      {
+        "code": "261",
+        "name": "261"
+      },
+      {
+        "code": "262",
+        "name": "262"
+      },
+      {
+        "code": "263",
+        "name": "263"
+      },
+      {
+        "code": "264",
+        "name": "264"
+      },
+      {
+        "code": "265",
+        "name": "265"
+      },
+      {
+        "code": "266",
+        "name": "266"
+      },
+      {
+        "code": "267",
+        "name": "267"
+      },
+      {
+        "code": "268",
+        "name": "268"
+      },
+      {
+        "code": "269",
+        "name": "269"
+      },
+      {
+        "code": "270",
+        "name": "270"
+      },
+      {
+        "code": "271",
+        "name": "271"
+      },
+      {
+        "code": "272",
+        "name": "272"
+      },
+      {
+        "code": "273",
+        "name": "273"
+      },
+      {
+        "code": "274",
+        "name": "274"
+      },
+      {
+        "code": "276",
+        "name": "276"
+      },
+      {
+        "code": "301",
+        "name": "301"
+      },
+      {
+        "code": "302",
+        "name": "302"
+      },
+      {
+        "code": "303",
+        "name": "303"
+      },
+      {
+        "code": "304",
+        "name": "304"
+      },
+      {
+        "code": "305",
+        "name": "305"
+      },
+      {
+        "code": "306",
+        "name": "306"
+      },
+      {
+        "code": "307",
+        "name": "307"
+      },
+      {
+        "code": "308",
+        "name": "308"
+      },
+      {
+        "code": "309",
+        "name": "309"
+      },
+      {
+        "code": "310",
+        "name": "310"
+      },
+      {
+        "code": "311",
+        "name": "311"
+      },
+      {
+        "code": "312",
+        "name": "312"
+      },
+      {
+        "code": "313",
+        "name": "313"
+      },
+      {
+        "code": "314",
+        "name": "314"
+      },
+      {
+        "code": "315",
+        "name": "315"
+      },
+      {
+        "code": "316",
+        "name": "316"
+      },
+      {
+        "code": "318",
+        "name": "318"
+      },
+      {
+        "code": "319",
+        "name": "319"
+      },
+      {
+        "code": "320",
+        "name": "320"
+      },
+      {
+        "code": "321",
+        "name": "321"
+      },
+      {
+        "code": "322",
+        "name": "322"
+      },
+      {
+        "code": "323",
+        "name": "323"
+      },
+      {
+        "code": "324",
+        "name": "324"
+      },
+      {
+        "code": "325",
+        "name": "325"
+      },
+      {
+        "code": "326",
+        "name": "326"
+      },
+      {
+        "code": "327",
+        "name": "327"
+      },
+      {
+        "code": "328",
+        "name": "328"
+      },
+      {
+        "code": "329",
+        "name": "329"
+      },
+      {
+        "code": "330",
+        "name": "330"
+      },
+      {
+        "code": "331",
+        "name": "331"
+      },
+      {
+        "code": "332",
+        "name": "332"
+      },
+      {
+        "code": "333",
+        "name": "333"
+      },
+      {
+        "code": "334",
+        "name": "334"
+      },
+      {
+        "code": "335",
+        "name": "335"
+      },
+      {
+        "code": "336",
+        "name": "336"
+      },
+      {
+        "code": "337",
+        "name": "337"
+      },
+      {
+        "code": "338",
+        "name": "338"
+      },
+      {
+        "code": "339",
+        "name": "339"
+      },
+      {
+        "code": "340",
+        "name": "340"
+      },
+      {
+        "code": "342",
+        "name": "342"
+      },
+      {
+        "code": "343",
+        "name": "343"
+      },
+      {
+        "code": "344",
+        "name": "344"
+      },
+      {
+        "code": "345",
+        "name": "345"
+      },
+      {
+        "code": "346",
+        "name": "346"
+      },
+      {
+        "code": "347",
+        "name": "347"
+      },
+      {
+        "code": "348",
+        "name": "348"
+      },
+      {
+        "code": "349",
+        "name": "349"
+      },
+      {
+        "code": "350",
+        "name": "350"
+      },
+      {
+        "code": "351",
+        "name": "351"
+      },
+      {
+        "code": "352",
+        "name": "352"
+      },
+      {
+        "code": "353",
+        "name": "353"
+      },
+      {
+        "code": "354",
+        "name": "354"
+      },
+      {
+        "code": "355",
+        "name": "355"
+      },
+      {
+        "code": "356",
+        "name": "356"
+      },
+      {
+        "code": "357",
+        "name": "357"
+      },
+      {
+        "code": "358",
+        "name": "358"
+      },
+      {
+        "code": "360",
+        "name": "360"
+      },
+      {
+        "code": "A",
+        "name": "A"
+      },
+      {
+        "code": "AUTORITA'    TRIBUNA SX",
+        "name": "Autorita'    Tribuna SX"
+      },
+      {
+        "code": "B",
+        "name": "B"
+      },
+      {
+        "code": "C",
+        "name": "C"
+      },
+      {
+        "code": "D",
+        "name": "D"
+      },
+      {
+        "code": "DISABILI",
+        "name": "Disabili"
+      },
+      {
+        "code": "DX    AUTORITA'     TRIBUNA",
+        "name": "DX    Autorita'     Tribuna"
+      },
+      {
+        "code": "F",
+        "name": "F"
+      },
+      {
+        "code": "G",
+        "name": "G"
+      },
+      {
+        "code": "GB1",
+        "name": "GB1"
+      },
+      {
+        "code": "GB2",
+        "name": "GB2"
+      },
+      {
+        "code": "GB3",
+        "name": "GB3"
+      },
+      {
+        "code": "GB4",
+        "name": "GB4"
+      },
+      {
+        "code": "GB5",
+        "name": "GB5"
+      },
+      {
+        "code": "GB6",
+        "name": "GB6"
+      },
+      {
+        "code": "GB7",
+        "name": "GB7"
+      },
+      {
+        "code": "GB8",
+        "name": "GB8"
+      },
+      {
+        "code": "GB9",
+        "name": "GB9"
+      },
+      {
+        "code": "GB10",
+        "name": "GB10"
+      },
+      {
+        "code": "GROUND BOX",
+        "name": "Ground Box"
+      },
+      {
+        "code": "H",
+        "name": "H"
+      },
+      {
+        "code": "HOT TICKET",
+        "name": "HOT TICKET"
+      },
+      {
+        "code": "I",
+        "name": "I"
+      },
+      {
+        "code": "J01",
+        "name": "J01"
+      },
+      {
+        "code": "J02",
+        "name": "J02"
+      },
+      {
+        "code": "J03",
+        "name": "J03"
+      },
+      {
+        "code": "K01",
+        "name": "K01"
+      },
+      {
+        "code": "K02",
+        "name": "K02"
+      },
+      {
+        "code": "L",
+        "name": "L"
+      },
+      {
+        "code": "M",
+        "name": "M"
+      },
+      {
+        "code": "N",
+        "name": "N"
+      },
+      {
+        "code": "O",
+        "name": "O"
+      },
+      {
+        "code": "P",
+        "name": "P"
+      },
+      {
+        "code": "P A",
+        "name": "P A"
+      },
+      {
+        "code": "P B",
+        "name": "P B"
+      },
+      {
+        "code": "P C",
+        "name": "P C"
+      },
+      {
+        "code": "P D",
+        "name": "P D"
+      },
+      {
+        "code": "PALCO ROSSO 8",
+        "name": "Palco Rosso 8"
+      },
+      {
+        "code": "PALCO ROSSO 9",
+        "name": "Palco Rosso 9"
+      },
+      {
+        "code": "PALCO ROSSO 10",
+        "name": "Palco Rosso 10"
+      },
+      {
+        "code": "PALCO ROSSO 11",
+        "name": "Palco Rosso 11"
+      },
+      {
+        "code": "PALCO ROSSO 12",
+        "name": "Palco Rosso 12"
+      },
+      {
+        "code": "PALCO ROSSO 13",
+        "name": "Palco Rosso 13"
+      },
+      {
+        "code": "PALCO ROSSO 14",
+        "name": "Palco Rosso 14"
+      },
+      {
+        "code": "PALCO ROSSO 15",
+        "name": "Palco Rosso 15"
+      },
+      {
+        "code": "PALCO ROSSO 16",
+        "name": "Palco Rosso 16"
+      },
+      {
+        "code": "PALCO ROSSO 17",
+        "name": "Palco Rosso 17"
+      },
+      {
+        "code": "PALCO ROSSO 18",
+        "name": "Palco Rosso 18"
+      },
+      {
+        "code": "PALCO ROSSO AA",
+        "name": "Palco Rosso AA"
+      },
+      {
+        "code": "PALCO ROSSO BB",
+        "name": "Palco Rosso BB"
+      },
+      {
+        "code": "PALCO ROSSO CC",
+        "name": "Palco Rosso CC"
+      },
+      {
+        "code": "PARTERRE NUMERATO",
+        "name": "Parterre Numerato"
+      },
+      {
+        "code": "PLATEA",
+        "name": "PLATEA"
+      },
+      {
+        "code": "R",
+        "name": "R"
+      },
+      {
+        "code": "S",
+        "name": "S"
+      },
+      {
+        "code": "SERVIZIO",
+        "name": "Servizio"
+      },
+      {
+        "code": "SKY",
+        "name": "SKY"
+      },
+      {
+        "code": "SKY A1",
+        "name": "Sky A1"
+      },
+      {
+        "code": "SKY A2",
+        "name": "Sky A2"
+      },
+      {
+        "code": "SKY A3",
+        "name": "Sky A3"
+      },
+      {
+        "code": "SKY A4",
+        "name": "Sky A4"
+      },
+      {
+        "code": "SKY A5",
+        "name": "Sky A5"
+      },
+      {
+        "code": "SKY A6",
+        "name": "Sky A6"
+      },
+      {
+        "code": "SKY A7",
+        "name": "Sky A7"
+      },
+      {
+        "code": "SKY A8",
+        "name": "Sky A8"
+      },
+      {
+        "code": "SKY A9",
+        "name": "Sky A9"
+      },
+      {
+        "code": "SKY B. 1",
+        "name": "SKY B. 1"
+      },
+      {
+        "code": "SKY B. 2",
+        "name": "SKY B. 2"
+      },
+      {
+        "code": "SKY B. 4",
+        "name": "SKY B. 4"
+      },
+      {
+        "code": "SKY B. 5",
+        "name": "SKY B. 5"
+      },
+      {
+        "code": "SKY B. 6",
+        "name": "SKY B. 6"
+      },
+      {
+        "code": "SKY B. 7",
+        "name": "SKY B. 7"
+      },
+      {
+        "code": "SKY B. 9",
+        "name": "SKY B. 9"
+      },
+      {
+        "code": "SKY B.3",
+        "name": "SKY B.3"
+      },
+      {
+        "code": "SKY B.8",
+        "name": "SKY B.8"
+      },
+      {
+        "code": "SKY B.10",
+        "name": "SKY B.10"
+      },
+      {
+        "code": "SKY B.11",
+        "name": "SKY B.11"
+      },
+      {
+        "code": "SKY B.13",
+        "name": "SKY B.13"
+      },
+      {
+        "code": "SKY B.14",
+        "name": "SKY B.14"
+      },
+      {
+        "code": "SKY B.15",
+        "name": "SKY B.15"
+      },
+      {
+        "code": "SKYA10",
+        "name": "SkyA10"
+      },
+      {
+        "code": "SKYA11",
+        "name": "SkyA11"
+      },
+      {
+        "code": "SKYA12",
+        "name": "SkyA12"
+      },
+      {
+        "code": "SKYA13",
+        "name": "SkyA13"
+      },
+      {
+        "code": "SKYA14",
+        "name": "SkyA14"
+      },
+      {
+        "code": "SKYA15",
+        "name": "SkyA15"
+      },
+      {
+        "code": "SL1",
+        "name": "SL1"
+      },
+      {
+        "code": "SL2",
+        "name": "SL2"
+      },
+      {
+        "code": "SL3",
+        "name": "SL3"
+      },
+      {
+        "code": "SL4",
+        "name": "SL4"
+      },
+      {
+        "code": "SL5",
+        "name": "SL5"
+      },
+      {
+        "code": "SL6",
+        "name": "SL6"
+      },
+      {
+        "code": "T",
+        "name": "T"
+      },
+      {
+        "code": "TERRAZZA",
+        "name": "Terrazza"
+      },
+      {
+        "code": "TRIB ONORE 158",
+        "name": "Trib Onore 158"
+      },
+      {
+        "code": "TRIB ONORE 160",
+        "name": "Trib Onore 160"
+      },
+      {
+        "code": "TRIB ONORE 162",
+        "name": "Trib Onore 162"
+      },
+      {
+        "code": "TRIB ONORE 164",
+        "name": "Trib Onore 164"
+      },
+      {
+        "code": "TRIBUNA  EXECUTIVE",
+        "name": "Tribuna  Executive"
+      },
+      {
+        "code": "TRIBUNA STAMPA",
+        "name": "Tribuna Stampa"
+      },
+      {
+        "code": "TRIBUNA STAMPA INFERIORE",
+        "name": "Tribuna Stampa Inferiore"
+      },
+      {
+        "code": "TRIBUNA STAMPA SUPERIORE",
+        "name": "Tribuna Stampa Superiore"
+      },
+      {
+        "code": "V",
+        "name": "V"
+      },
+      {
+        "code": "X01",
+        "name": "X01"
+      },
+      {
+        "code": "X02",
+        "name": "X02"
+      },
+      {
+        "code": "X03",
+        "name": "X03"
+      },
+      {
+        "code": "Y01",
+        "name": "Y01"
+      },
+      {
+        "code": "Y02",
+        "name": "Y02"
+      },
+      {
+        "code": "Z",
+        "name": "Z"
+      }
+    ],
+    "blockNames": [
+      "1 Anello Blu ",
+      "1 Anello Verde",
+      "1 P.",
+      "2",
+      "2 Anello Blu NN",
+      "2 Anello Verde",
+      "2 Anello Verde NN",
+      "3",
+      "3 Anello Blu NN",
+      "3 Anello Non Num",
+      "3 Anello Verde NN",
+      "4",
+      "5 P.",
+      "6 P.",
+      "7 P.",
+      "101",
+      "102",
+      "103",
+      "104",
+      "105",
+      "106",
+      "107",
+      "108",
+      "109",
+      "110",
+      "111",
+      "112",
+      "137",
+      "138",
+      "139",
+      "140",
+      "141",
+      "142",
+      "143",
+      "144",
+      "145",
+      "146",
+      "147",
+      "148",
+      "149",
+      "150",
+      "151",
+      "152",
+      "154",
+      "155",
+      "156",
+      "157",
+      "159",
+      "161",
+      "163",
+      "165",
+      "166",
+      "167",
+      "168",
+      "169",
+      "170",
+      "172",
+      "201",
+      "202",
+      "203",
+      "204",
+      "205",
+      "206",
+      "207",
+      "208",
+      "209",
+      "210",
+      "211",
+      "212",
+      "213",
+      "214",
+      "215",
+      "216",
+      "217",
+      "218",
+      "219",
+      "220",
+      "221",
+      "222",
+      "223",
+      "224",
+      "225",
+      "226",
+      "227",
+      "228",
+      "229",
+      "230",
+      "231",
+      "232",
+      "233",
+      "234",
+      "235",
+      "236",
+      "237",
+      "238",
+      "239",
+      "240",
+      "241",
+      "242",
+      "243",
+      "244",
+      "245",
+      "246",
+      "247",
+      "248",
+      "249",
+      "250",
+      "251",
+      "252",
+      "253",
+      "254",
+      "255",
+      "256",
+      "257",
+      "258",
+      "259",
+      "260",
+      "261",
+      "262",
+      "263",
+      "264",
+      "265",
+      "266",
+      "267",
+      "268",
+      "269",
+      "270",
+      "271",
+      "272",
+      "273",
+      "274",
+      "276",
+      "301",
+      "302",
+      "303",
+      "304",
+      "305",
+      "306",
+      "307",
+      "308",
+      "309",
+      "310",
+      "311",
+      "312",
+      "313",
+      "314",
+      "315",
+      "316",
+      "318",
+      "319",
+      "320",
+      "321",
+      "322",
+      "323",
+      "324",
+      "325",
+      "326",
+      "327",
+      "328",
+      "329",
+      "330",
+      "331",
+      "332",
+      "333",
+      "334",
+      "335",
+      "336",
+      "337",
+      "338",
+      "339",
+      "340",
+      "342",
+      "343",
+      "344",
+      "345",
+      "346",
+      "347",
+      "348",
+      "349",
+      "350",
+      "351",
+      "352",
+      "353",
+      "354",
+      "355",
+      "356",
+      "357",
+      "358",
+      "360",
+      "A",
+      "Autorita'    Tribuna SX",
+      "B",
+      "C",
+      "D",
+      "Disabili",
+      "DX    Autorita'     Tribuna",
+      "F",
+      "G",
+      "GB1",
+      "GB2",
+      "GB3",
+      "GB4",
+      "GB5",
+      "GB6",
+      "GB7",
+      "GB8",
+      "GB9",
+      "GB10",
+      "Ground Box",
+      "H",
+      "HOT TICKET",
+      "I",
+      "J01",
+      "J02",
+      "J03",
+      "K01",
+      "K02",
+      "L",
+      "M",
+      "N",
+      "O",
+      "P",
+      "P A",
+      "P B",
+      "P C",
+      "P D",
+      "Palco Rosso 8",
+      "Palco Rosso 9",
+      "Palco Rosso 10",
+      "Palco Rosso 11",
+      "Palco Rosso 12",
+      "Palco Rosso 13",
+      "Palco Rosso 14",
+      "Palco Rosso 15",
+      "Palco Rosso 16",
+      "Palco Rosso 17",
+      "Palco Rosso 18",
+      "Palco Rosso AA",
+      "Palco Rosso BB",
+      "Palco Rosso CC",
+      "Parterre Numerato",
+      "PLATEA",
+      "R",
+      "S",
+      "Servizio",
+      "SKY",
+      "Sky A1",
+      "Sky A2",
+      "Sky A3",
+      "Sky A4",
+      "Sky A5",
+      "Sky A6",
+      "Sky A7",
+      "Sky A8",
+      "Sky A9",
+      "SKY B. 1",
+      "SKY B. 2",
+      "SKY B. 4",
+      "SKY B. 5",
+      "SKY B. 6",
+      "SKY B. 7",
+      "SKY B. 9",
+      "SKY B.3",
+      "SKY B.8",
+      "SKY B.10",
+      "SKY B.11",
+      "SKY B.13",
+      "SKY B.14",
+      "SKY B.15",
+      "SkyA10",
+      "SkyA11",
+      "SkyA12",
+      "SkyA13",
+      "SkyA14",
+      "SkyA15",
+      "SL1",
+      "SL2",
+      "SL3",
+      "SL4",
+      "SL5",
+      "SL6",
+      "T",
+      "Terrazza",
+      "Trib Onore 158",
+      "Trib Onore 160",
+      "Trib Onore 162",
+      "Trib Onore 164",
+      "Tribuna  Executive",
+      "Tribuna Stampa",
+      "Tribuna Stampa Inferiore",
+      "Tribuna Stampa Superiore",
+      "V",
+      "X01",
+      "X02",
+      "X03",
+      "Y01",
+      "Y02",
+      "Z"
+    ],
+    "rawVenueName": "Stadio San Siro, MILANO",
+    "updatedAt": 1780844402085
+  }
+}
