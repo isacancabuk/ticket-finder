@@ -265,7 +265,12 @@ async function harvestFromBrowser(targetUrl, cdApplication) {
 
     // Navigate to Shop IT active partner page to initialize both security and session cookies
     console.log(`[itShopCookieProvider] 🧭 Navigating to: ${targetUrl}`);
-    await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+    try {
+      await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 });
+      console.log(`[itShopCookieProvider] ✅ Initial navigation completed. Current URL: ${page.url()}`);
+    } catch (navErr) {
+      console.warn(`[itShopCookieProvider] ⚠️ Initial navigation error (non-fatal): ${navErr.message}. Current URL: ${page.url()}`);
+    }
 
     // Stabilization delay: give Incapsula's JS challenge script time to execute,
     // set cookies, and trigger auto-redirect before we check content
@@ -279,40 +284,78 @@ async function harvestFromBrowser(targetUrl, cdApplication) {
     const MAX_RELOADS = 6;
     while (blockResult.blocked && reloadCount < MAX_RELOADS) {
       reloadCount++;
-      console.warn(`[itShopCookieProvider] 🚨 Imperva block detected (reason: ${blockResult.reason}). Performing page.reload() recovery (attempt ${reloadCount}/${MAX_RELOADS})...`);
+      console.warn(`[itShopCookieProvider] 🚨 Imperva block detected (reason: ${blockResult.reason}). Recovery attempt ${reloadCount}/${MAX_RELOADS}...`);
       
-      // Strategy: use page.reload() to preserve WAF session context rather than clearing cookies.
-      // Imperva's WAF tracks the session handshake — clearing cookies and re-navigating starts a new
-      // "suspicious" session, but reloading allows Imperva to re-evaluate the existing session cleanly.
-      await new Promise((r) => setTimeout(r, 2000 + reloadCount * 1000)); // Progressive backoff
+      // Progressive backoff: wait longer on each retry
+      const backoffMs = 2000 + reloadCount * 2000;
+      await new Promise((r) => setTimeout(r, backoffMs));
       
-      try {
-        await page.reload({ waitUntil: "load", timeout: 45000 });
-      } catch (reloadErr) {
-        console.warn(`[itShopCookieProvider] ⚠️ page.reload() failed: ${reloadErr.message}. Falling back to full re-navigation...`);
-        // Fallback: if reload fails, try full re-navigation (only clears cookies as last resort on attempt 4+)
-        if (reloadCount >= 4) {
-          try {
-            const cdpClient = await page.target().createCDPSession();
-            await cdpClient.send("Network.clearBrowserCookies");
-            console.log("[itShopCookieProvider] 🧹 Last-resort: cleared cookie jar to reset WAF session.");
-          } catch (clearErr) {}
+      if (reloadCount <= 2) {
+        // Strategy A (first 2 attempts): Full cookie reset + root domain navigation
+        // Imperva Error 15 is often an IP+cookie combo block. Clearing cookies and
+        // navigating to the root domain triggers a fresh Incapsula JS challenge,
+        // which mirrors what happens when a user manually refreshes in Chrome.
+        console.log(`[itShopCookieProvider] 🧹 Strategy A: Clearing cookies + navigating to root domain...`);
+        try {
+          const cdpClient = await page.target().createCDPSession();
+          await cdpClient.send("Network.clearBrowserCookies");
+          console.log("[itShopCookieProvider] ✨ Cookie jar cleared — WAF session reset.");
+        } catch (clearErr) {
+          console.warn(`[itShopCookieProvider] ⚠️ Cookie clear failed: ${clearErr.message}`);
         }
+        
+        // Navigate to root domain first to trigger fresh Incapsula JS challenge
+        const rootUrl = "https://shop.ticketmaster.it/";
+        console.log(`[itShopCookieProvider] 🧭 Navigating to root domain: ${rootUrl}`);
+        try {
+          await page.goto(rootUrl, { waitUntil: "load", timeout: 45000 });
+        } catch (navErr) {
+          console.warn(`[itShopCookieProvider] ⚠️ Root navigation error (non-fatal): ${navErr.message}`);
+        }
+        
+        // Wait for Incapsula JS challenge to execute and set cookies
+        await new Promise((r) => setTimeout(r, 5000));
+        
+        // Now navigate to the actual target URL
+        console.log(`[itShopCookieProvider] 🧭 Re-navigating to target: ${targetUrl}`);
+        try {
+          await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 });
+        } catch (navErr) {
+          console.warn(`[itShopCookieProvider] ⚠️ Target navigation error (non-fatal): ${navErr.message}`);
+        }
+      } else if (reloadCount <= 4) {
+        // Strategy B (attempts 3-4): Simple reload to preserve existing session context
+        console.log(`[itShopCookieProvider] 🔄 Strategy B: page.reload() to preserve WAF session...`);
+        try {
+          await page.reload({ waitUntil: "load", timeout: 45000 });
+        } catch (reloadErr) {
+          console.warn(`[itShopCookieProvider] ⚠️ page.reload() failed: ${reloadErr.message}. Trying page.goto()...`);
+          await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+        }
+      } else {
+        // Strategy C (attempts 5-6): Full cookie clear + direct goto as last resort
+        console.log(`[itShopCookieProvider] 🚀 Strategy C: Last-resort full reset + direct goto...`);
+        try {
+          const cdpClient = await page.target().createCDPSession();
+          await cdpClient.send("Network.clearBrowserCookies");
+        } catch {}
         await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
       }
       
-      // Post-reload stabilization: let Imperva JS scripts run
-      await new Promise((r) => setTimeout(r, 3000));
+      // Post-navigation stabilization: let Imperva JS scripts run
+      await new Promise((r) => setTimeout(r, 4000));
       pageContent = await page.content().catch(() => "");
       blockResult = isImpervaBlocked(pageContent);
       
       if (!blockResult.blocked) {
-        console.log(`[itShopCookieProvider] ✅ Imperva block cleared after ${reloadCount} reload(s)!`);
+        console.log(`[itShopCookieProvider] ✅ Imperva block cleared after ${reloadCount} recovery attempt(s)!`);
+      } else {
+        console.log(`[itShopCookieProvider] ⏳ Still blocked after attempt ${reloadCount}/${MAX_RELOADS} (reason: ${blockResult.reason}). Current URL: ${page.url()}`);
       }
     }
 
     if (blockResult.blocked) {
-      console.error(`[itShopCookieProvider] ❌ Still blocked after ${MAX_RELOADS} reload attempts (reason: ${blockResult.reason}). Continuing to polling loop as last chance...`);
+      console.error(`[itShopCookieProvider] ❌ Still blocked after ${MAX_RELOADS} recovery attempts (reason: ${blockResult.reason}). Continuing to polling loop as last chance...`);
     }
 
     // Let the page fully settle before starting the polling loop
@@ -327,6 +370,7 @@ async function harvestFromBrowser(targetUrl, cdApplication) {
     let lastClickTime = 0;
     let loopReloadCount = 0; // Separate counter for in-loop reloads
     const MAX_LOOP_RELOADS = 4;
+    let jsOnlyChallengeCount = 0; // Counter for JS-only Incapsula challenge reload attempts
 
     console.log("[itShopCookieProvider] 🕵️ Starting real-time verification & challenge monitoring loop...");
 
@@ -339,16 +383,29 @@ async function harvestFromBrowser(targetUrl, cdApplication) {
       const loopBlockResult = isImpervaBlocked(pageContent);
       if (loopBlockResult.blocked && loopReloadCount < MAX_LOOP_RELOADS) {
         loopReloadCount++;
-        console.warn(`[itShopCookieProvider] 🚨 Imperva block detected in polling loop (reason: ${loopBlockResult.reason}). Performing reload recovery (loop attempt ${loopReloadCount}/${MAX_LOOP_RELOADS})...`);
+        console.warn(`[itShopCookieProvider] 🚨 Imperva block detected in polling loop (reason: ${loopBlockResult.reason}). Recovery attempt ${loopReloadCount}/${MAX_LOOP_RELOADS}...`);
         
-        await new Promise((r) => setTimeout(r, 2000 + loopReloadCount * 1000)); // Progressive backoff
+        await new Promise((r) => setTimeout(r, 2000 + loopReloadCount * 2000)); // Progressive backoff
+        
+        // Use cookie-clear + root-navigate strategy (same as main recovery loop)
+        console.log(`[itShopCookieProvider] 🧹 Loop recovery: Clearing cookies + navigating to root domain...`);
         try {
-          await page.reload({ waitUntil: "load", timeout: 45000 });
-        } catch (reloadErr) {
-          console.warn(`[itShopCookieProvider] ⚠️ Loop reload failed: ${reloadErr.message}. Trying full re-navigation...`);
-          await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+          const cdpClient = await page.target().createCDPSession();
+          await cdpClient.send("Network.clearBrowserCookies");
+        } catch {}
+        
+        const rootUrl = "https://shop.ticketmaster.it/";
+        try {
+          await page.goto(rootUrl, { waitUntil: "load", timeout: 45000 });
+        } catch {}
+        await new Promise((r) => setTimeout(r, 5000)); // Wait for Incapsula JS challenge
+        
+        try {
+          await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 });
+        } catch (navErr) {
+          console.warn(`[itShopCookieProvider] ⚠️ Loop re-navigation failed: ${navErr.message}`);
         }
-        await new Promise((r) => setTimeout(r, 3000)); // Post-reload stabilization
+        await new Promise((r) => setTimeout(r, 4000)); // Post-navigation stabilization
         continue;
       }
 
@@ -388,6 +445,56 @@ async function harvestFromBrowser(targetUrl, cdApplication) {
         if (!challengeDetected) {
           challengeDetected = true;
           console.warn(`\n🚨 [itShopCookieProvider] IMPERVA CHALLENGE DETECTED for ${appKey}! (triggers: ${challengeReasons.join(", ")})`);
+        }
+
+        // Determine if this is a hCaptcha challenge or just an Incapsula JS auto-challenge
+        const hasHCaptcha = !!hcaptchaCheckboxFrame || challengeReasons.includes("hcaptcha_checkbox_frame");
+        const isJsOnlyChallenge = hasIncapsulaChallenge && !hasHCaptcha &&
+          !challengeReasons.includes("title:security_check") &&
+          !challengeReasons.includes("title:pardon") &&
+          !challengeReasons.includes("content:security_check") &&
+          !challengeReasons.includes("content:pardon");
+
+        if (isJsOnlyChallenge) {
+          // Incapsula JS-only challenge: this auto-solves by setting cookies via JavaScript.
+          // It does NOT require human interaction (no hCaptcha). However, it often does NOT
+          // auto-redirect after setting cookies — a page reload is needed to pick them up.
+          jsOnlyChallengeCount = (jsOnlyChallengeCount || 0) + 1;
+          
+          if (jsOnlyChallengeCount <= 3) {
+            console.log(`[itShopCookieProvider] 🔄 JS-only Incapsula challenge detected (attempt ${jsOnlyChallengeCount}/3). Waiting 8s for JS to set cookies, then reloading...`);
+            await new Promise((r) => setTimeout(r, 8000));
+            
+            try {
+              await page.reload({ waitUntil: "load", timeout: 45000 });
+            } catch (reloadErr) {
+              console.warn(`[itShopCookieProvider] ⚠️ JS challenge reload failed: ${reloadErr.message}. Trying goto...`);
+              await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+            }
+            await new Promise((r) => setTimeout(r, 3000));
+            continue; // Re-check after reload
+          } else {
+            // After 3 reload attempts, try cookie-clear + root navigate as escalation
+            console.log(`[itShopCookieProvider] 🧹 JS challenge persists after 3 reloads. Escalating: cookie clear + root navigate...`);
+            try {
+              const cdpClient = await page.target().createCDPSession();
+              await cdpClient.send("Network.clearBrowserCookies");
+            } catch {}
+            try {
+              await page.goto("https://shop.ticketmaster.it/", { waitUntil: "load", timeout: 45000 });
+            } catch {}
+            await new Promise((r) => setTimeout(r, 6000));
+            try {
+              await page.goto(targetUrl, { waitUntil: "load", timeout: 45000 });
+            } catch {}
+            await new Promise((r) => setTimeout(r, 4000));
+            jsOnlyChallengeCount = 0; // Reset counter for another cycle
+            continue;
+          }
+        }
+
+        // hCaptcha challenge detected — attempt auto-click
+        if (hasHCaptcha) {
           console.warn("🤖 Attempting auto-solving by clicking the hCaptcha checkbox...");
           console.warn("💡 If auto-click fails, PLEASE CLICK the 'I am human' checkbox manually now! 💡\n");
         }

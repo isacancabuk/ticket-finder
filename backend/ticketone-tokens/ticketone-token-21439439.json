@@ -1,0 +1,42 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680921&expiryTime=29680931&chash=3lIRAMCS74&signature=ywkdY6FnofeGc52PZkQN6_HwY23hxoqCLn9ZS0Akaj0",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21439439?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680921&expiryTime=29680931&chash=3lIRAMCS74&signature=ywkdY6FnofeGc52PZkQN6_HwY23hxoqCLn9ZS0Akaj0&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21439439?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680921&expiryTime=29680931&chash=3lIRAMCS74&signature=ywkdY6FnofeGc52PZkQN6_HwY23hxoqCLn9ZS0Akaj0&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 13,
+      "cType": "web",
+      "evId": 21439439
+    },
+    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=21439439&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29680921&expiryTime=29680931&chash=3lIRAMCS74&signature=ywkdY6FnofeGc52PZkQN6_HwY23hxoqCLn9ZS0Akaj0&fun=json&areaId=0",
+    "metadata": {
+      "eventName": "PITBULL - Vip Package",
+      "eventLocation": "Unipol Dome (Arena Milano), MILANO",
+      "eventDate": "2026-11-09"
+    },
+    "priceCategories": [
+      {
+        "id": 41800077,
+        "name": "VIP SEATED PACKAGE- 1 Settore",
+        "priceAsInt": 289220,
+        "priceEur": 289.22,
+        "priceCents": 28922,
+        "formattedPrice": "€ 289,22",
+        "available": true
+      },
+      {
+        "id": 41800076,
+        "name": "VIP LOUNGE EXPERIENCE - 1 Settore",
+        "priceAsInt": 389220,
+        "priceEur": 389.22,
+        "priceCents": 38922,
+        "formattedPrice": "€ 389,22",
+        "available": true
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/pitbull-unipol-dome-arena-milano-21439439/"
+  },
+  "_harvestedAt": 1780855316432
+}

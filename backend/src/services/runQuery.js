@@ -8,6 +8,7 @@ import { fetchIT } from "../fetchers/fetch-it.js";
 import { fetchTicketOne } from "../fetchers/fetch-ticketone.js";
 import { fetchANDRE } from "../fetchers/fetch-andre.js";
 import { fetchHU } from "../fetchers/fetch-hu.js";
+import { fetchFansale } from "../fetchers/fetch-fansale.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
@@ -196,7 +197,7 @@ export async function runQuery(queryId, options = {}) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null means broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") {
+      } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE" || query.site === "FANSALE") {
         // FIFA, FR, IT, ANDRE, HU and TICKETONE: Do NOT split into separate sections.
         // The availability API returns ALL categories/blocks in one response.
         // These fetchers handle multi-section matching internally in one call.
@@ -384,6 +385,14 @@ export async function runQuery(queryId, options = {}) {
             section: section,
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
+          });
+        } else if (query.domain === "IT" && query.site === "FANSALE") {
+          sectionResult = await fetchFansale({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            eventUrl: query.eventUrl,
           });
         } else if (query.domain === "IT" && query.site === "TICKETONE") {
           sectionResult = await fetchTicketOne({

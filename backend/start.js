@@ -41,6 +41,11 @@ async function start() {
         description: 'Sadece FIFA WC26 sorgularını çalıştırır. (API sunucusu başlatmaz, 30sn aralıkla)',
       },
       {
+        name: 'Fansale Scheduler (Ek Terminal)',
+        value: 'fansale',
+        description: 'Sadece Fansale (IT) sorgularını çalıştırır. (API sunucusu başlatmaz, 30sn aralıkla)',
+      },
+      {
         name: 'FIFA Cookie Harvester (Puppeteer)',
         value: 'fifa_cookie',
         description: 'Arka planda Puppeteer çalıştırarak FIFA çerezlerini günceller. (API sunucusu başlatmaz)',

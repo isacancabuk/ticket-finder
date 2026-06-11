@@ -172,6 +172,7 @@ export async function getNextNonUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "IT", "ANDRE", "HU"] },
+      site: { not: "FANSALE" },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -183,6 +184,7 @@ export async function getNextNonUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "IT", "ANDRE", "HU"] },
+      site: { not: "FANSALE" },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,
@@ -276,6 +278,37 @@ export async function getNextFIFAQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "FIFA",
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+
+/**
+ * Returns the next Fansale query that should be checked.
+ * Used by the dedicated Fansale scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextFansaleQueryToRun() {
+  // Prioritise never-checked queries
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      site: "FANSALE",
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      site: "FANSALE",
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

@@ -29,6 +29,7 @@ enum Site {
   ANDRE
   TICKETONE
   FUNCODE
+  FANSALE
 }
 
 enum QueryStatus {

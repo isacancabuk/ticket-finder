@@ -14,7 +14,7 @@ A `Query` represents a user's intent to watch a specific event for matching tick
 
 1. **Creation:** User pastes a Ticketmaster URL + optional section + optional price constraints. 
    - Initial status is `FINDING`. Total statuses: `FINDING`, `FOUND`, `STOPPED`, `PURCHASED`, `ERROR`.
-   - The backend uses `parseTicketmasterUrl.js` to parse the domain, event ID, and the explicit `site` value (e.g. `TICKETMASTER`). It also accepts an optional `salesSite` target, which is saved to the DB.
+   - The backend uses `parseTicketmasterUrl.js` to parse the domain, event ID, and the explicit `site` value (supporting `TICKETMASTER`, `TICKETONE`, `FUNCODE`, and `ANDRE`). It also accepts an optional `salesSite` target, which is saved to the DB.
 2. **Checking Loop:** The `Query` waits in the Prisma DB. The `startScheduler` interval picks it up via `getNextQueryToRun`. It calls `runQuery()`.
 3. **Check Evaluated:** Status updates to `FINDING` to mark activity, the scraper runs, and the result determines the final status:
    - Match found inside `maxPrice` (or no `maxPrice` limit): `FOUND`, `isAvailable=true`, `priceExceeded=false`.
@@ -54,24 +54,29 @@ It is critical to distinguish between the different price variables in the syste
 - **Dynamic Price Maps (`priceMapFetcher.js`):** European Ticketmaster scrapers (DE, ES, NL, BE, SE, CH, PL, FR) fetch the event page HTML to extract `__NEXT_DATA__` and construct a dynamic `priceType -> priceLevel -> price` mapping using `getPriceMap()`. This ensures accurate cents-level pricing evaluations.
 - **Section Sorting (`classifyManifestSection.js`):** Manifest sections are classified into priority buckets (Floor/Standing, Premium named Loge/Box, non-numeric codes, and numeric seating sections) using `sortManifestSections()`.
 - **Broad Availability Mode:** If `section` is null or empty, the scraper operates in Broad Availability Mode, matching *any* active section.
-- **Multiple Sections:** EU map-based domains handle multi-section queries in a single API call — the `evaluateAvailability.js` module evaluates all sections against the shared response in memory. UK and MX require per-section API calls due to their quickpicks API design. FR and FIFA handle multi-section matching internally within their fetchers.
+- **Multiple Sections:** EU map-based domains handle multi-section queries in a single API call — the `evaluateAvailability.js` module evaluates all sections against the shared response in memory. UK and MX require per-section API calls due to their quickpicks API design. FIFA, FR, TicketOne, Funcode (HU), Andre Rieu, and Ticketmaster IT do NOT split multi-section queries into separate HTTP requests; they fetch all sectors in a single response and evaluate them internally.
 - **Seat Validations:** Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
 - **Returns:** Scrapers return `isAvailable`, `foundPrice` (or a special `-1` price flag), `priceExceeded`, an array of `foundSections`, and crucially, the stadium-wide **`placesCount`** representing the absolute total of active tickets.
+- **Seating Manifest Caching (`venueSectionCache.js`):** A custom file-based cache for storing venue seating structures (e.g. mapping TicketOne sectors/categories) to prevent redundant heavy scrapes and API calls.
 
 ## 🍪 Automated Cookie Harvesting & Keep-Alive Daemon
 
-To prevent Akamai 403 blocks and DataDome queue barriers, the architecture integrates a browser-driven dynamic cookie harvesting engine (`fr-harvester.js` and `fifa-harvester.js`):
-- **100% Session Profile Isolation:** Puppeteer instances are run inside isolated browser profiles (`fifa-session-puppeteer` vs `fr-session-puppeteer`) to completely prevent cookies from merging or locking local files.
+To prevent Akamai 403 blocks and DataDome queue barriers, the architecture integrates browser-driven dynamic cookie harvesting engines (`fr-harvester.js`, `fifa-harvester.js`, and `shop-harvester.js`):
+- **100% Session Profile Isolation:** Puppeteer instances are run inside isolated browser profiles (`fifa-session-puppeteer`, `fr-session-puppeteer`, and `shop-session-puppeteer`) to completely prevent cookies from merging or locking local files.
 - **Akamai Telemetry Keep-Alive:** Instead of simply saving cookies, a scheduler triggers page reloads every 2.5 to 3.5 minutes (randomized) in the browser context. This fires native cryptographic telemetry checks, keeping `_abck` sessions active indefinitely.
-- **System Sync:** The Express backend server automatically reads fresh cookies from `/backend/src/fetchers/*-cookies.json` and overrides its outgoing header payload. It aligns its `User-Agent` to perfectly match the browser fingerprint that generated the cookie.
-- **Watcher Exclusions:** Node watchers are configured to ignore mutations on `fr-cookies.json` and `fifa-cookies.json` to prevent reboot loops during backend execution.
+- **Session/Token Providers:** Dedicated modules manage cookies and API tokens:
+  - `huCookieProvider.js` fetches and maintains cookies for Funcode Hungary (`HU`).
+  - `ticketoneTokenProvider.js` manages and caches OAuth/API session tokens for TicketOne, writing them to `backend/ticketone-tokens/`.
+  - `itShopCookieProvider.js` harvesters write cookies to `backend/shop-it-cookies/` for Shop Ticketmaster IT.
+- **System Sync:** The Express backend server automatically reads fresh cookies/tokens and overrides its outgoing header payload. It aligns its `User-Agent` to perfectly match the browser fingerprint that generated the cookie.
+- **Watcher Exclusions:** Node watchers are configured to ignore mutations on `fr-cookies.json`, `fifa-cookies.json`, `shop-it-cookies/`, and `ticketone-tokens/` to prevent reboot loops during backend execution.
 
 ## 📊 Live Seating Availability Engine (`placesCount`)
 
-The system aggregates the absolute available seat counts across **all 11 active domains** (FR, BE, CH, DE, ES, NL, PL, SE, UK, MX, and FIFA):
+The system aggregates the absolute available seat counts across **all active domains** (FR, BE, CH, DE, ES, NL, PL, SE, UK, MX, FIFA, HU, IT - Ticketmaster & TicketOne, and ANDRE):
 - **Map-Based TM Domains:** Scrapes interactive SVG seatmap data, parses categories and rows, and filters duplicates using a unique `Set` to prevent overlapping count issues.
 - **List/Quickpicks TM Domains (UK, MX):** Dynamically extracts the absolute available seat count directly from the top-level `"total"` response parameters.
-- **FIFA Resale Engine:** Accumulates the `availabilityResale` sums across all active stadium blocks and seating category IDs.
+- **FIFA / TicketOne / Funcode / Andre Rieu:** Accumulates seating category/block ticket availability counts parsed from raw APIs.
 - **Decoupled Constraint Evaluation:** The `placesCount` is completely independent of user active section filters or `minSeats` constraints. It maps the stadium-wide ticket environment at all times, while alerts/found flags still strictly validate filters.
 
 ## The Status System (Backend vs Frontend)
@@ -104,7 +109,7 @@ Because Ticketmaster domains span multiple currencies (e.g., TM DE in EUR, TM UK
 
 ### Design Implementation
 - **Schema Separation:** The system explicitly tracks the intended currency of the sale via `salePriceCurrency`. `maxPrice` is an operational constraint running natively against the domain API without FX processing.
-- **Base/Target Currency Maps:** A constant mapping `DOMAIN_CURRENCY` dictates the expected currency format of `foundPrice` per provider/region.
+- **Base/Target Currency Maps:** A constant mapping `DOMAIN_CURRENCY` dictates the expected currency format of `foundPrice` per provider/region (supporting EUR, GBP, USD, PLN, SEK, CHF, MXN, and HUF).
 - **Exchange Rate Engine:**
   - Integrated via `fxService.js`, the platform pulls daily rates from the **Frankfurter** open-source API.
   - The provider is abstracted gracefully to fallback against failures, maintaining a 24-hour cache (TTL).

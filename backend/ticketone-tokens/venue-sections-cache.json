@@ -1544,5 +1544,443 @@
     ],
     "rawVenueName": "Stadio San Siro, MILANO",
     "updatedAt": 1780844402085
+  },
+  "stadio san nicola - bari": {
+    "sections": [
+      {
+        "code": "AUTORITA'",
+        "name": "Autorita'"
+      },
+      {
+        "code": "CNIA",
+        "name": "CNIA"
+      },
+      {
+        "code": "CNIB",
+        "name": "CNIB"
+      },
+      {
+        "code": "CNIC",
+        "name": "CNIC"
+      },
+      {
+        "code": "CNID",
+        "name": "CNID"
+      },
+      {
+        "code": "CNIE",
+        "name": "CNIE"
+      },
+      {
+        "code": "CNIF",
+        "name": "CNIF"
+      },
+      {
+        "code": "CNIG",
+        "name": "CNIG"
+      },
+      {
+        "code": "CNIH",
+        "name": "CNIH"
+      },
+      {
+        "code": "CNII",
+        "name": "CNII"
+      },
+      {
+        "code": "CNIL",
+        "name": "CNIL"
+      },
+      {
+        "code": "CNIM",
+        "name": "CNIM"
+      },
+      {
+        "code": "CNIN",
+        "name": "CNIN"
+      },
+      {
+        "code": "CNIO",
+        "name": "CNIO"
+      },
+      {
+        "code": "CNSA",
+        "name": "CNSA"
+      },
+      {
+        "code": "CNSB",
+        "name": "CNSB"
+      },
+      {
+        "code": "CNSC",
+        "name": "CNSC"
+      },
+      {
+        "code": "CNSD",
+        "name": "CNSD"
+      },
+      {
+        "code": "CNSE",
+        "name": "CNSE"
+      },
+      {
+        "code": "CNSF",
+        "name": "CNSF"
+      },
+      {
+        "code": "CNSG",
+        "name": "CNSG"
+      },
+      {
+        "code": "CSIN",
+        "name": "CSIN"
+      },
+      {
+        "code": "CURVA OSPITI SUD",
+        "name": "CURVA OSPITI Sud"
+      },
+      {
+        "code": "CURVA SUD INF.",
+        "name": "CURVA SUD Inf."
+      },
+      {
+        "code": "CURVA SUD INF.A",
+        "name": "Curva Sud Inf.A"
+      },
+      {
+        "code": "CURVA SUD INF.B",
+        "name": "Curva Sud Inf.B"
+      },
+      {
+        "code": "CURVA SUD INF.C",
+        "name": "Curva Sud Inf.C"
+      },
+      {
+        "code": "CURVA SUD INF.D",
+        "name": "Curva Sud Inf.D"
+      },
+      {
+        "code": "CURVA SUD INF.E",
+        "name": "Curva Sud Inf.E"
+      },
+      {
+        "code": "CURVA SUD INF.F",
+        "name": "Curva Sud Inf.F"
+      },
+      {
+        "code": "CURVA SUD INF.G",
+        "name": "Curva Sud Inf.G"
+      },
+      {
+        "code": "CURVA SUD INF.H",
+        "name": "Curva Sud Inf.H"
+      },
+      {
+        "code": "CURVA SUD INF.I",
+        "name": "Curva Sud Inf.I"
+      },
+      {
+        "code": "CURVA SUD INF.L",
+        "name": "Curva Sud Inf.L"
+      },
+      {
+        "code": "CURVA SUD INF.M",
+        "name": "Curva Sud Inf.M"
+      },
+      {
+        "code": "CURVA SUD INF.O",
+        "name": "Curva Sud Inf.O"
+      },
+      {
+        "code": "CURVA SUD SUP.",
+        "name": "CURVA SUD Sup."
+      },
+      {
+        "code": "CURVA SUD SUP.A",
+        "name": "Curva Sud Sup.A"
+      },
+      {
+        "code": "CURVA SUD SUP.B",
+        "name": "Curva Sud Sup.B"
+      },
+      {
+        "code": "CURVA SUD SUP.C",
+        "name": "Curva Sud Sup.C"
+      },
+      {
+        "code": "CURVA SUD SUP.D",
+        "name": "Curva Sud Sup.D"
+      },
+      {
+        "code": "CURVA SUD SUP.E",
+        "name": "Curva Sud Sup.E"
+      },
+      {
+        "code": "CURVA SUD SUP.F",
+        "name": "Curva Sud Sup.F"
+      },
+      {
+        "code": "DIS",
+        "name": "DIS"
+      },
+      {
+        "code": "EST INFERIORE  F",
+        "name": "Est Inferiore  F"
+      },
+      {
+        "code": "EST INFERIORE  G",
+        "name": "Est Inferiore  G"
+      },
+      {
+        "code": "EST INFERIORE  L",
+        "name": "Est Inferiore  L"
+      },
+      {
+        "code": "EST INFERIORE A",
+        "name": "Est Inferiore A"
+      },
+      {
+        "code": "EST INFERIORE B",
+        "name": "Est Inferiore B"
+      },
+      {
+        "code": "EST INFERIORE C",
+        "name": "Est Inferiore C"
+      },
+      {
+        "code": "EST INFERIORE D",
+        "name": "Est Inferiore D"
+      },
+      {
+        "code": "EST INFERIORE E",
+        "name": "Est Inferiore E"
+      },
+      {
+        "code": "EST INFERIORE H",
+        "name": "Est Inferiore H"
+      },
+      {
+        "code": "EST INFERIORE I",
+        "name": "Est Inferiore I"
+      },
+      {
+        "code": "EST INFERIORE M",
+        "name": "Est Inferiore M"
+      },
+      {
+        "code": "EST SUPERIORE A",
+        "name": "Est Superiore A"
+      },
+      {
+        "code": "EST SUPERIORE B",
+        "name": "Est Superiore B"
+      },
+      {
+        "code": "EST SUPERIORE C",
+        "name": "Est Superiore C"
+      },
+      {
+        "code": "EST SUPERIORE D",
+        "name": "Est Superiore D"
+      },
+      {
+        "code": "EST SUPERIORE E",
+        "name": "Est Superiore E"
+      },
+      {
+        "code": "EST SUPERIORE F",
+        "name": "Est Superiore F"
+      },
+      {
+        "code": "GOLD PACKAGE",
+        "name": "GOLD PACKAGE"
+      },
+      {
+        "code": "ONORE SETTORE B",
+        "name": "Onore Settore B"
+      },
+      {
+        "code": "ONORE SETTORE C",
+        "name": "Onore Settore C"
+      },
+      {
+        "code": "OSPITI SUPERIORE",
+        "name": "Ospiti Superiore"
+      },
+      {
+        "code": "OVEST INFERIORE A",
+        "name": "Ovest Inferiore A"
+      },
+      {
+        "code": "OVEST INFERIORE B",
+        "name": "Ovest Inferiore B"
+      },
+      {
+        "code": "OVEST INFERIORE C",
+        "name": "Ovest Inferiore C"
+      },
+      {
+        "code": "OVEST INFERIORE D",
+        "name": "Ovest Inferiore D"
+      },
+      {
+        "code": "OVEST INFERIORE E",
+        "name": "Ovest Inferiore E"
+      },
+      {
+        "code": "OVEST INFERIORE F",
+        "name": "Ovest Inferiore F"
+      },
+      {
+        "code": "OVEST INFERIORE G",
+        "name": "Ovest Inferiore G"
+      },
+      {
+        "code": "OVEST INFERIORE H",
+        "name": "Ovest Inferiore H"
+      },
+      {
+        "code": "OVEST INFERIORE I",
+        "name": "Ovest Inferiore I"
+      },
+      {
+        "code": "OVEST SUPERIORE A",
+        "name": "Ovest Superiore A"
+      },
+      {
+        "code": "OVEST SUPERIORE B",
+        "name": "Ovest Superiore B"
+      },
+      {
+        "code": "OVEST SUPERIORE C",
+        "name": "Ovest Superiore C"
+      },
+      {
+        "code": "OVEST SUPERIORE D",
+        "name": "Ovest Superiore D"
+      },
+      {
+        "code": "OVEST SUPERIORE E",
+        "name": "Ovest Superiore E"
+      },
+      {
+        "code": "OVEST SUPERIORE F",
+        "name": "Ovest Superiore F"
+      },
+      {
+        "code": "PD",
+        "name": "PD"
+      },
+      {
+        "code": "PLATEA",
+        "name": "Platea"
+      },
+      {
+        "code": "POLTRONISSIMA B",
+        "name": "Poltronissima B"
+      },
+      {
+        "code": "POLTRONISSIMA C",
+        "name": "Poltronissima C"
+      },
+      {
+        "code": "TRIBUNA STAMPA",
+        "name": "Tribuna Stampa"
+      },
+      {
+        "code": "X",
+        "name": "x"
+      }
+    ],
+    "blockNames": [
+      "Curva Sud Sup.C",
+      "Curva Sud Sup.B",
+      "Curva Sud Sup.D",
+      "Curva Sud Sup.E",
+      "Curva Sud Sup.F",
+      "Curva Sud Sup.A",
+      "Ospiti Superiore",
+      "Curva Sud Inf.G",
+      "Curva Sud Inf.H",
+      "Curva Sud Inf.I",
+      "Curva Sud Inf.F",
+      "Curva Sud Inf.E",
+      "Curva Sud Inf.L",
+      "Curva Sud Inf.M",
+      "Curva Sud Inf.D",
+      "Curva Sud Inf.C",
+      "CSIN",
+      "Curva Sud Inf.O",
+      "Curva Sud Inf.B",
+      "Curva Sud Inf.A",
+      "CNSD",
+      "CNSE",
+      "CNSC",
+      "CNSF",
+      "CNSB",
+      "CNSG",
+      "CNSA",
+      "CNIG",
+      "CNIH",
+      "CNIF",
+      "CNII",
+      "CNIE",
+      "CNIL",
+      "CNID",
+      "CNIM",
+      "CNIC",
+      "CNIN",
+      "CNIB",
+      "CNIO",
+      "CNIA",
+      "Autorita'",
+      "Onore Settore B",
+      "Poltronissima B",
+      "Onore Settore C",
+      "Poltronissima C",
+      "Ovest Superiore C",
+      "Ovest Superiore D",
+      "Ovest Superiore B",
+      "Ovest Superiore E",
+      "Ovest Superiore A",
+      "Ovest Superiore F",
+      "Ovest Inferiore E",
+      "Ovest Inferiore F",
+      "Ovest Inferiore D",
+      "Ovest Inferiore G",
+      "Ovest Inferiore C",
+      "Ovest Inferiore H",
+      "Ovest Inferiore B",
+      "Ovest Inferiore I",
+      "Ovest Inferiore A",
+      "Est Superiore C",
+      "Est Superiore D",
+      "Est Superiore B",
+      "Est Superiore E",
+      "Est Superiore A",
+      "Est Superiore F",
+      "Est Inferiore  F",
+      "Est Inferiore E",
+      "Est Inferiore  G",
+      "Est Inferiore D",
+      "Est Inferiore H",
+      "Est Inferiore C",
+      "Est Inferiore I",
+      "Est Inferiore B",
+      "Est Inferiore  L",
+      "Est Inferiore A",
+      "Est Inferiore M",
+      "DIS",
+      "CURVA SUD Inf.",
+      "CURVA OSPITI Sud",
+      "Tribuna Stampa",
+      "x",
+      "CURVA SUD Sup.",
+      "Platea",
+      "PD",
+      "GOLD PACKAGE"
+    ],
+    "rawVenueName": "stadio san nicola - bari",
+    "updatedAt": 1781183422750
   }
 }

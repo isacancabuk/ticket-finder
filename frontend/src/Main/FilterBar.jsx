@@ -30,6 +30,7 @@ const PLATFORM_LABELS = {
   fifa: "FIFA",
   andre: "Andre Rieu",
   funcode: "Funcode",
+  fansale: "fanSALE",
 };
 
 const PROFIT_SORTS = [
@@ -96,7 +97,7 @@ export default function FilterBar({
   };
 
   const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
-  const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre", "funcode"];
+  const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre", "funcode", "fansale"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data, then sort (exclude FIFA and ANDRE from countries/domains)

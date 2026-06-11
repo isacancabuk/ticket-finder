@@ -28,11 +28,12 @@ The backend is a Node.js Express server structured around Prisma ORM.
 ### Manifests (`/backend/src/manifests`)
 - Centralized helper scripts fetching section layouts across countries.
 - `fetchFRManifestSections.js`, `fetchBEManifestSections.js`, `fetchCHManifestSections.js`, `fetchDEManifestSections.js`, `fetchESManifestSections.js`, `fetchMXManifestSections.js`, `fetchNLManifestSections.js`, `fetchPLManifestSections.js`, `fetchSEManifestSections.js`, `fetchUKManifestSections.js` - Dynamic scripters executing cross-domain section scrapes, sorted via `classifyManifestSection.js`.
+- `fetchHUManifestSections.js`, `fetchTicketOneManifestSections.js`, `fetchITManifestSections.js`, `fetchANDREManifestSections.js` - Dedicated layout fetchers for Hungary (Funcode), TicketOne, Ticketmaster IT, and Andre Rieu.
 - `fetchFIFAManifestSections.js` - Specialized helper that returns static FIFA seating category options.
 
 ### Services (`/backend/src/services`)
 Centralized business logic for processing queries.
-- `runQuery.js` - Executes scraper cycles. For EU map-based domains (DE, ES, NL, PL, BE, SE, CH), makes a single direct HTTP call to the availability API and evaluates via `evaluateAvailability.js`. For non-EU domains (UK, MX, FR, FIFA), calls per-domain fetchers. Processes pricing validations, retains previous availability during failures, and records outcomes (including `placesCount`) to `CheckResult`.
+- `runQuery.js` - Executes scraper cycles. For EU map-based domains (DE, ES, NL, PL, BE, SE, CH), makes a single direct HTTP call to the availability API and evaluates via `evaluateAvailability.js`. For other domains (UK, MX, FR, FIFA, IT, HU, ANDRE) and custom site integrations (TicketOne, Funcode, Andre Rieu, Ticketmaster IT/Shop IT), calls per-domain fetchers. Processes pricing validations, retains previous availability during failures, and records outcomes (including `placesCount`) to `CheckResult`.
 - `runQueryGroup.js` - Grouped execution service for EU map-based domains. Performs a **single API fetch** per event, then evaluates each sibling query’s criteria independently in memory via `evaluateAvailability.js`. Eliminates redundant API calls for queries sharing the same eventId + domain.
 - `evaluateAvailability.js` - Shared in-memory evaluation module. Processes raw availability API response `groups` and `offers` against query criteria (section, minSeats, maxPrice). Provides `evaluateAvailability()`, `calculatePlacesCount()`, and `buildOffersMap()` functions.
 - `getNextQueryToRun.js` - Priority-weighted database queue selection using quadratic scoring: `score = seconds × (1 + priority²)`. Contains per-lane selector functions (UK, non-UK, FR, MX, FIFA) each using a candidate pool of 50 queries.
@@ -52,15 +53,24 @@ Centralized business logic for processing queries.
 - `fetch-uk.js` - Ticketmaster UK scraper wrapping quickpicks API, reading top-level `"total"` ticket count numbers.
 - `fetch-mx.js` - Ticketmaster Mexico scraper supporting alphanumeric IDs, reading top-level `"total"` ticket count numbers.
 - `fetch-fifa.js` - Resilient specialized scraper for FIFA using puppeteer, intelligent request throttling (15s minimum), and active session-cookie refreshes.
+- `fetch-hu.js` - Dedicated scraper for Funcode Hungary (`HU`) parsing stadium layout structures and ticket categories.
+- `fetch-ticketone.js` - Scraper for TicketOne IT leveraging session tokens to check seating availability.
+- `fetch-andre.js` - Scraper for Andre Rieu events fetching ticket details and categories via UUID event endpoints.
+- `fetch-it.js` & `fetch-it-shop.js` - Scrapers for Ticketmaster Italy and Shop Ticketmaster Italy, which leverage localized token/cookie provider managers.
 - `fr-harvester.js` & `fifa-harvester.js` - Automated browser cookie harvesting & Akamai/DataDome keep-alive engines running Puppeteer.
+- `shop-harvester.js` - Background cookie harvesting daemon running Puppeteer for Shop Ticketmaster IT.
 
 ### Utilities (`/backend/src/utils`)
 - `enrichQueryResponse.js` - Calculates cross-currency profit/loss (`salePrice - FX(foundPrice)`) before sending query records to the frontend.
 - `classifyManifestSection.js` - Groups and prioritizes event section codes (Floor/Standing, Premium Named, seating tiers) for elegant listing inside the Section Picker dropdown.
 - `fetchEventMetadata.js` - Extracts date/location schema details using LD+JSON markup.
-- `parseTicketmasterUrl.js` - Extracts ID, site, domain, and slugs from urls.
+- `parseTicketmasterUrl.js` - Extracts ID, site, domain, and slugs from urls (now supporting TicketOne, Funcode, Andre Rieu, Ticketmaster IT).
 - `normalizeError.js` - Parses connection issues into human-readable logs.
-- `currencyConfig.js` - Mappings for regional native currencies and supported sale selections. selections.
+- `currencyConfig.js` - Mappings for regional native currencies and supported sale selections (includes HUF and IT mappings).
+- `huCookieProvider.js` - Dedicated cookie supplier for Hungarian Funcode endpoints.
+- `itShopCookieProvider.js` - Multi-profile cookie harvester and store client for Shop Ticketmaster IT.
+- `ticketoneTokenProvider.js` - Retrieves and maintains TicketOne API tokens.
+- `venueSectionCache.js` - In-memory/filesystem mapping cache for seating codes.
 
 ---
 

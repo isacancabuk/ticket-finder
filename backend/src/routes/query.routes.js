@@ -18,6 +18,7 @@ import { fetchITManifestSections } from "../manifests/fetchITManifestSections.js
 import { fetchTicketOneManifestSections } from "../manifests/fetchTicketOneManifestSections.js";
 import { fetchANDREManifestSections } from "../manifests/fetchANDREManifestSections.js";
 import { fetchHUManifestSections } from "../manifests/fetchHUManifestSections.js";
+import { fetchFansaleManifestSections } from "../manifests/fetchFansaleManifestSections.js";
 import { getFrHeaders } from "../utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
 import {
@@ -109,6 +110,11 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchFIFAManifestSections({
         eventId: parsed.eventId,
         variant: parsed.variant || "resale",
+      });
+    } else if (parsed.domain === "IT" && parsed.site === "FANSALE") {
+      result = await fetchFansaleManifestSections({
+        eventId: parsed.eventId,
+        eventUrl: url,
       });
     } else if (parsed.domain === "IT" && parsed.site === "TICKETONE") {
       result = await fetchTicketOneManifestSections({

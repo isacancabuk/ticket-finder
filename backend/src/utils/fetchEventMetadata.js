@@ -1,6 +1,8 @@
 import axios from "axios";
 import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
 import { gotScraping } from "got-scraping";
+import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
+import { connect } from "puppeteer-real-browser";
 
 
 /**
@@ -17,6 +19,68 @@ export async function fetchEventMetadata(eventUrl) {
   const empty = { eventLocation: null, eventDate: null };
 
   if (!eventUrl) return empty;
+
+  // ── Fansale metadata fetching ──────────────────────────────
+  if (eventUrl.includes("fansale.it")) {
+    try {
+      let eventId = null;
+      try {
+        const parsed = parseTicketmasterUrl(eventUrl);
+        eventId = parsed.eventId;
+      } catch {
+        const segments = new URL(eventUrl).pathname.split("/").filter(Boolean);
+        eventId = segments[segments.length - 1];
+      }
+
+      if (eventId) {
+        const cached = getFansaleMetadata(eventId);
+        if (cached) {
+          console.log(`[fetchEventMetadata] 🎯 Found cached Fansale metadata for eventId ${eventId}`);
+          return cached;
+        }
+
+        console.log(`[fetchEventMetadata] Metadata cache miss for eventId ${eventId}. Scraping via browser...`);
+        const { browser, page } = await connect({
+          headless: false,
+          turnstile: true
+        });
+
+        try {
+          await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
+          await new Promise((r) => setTimeout(r, 2000));
+
+          const metadata = await page.evaluate(() => {
+            const dl = window.dataLayer || [];
+            const meta = dl.find((item) => item.event === "pageMeta" || item.event_venue_name);
+            if (meta) {
+              const venue = meta.event_venue_name || null;
+              const city = meta.event_city_name || null;
+              const location = venue && city ? `${venue} - ${city}` : (venue || city || null);
+              return {
+                eventName: meta.event_name || null,
+                eventLocation: location,
+                eventDate: meta.event_date || null
+              };
+            }
+            return null;
+          });
+
+          await browser.close();
+
+          if (metadata) {
+            setFansaleMetadata(eventId, metadata);
+            return metadata;
+          }
+        } catch (innerErr) {
+          console.warn(`[fetchEventMetadata] Inner browser scrape failed: ${innerErr.message}`);
+          try { await browser.close(); } catch {}
+        }
+      }
+    } catch (err) {
+      console.warn(`[fetchEventMetadata] Failed to fetch Fansale metadata: ${err.message}`);
+    }
+    return empty;
+  }
 
   // ── TicketOne (Eventim IT) metadata fetching ───────────────
   if (eventUrl.includes("ticketone.it")) {

@@ -115,6 +115,39 @@ export function parseTicketmasterUrl(url) {
     };
   }
 
+  // ── Fansale URL handling ──────────────────────────────────
+  if (hostname.includes("fansale.it")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const eventId = segments[segments.length - 1];
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(`Invalid Fansale Event ID: could not extract numeric ID from URL`);
+    }
+
+    let eventSlug = null;
+    if (segments.length >= 3) {
+      eventSlug = segments[segments.length - 3];
+    } else if (segments.length >= 2) {
+      eventSlug = segments[segments.length - 2];
+    }
+
+    let eventName = null;
+    if (eventSlug) {
+      eventName = eventSlug
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim();
+    }
+
+    return {
+      site: "FANSALE",
+      domain: "IT",
+      eventId,
+      eventSlug,
+      eventName: eventName || "Fansale Event",
+      eventUrl: url,
+    };
+  }
+
   // ── FIFA URL handling ──────────────────────────────────────
   // Pattern: fwc26-{shop|resale}-{currency}.tickets.fifa.com/secure/selection/event/seat/performance/{perfId}/lang/en
   const fifaMatch = hostname.match(
