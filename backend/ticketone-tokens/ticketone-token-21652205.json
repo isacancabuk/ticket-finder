@@ -1,0 +1,51 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 13,
+      "cType": "web",
+      "evId": 21652205,
+      "seatPlanGroup": 33187212296248
+    },
+    "metadata": {
+      "eventName": "Olivia Rodrigo - Unipol Dome Premium Package",
+      "eventLocation": "Unipol Dome (Arena Milano), MILANO",
+      "eventDate": "2027-04-27"
+    },
+    "priceCategories": [
+      {
+        "id": 42218682,
+        "name": "Party Terrace - Sgabello Premium",
+        "priceAsInt": 326000,
+        "priceEur": 326,
+        "priceCents": 32600,
+        "formattedPrice": "€ 326,00",
+        "available": true
+      },
+      {
+        "id": 42218683,
+        "name": "Party Terrace - Poltrona Premium",
+        "priceAsInt": 326000,
+        "priceEur": 326,
+        "priceCents": 32600,
+        "formattedPrice": "€ 326,00",
+        "available": true
+      },
+      {
+        "id": 42218684,
+        "name": "Premium Package",
+        "priceAsInt": 326000,
+        "priceEur": 326,
+        "priceCents": 32600,
+        "formattedPrice": "€ 326,00",
+        "available": true
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/olivia-rodrigo-unipol-dome-arena-milano-21652205/"
+  },
+  "_harvestedAt": 1781518324448
+}

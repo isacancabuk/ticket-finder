@@ -1,6 +1,11 @@
 import axios from "axios";
 import { getTicketOneTokens } from "../utils/ticketoneTokenProvider.js";
 import { normalizeError } from "../utils/normalizeError.js";
+import {
+  matchesSection,
+  evaluateLiteMode,
+  buildSeatMapUrl,
+} from "../utils/ticketoneHelpers.js";
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,42 +46,14 @@ function decodeAvailability(availArray) {
 }
 
 /**
- * Matches user section input against block names or category names.
- * Supports comma-separated multi-section queries.
+ * Checks consecutive available seats given sorted seat IDs.
  */
-function matchesSection(blockOrCategoryName, targetSection) {
-  if (!targetSection) return true;
-  if (!blockOrCategoryName) return false;
-
-  const targets = targetSection
-    .split(/,+/)
-    .map((t) => t.trim().toUpperCase())
-    .filter(Boolean);
-  const name = blockOrCategoryName.toUpperCase();
-
-  return targets.some((target) => {
-    // Exact match
-    if (name === target) return true;
-    // Contains match
-    if (name.includes(target)) return true;
-    // Starts/ends with
-    if (name.startsWith(`${target} `) || name.endsWith(` ${target}`)) return true;
-    if (name.startsWith(`${target}-`) || name.endsWith(`-${target}`)) return true;
-    return false;
-  });
-}
-
-/**
- * Finds consecutive runs of available seats in a sorted array of seatIds.
- * Returns true if there is at least one run of length >= minSeats.
- */
-function hasConsecutiveSeats(sortedIds, minSeats) {
-  if (sortedIds.length < minSeats) return false;
-  if (minSeats <= 1) return sortedIds.length >= 1;
-
+function hasConsecutiveSeats(sortedSeatIds, minSeats) {
+  if (sortedSeatIds.length < minSeats) return false;
+  if (minSeats <= 1) return sortedSeatIds.length >= 1;
   let run = 1;
-  for (let i = 1; i < sortedIds.length; i++) {
-    if (sortedIds[i] === sortedIds[i - 1] + 1) {
+  for (let i = 1; i < sortedSeatIds.length; i++) {
+    if (sortedSeatIds[i] === sortedSeatIds[i - 1] + 1) {
       run++;
       if (run >= minSeats) return true;
     } else {
@@ -182,84 +159,20 @@ export async function fetchTicketOne({
     }
 
     const { seatmapOptions, metadata, priceCategories, userAgent } = tokens;
-
-    const eventName =
-      metadata?.eventName || "TicketOne Event";
+    const eventName = metadata?.eventName || "TicketOne Event";
 
     // ── LITE MODE: Page-level availability (no Eventim API) ─────────
     if (tokens.liteMode || !seatmapOptions) {
       console.log(
         `[fetch-ticketone] 🔄 Lite mode for event ${eventId} — using page-level data`
       );
-
-      const categories = priceCategories || [];
-      let isAvailable = false;
-      let foundPrice = null;
-      let priceExceeded = false;
-      let foundSectionsSet = new Set();
-
-      // Filter categories by section name if specified
-      const matchingCategories = section
-        ? categories.filter((pc) => matchesSection(pc.name, section))
-        : categories;
-
-      // Find available categories within budget
-      const availableInBudget = matchingCategories.filter(
-        (pc) => pc.available && (!maxPrice || pc.priceCents <= maxPrice)
-      );
-      const availableOverBudget = matchingCategories.filter(
-        (pc) => pc.available && maxPrice && pc.priceCents > maxPrice
-      );
-
-      if (availableInBudget.length > 0) {
-        isAvailable = true;
-        let cheapest = availableInBudget[0];
-        for (const pc of availableInBudget) {
-          if (pc.priceCents < cheapest.priceCents) cheapest = pc;
-        }
-        foundPrice = cheapest.priceCents;
-        for (const pc of availableInBudget) {
-          if (pc.priceCents === foundPrice) {
-            foundSectionsSet.add(pc.name);
-          }
-        }
-      } else if (availableOverBudget.length > 0) {
-        priceExceeded = true;
-        let cheapest = availableOverBudget[0];
-        for (const pc of availableOverBudget) {
-          if (pc.priceCents < cheapest.priceCents) cheapest = pc;
-        }
-        foundPrice = cheapest.priceCents;
-        for (const pc of availableOverBudget) {
-          if (pc.priceCents === foundPrice) {
-            foundSectionsSet.add(pc.name);
-          }
-        }
-      }
-
-      const latencyMs = Date.now() - start;
-      const foundSection =
-        foundSectionsSet.size > 0
-          ? Array.from(foundSectionsSet).join(", ")
-          : null;
-
-      const totalAvail = categories.filter((c) => c.available).length;
-      console.log(
-        `[fetch-ticketone] 📋 Lite result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
-          `section="${foundSection}", availCategories=${totalAvail}/${categories.length}, latency=${latencyMs}ms`
-      );
-
-      return {
-        success: true,
-        isAvailable,
-        foundPrice,
-        priceExceeded,
-        foundSection,
-        placesCount: null, // no seat-level data in lite mode
+      return evaluateLiteMode({
+        categories: priceCategories || [],
+        section,
+        maxPrice,
         eventName,
-        latencyMs,
-        liteMode: true,
-      };
+        startTime: start,
+      });
     }
 
     // ── FULL MODE: Eventim API ──────────────────────────────────────
@@ -275,16 +188,8 @@ export async function fetchTicketOne({
     let seatMapFailed = false;
     let seatMapRawData = null;
 
-    const seatMapUrl =
-      `${seatmapOptions.server}/seatmap/api/SeatMapHandler` +
-      `?smcVersion=v6.1&version=v6.2.11` +
-      `&cType=${seatmapOptions.cType}&cId=${seatmapOptions.cId}` +
-      `&evId=${seatmapOptions.evId}` +
-      `&a_holds=1&a_rowRules=1` +
-      seatmapOptions.additionalRequestParams +
-      `&fun=json&areaId=0`;
-
     try {
+      const seatMapUrl = buildSeatMapUrl(seatmapOptions);
       const seatMapRes = await axios.get(seatMapUrl, {
         headers: apiHeaders,
         timeout: 15000,
@@ -296,21 +201,29 @@ export async function fetchTicketOne({
       );
     } catch (err) {
       if (err.response?.status === 403) {
+        // Token signature expired — force refresh and retry
         console.warn(
           `[fetch-ticketone] 🛡️ SeatMapHandler returned 403 — tokens expired. Forcing refresh...`
         );
-        // Force refresh tokens and retry
         try {
           tokens = await getTicketOneTokens(eventUrl, true);
-          const newSeatMapUrl =
-            `${tokens.seatmapOptions.server}/seatmap/api/SeatMapHandler` +
-            `?smcVersion=v6.1&version=v6.2.11` +
-            `&cType=${tokens.seatmapOptions.cType}&cId=${tokens.seatmapOptions.cId}` +
-            `&evId=${tokens.seatmapOptions.evId}` +
-            `&a_holds=1&a_rowRules=1` +
-            tokens.seatmapOptions.additionalRequestParams +
-            `&fun=json&areaId=0`;
-          const retryRes = await axios.get(newSeatMapUrl, {
+
+          // If refreshed tokens are lite mode, use lite mode path
+          if (tokens.liteMode || !tokens.seatmapOptions) {
+            console.log(
+              `[fetch-ticketone] 🔄 Refreshed tokens are lite mode — using page-level data`
+            );
+            return evaluateLiteMode({
+              categories: tokens.priceCategories || [],
+              section,
+              maxPrice,
+              eventName: tokens.metadata?.eventName || eventName,
+              startTime: start,
+            });
+          }
+
+          const retryUrl = buildSeatMapUrl(tokens.seatmapOptions);
+          const retryRes = await axios.get(retryUrl, {
             headers: { ...apiHeaders, "User-Agent": tokens.userAgent },
             timeout: 15000,
           });
@@ -320,11 +233,30 @@ export async function fetchTicketOne({
             `[fetch-ticketone] ✅ SeatMapHandler retry succeeded — ${blocks.length} blocks`
           );
         } catch (retryErr) {
-          console.error(
-            `[fetch-ticketone] ❌ SeatMapHandler retry also failed: ${retryErr.message}`
+          // Any retry failure (400, 403, network) → fall back to lite mode
+          console.warn(
+            `[fetch-ticketone] 🛡️ SeatMapHandler retry also failed (${retryErr.response?.status || retryErr.message}) — falling back to categories`
           );
-          seatMapFailed = true;
+          return evaluateLiteMode({
+            categories: tokens.priceCategories || [],
+            section,
+            maxPrice,
+            eventName: tokens.metadata?.eventName || eventName,
+            startTime: start,
+          });
         }
+      } else if (err.response?.status === 400) {
+        // TDL connection error — SeatMapHandler doesn't work for this event
+        console.warn(
+          `[fetch-ticketone] 🛡️ SeatMapHandler returned 400 (TDL error) — using category-level data`
+        );
+        return evaluateLiteMode({
+          categories: tokens.priceCategories || [],
+          section,
+          maxPrice,
+          eventName,
+          startTime: start,
+        });
       } else {
         console.error(
           `[fetch-ticketone] ❌ SeatMapHandler error: ${err.message}`
@@ -344,6 +276,20 @@ export async function fetchTicketOne({
     };
     const activePriceCategories = activeTokens.priceCategories;
 
+    // ── Guard: If SeatMapHandler failed, fall back to lite mode ──────
+    if (seatMapFailed) {
+      console.warn(
+        `[fetch-ticketone] 🛡️ SeatMapHandler failed — skipping Mapping/Availability APIs, using category-level data`
+      );
+      return evaluateLiteMode({
+        categories: activePriceCategories || [],
+        section,
+        maxPrice,
+        eventName,
+        startTime: start,
+      });
+    }
+
     // ── Phase 3: Fetch Mapping + Availability ───────────────────────
     // Mapping: seatId → priceCategory index
     // Note: mappingUrl and availabilityUrl may already be absolute URLs
@@ -352,10 +298,24 @@ export async function fetchTicketOne({
     const mappingUrl = resolveUrl(activeSeatmapOptions.mappingUrl, activeSeatmapOptions.server);
     const availabilityUrl = resolveUrl(activeSeatmapOptions.availabilityUrl, activeSeatmapOptions.server);
 
-    const [mappingRes, availRes] = await Promise.all([
-      axios.get(mappingUrl, { headers: activeHeaders, timeout: 15000 }),
-      axios.get(availabilityUrl, { headers: activeHeaders, timeout: 15000 }),
-    ]);
+    let mappingRes, availRes;
+    try {
+      [mappingRes, availRes] = await Promise.all([
+        axios.get(mappingUrl, { headers: activeHeaders, timeout: 15000 }),
+        axios.get(availabilityUrl, { headers: activeHeaders, timeout: 15000 }),
+      ]);
+    } catch (apiErr) {
+      console.warn(
+        `[fetch-ticketone] 🛡️ Mapping/Availability API failed (${apiErr.response?.status || apiErr.message}) — falling back to lite mode`
+      );
+      return evaluateLiteMode({
+        categories: activePriceCategories || [],
+        section,
+        maxPrice,
+        eventName,
+        startTime: start,
+      });
+    }
 
     const mappingData = mappingRes.data;
     const availData = availRes.data;
@@ -464,7 +424,7 @@ export async function fetchTicketOne({
     let matchedBlockNames = [];
     let matchedBlockAreaIds = [];
 
-    if (section && blocks.length > 0 && !seatMapFailed) {
+    if (section && blocks.length > 0) {
       // Try to match section against block names first
       for (const block of blocks) {
         if (matchesSection(block.name, section)) {
@@ -550,14 +510,7 @@ export async function fetchTicketOne({
       try {
         console.log(`[fetch-ticketone] 🌐 Fetching area details for matched blocks: ${matchedBlockAreaIds.map(b => b.name).join(", ")}`);
         const areaPromises = matchedBlockAreaIds.map((b) => {
-          const areaUrl =
-            `${activeSeatmapOptions.server}/seatmap/api/SeatMapHandler` +
-            `?smcVersion=v6.1&version=v6.2.11` +
-            `&cType=${activeSeatmapOptions.cType}&cId=${activeSeatmapOptions.cId}` +
-            `&evId=${activeSeatmapOptions.evId}` +
-            `&a_holds=1&a_rowRules=1` +
-            activeSeatmapOptions.additionalRequestParams +
-            `&fun=json&areaId=${b.areaId}`;
+          const areaUrl = buildSeatMapUrl(activeSeatmapOptions, b.areaId);
           return axios.get(areaUrl, { headers: activeHeaders, timeout: 15000 })
             .then(res => ({ blockName: b.name, data: res.data }));
         });
@@ -734,13 +687,6 @@ export async function fetchTicketOne({
         }
       }
     }
-
-    // If there are available seats but none in underBudget/overBudget
-    // (meaning they have seats but don't meet minSeats):
-    // Only report priceExceeded if the seats DO meet minSeats but exceed price.
-    // If seats exist but minSeats is NOT met → treat as "no match" (not available).
-    // This avoids false "price exceeded" for sections with scattered single seats
-    // when the user requires 2+ consecutive.
 
     const latencyMs = Date.now() - start;
 

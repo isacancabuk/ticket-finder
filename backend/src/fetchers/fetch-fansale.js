@@ -16,11 +16,8 @@ function matchesSection(blockOrCategoryName, targetSection) {
   const name = blockOrCategoryName.toUpperCase();
 
   return targets.some((target) => {
-    // Exact match
     if (name === target) return true;
-    // Contains match
     if (name.includes(target)) return true;
-    // Starts/ends with
     if (name.startsWith(`${target} `) || name.endsWith(` ${target}`)) return true;
     if (name.startsWith(`${target}-`) || name.endsWith(`-${target}`)) return true;
     return false;
@@ -34,16 +31,13 @@ function checkConsecutiveSeats(seats, minSeats) {
   if (seats.length < minSeats) return false;
   if (minSeats <= 1) return true;
 
-  // Extract numeric part of seats
   const nums = seats
     .map((s) => parseInt(String(s).replace(/\D/g, ""), 10))
     .filter((n) => !isNaN(n))
     .sort((a, b) => a - b);
 
   if (nums.length < minSeats) {
-    // If we can't extract numeric seats (e.g., General Admission),
-    // assume they are consecutive/together since they belong to a single listing.
-    return true;
+    return true; // Non-numeric seats (GA), assume consecutive
   }
 
   let run = 1;
@@ -61,6 +55,14 @@ function checkConsecutiveSeats(seats, minSeats) {
 /**
  * Fetches ticket availability for a Fansale event.
  *
+ * Uses a persistent Chrome browser with the user's REAL Chrome profile.
+ * This is required because Akamai's _abck cookie needs the browser's
+ * JavaScript sensor to run dynamically — static cookies (axios/got-scraping)
+ * always get 403.
+ *
+ * The browser stays on the fansale.it homepage and calls the /json/offers/
+ * API via same-origin fetch() — no event page navigation needed.
+ *
  * @param {{
  *   eventId: string,
  *   section: string|null,
@@ -75,35 +77,26 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
   console.log(`[fetch-fansale] 🔄 Running availability check for event ${eventId} (url=${eventUrl})...`);
 
   try {
-    // 1. Get persistent browser page
     const page = await getFansaleBrowserPage();
 
     let data;
     let attempts = 0;
-    const maxAttempts = 2;
+    const maxAttempts = 3;
 
     while (attempts < maxAttempts) {
       attempts++;
       try {
+        // Navigate to the event page — API returns 403 from homepage but 200 from event page!
         const currentUrl = page.url();
-        // Force re-navigation/refresh if this is a retry attempt (attempts > 1)
-        if (currentUrl !== eventUrl || attempts > 1) {
-          console.log(`[fetch-fansale] Navigating/Reloading event URL (attempt ${attempts}): ${eventUrl}`);
+        if (!currentUrl.includes(`/${eventId}`)) {
+          console.log(`[fetch-fansale] Navigating to event page: ${eventUrl}`);
           await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-          await new Promise((r) => setTimeout(r, 2000)); // allow stabilisation & turnstile/Akamai to settle
-        } else {
-          console.log(`[fetch-fansale] ⚡ Browser is already on the event URL. Skipping page navigation.`);
+          await new Promise((r) => setTimeout(r, 3000));
         }
 
-        // Verify that the page is not blocked (e.g. Access Denied screen)
-        const pageContent = await page.evaluate(() => document.body.innerText || "");
-        if (pageContent.includes("Access Denied") || pageContent.includes("You don't have permission")) {
-          throw new Error("Page navigation resulted in Access Denied (403)");
-        }
-
-        // 3. Evaluate fetch to offers API inside page context
+        // Call the API via same-origin fetch from within the browser context
         const apiUrl = `/json/offers/${eventId}`;
-        console.log(`[fetch-fansale] Evaluating fetch to: ${apiUrl}`);
+        console.log(`[fetch-fansale] 📡 Calling API from browser context (attempt ${attempts}): ${apiUrl}`);
 
         data = await page.evaluate(async (url) => {
           const res = await fetch(url);
@@ -113,17 +106,15 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
           return await res.json();
         }, apiUrl);
 
-        // If fetch succeeded, break the retry loop
-        break;
+        break; // Success
       } catch (err) {
         console.warn(`[fetch-fansale] Attempt ${attempts} failed: ${err.message}`);
-        if (attempts >= maxAttempts) {
-          throw err; // Rethrow on final attempt
-        }
-        // Self-heal: Navigating to homepage to settle session cookies and solve TURNSTILE/Akamai challenges
-        console.log(`[fetch-fansale] 🔄 Refreshing session cookies via homepage navigation before retry...`);
-        await page.goto("https://www.fansale.it/", { waitUntil: "networkidle2", timeout: 30000 });
-        await new Promise((r) => setTimeout(r, 2500));
+        if (attempts >= maxAttempts) throw err;
+
+        // Try reloading the event page to refresh Akamai sensor
+        console.log(`[fetch-fansale] 🔄 Reloading event page to refresh Akamai session...`);
+        await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
+        await new Promise((r) => setTimeout(r, 5000));
       }
     }
 
@@ -134,18 +125,14 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
     let totalEventAvailableCount = 0;
     const matchedOffers = [];
 
-    // Calculate total available tickets across all listings
     data.offers.forEach((offer) => {
       totalEventAvailableCount += offer.currentAmount || 0;
     });
 
-    // 4. Iterate through offers and apply filtering rules
     for (const offer of data.offers) {
-      // A. Check if this offer has at least minSeats tickets
       const currentAmount = offer.currentAmount || 0;
       if (currentAmount < minSeats) continue;
 
-      // B. Check if sections match
       const groups = offer.ticketBlockRowSeatGroups || [];
       const matchesTargetSection = groups.some((g) => {
         const seatInfo = g.seatInfo;
@@ -155,14 +142,15 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
 
       if (!matchesTargetSection) continue;
 
-      // C. Verify adjacent/consecutive seats
       const seats = offer.tickets ? offer.tickets.map((t) => t.seat).filter(Boolean) : [];
       const isConsecutive = checkConsecutiveSeats(seats, minSeats);
       if (!isConsecutive) continue;
 
-      // D. Determine price in cents (Without Buyer Commission is face value)
-      const priceEur = offer.minPurchasablePriceWithoutBuyerCommission || offer.currentPrice || 0;
-      const priceCents = Math.round(priceEur * 100);
+      // Determine price in cents per single ticket
+      const totalAmount = offer.currentAmount || 1;
+      const singlePriceEur = offer.tickets?.[0]?.priceForTicket ||
+        ((offer.minPurchasablePriceWithoutBuyerCommission || offer.currentPrice || 0) / totalAmount);
+      const priceCents = Math.round(singlePriceEur * 100);
 
       matchedOffers.push({
         id: offer.id,
@@ -171,13 +159,8 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
       });
     }
 
-    // 5. Categorize results: under budget vs over budget
-    const underBudget = matchedOffers.filter(
-      (o) => !maxPrice || o.priceCents <= maxPrice
-    );
-    const overBudget = matchedOffers.filter(
-      (o) => maxPrice && o.priceCents > maxPrice
-    );
+    const underBudget = matchedOffers.filter((o) => !maxPrice || o.priceCents <= maxPrice);
+    const overBudget = matchedOffers.filter((o) => maxPrice && o.priceCents > maxPrice);
 
     let isAvailable = false;
     let priceExceeded = false;
@@ -186,14 +169,11 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
 
     if (underBudget.length > 0) {
       isAvailable = true;
-      // Find cheapest option
       let cheapest = underBudget[0];
       for (const o of underBudget) {
         if (o.priceCents < cheapest.priceCents) cheapest = o;
       }
       foundPrice = cheapest.priceCents;
-
-      // Collect section names for matching cheapest offers
       underBudget.forEach((o) => {
         if (o.priceCents === foundPrice) {
           o.sections.forEach((s) => foundSectionsSet.add(s));
@@ -201,14 +181,11 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
       });
     } else if (overBudget.length > 0) {
       priceExceeded = true;
-      // Find cheapest over budget option
       let cheapest = overBudget[0];
       for (const o of overBudget) {
         if (o.priceCents < cheapest.priceCents) cheapest = o;
       }
       foundPrice = cheapest.priceCents;
-
-      // Collect section names
       overBudget.forEach((o) => {
         if (o.priceCents === foundPrice) {
           o.sections.forEach((s) => foundSectionsSet.add(s));
@@ -222,7 +199,6 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
       foundSection = Array.from(foundSectionsSet).join(", ");
     }
 
-    // Scrape event name from page context for logging/updating DB if not set
     const eventName = data.offers[0]?.cleanedEventName || null;
 
     console.log(

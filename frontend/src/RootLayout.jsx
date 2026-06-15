@@ -5,6 +5,7 @@ import HeaderSection from "./Header/HeaderSection";
 import MainSection from "./Main/MainSection";
 import QueryModal from "./Main/QueryModal";
 import ThemeToggle from "./Main/ThemeToggle";
+import AdminToggle from "./Main/AdminToggle";
 
 export function RootLayout() {
   const queries = useLoaderData();
@@ -77,6 +78,7 @@ export function RootLayout() {
   return (
     <main className="min-h-screen w-full flex flex-col items-center bg-[var(--bg-app)] text-[var(--text-app)]">
       <ThemeToggle />
+      <AdminToggle />
       <HeaderSection />
       <MainSection queries={queries} onCardClick={handleCardClick} />
       {selectedQuery && (

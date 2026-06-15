@@ -2,7 +2,7 @@ import axios from "axios";
 import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
 import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
-import { connect } from "puppeteer-real-browser";
+import { getFansaleBrowserPage } from "./fansaleBrowserProvider.js";
 
 
 /**
@@ -20,7 +20,7 @@ export async function fetchEventMetadata(eventUrl) {
 
   if (!eventUrl) return empty;
 
-  // ── Fansale metadata fetching ──────────────────────────────
+  // ── Fansale metadata fetching (browser-based, real Chrome profile) ────
   if (eventUrl.includes("fansale.it")) {
     try {
       let eventId = null;
@@ -39,15 +39,12 @@ export async function fetchEventMetadata(eventUrl) {
           return cached;
         }
 
-        console.log(`[fetchEventMetadata] Metadata cache miss for eventId ${eventId}. Scraping via browser...`);
-        const { browser, page } = await connect({
-          headless: false,
-          turnstile: true
-        });
-
+        // Use browser to navigate to event page and extract dataLayer metadata
+        console.log(`[fetchEventMetadata] Metadata cache miss for eventId ${eventId}. Fetching via browser...`);
         try {
+          const page = await getFansaleBrowserPage();
           await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-          await new Promise((r) => setTimeout(r, 2000));
+          await new Promise((r) => setTimeout(r, 3000));
 
           const metadata = await page.evaluate(() => {
             const dl = window.dataLayer || [];
@@ -59,22 +56,34 @@ export async function fetchEventMetadata(eventUrl) {
               return {
                 eventName: meta.event_name || null,
                 eventLocation: location,
-                eventDate: meta.event_date || null
+                eventDate: meta.event_date || null,
               };
             }
             return null;
           });
 
-          await browser.close();
-
           if (metadata) {
+            setFansaleMetadata(eventId, metadata);
+            console.log(`[fetchEventMetadata] ✅ Extracted Fansale metadata via browser:`, metadata);
+            return metadata;
+          }
+        } catch (fetchErr) {
+          console.warn(`[fetchEventMetadata] Browser metadata fetch failed: ${fetchErr.message}`);
+        }
+
+        // Fallback: extract basic metadata from URL slug
+        try {
+          const parsed = parseTicketmasterUrl(eventUrl);
+          if (parsed.eventName) {
+            const metadata = {
+              eventName: parsed.eventName,
+              eventLocation: null,
+              eventDate: null,
+            };
             setFansaleMetadata(eventId, metadata);
             return metadata;
           }
-        } catch (innerErr) {
-          console.warn(`[fetchEventMetadata] Inner browser scrape failed: ${innerErr.message}`);
-          try { await browser.close(); } catch {}
-        }
+        } catch {}
       }
     } catch (err) {
       console.warn(`[fetchEventMetadata] Failed to fetch Fansale metadata: ${err.message}`);

@@ -48,25 +48,29 @@ async function rootAction({ request }) {
 
   if (intent === "stop") {
     const id = formData.get("queryId");
-    await apiFetch(`/queries/${id}/stop`, { method: "PATCH" });
+    const res = await apiFetch(`/queries/${id}/stop`, { method: "PATCH" });
+    if (res.status === 401) return { error: "Bu işlem için giriş yapmanız gerekiyor" };
     return { ok: true };
   }
 
   if (intent === "resume") {
     const id = formData.get("queryId");
-    await apiFetch(`/queries/${id}/resume`, { method: "PATCH" });
+    const res = await apiFetch(`/queries/${id}/resume`, { method: "PATCH" });
+    if (res.status === 401) return { error: "Bu işlem için giriş yapmanız gerekiyor" };
     return { ok: true };
   }
 
   if (intent === "delete") {
     const id = formData.get("queryId");
-    await apiFetch(`/queries/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/queries/${id}`, { method: "DELETE" });
+    if (res.status === 401) return { error: "Bu işlem için giriş yapmanız gerekiyor" };
     return { ok: true, deleted: true };
   }
 
   if (intent === "purchase") {
     const id = formData.get("queryId");
-    await apiFetch(`/queries/${id}/purchase`, { method: "PATCH" });
+    const res = await apiFetch(`/queries/${id}/purchase`, { method: "PATCH" });
+    if (res.status === 401) return { error: "Bu işlem için giriş yapmanız gerekiyor" };
     return { ok: true };
   }
 

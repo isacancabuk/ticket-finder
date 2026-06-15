@@ -1982,5 +1982,3149 @@
     ],
     "rawVenueName": "stadio san nicola - bari",
     "updatedAt": 1781183422750
+  },
+  "stadio olimpico - roma": {
+    "sections": [
+      {
+        "code": "15A DISTINTI SUD",
+        "name": "15A Distinti SUD"
+      },
+      {
+        "code": "15B DISTINTI SUD",
+        "name": "15B Distinti SUD"
+      },
+      {
+        "code": "16AD DISTINTI SUD",
+        "name": "16AD Distinti SUD"
+      },
+      {
+        "code": "16AS DISTINTI SUD ",
+        "name": "16AS Distinti SUD "
+      },
+      {
+        "code": "16B DISTINTI SUD",
+        "name": "16B Distinti SUD"
+      },
+      {
+        "code": "17AD DISTINTI SUD ",
+        "name": "17AD Distinti SUD "
+      },
+      {
+        "code": "17AS DISTINTI SUD",
+        "name": "17AS Distinti SUD"
+      },
+      {
+        "code": "17B DISTINTI SUD",
+        "name": "17B Distinti SUD"
+      },
+      {
+        "code": "18AD CURVA SUD",
+        "name": "18AD Curva SUD"
+      },
+      {
+        "code": "18AS CURVA SUD",
+        "name": "18AS Curva SUD"
+      },
+      {
+        "code": "18B CURVA SUD",
+        "name": "18B Curva SUD"
+      },
+      {
+        "code": "19AD CURVA SUD",
+        "name": "19AD Curva SUD"
+      },
+      {
+        "code": "19AS CURVA SUD",
+        "name": "19AS Curva SUD"
+      },
+      {
+        "code": "19B CURVA SUD",
+        "name": "19B Curva SUD"
+      },
+      {
+        "code": "20AD CURVA SUD",
+        "name": "20AD Curva SUD"
+      },
+      {
+        "code": "20AS CURVA SUD",
+        "name": "20AS Curva SUD"
+      },
+      {
+        "code": "20B CURVA SUD",
+        "name": "20B Curva SUD"
+      },
+      {
+        "code": "21AD CURVA SUD",
+        "name": "21AD Curva SUD"
+      },
+      {
+        "code": "21AS CURVA SUD",
+        "name": "21AS Curva SUD"
+      },
+      {
+        "code": "21B CURVA SUD",
+        "name": "21B Curva SUD"
+      },
+      {
+        "code": "46AD CURVA NORD",
+        "name": "46AD Curva NORD"
+      },
+      {
+        "code": "46AS CURVA NORD",
+        "name": "46AS Curva NORD"
+      },
+      {
+        "code": "46B CURVA NORD",
+        "name": "46B Curva NORD"
+      },
+      {
+        "code": "47AD CURVA NORD",
+        "name": "47AD Curva NORD"
+      },
+      {
+        "code": "47AS CURVA NORD",
+        "name": "47AS Curva NORD"
+      },
+      {
+        "code": "47B CURVA NORD",
+        "name": "47B Curva NORD"
+      },
+      {
+        "code": "48AD CURVA NORD",
+        "name": "48AD Curva NORD"
+      },
+      {
+        "code": "48AS CURVA NORD",
+        "name": "48AS Curva NORD"
+      },
+      {
+        "code": "48B CURVA NORD",
+        "name": "48B Curva NORD"
+      },
+      {
+        "code": "49AD CURVA NORD",
+        "name": "49AD Curva NORD"
+      },
+      {
+        "code": "49AS CURVA NORD",
+        "name": "49AS Curva NORD"
+      },
+      {
+        "code": "49B CURVA NORD",
+        "name": "49B Curva NORD"
+      },
+      {
+        "code": "50AD DISTINTI NORD",
+        "name": "50AD Distinti NORD"
+      },
+      {
+        "code": "50AS DISTINTI NORD",
+        "name": "50AS Distinti NORD"
+      },
+      {
+        "code": "50B DISTINTI NORD",
+        "name": "50B Distinti NORD"
+      },
+      {
+        "code": "51AD DISTINTI NORD",
+        "name": "51AD Distinti NORD"
+      },
+      {
+        "code": "51AS DISTINTI NORD",
+        "name": "51AS Distinti NORD"
+      },
+      {
+        "code": "51B DISTINTI NORD",
+        "name": "51B Distinti NORD"
+      },
+      {
+        "code": "52A DISTINTI NORD",
+        "name": "52A Distinti NORD"
+      },
+      {
+        "code": "52B DISTINTI NORD",
+        "name": "52B Distinti NORD"
+      },
+      {
+        "code": "AUTORITA' COLORATA",
+        "name": "AUTORITA' COLORATA"
+      },
+      {
+        "code": "DIAMOND PACKAGE",
+        "name": "DIAMOND PACKAGE"
+      },
+      {
+        "code": "DISABILI NON DEAMB",
+        "name": "Disabili Non Deamb"
+      },
+      {
+        "code": "M.M. AUTORITA' CEN",
+        "name": "M.M. Autorita' Cen"
+      },
+      {
+        "code": "M.M. AUTORITA' DX",
+        "name": "M.M. Autorita' DX"
+      },
+      {
+        "code": "M.M. AUTORITA' SX",
+        "name": "M.M. Autorita' SX"
+      },
+      {
+        "code": "M.M. ONORE CENTRA.",
+        "name": "M.M. Onore Centra."
+      },
+      {
+        "code": "M.M. ONORE CENTRAL",
+        "name": "M.M. Onore Central"
+      },
+      {
+        "code": "M.M. ONORE DX",
+        "name": "M.M. Onore DX"
+      },
+      {
+        "code": "M.M. ONORE LATERA.",
+        "name": "M.M. Onore Latera."
+      },
+      {
+        "code": "M.M. ONORE LATERAL",
+        "name": "M.M. Onore Lateral"
+      },
+      {
+        "code": "M.M. ONORE SX",
+        "name": "M.M. Onore SX"
+      },
+      {
+        "code": "M.M. SUPER PALCO D",
+        "name": "M.M. Super Palco D"
+      },
+      {
+        "code": "M.M. SUPER PALCO S",
+        "name": "M.M. Super Palco S"
+      },
+      {
+        "code": "M.M.ONORE CENTR SX",
+        "name": "M.M.Onore Centr SX"
+      },
+      {
+        "code": "PALCHI CENTRALI",
+        "name": "Palchi Centrali"
+      },
+      {
+        "code": "PALCHI LATO NORD",
+        "name": "Palchi Lato Nord"
+      },
+      {
+        "code": "PALCHI LATO SUD",
+        "name": "Palchi Lato Sud"
+      },
+      {
+        "code": "PASS MONTE MARIO",
+        "name": "PASS Monte Mario"
+      },
+      {
+        "code": "PLATEA",
+        "name": "PLATEA"
+      },
+      {
+        "code": "PLATINUM PACKAGE",
+        "name": "PLATINUM PACKAGE"
+      },
+      {
+        "code": "PRATO GOLD",
+        "name": "Prato GOLD"
+      },
+      {
+        "code": "PRATO NORD",
+        "name": "Prato NORD"
+      },
+      {
+        "code": "PRATO SUD",
+        "name": "Prato SUD"
+      },
+      {
+        "code": "SETTORE 2BC",
+        "name": "Settore 2BC"
+      },
+      {
+        "code": "SETTORE 2BD",
+        "name": "Settore 2BD"
+      },
+      {
+        "code": "SETTORE 2BS",
+        "name": "Settore 2BS"
+      },
+      {
+        "code": "SETTORE 3BD",
+        "name": "Settore 3BD"
+      },
+      {
+        "code": "SETTORE 3BS",
+        "name": "Settore 3BS"
+      },
+      {
+        "code": "SETTORE 4AD",
+        "name": "Settore 4AD"
+      },
+      {
+        "code": "SETTORE 4AS",
+        "name": "Settore 4AS"
+      },
+      {
+        "code": "SETTORE 4BD",
+        "name": "Settore 4BD"
+      },
+      {
+        "code": "SETTORE 4BS",
+        "name": "Settore 4BS"
+      },
+      {
+        "code": "SETTORE 5AD",
+        "name": "Settore 5AD"
+      },
+      {
+        "code": "SETTORE 5BD",
+        "name": "Settore 5BD"
+      },
+      {
+        "code": "SETTORE 5BL",
+        "name": "Settore 5BL"
+      },
+      {
+        "code": "SETTORE 5BS",
+        "name": "Settore 5BS"
+      },
+      {
+        "code": "SETTORE 10BC",
+        "name": "Settore 10BC"
+      },
+      {
+        "code": "SETTORE 10BD",
+        "name": "Settore 10BD"
+      },
+      {
+        "code": "SETTORE 10BS",
+        "name": "Settore 10BS"
+      },
+      {
+        "code": "SETTORE 11BD",
+        "name": "Settore 11BD"
+      },
+      {
+        "code": "SETTORE 11BS",
+        "name": "Settore 11BS"
+      },
+      {
+        "code": "SETTORE 12AS",
+        "name": "Settore 12AS"
+      },
+      {
+        "code": "SETTORE 12BD",
+        "name": "Settore 12BD"
+      },
+      {
+        "code": "SETTORE 12BL",
+        "name": "Settore 12BL"
+      },
+      {
+        "code": "SETTORE 12BS",
+        "name": "Settore 12BS"
+      },
+      {
+        "code": "SETTORE 13AD",
+        "name": "Settore 13AD"
+      },
+      {
+        "code": "SETTORE 13AS",
+        "name": "Settore 13AS"
+      },
+      {
+        "code": "SETTORE 13BD",
+        "name": "Settore 13BD"
+      },
+      {
+        "code": "SETTORE 13BS",
+        "name": "Settore 13BS"
+      },
+      {
+        "code": "SETTORE 22AD",
+        "name": "Settore 22AD"
+      },
+      {
+        "code": "SETTORE 22AS",
+        "name": "Settore 22AS"
+      },
+      {
+        "code": "SETTORE 22B",
+        "name": "Settore 22B"
+      },
+      {
+        "code": "SETTORE 23AD",
+        "name": "Settore 23AD"
+      },
+      {
+        "code": "SETTORE 23AS",
+        "name": "Settore 23AS"
+      },
+      {
+        "code": "SETTORE 23B",
+        "name": "Settore 23B"
+      },
+      {
+        "code": "SETTORE 24A",
+        "name": "Settore 24A"
+      },
+      {
+        "code": "SETTORE 24B",
+        "name": "Settore 24B"
+      },
+      {
+        "code": "SETTORE 25AD",
+        "name": "Settore 25AD"
+      },
+      {
+        "code": "SETTORE 25AL",
+        "name": "Settore 25AL"
+      },
+      {
+        "code": "SETTORE 25AS",
+        "name": "Settore 25AS"
+      },
+      {
+        "code": "SETTORE 26AD",
+        "name": "Settore 26AD"
+      },
+      {
+        "code": "SETTORE 26AS",
+        "name": "Settore 26AS"
+      },
+      {
+        "code": "SETTORE 27AD",
+        "name": "Settore 27AD"
+      },
+      {
+        "code": "SETTORE 27AS",
+        "name": "Settore 27AS"
+      },
+      {
+        "code": "SETTORE 27BC",
+        "name": "Settore 27BC"
+      },
+      {
+        "code": "SETTORE 27BD",
+        "name": "Settore 27BD"
+      },
+      {
+        "code": "SETTORE 27BS",
+        "name": "Settore 27BS"
+      },
+      {
+        "code": "SETTORE 28BC",
+        "name": "Settore 28BC"
+      },
+      {
+        "code": "SETTORE 28BD",
+        "name": "Settore 28BD"
+      },
+      {
+        "code": "SETTORE 28BS",
+        "name": "Settore 28BS"
+      },
+      {
+        "code": "SETTORE 29AD",
+        "name": "Settore 29AD"
+      },
+      {
+        "code": "SETTORE 29AS",
+        "name": "Settore 29AS"
+      },
+      {
+        "code": "SETTORE 30AD",
+        "name": "Settore 30AD"
+      },
+      {
+        "code": "SETTORE 30AS",
+        "name": "Settore 30AS"
+      },
+      {
+        "code": "SETTORE 30BD",
+        "name": "Settore 30BD"
+      },
+      {
+        "code": "SETTORE 30BS",
+        "name": "Settore 30BS"
+      },
+      {
+        "code": "SETTORE 32BD",
+        "name": "Settore 32BD"
+      },
+      {
+        "code": "SETTORE 32BS",
+        "name": "Settore 32BS"
+      },
+      {
+        "code": "SETTORE 33AD",
+        "name": "Settore 33AD"
+      },
+      {
+        "code": "SETTORE 33AS",
+        "name": "Settore 33AS"
+      },
+      {
+        "code": "SETTORE 34AD",
+        "name": "Settore 34AD"
+      },
+      {
+        "code": "SETTORE 34AS",
+        "name": "Settore 34AS"
+      },
+      {
+        "code": "SETTORE 34BD",
+        "name": "Settore 34BD"
+      },
+      {
+        "code": "SETTORE 34BS",
+        "name": "Settore 34BS"
+      },
+      {
+        "code": "SETTORE 35BD",
+        "name": "Settore 35BD"
+      },
+      {
+        "code": "SETTORE 35BS",
+        "name": "Settore 35BS"
+      },
+      {
+        "code": "SETTORE 36AD",
+        "name": "Settore 36AD"
+      },
+      {
+        "code": "SETTORE 36AS",
+        "name": "Settore 36AS"
+      },
+      {
+        "code": "SETTORE 37AD",
+        "name": "Settore 37AD"
+      },
+      {
+        "code": "SETTORE 37AS",
+        "name": "Settore 37AS"
+      },
+      {
+        "code": "SETTORE 37BD",
+        "name": "Settore 37BD"
+      },
+      {
+        "code": "SETTORE 37BS",
+        "name": "Settore 37BS"
+      },
+      {
+        "code": "SETTORE 38AD",
+        "name": "Settore 38AD"
+      },
+      {
+        "code": "SETTORE 38AS",
+        "name": "Settore 38AS"
+      },
+      {
+        "code": "SETTORE 39BC",
+        "name": "Settore 39BC"
+      },
+      {
+        "code": "SETTORE 39BD",
+        "name": "Settore 39BD"
+      },
+      {
+        "code": "SETTORE 39BS",
+        "name": "Settore 39BS"
+      },
+      {
+        "code": "SETTORE 40AD",
+        "name": "Settore 40AD"
+      },
+      {
+        "code": "SETTORE 40AS",
+        "name": "Settore 40AS"
+      },
+      {
+        "code": "SETTORE 40BD",
+        "name": "Settore 40BD"
+      },
+      {
+        "code": "SETTORE 40BS",
+        "name": "Settore 40BS"
+      },
+      {
+        "code": "SETTORE 42AD",
+        "name": "Settore 42AD"
+      },
+      {
+        "code": "SETTORE 42AL",
+        "name": "Settore 42AL"
+      },
+      {
+        "code": "SETTORE 42AS",
+        "name": "Settore 42AS"
+      },
+      {
+        "code": "SETTORE 43A",
+        "name": "Settore 43A"
+      },
+      {
+        "code": "SETTORE 43B",
+        "name": "Settore 43B"
+      },
+      {
+        "code": "SETTORE 44AD",
+        "name": "Settore 44AD"
+      },
+      {
+        "code": "SETTORE 44AS",
+        "name": "Settore 44AS"
+      },
+      {
+        "code": "SETTORE 44B",
+        "name": "Settore 44B"
+      },
+      {
+        "code": "SETTORE 45AD",
+        "name": "Settore 45AD"
+      },
+      {
+        "code": "SETTORE 45AS",
+        "name": "Settore 45AS"
+      },
+      {
+        "code": "SETTORE 45B",
+        "name": "Settore 45B"
+      },
+      {
+        "code": "TRIBUNA STAMPA",
+        "name": "Tribuna Stampa"
+      },
+      {
+        "code": "TRIBUNA STAMPA IND",
+        "name": "Tribuna Stampa InD"
+      },
+      {
+        "code": "TRIBUNA STAMPA INF",
+        "name": "Tribuna Stampa INF"
+      },
+      {
+        "code": "TRIBUNA STAMPA INS",
+        "name": "Tribuna Stampa InS"
+      },
+      {
+        "code": "TRIBUNA STAMPA SUP",
+        "name": "Tribuna Stampa SUP"
+      }
+    ],
+    "blockNames": [
+      "Settore 5AD",
+      "Settore 5BL",
+      "Settore 5BS",
+      "Settore 5BD",
+      "Settore 3BD",
+      "Settore 2BS",
+      "Settore 4BS",
+      "Settore 4BD",
+      "Settore 4AS",
+      "Settore 12AS",
+      "Settore 4AD",
+      "Settore 13AD",
+      "Settore 13AS",
+      "Settore 12BL",
+      "Settore 12BD",
+      "Settore 12BS",
+      "Settore 13BD",
+      "Settore 13BS",
+      "Settore 10BD",
+      "Settore 10BC",
+      "Settore 10BS",
+      "Settore 11BD",
+      "Settore 11BS",
+      "Settore 2BC",
+      "Settore 2BD",
+      "M.M. Onore DX",
+      "M.M. Onore SX",
+      "M.M. Super Palco D",
+      "M.M. Super Palco S",
+      "17B Distinti SUD",
+      "50B Distinti NORD",
+      "51B Distinti NORD",
+      "16B Distinti SUD",
+      "15B Distinti SUD",
+      "52B Distinti NORD",
+      "17AS Distinti SUD",
+      "17AD Distinti SUD ",
+      "50AD Distinti NORD",
+      "50AS Distinti NORD",
+      "16AS Distinti SUD ",
+      "51AD Distinti NORD",
+      "16AD Distinti SUD",
+      "51AS Distinti NORD",
+      "15A Distinti SUD",
+      "52A Distinti NORD",
+      "19B Curva SUD",
+      "20B Curva SUD",
+      "18B Curva SUD",
+      "21B Curva SUD",
+      "Settore 22B",
+      "Settore 23B",
+      "19AS Curva SUD",
+      "20AD Curva SUD",
+      "19AD Curva SUD",
+      "20AS Curva SUD",
+      "18AS Curva SUD",
+      "21AD Curva SUD",
+      "18AD Curva SUD",
+      "21AS Curva SUD",
+      "Settore 22AD",
+      "Settore 22AS",
+      "Settore 23AD",
+      "Settore 23AS",
+      "Settore 24A",
+      "Settore 24B",
+      "48B Curva NORD",
+      "47B Curva NORD",
+      "49B Curva NORD",
+      "46B Curva NORD",
+      "Settore 45B",
+      "Settore 44B",
+      "Settore 43B",
+      "47AS Curva NORD",
+      "48AD Curva NORD",
+      "47AD Curva NORD",
+      "46AS Curva NORD",
+      "46AD Curva NORD",
+      "Settore 45AS",
+      "Settore 45AD",
+      "Settore 44AS",
+      "Settore 44AD",
+      "Settore 43A",
+      "48AS Curva NORD",
+      "49AD Curva NORD",
+      "49AS Curva NORD",
+      "Settore 3BS",
+      "Settore 35BD",
+      "Settore 32BS",
+      "Settore 35BS",
+      "Settore 39BD",
+      "Settore 32BD",
+      "Settore 28BS",
+      "Settore 28BC",
+      "Settore 28BD",
+      "Settore 39BC",
+      "Settore 39BS",
+      "Settore 34BD",
+      "Settore 34BS",
+      "Settore 30BS",
+      "Settore 30BD",
+      "Settore 27BS",
+      "Settore 37BD",
+      "Settore 37BS",
+      "Settore 40BD",
+      "Settore 40BS",
+      "Settore 27BC",
+      "Settore 27BD",
+      "Settore 34AS",
+      "Settore 34AD",
+      "Settore 37AD",
+      "Settore 37AS",
+      "Settore 30AS",
+      "Settore 30AD",
+      "Settore 27AS",
+      "Settore 27AD",
+      "Settore 40AD",
+      "Settore 40AS",
+      "Settore 33AS",
+      "Settore 33AD",
+      "Settore 29AS",
+      "Settore 29AD",
+      "Settore 36AD",
+      "Settore 36AS",
+      "Settore 26AS",
+      "Settore 26AD",
+      "Settore 25AS",
+      "Settore 38AD",
+      "Settore 42AD",
+      "Settore 38AS",
+      "Settore 25AD",
+      "Settore 42AS",
+      "Settore 25AL",
+      "Settore 42AL",
+      "M.M. Onore Centra.",
+      "M.M.Onore Centr SX",
+      "M.M. Onore Central",
+      "Tribuna Stampa INF",
+      "Tribuna Stampa SUP",
+      "Tribuna Stampa InS",
+      "Tribuna Stampa InD",
+      "M.M. Autorita' Cen",
+      "M.M. Autorita' DX",
+      "M.M. Autorita' SX",
+      "AUTORITA' COLORATA",
+      "M.M. Onore Latera.",
+      "M.M. Onore Lateral",
+      "Palchi Centrali",
+      "Palchi Lato Sud",
+      "Palchi Lato Nord",
+      "Disabili Non Deamb",
+      "PASS Monte Mario",
+      "Prato SUD",
+      "Prato NORD",
+      "Prato GOLD",
+      "Tribuna Stampa",
+      "PLATINUM PACKAGE",
+      "DIAMOND PACKAGE",
+      "PLATEA"
+    ],
+    "rawVenueName": "stadio olimpico - roma",
+    "updatedAt": 1781260157669
+  },
+  "unipol dome - milano": {
+    "sections": [
+      {
+        "code": "BLOCCO B5",
+        "name": "Blocco B5"
+      },
+      {
+        "code": "BLOCCO B6",
+        "name": "Blocco B6"
+      },
+      {
+        "code": "BLOCCO B7",
+        "name": "Blocco B7"
+      },
+      {
+        "code": "BLOCCO B8",
+        "name": "Blocco B8"
+      },
+      {
+        "code": "BLOCCO B8 ACC",
+        "name": "Blocco B8 Acc"
+      },
+      {
+        "code": "BLOCCO B8 WHC",
+        "name": "Blocco B8 WHC"
+      },
+      {
+        "code": "BLOCCO B9",
+        "name": "Blocco B9"
+      },
+      {
+        "code": "BLOCCO B10",
+        "name": "Blocco B10"
+      },
+      {
+        "code": "BLOCCO B10 ACC",
+        "name": "Blocco B10 Acc"
+      },
+      {
+        "code": "BLOCCO B10 WHC",
+        "name": "Blocco B10 WHC"
+      },
+      {
+        "code": "BLOCCO B11",
+        "name": "Blocco B11"
+      },
+      {
+        "code": "BLOCCO B12",
+        "name": "Blocco B12"
+      },
+      {
+        "code": "BLOCCO B12 ACC",
+        "name": "Blocco B12 Acc"
+      },
+      {
+        "code": "BLOCCO B12 WHC",
+        "name": "Blocco B12 WHC"
+      },
+      {
+        "code": "BLOCCO B13",
+        "name": "Blocco B13"
+      },
+      {
+        "code": "BLOCCO B14",
+        "name": "Blocco B14"
+      },
+      {
+        "code": "BLOCCO B14 ACC",
+        "name": "Blocco B14 Acc"
+      },
+      {
+        "code": "BLOCCO B14 WHC",
+        "name": "Blocco B14 WHC"
+      },
+      {
+        "code": "BLOCCO B15",
+        "name": "Blocco B15"
+      },
+      {
+        "code": "BLOCCO B16",
+        "name": "Blocco B16"
+      },
+      {
+        "code": "BLOCCO B17",
+        "name": "Blocco B17"
+      },
+      {
+        "code": "BLOCCO C1",
+        "name": "Blocco C1"
+      },
+      {
+        "code": "BLOCCO C2",
+        "name": "Blocco C2"
+      },
+      {
+        "code": "BLOCCO C3",
+        "name": "Blocco C3"
+      },
+      {
+        "code": "BLOCCO C4",
+        "name": "Blocco C4"
+      },
+      {
+        "code": "BLOCCO C4 ACC",
+        "name": "Blocco C4 Acc"
+      },
+      {
+        "code": "BLOCCO C4 WHC",
+        "name": "Blocco C4 WHC"
+      },
+      {
+        "code": "BLOCCO C5",
+        "name": "Blocco C5"
+      },
+      {
+        "code": "BLOCCO C6",
+        "name": "Blocco C6"
+      },
+      {
+        "code": "BLOCCO C6 ACC",
+        "name": "Blocco C6 Acc"
+      },
+      {
+        "code": "BLOCCO C6 WHC",
+        "name": "Blocco C6 WHC"
+      },
+      {
+        "code": "BLOCCO C7",
+        "name": "Blocco C7"
+      },
+      {
+        "code": "BLOCCO C8",
+        "name": "Blocco C8"
+      },
+      {
+        "code": "BLOCCO C9",
+        "name": "Blocco C9"
+      },
+      {
+        "code": "BLOCCO C10",
+        "name": "Blocco C10"
+      },
+      {
+        "code": "BLOCCO C10 ACC",
+        "name": "Blocco C10 Acc"
+      },
+      {
+        "code": "BLOCCO C10 WHC",
+        "name": "Blocco C10 WHC"
+      },
+      {
+        "code": "BLOCCO C11",
+        "name": "Blocco C11"
+      },
+      {
+        "code": "BLOCCO C12",
+        "name": "Blocco C12"
+      },
+      {
+        "code": "BLOCCO C12 ACC",
+        "name": "Blocco C12 Acc"
+      },
+      {
+        "code": "BLOCCO C12 WHC",
+        "name": "Blocco C12 WHC"
+      },
+      {
+        "code": "BLOCCO C13",
+        "name": "Blocco C13"
+      },
+      {
+        "code": "BLOCCO C14",
+        "name": "Blocco C14"
+      },
+      {
+        "code": "BLOCCO C15",
+        "name": "Blocco C15"
+      },
+      {
+        "code": "EARLY ENTRY PACK",
+        "name": "EARLY ENTRY PACK"
+      },
+      {
+        "code": "LOGE CLUB EST",
+        "name": "Loge Club EST"
+      },
+      {
+        "code": "LOGE CLUB OVEST",
+        "name": "Loge Club OVEST"
+      },
+      {
+        "code": "PARTERRE",
+        "name": "Parterre"
+      },
+      {
+        "code": "PARTY TERRACE P",
+        "name": "PARTY TERRACE P"
+      },
+      {
+        "code": "PARTY TERRACE S",
+        "name": "PARTY TERRACE S"
+      },
+      {
+        "code": "PREMIUM",
+        "name": "PREMIUM"
+      },
+      {
+        "code": "PREMIUM CENA",
+        "name": "PREMIUM CENA"
+      },
+      {
+        "code": "PREMIUM SUITE 1",
+        "name": "Premium Suite 1"
+      },
+      {
+        "code": "PREMIUM SUITE 2",
+        "name": "Premium SUITE 2"
+      },
+      {
+        "code": "PREMIUM SUITE 3",
+        "name": "Premium Suite 3"
+      },
+      {
+        "code": "PREMIUM SUITE 4",
+        "name": "Premium Suite 4"
+      },
+      {
+        "code": "PREMIUM SUITE 5",
+        "name": "Premium Suite 5"
+      },
+      {
+        "code": "PREMIUM SUITE 6",
+        "name": "Premium Suite 6"
+      },
+      {
+        "code": "PREMIUM SUITE 7",
+        "name": "Premium Suite 7"
+      },
+      {
+        "code": "PREMIUM SUITE 8",
+        "name": "Premium Suite 8"
+      },
+      {
+        "code": "PREMIUM SUITE 9",
+        "name": "Premium Suite 9"
+      },
+      {
+        "code": "PREMIUM SUITE 10",
+        "name": "Premium Suite 10"
+      },
+      {
+        "code": "PREMIUM SUITE 11",
+        "name": "Premium Suite 11"
+      },
+      {
+        "code": "PREMIUM SUITE 12",
+        "name": "Premium Suite 12"
+      },
+      {
+        "code": "PREMIUM SUITE 13",
+        "name": "Premium Suite 13"
+      },
+      {
+        "code": "PREMIUM SUITE 14",
+        "name": "Premium Suite 14"
+      },
+      {
+        "code": "PREMIUM SUITE 15",
+        "name": "Premium Suite 15"
+      },
+      {
+        "code": "PREMIUM SUITE 16",
+        "name": "Premium Suite 16"
+      },
+      {
+        "code": "PREMIUM SUITE 17",
+        "name": "Premium Suite 17"
+      },
+      {
+        "code": "PREMIUM SUITE 18",
+        "name": "Premium Suite 18"
+      },
+      {
+        "code": "PREMIUM SUITE 19",
+        "name": "Premium Suite 19"
+      },
+      {
+        "code": "PREMIUM SUITE 20",
+        "name": "Premium Suite 20"
+      },
+      {
+        "code": "SKY BOX 1-2",
+        "name": "Sky Box 1-2"
+      },
+      {
+        "code": "SKY BOX 3-4",
+        "name": "Sky Box 3-4"
+      },
+      {
+        "code": "SKY BOX 5-6",
+        "name": "Sky Box 5-6"
+      },
+      {
+        "code": "SKY BOX 7-8",
+        "name": "Sky Box 7-8"
+      },
+      {
+        "code": "SKY BOX 9-10",
+        "name": "Sky Box 9-10"
+      },
+      {
+        "code": "SKY BOX 11-12",
+        "name": "Sky Box 11-12"
+      },
+      {
+        "code": "SKY BOX 13-14",
+        "name": "Sky Box 13-14"
+      },
+      {
+        "code": "SKY BOX 15-16",
+        "name": "Sky Box 15-16"
+      },
+      {
+        "code": "SKY BOX 17-18",
+        "name": "Sky Box 17-18"
+      },
+      {
+        "code": "SKY BOX 19-20",
+        "name": "Sky Box 19-20"
+      },
+      {
+        "code": "SUPERBOX EST 1",
+        "name": "SUPERBOX EST 1"
+      },
+      {
+        "code": "SUPERBOX EST 2",
+        "name": "SUPERBOX EST 2"
+      },
+      {
+        "code": "SUPERBOX OVEST 1",
+        "name": "SUPERBOX OVEST 1"
+      },
+      {
+        "code": "SUPERBOX OVEST 2",
+        "name": "SUPERBOX OVEST 2"
+      },
+      {
+        "code": "UNIPOL DOME CLUB",
+        "name": "Unipol Dome Club"
+      },
+      {
+        "code": "VIP LOUNGE PACK",
+        "name": "VIP LOUNGE PACK"
+      },
+      {
+        "code": "VIP SEATED PACK",
+        "name": "VIP Seated PACK"
+      },
+      {
+        "code": "VIP TERRACE EST",
+        "name": "VIP Terrace EST"
+      },
+      {
+        "code": "VIP TERRACE OVEST",
+        "name": "VIP Terrace OVEST"
+      }
+    ],
+    "blockNames": [
+      "Blocco B11",
+      "Blocco B10",
+      "Blocco B9",
+      "Blocco B12",
+      "Blocco B13",
+      "Blocco B8",
+      "Blocco B14",
+      "Blocco B7",
+      "Blocco B15",
+      "Blocco B6",
+      "Blocco B16",
+      "Blocco B17",
+      "VIP Terrace OVEST",
+      "Blocco B5",
+      "VIP Terrace EST",
+      "Unipol Dome Club",
+      "SUPERBOX EST 1",
+      "SUPERBOX OVEST 1",
+      "Loge Club OVEST",
+      "Loge Club EST",
+      "Sky Box 9-10",
+      "Sky Box 11-12",
+      "Sky Box 7-8",
+      "Sky Box 5-6",
+      "Sky Box 13-14",
+      "Sky Box 15-16",
+      "Sky Box 17-18",
+      "Sky Box 19-20",
+      "Sky Box 1-2",
+      "Sky Box 3-4",
+      "Blocco C8",
+      "Blocco C9",
+      "Blocco C7",
+      "Blocco C10",
+      "Blocco C6",
+      "Blocco C11",
+      "Blocco C5",
+      "Blocco C12",
+      "Blocco C4",
+      "Blocco C13",
+      "Blocco C3",
+      "Blocco C14",
+      "Blocco C15",
+      "Blocco C2",
+      "Blocco C1",
+      "Blocco B8 WHC",
+      "Blocco B8 Acc",
+      "Blocco B10 WHC",
+      "Blocco B10 Acc",
+      "Blocco B12 WHC",
+      "Blocco B12 Acc",
+      "Blocco B14 WHC",
+      "Blocco B14 Acc",
+      "Blocco C4 WHC",
+      "Blocco C4 Acc",
+      "Blocco C6 WHC",
+      "Blocco C10 WHC",
+      "Blocco C12 WHC",
+      "Blocco C6 Acc",
+      "Blocco C10 Acc",
+      "Blocco C12 Acc",
+      "PREMIUM",
+      "PREMIUM CENA",
+      "PARTY TERRACE S",
+      "PARTY TERRACE P",
+      "Parterre",
+      "EARLY ENTRY PACK",
+      "VIP LOUNGE PACK",
+      "VIP Seated PACK",
+      "Premium Suite 19",
+      "Premium Suite 17",
+      "Premium Suite 15",
+      "Premium Suite 13",
+      "Premium Suite 12",
+      "Premium Suite 1",
+      "Premium Suite 3",
+      "Premium Suite 5",
+      "Premium Suite 7",
+      "Premium Suite 9",
+      "Premium SUITE 2",
+      "Premium Suite 4",
+      "Premium Suite 6",
+      "Premium Suite 8",
+      "Premium Suite 11",
+      "Premium Suite 10",
+      "Premium Suite 14",
+      "Premium Suite 16",
+      "Premium Suite 18",
+      "Premium Suite 20",
+      "SUPERBOX OVEST 2",
+      "SUPERBOX EST 2"
+    ],
+    "rawVenueName": "unipol dome - milano",
+    "updatedAt": 1781263274530
+  },
+  "unipol dome": {
+    "sections": [
+      {
+        "code": "PARTY TERRACE - SGABELLO PREMIUM",
+        "name": "Party Terrace - Sgabello Premium (€ 326,00)"
+      },
+      {
+        "code": "PARTY TERRACE - POLTRONA PREMIUM",
+        "name": "Party Terrace - Poltrona Premium (€ 326,00)"
+      },
+      {
+        "code": "PREMIUM PACKAGE",
+        "name": "Premium Package (€ 326,00)"
+      },
+      {
+        "code": "BLOCCO B5",
+        "name": "Blocco B5"
+      },
+      {
+        "code": "BLOCCO B6",
+        "name": "Blocco B6"
+      },
+      {
+        "code": "BLOCCO B7",
+        "name": "Blocco B7"
+      },
+      {
+        "code": "BLOCCO B8",
+        "name": "Blocco B8"
+      },
+      {
+        "code": "BLOCCO B8 ACC",
+        "name": "Blocco B8 Acc"
+      },
+      {
+        "code": "BLOCCO B8 WHC",
+        "name": "Blocco B8 WHC"
+      },
+      {
+        "code": "BLOCCO B9",
+        "name": "Blocco B9"
+      },
+      {
+        "code": "BLOCCO B10",
+        "name": "Blocco B10"
+      },
+      {
+        "code": "BLOCCO B10 ACC",
+        "name": "Blocco B10 Acc"
+      },
+      {
+        "code": "BLOCCO B10 WHC",
+        "name": "Blocco B10 WHC"
+      },
+      {
+        "code": "BLOCCO B11",
+        "name": "Blocco B11"
+      },
+      {
+        "code": "BLOCCO B12",
+        "name": "Blocco B12"
+      },
+      {
+        "code": "BLOCCO B12 ACC",
+        "name": "Blocco B12 Acc"
+      },
+      {
+        "code": "BLOCCO B12 WHC",
+        "name": "Blocco B12 WHC"
+      },
+      {
+        "code": "BLOCCO B13",
+        "name": "Blocco B13"
+      },
+      {
+        "code": "BLOCCO B14",
+        "name": "Blocco B14"
+      },
+      {
+        "code": "BLOCCO B14 ACC",
+        "name": "Blocco B14 Acc"
+      },
+      {
+        "code": "BLOCCO B14 WHC",
+        "name": "Blocco B14 WHC"
+      },
+      {
+        "code": "BLOCCO B15",
+        "name": "Blocco B15"
+      },
+      {
+        "code": "BLOCCO B16",
+        "name": "Blocco B16"
+      },
+      {
+        "code": "BLOCCO B17",
+        "name": "Blocco B17"
+      },
+      {
+        "code": "BLOCCO C1",
+        "name": "Blocco C1"
+      },
+      {
+        "code": "BLOCCO C2",
+        "name": "Blocco C2"
+      },
+      {
+        "code": "BLOCCO C3",
+        "name": "Blocco C3"
+      },
+      {
+        "code": "BLOCCO C4",
+        "name": "Blocco C4"
+      },
+      {
+        "code": "BLOCCO C4 ACC",
+        "name": "Blocco C4 Acc"
+      },
+      {
+        "code": "BLOCCO C4 WHC",
+        "name": "Blocco C4 WHC"
+      },
+      {
+        "code": "BLOCCO C5",
+        "name": "Blocco C5"
+      },
+      {
+        "code": "BLOCCO C6",
+        "name": "Blocco C6"
+      },
+      {
+        "code": "BLOCCO C6 ACC",
+        "name": "Blocco C6 Acc"
+      },
+      {
+        "code": "BLOCCO C6 WHC",
+        "name": "Blocco C6 WHC"
+      },
+      {
+        "code": "BLOCCO C7",
+        "name": "Blocco C7"
+      },
+      {
+        "code": "BLOCCO C8",
+        "name": "Blocco C8"
+      },
+      {
+        "code": "BLOCCO C9",
+        "name": "Blocco C9"
+      },
+      {
+        "code": "BLOCCO C10",
+        "name": "Blocco C10"
+      },
+      {
+        "code": "BLOCCO C10 ACC",
+        "name": "Blocco C10 Acc"
+      },
+      {
+        "code": "BLOCCO C10 WHC",
+        "name": "Blocco C10 WHC"
+      },
+      {
+        "code": "BLOCCO C11",
+        "name": "Blocco C11"
+      },
+      {
+        "code": "BLOCCO C12",
+        "name": "Blocco C12"
+      },
+      {
+        "code": "BLOCCO C12 ACC",
+        "name": "Blocco C12 Acc"
+      },
+      {
+        "code": "BLOCCO C12 WHC",
+        "name": "Blocco C12 WHC"
+      },
+      {
+        "code": "BLOCCO C13",
+        "name": "Blocco C13"
+      },
+      {
+        "code": "BLOCCO C14",
+        "name": "Blocco C14"
+      },
+      {
+        "code": "BLOCCO C15",
+        "name": "Blocco C15"
+      },
+      {
+        "code": "EARLY ENTRY PACK",
+        "name": "EARLY ENTRY PACK"
+      },
+      {
+        "code": "LOGE CLUB EST",
+        "name": "Loge Club EST"
+      },
+      {
+        "code": "LOGE CLUB OVEST",
+        "name": "Loge Club OVEST"
+      },
+      {
+        "code": "PARTERRE",
+        "name": "Parterre"
+      },
+      {
+        "code": "PARTY TERRACE P",
+        "name": "PARTY TERRACE P"
+      },
+      {
+        "code": "PARTY TERRACE S",
+        "name": "PARTY TERRACE S"
+      },
+      {
+        "code": "PREMIUM",
+        "name": "PREMIUM"
+      },
+      {
+        "code": "PREMIUM CENA",
+        "name": "PREMIUM CENA"
+      },
+      {
+        "code": "PREMIUM SUITE 1",
+        "name": "Premium Suite 1"
+      },
+      {
+        "code": "PREMIUM SUITE 2",
+        "name": "Premium SUITE 2"
+      },
+      {
+        "code": "PREMIUM SUITE 3",
+        "name": "Premium Suite 3"
+      },
+      {
+        "code": "PREMIUM SUITE 4",
+        "name": "Premium Suite 4"
+      },
+      {
+        "code": "PREMIUM SUITE 5",
+        "name": "Premium Suite 5"
+      },
+      {
+        "code": "PREMIUM SUITE 6",
+        "name": "Premium Suite 6"
+      },
+      {
+        "code": "PREMIUM SUITE 7",
+        "name": "Premium Suite 7"
+      },
+      {
+        "code": "PREMIUM SUITE 8",
+        "name": "Premium Suite 8"
+      },
+      {
+        "code": "PREMIUM SUITE 9",
+        "name": "Premium Suite 9"
+      },
+      {
+        "code": "PREMIUM SUITE 10",
+        "name": "Premium Suite 10"
+      },
+      {
+        "code": "PREMIUM SUITE 11",
+        "name": "Premium Suite 11"
+      },
+      {
+        "code": "PREMIUM SUITE 12",
+        "name": "Premium Suite 12"
+      },
+      {
+        "code": "PREMIUM SUITE 13",
+        "name": "Premium Suite 13"
+      },
+      {
+        "code": "PREMIUM SUITE 14",
+        "name": "Premium Suite 14"
+      },
+      {
+        "code": "PREMIUM SUITE 15",
+        "name": "Premium Suite 15"
+      },
+      {
+        "code": "PREMIUM SUITE 16",
+        "name": "Premium Suite 16"
+      },
+      {
+        "code": "PREMIUM SUITE 17",
+        "name": "Premium Suite 17"
+      },
+      {
+        "code": "PREMIUM SUITE 18",
+        "name": "Premium Suite 18"
+      },
+      {
+        "code": "PREMIUM SUITE 19",
+        "name": "Premium Suite 19"
+      },
+      {
+        "code": "PREMIUM SUITE 20",
+        "name": "Premium Suite 20"
+      },
+      {
+        "code": "SUPERBOX EST 1",
+        "name": "SUPERBOX EST 1"
+      },
+      {
+        "code": "SUPERBOX EST 2",
+        "name": "SUPERBOX EST 2"
+      },
+      {
+        "code": "SUPERBOX OVEST 1",
+        "name": "SUPERBOX OVEST 1"
+      },
+      {
+        "code": "SUPERBOX OVEST 2",
+        "name": "SUPERBOX OVEST 2"
+      },
+      {
+        "code": "TERRACE EST",
+        "name": "Terrace EST"
+      },
+      {
+        "code": "TERRACE OVEST",
+        "name": "Terrace OVEST"
+      },
+      {
+        "code": "UNIPOL DOME CLUB",
+        "name": "Unipol Dome Club"
+      }
+    ],
+    "blockNames": [
+      "Blocco B5",
+      "Blocco B6",
+      "Blocco B7",
+      "Blocco B8",
+      "Blocco B8 Acc",
+      "Blocco B8 WHC",
+      "Blocco B9",
+      "Blocco B10",
+      "Blocco B10 Acc",
+      "Blocco B10 WHC",
+      "Blocco B11",
+      "Blocco B12",
+      "Blocco B12 Acc",
+      "Blocco B12 WHC",
+      "Blocco B13",
+      "Blocco B14",
+      "Blocco B14 Acc",
+      "Blocco B14 WHC",
+      "Blocco B15",
+      "Blocco B16",
+      "Blocco B17",
+      "Blocco C1",
+      "Blocco C2",
+      "Blocco C3",
+      "Blocco C4",
+      "Blocco C4 Acc",
+      "Blocco C4 WHC",
+      "Blocco C5",
+      "Blocco C6",
+      "Blocco C6 Acc",
+      "Blocco C6 WHC",
+      "Blocco C7",
+      "Blocco C8",
+      "Blocco C9",
+      "Blocco C10",
+      "Blocco C10 Acc",
+      "Blocco C10 WHC",
+      "Blocco C11",
+      "Blocco C12",
+      "Blocco C12 Acc",
+      "Blocco C12 WHC",
+      "Blocco C13",
+      "Blocco C14",
+      "Blocco C15",
+      "EARLY ENTRY PACK",
+      "Loge Club EST",
+      "Loge Club OVEST",
+      "Parterre",
+      "PARTY TERRACE P",
+      "PARTY TERRACE S",
+      "PREMIUM",
+      "PREMIUM CENA",
+      "Premium Suite 1",
+      "Premium SUITE 2",
+      "Premium Suite 3",
+      "Premium Suite 4",
+      "Premium Suite 5",
+      "Premium Suite 6",
+      "Premium Suite 7",
+      "Premium Suite 8",
+      "Premium Suite 9",
+      "Premium Suite 10",
+      "Premium Suite 11",
+      "Premium Suite 12",
+      "Premium Suite 13",
+      "Premium Suite 14",
+      "Premium Suite 15",
+      "Premium Suite 16",
+      "Premium Suite 17",
+      "Premium Suite 18",
+      "Premium Suite 19",
+      "Premium Suite 20",
+      "SUPERBOX EST 1",
+      "SUPERBOX EST 2",
+      "SUPERBOX OVEST 1",
+      "SUPERBOX OVEST 2",
+      "Terrace EST",
+      "Terrace OVEST",
+      "Unipol Dome Club"
+    ],
+    "rawVenueName": "Unipol Dome (Arena Milano), MILANO",
+    "updatedAt": 1781272442249
+  },
+  "stadio san siro - milano": {
+    "sections": [
+      {
+        "code": "1 ANEL ARANCIO 149",
+        "name": "1 Anel Arancio 149"
+      },
+      {
+        "code": "1 ANEL ARANCIO 150",
+        "name": "1 Anel Arancio 150"
+      },
+      {
+        "code": "1 ANEL ARANCIO 151",
+        "name": "1 Anel Arancio 151"
+      },
+      {
+        "code": "1 ANEL ARANCIO 152",
+        "name": "1 Anel Arancio 152"
+      },
+      {
+        "code": "1 ANEL ARANCIO 154",
+        "name": "1 Anel Arancio 154"
+      },
+      {
+        "code": "1 ANEL ARANCIO 155",
+        "name": "1 Anel Arancio 155"
+      },
+      {
+        "code": "1 ANEL ARANCIO 156",
+        "name": "1 Anel Arancio 156"
+      },
+      {
+        "code": "1 ANEL ARANCIO 157",
+        "name": "1 Anel Arancio 157"
+      },
+      {
+        "code": "1 ANEL ARANCIO 159",
+        "name": "1 Anel Arancio 159"
+      },
+      {
+        "code": "1 ANEL ARANCIO 161",
+        "name": "1 Anel Arancio 161"
+      },
+      {
+        "code": "1 ANEL ARANCIO 163",
+        "name": "1 Anel Arancio 163"
+      },
+      {
+        "code": "1 ANEL ARANCIO 165",
+        "name": "1 Anel Arancio 165"
+      },
+      {
+        "code": "1 ANEL ARANCIO 169",
+        "name": "1 Anel Arancio 169"
+      },
+      {
+        "code": "1 ANEL ARANCIO 172",
+        "name": "1 Anel Arancio 172"
+      },
+      {
+        "code": "1 ANEL ARANCIO X",
+        "name": "1 Anel Arancio X"
+      },
+      {
+        "code": "1 ANELLO BLU ",
+        "name": "1 Anello Blu "
+      },
+      {
+        "code": "1 ANELLO BLU 101",
+        "name": "1 Anello Blu 101"
+      },
+      {
+        "code": "1 ANELLO BLU 102",
+        "name": "1 Anello Blu 102"
+      },
+      {
+        "code": "1 ANELLO BLU 103",
+        "name": "1 Anello Blu 103"
+      },
+      {
+        "code": "1 ANELLO BLU 104",
+        "name": "1 Anello Blu 104"
+      },
+      {
+        "code": "1 ANELLO BLU 105",
+        "name": "1 Anello Blu 105"
+      },
+      {
+        "code": "1 ANELLO BLU 106 ",
+        "name": "1 Anello Blu 106 "
+      },
+      {
+        "code": "1 ANELLO BLU 107",
+        "name": "1 Anello Blu 107"
+      },
+      {
+        "code": "1 ANELLO BLU 108",
+        "name": "1 Anello Blu 108"
+      },
+      {
+        "code": "1 ANELLO BLU 109",
+        "name": "1 Anello Blu 109"
+      },
+      {
+        "code": "1 ANELLO BLU 110",
+        "name": "1 Anello Blu 110"
+      },
+      {
+        "code": "1 ANELLO BLU 111",
+        "name": "1 Anello Blu 111"
+      },
+      {
+        "code": "1 ANELLO BLU 112",
+        "name": "1 Anello Blu 112"
+      },
+      {
+        "code": "1 ANELLO ROSSO B",
+        "name": "1 Anello Rosso B"
+      },
+      {
+        "code": "1 ANELLO ROSSO C",
+        "name": "1 Anello Rosso C"
+      },
+      {
+        "code": "1 ANELLO ROSSO D",
+        "name": "1 Anello Rosso D"
+      },
+      {
+        "code": "1 ANELLO ROSSO F",
+        "name": "1 Anello Rosso F"
+      },
+      {
+        "code": "1 ANELLO ROSSO G",
+        "name": "1 Anello Rosso G"
+      },
+      {
+        "code": "1 ANELLO ROSSO H",
+        "name": "1 Anello Rosso H"
+      },
+      {
+        "code": "1 ANELLO ROSSO I",
+        "name": "1 Anello Rosso I"
+      },
+      {
+        "code": "1 ANELLO ROSSO J01",
+        "name": "1 Anello Rosso J01"
+      },
+      {
+        "code": "1 ANELLO ROSSO J02",
+        "name": "1 Anello Rosso J02"
+      },
+      {
+        "code": "1 ANELLO ROSSO J03",
+        "name": "1 Anello Rosso J03"
+      },
+      {
+        "code": "1 ANELLO ROSSO K01",
+        "name": "1 Anello Rosso K01"
+      },
+      {
+        "code": "1 ANELLO ROSSO K02",
+        "name": "1 Anello Rosso K02"
+      },
+      {
+        "code": "1 ANELLO ROSSO L",
+        "name": "1 Anello Rosso L"
+      },
+      {
+        "code": "1 ANELLO ROSSO M",
+        "name": "1 Anello Rosso M"
+      },
+      {
+        "code": "1 ANELLO ROSSO N",
+        "name": "1 Anello Rosso N"
+      },
+      {
+        "code": "1 ANELLO ROSSO O",
+        "name": "1 Anello Rosso O"
+      },
+      {
+        "code": "1 ANELLO ROSSO P",
+        "name": "1 Anello Rosso P"
+      },
+      {
+        "code": "1 ANELLO ROSSO R",
+        "name": "1 Anello Rosso R"
+      },
+      {
+        "code": "1 ANELLO ROSSO S",
+        "name": "1 Anello Rosso S"
+      },
+      {
+        "code": "1 ANELLO ROSSO T",
+        "name": "1 Anello Rosso T"
+      },
+      {
+        "code": "1 ANELLO ROSSO V",
+        "name": "1 Anello Rosso V"
+      },
+      {
+        "code": "1 ANELLO ROSSO X01",
+        "name": "1 Anello Rosso X01"
+      },
+      {
+        "code": "1 ANELLO ROSSO Y01",
+        "name": "1 Anello Rosso Y01"
+      },
+      {
+        "code": "1 ANELLO ROSSO Z",
+        "name": "1 Anello Rosso Z"
+      },
+      {
+        "code": "1 ANELLO VERDE",
+        "name": "1 Anello Verde"
+      },
+      {
+        "code": "1 ANELLO VERDE 137",
+        "name": "1 Anello Verde 137"
+      },
+      {
+        "code": "1 ANELLO VERDE 138",
+        "name": "1 Anello Verde 138"
+      },
+      {
+        "code": "1 ANELLO VERDE 139",
+        "name": "1 Anello Verde 139"
+      },
+      {
+        "code": "1 ANELLO VERDE 140",
+        "name": "1 Anello Verde 140"
+      },
+      {
+        "code": "1 ANELLO VERDE 141",
+        "name": "1 Anello Verde 141"
+      },
+      {
+        "code": "1 ANELLO VERDE 142",
+        "name": "1 Anello Verde 142"
+      },
+      {
+        "code": "1 ANELLO VERDE 143",
+        "name": "1 Anello Verde 143"
+      },
+      {
+        "code": "1 ANELLO VERDE 144",
+        "name": "1 Anello Verde 144"
+      },
+      {
+        "code": "1 ANELLO VERDE 145",
+        "name": "1 Anello Verde 145"
+      },
+      {
+        "code": "1 ANELLO VERDE 146",
+        "name": "1 Anello Verde 146"
+      },
+      {
+        "code": "1 ANELLO VERDE 147",
+        "name": "1 Anello Verde 147"
+      },
+      {
+        "code": "1 ANELLO VERDE 148",
+        "name": "1 Anello Verde 148"
+      },
+      {
+        "code": "1A.ARANCIO166",
+        "name": "1A.Arancio166"
+      },
+      {
+        "code": "1A.ARANCIO167",
+        "name": "1A.Arancio167"
+      },
+      {
+        "code": "1A.ARANCIO168",
+        "name": "1A.Arancio168"
+      },
+      {
+        "code": "1A.ARANCIO170",
+        "name": "1A.Arancio170"
+      },
+      {
+        "code": "1AN ROSSO A",
+        "name": "1An Rosso A"
+      },
+      {
+        "code": "1AN ROSSO X03",
+        "name": "1An Rosso X03"
+      },
+      {
+        "code": "1AN.ROSSO X02",
+        "name": "1An.Rosso X02"
+      },
+      {
+        "code": "1AN.ROSSO Y02",
+        "name": "1An.Rosso Y02"
+      },
+      {
+        "code": "2 AN. BLU 201",
+        "name": "2 An. Blu 201"
+      },
+      {
+        "code": "2 AN. BLU 202",
+        "name": "2 An. Blu 202"
+      },
+      {
+        "code": "2 AN. BLU 203",
+        "name": "2 An. Blu 203"
+      },
+      {
+        "code": "2 AN. BLU 217",
+        "name": "2 An. Blu 217"
+      },
+      {
+        "code": "2 AN. BLU 219",
+        "name": "2 An. Blu 219"
+      },
+      {
+        "code": "2 ANEL ARANCIO 255",
+        "name": "2 Anel Arancio 255"
+      },
+      {
+        "code": "2 ANEL ARANCIO 256",
+        "name": "2 Anel Arancio 256"
+      },
+      {
+        "code": "2 ANEL ARANCIO 257",
+        "name": "2 Anel Arancio 257"
+      },
+      {
+        "code": "2 ANEL ARANCIO 258",
+        "name": "2 Anel Arancio 258"
+      },
+      {
+        "code": "2 ANEL ARANCIO 259",
+        "name": "2 Anel Arancio 259"
+      },
+      {
+        "code": "2 ANEL ARANCIO 260",
+        "name": "2 Anel Arancio 260"
+      },
+      {
+        "code": "2 ANEL ARANCIO 261",
+        "name": "2 Anel Arancio 261"
+      },
+      {
+        "code": "2 ANEL ARANCIO 262",
+        "name": "2 Anel Arancio 262"
+      },
+      {
+        "code": "2 ANEL ARANCIO 263",
+        "name": "2 Anel Arancio 263"
+      },
+      {
+        "code": "2 ANEL ARANCIO 264",
+        "name": "2 Anel Arancio 264"
+      },
+      {
+        "code": "2 ANEL ARANCIO 265",
+        "name": "2 Anel Arancio 265"
+      },
+      {
+        "code": "2 ANEL ARANCIO 266",
+        "name": "2 Anel Arancio 266"
+      },
+      {
+        "code": "2 ANEL ARANCIO 267",
+        "name": "2 Anel Arancio 267"
+      },
+      {
+        "code": "2 ANEL ARANCIO 268",
+        "name": "2 Anel Arancio 268"
+      },
+      {
+        "code": "2 ANEL ARANCIO 269",
+        "name": "2 Anel Arancio 269"
+      },
+      {
+        "code": "2 ANEL ARANCIO 270",
+        "name": "2 Anel Arancio 270"
+      },
+      {
+        "code": "2 ANEL ARANCIO 272",
+        "name": "2 Anel Arancio 272"
+      },
+      {
+        "code": "2 ANEL ARANCIO 273",
+        "name": "2 Anel Arancio 273"
+      },
+      {
+        "code": "2 ANEL ARANCIO 276",
+        "name": "2 Anel Arancio 276"
+      },
+      {
+        "code": "2 ANELLO BLU 204",
+        "name": "2 Anello Blu 204"
+      },
+      {
+        "code": "2 ANELLO BLU 205",
+        "name": "2 Anello Blu 205"
+      },
+      {
+        "code": "2 ANELLO BLU 206",
+        "name": "2 Anello Blu 206"
+      },
+      {
+        "code": "2 ANELLO BLU 207",
+        "name": "2 Anello Blu 207"
+      },
+      {
+        "code": "2 ANELLO BLU 208",
+        "name": "2 Anello Blu 208"
+      },
+      {
+        "code": "2 ANELLO BLU 209",
+        "name": "2 Anello Blu 209"
+      },
+      {
+        "code": "2 ANELLO BLU 210 ",
+        "name": "2 Anello Blu 210 "
+      },
+      {
+        "code": "2 ANELLO BLU 211",
+        "name": "2 Anello Blu 211"
+      },
+      {
+        "code": "2 ANELLO BLU 212",
+        "name": "2 Anello Blu 212"
+      },
+      {
+        "code": "2 ANELLO BLU 213",
+        "name": "2 Anello Blu 213"
+      },
+      {
+        "code": "2 ANELLO BLU 214",
+        "name": "2 Anello Blu 214"
+      },
+      {
+        "code": "2 ANELLO BLU 215",
+        "name": "2 Anello Blu 215"
+      },
+      {
+        "code": "2 ANELLO BLU 216",
+        "name": "2 Anello Blu 216"
+      },
+      {
+        "code": "2 ANELLO BLU 218",
+        "name": "2 Anello Blu 218"
+      },
+      {
+        "code": "2 ANELLO BLU 220",
+        "name": "2 Anello Blu 220"
+      },
+      {
+        "code": "2 ANELLO BLU NN",
+        "name": "2 Anello Blu NN"
+      },
+      {
+        "code": "2 ANELLO ROSSO 221",
+        "name": "2 Anello Rosso 221"
+      },
+      {
+        "code": "2 ANELLO ROSSO 222",
+        "name": "2 Anello Rosso 222"
+      },
+      {
+        "code": "2 ANELLO ROSSO 225",
+        "name": "2 Anello Rosso 225"
+      },
+      {
+        "code": "2 ANELLO ROSSO 226",
+        "name": "2 Anello Rosso 226"
+      },
+      {
+        "code": "2 ANELLO ROSSO 227",
+        "name": "2 Anello Rosso 227"
+      },
+      {
+        "code": "2 ANELLO ROSSO 228",
+        "name": "2 Anello Rosso 228"
+      },
+      {
+        "code": "2 ANELLO ROSSO 229",
+        "name": "2 Anello Rosso 229"
+      },
+      {
+        "code": "2 ANELLO ROSSO 230",
+        "name": "2 Anello Rosso 230"
+      },
+      {
+        "code": "2 ANELLO ROSSO 231",
+        "name": "2 Anello Rosso 231"
+      },
+      {
+        "code": "2 ANELLO ROSSO 232",
+        "name": "2 Anello Rosso 232"
+      },
+      {
+        "code": "2 ANELLO ROSSO 233",
+        "name": "2 Anello Rosso 233"
+      },
+      {
+        "code": "2 ANELLO ROSSO 234",
+        "name": "2 Anello Rosso 234"
+      },
+      {
+        "code": "2 ANELLO ROSSO 235",
+        "name": "2 Anello Rosso 235"
+      },
+      {
+        "code": "2 ANELLO ROSSO 236",
+        "name": "2 Anello Rosso 236"
+      },
+      {
+        "code": "2 ANELLO ROSSO 237",
+        "name": "2 Anello Rosso 237"
+      },
+      {
+        "code": "2 ANELLO ROSSO 238",
+        "name": "2 Anello Rosso 238"
+      },
+      {
+        "code": "2 ANELLO VERDE",
+        "name": "2 Anello Verde"
+      },
+      {
+        "code": "2 ANELLO VERDE 239",
+        "name": "2 Anello Verde 239"
+      },
+      {
+        "code": "2 ANELLO VERDE 240",
+        "name": "2 Anello Verde 240"
+      },
+      {
+        "code": "2 ANELLO VERDE 241",
+        "name": "2 Anello Verde 241"
+      },
+      {
+        "code": "2 ANELLO VERDE 242",
+        "name": "2 Anello Verde 242"
+      },
+      {
+        "code": "2 ANELLO VERDE 243",
+        "name": "2 Anello Verde 243"
+      },
+      {
+        "code": "2 ANELLO VERDE 244",
+        "name": "2 Anello Verde 244"
+      },
+      {
+        "code": "2 ANELLO VERDE 245",
+        "name": "2 Anello Verde 245"
+      },
+      {
+        "code": "2 ANELLO VERDE 246",
+        "name": "2 Anello Verde 246"
+      },
+      {
+        "code": "2 ANELLO VERDE 247",
+        "name": "2 Anello Verde 247"
+      },
+      {
+        "code": "2 ANELLO VERDE 248",
+        "name": "2 Anello Verde 248"
+      },
+      {
+        "code": "2 ANELLO VERDE 249",
+        "name": "2 Anello Verde 249"
+      },
+      {
+        "code": "2 ANELLO VERDE 250",
+        "name": "2 Anello Verde 250"
+      },
+      {
+        "code": "2 ANELLO VERDE 251",
+        "name": "2 Anello Verde 251"
+      },
+      {
+        "code": "2 ANELLO VERDE 252",
+        "name": "2 Anello Verde 252"
+      },
+      {
+        "code": "2 ANELLO VERDE 253",
+        "name": "2 Anello Verde 253"
+      },
+      {
+        "code": "2 ANELLO VERDE 254",
+        "name": "2 Anello Verde 254"
+      },
+      {
+        "code": "2 ANELLO VERDE NN",
+        "name": "2 Anello Verde NN"
+      },
+      {
+        "code": "2A.ARANCIO271",
+        "name": "2A.Arancio271"
+      },
+      {
+        "code": "2A.ARANCIO274",
+        "name": "2A.Arancio274"
+      },
+      {
+        "code": "2AN.ROSSO 223",
+        "name": "2An.Rosso 223"
+      },
+      {
+        "code": "2AN.ROSSO 224",
+        "name": "2An.Rosso 224"
+      },
+      {
+        "code": "3 ANELLO BLU 301",
+        "name": "3 Anello Blu 301"
+      },
+      {
+        "code": "3 ANELLO BLU 302",
+        "name": "3 Anello Blu 302"
+      },
+      {
+        "code": "3 ANELLO BLU 303",
+        "name": "3 Anello Blu 303"
+      },
+      {
+        "code": "3 ANELLO BLU 304",
+        "name": "3 Anello Blu 304"
+      },
+      {
+        "code": "3 ANELLO BLU 305",
+        "name": "3 Anello Blu 305"
+      },
+      {
+        "code": "3 ANELLO BLU 306",
+        "name": "3 Anello Blu 306"
+      },
+      {
+        "code": "3 ANELLO BLU 307",
+        "name": "3 Anello Blu 307"
+      },
+      {
+        "code": "3 ANELLO BLU 308",
+        "name": "3 Anello Blu 308"
+      },
+      {
+        "code": "3 ANELLO BLU 309",
+        "name": "3 Anello Blu 309"
+      },
+      {
+        "code": "3 ANELLO BLU 310",
+        "name": "3 Anello Blu 310"
+      },
+      {
+        "code": "3 ANELLO BLU 311",
+        "name": "3 Anello Blu 311"
+      },
+      {
+        "code": "3 ANELLO BLU 312",
+        "name": "3 Anello Blu 312"
+      },
+      {
+        "code": "3 ANELLO BLU 313",
+        "name": "3 Anello Blu 313"
+      },
+      {
+        "code": "3 ANELLO BLU 314",
+        "name": "3 Anello Blu 314"
+      },
+      {
+        "code": "3 ANELLO BLU 315",
+        "name": "3 Anello Blu 315"
+      },
+      {
+        "code": "3 ANELLO BLU 316",
+        "name": "3 Anello Blu 316"
+      },
+      {
+        "code": "3 ANELLO BLU 318",
+        "name": "3 Anello Blu 318"
+      },
+      {
+        "code": "3 ANELLO NON NUM",
+        "name": "3 Anello Non Num"
+      },
+      {
+        "code": "3 ANELLO ROSSO 325",
+        "name": "3 Anello Rosso 325"
+      },
+      {
+        "code": "3 ANELLO ROSSO 326",
+        "name": "3 Anello Rosso 326"
+      },
+      {
+        "code": "3 ANELLO ROSSO 327",
+        "name": "3 Anello Rosso 327"
+      },
+      {
+        "code": "3 ANELLO ROSSO 328",
+        "name": "3 Anello Rosso 328"
+      },
+      {
+        "code": "3 ANELLO ROSSO 329",
+        "name": "3 Anello Rosso 329"
+      },
+      {
+        "code": "3 ANELLO ROSSO 330",
+        "name": "3 Anello Rosso 330"
+      },
+      {
+        "code": "3 ANELLO ROSSO 331",
+        "name": "3 Anello Rosso 331"
+      },
+      {
+        "code": "3 ANELLO ROSSO 332",
+        "name": "3 Anello Rosso 332"
+      },
+      {
+        "code": "3 ANELLO ROSSO 333",
+        "name": "3 Anello Rosso 333"
+      },
+      {
+        "code": "3 ANELLO ROSSO 334",
+        "name": "3 Anello Rosso 334"
+      },
+      {
+        "code": "3 ANELLO ROSSO 335",
+        "name": "3 Anello Rosso 335"
+      },
+      {
+        "code": "3 ANELLO ROSSO 336",
+        "name": "3 Anello Rosso 336"
+      },
+      {
+        "code": "3 ANELLO ROSSO 337",
+        "name": "3 Anello Rosso 337"
+      },
+      {
+        "code": "3 ANELLO ROSSO 338",
+        "name": "3 Anello Rosso 338"
+      },
+      {
+        "code": "3 ANELLO ROSSO 339",
+        "name": "3 Anello Rosso 339"
+      },
+      {
+        "code": "3 ANELLO ROSSO 340",
+        "name": "3 Anello Rosso 340"
+      },
+      {
+        "code": "3 ANELLO ROSSO 342",
+        "name": "3 Anello Rosso 342"
+      },
+      {
+        "code": "3 ANELLO VERDE 343",
+        "name": "3 Anello Verde 343"
+      },
+      {
+        "code": "3 ANELLO VERDE 344",
+        "name": "3 Anello Verde 344"
+      },
+      {
+        "code": "3 ANELLO VERDE 345",
+        "name": "3 Anello Verde 345"
+      },
+      {
+        "code": "3 ANELLO VERDE 346",
+        "name": "3 Anello Verde 346"
+      },
+      {
+        "code": "3 ANELLO VERDE 347",
+        "name": "3 Anello Verde 347"
+      },
+      {
+        "code": "3 ANELLO VERDE 348",
+        "name": "3 Anello Verde 348"
+      },
+      {
+        "code": "3 ANELLO VERDE 349",
+        "name": "3 Anello Verde 349"
+      },
+      {
+        "code": "3 ANELLO VERDE 350",
+        "name": "3 Anello Verde 350"
+      },
+      {
+        "code": "3 ANELLO VERDE 351",
+        "name": "3 Anello Verde 351"
+      },
+      {
+        "code": "3 ANELLO VERDE 352",
+        "name": "3 Anello Verde 352"
+      },
+      {
+        "code": "3 ANELLO VERDE 353",
+        "name": "3 Anello Verde 353"
+      },
+      {
+        "code": "3 ANELLO VERDE 354",
+        "name": "3 Anello Verde 354"
+      },
+      {
+        "code": "3 ANELLO VERDE 355",
+        "name": "3 Anello Verde 355"
+      },
+      {
+        "code": "3 ANELLO VERDE 356",
+        "name": "3 Anello Verde 356"
+      },
+      {
+        "code": "3 ANELLO VERDE 357",
+        "name": "3 Anello Verde 357"
+      },
+      {
+        "code": "3 ANELLO VERDE 358",
+        "name": "3 Anello Verde 358"
+      },
+      {
+        "code": "3 ANELLO VERDE 360",
+        "name": "3 Anello Verde 360"
+      },
+      {
+        "code": "3AN.ROSSO 319",
+        "name": "3An.Rosso 319"
+      },
+      {
+        "code": "3AN.ROSSO 320",
+        "name": "3An.Rosso 320"
+      },
+      {
+        "code": "3AN.ROSSO 321",
+        "name": "3An.Rosso 321"
+      },
+      {
+        "code": "3AN.ROSSO 322",
+        "name": "3An.Rosso 322"
+      },
+      {
+        "code": "3AN.ROSSO 323",
+        "name": "3An.Rosso 323"
+      },
+      {
+        "code": "3AN.ROSSO 324",
+        "name": "3An.Rosso 324"
+      },
+      {
+        "code": "DIVERSAMENTE ABILI",
+        "name": "Diversamente Abili"
+      },
+      {
+        "code": "GOLD CIRCLE ORANGE",
+        "name": "GOLD CIRCLE ORANGE"
+      },
+      {
+        "code": "GOLD CIRCLE RED",
+        "name": "GOLD CIRCLE RED"
+      },
+      {
+        "code": "P A",
+        "name": "P A"
+      },
+      {
+        "code": "P B",
+        "name": "P B"
+      },
+      {
+        "code": "P C",
+        "name": "P C"
+      },
+      {
+        "code": "P D",
+        "name": "P D"
+      },
+      {
+        "code": "PALCO A ARANCIO",
+        "name": "Palco A Arancio"
+      },
+      {
+        "code": "PALCO B ARANCIO",
+        "name": "Palco B Arancio"
+      },
+      {
+        "code": "PALCO ROSSO 1",
+        "name": "Palco Rosso 1"
+      },
+      {
+        "code": "PALCO ROSSO 2",
+        "name": "Palco Rosso 2"
+      },
+      {
+        "code": "PALCO ROSSO 3",
+        "name": "Palco Rosso 3"
+      },
+      {
+        "code": "PALCO ROSSO 4",
+        "name": "Palco Rosso 4"
+      },
+      {
+        "code": "PALCO ROSSO 5",
+        "name": "Palco Rosso 5"
+      },
+      {
+        "code": "PALCO ROSSO 6",
+        "name": "Palco Rosso 6"
+      },
+      {
+        "code": "PALCO ROSSO 7",
+        "name": "Palco Rosso 7"
+      },
+      {
+        "code": "PALCO ROSSO 8",
+        "name": "Palco Rosso 8"
+      },
+      {
+        "code": "PALCO ROSSO 9",
+        "name": "Palco Rosso 9"
+      },
+      {
+        "code": "PALCO ROSSO 10",
+        "name": "Palco Rosso 10"
+      },
+      {
+        "code": "PALCO ROSSO 11",
+        "name": "Palco Rosso 11"
+      },
+      {
+        "code": "PALCO ROSSO 12",
+        "name": "Palco Rosso 12"
+      },
+      {
+        "code": "PALCO ROSSO 13",
+        "name": "Palco Rosso 13"
+      },
+      {
+        "code": "PALCO ROSSO 14",
+        "name": "Palco Rosso 14"
+      },
+      {
+        "code": "PALCO ROSSO 15",
+        "name": "Palco Rosso 15"
+      },
+      {
+        "code": "PALCO ROSSO 16",
+        "name": "Palco Rosso 16"
+      },
+      {
+        "code": "PALCO ROSSO 17",
+        "name": "Palco Rosso 17"
+      },
+      {
+        "code": "PALCO ROSSO 18",
+        "name": "Palco Rosso 18"
+      },
+      {
+        "code": "PALCO ROSSO AA",
+        "name": "Palco Rosso AA"
+      },
+      {
+        "code": "PALCO ROSSO BB",
+        "name": "Palco Rosso BB"
+      },
+      {
+        "code": "PALCO ROSSO CC",
+        "name": "Palco Rosso CC"
+      },
+      {
+        "code": "PARTERRE NUMERATO",
+        "name": "Parterre Numerato"
+      },
+      {
+        "code": "PRATO ORANGE",
+        "name": "PRATO ORANGE"
+      },
+      {
+        "code": "PRATO RED",
+        "name": "PRATO RED"
+      },
+      {
+        "code": "SKY A1",
+        "name": "Sky A1"
+      },
+      {
+        "code": "SKY A2",
+        "name": "Sky A2"
+      },
+      {
+        "code": "SKY A3",
+        "name": "Sky A3"
+      },
+      {
+        "code": "SKY A4",
+        "name": "Sky A4"
+      },
+      {
+        "code": "SKY A5",
+        "name": "Sky A5"
+      },
+      {
+        "code": "SKY A6",
+        "name": "Sky A6"
+      },
+      {
+        "code": "SKY A7",
+        "name": "Sky A7"
+      },
+      {
+        "code": "SKY A8",
+        "name": "Sky A8"
+      },
+      {
+        "code": "SKY A9",
+        "name": "Sky A9"
+      },
+      {
+        "code": "SKY LOUNGE 1",
+        "name": "Sky Lounge 1"
+      },
+      {
+        "code": "SKY LOUNGE 2",
+        "name": "Sky Lounge 2"
+      },
+      {
+        "code": "SKY LOUNGE 3",
+        "name": "Sky Lounge 3"
+      },
+      {
+        "code": "SKY LOUNGE 4",
+        "name": "Sky Lounge 4"
+      },
+      {
+        "code": "SKY LOUNGE 5",
+        "name": "Sky Lounge 5"
+      },
+      {
+        "code": "SKY LOUNGE 6",
+        "name": "Sky Lounge 6"
+      },
+      {
+        "code": "SKYA10",
+        "name": "SkyA10"
+      },
+      {
+        "code": "SKYA11",
+        "name": "SkyA11"
+      },
+      {
+        "code": "SKYA12",
+        "name": "SkyA12"
+      },
+      {
+        "code": "SKYA13",
+        "name": "SkyA13"
+      },
+      {
+        "code": "SKYA14",
+        "name": "SkyA14"
+      },
+      {
+        "code": "SKYA15",
+        "name": "SkyA15"
+      },
+      {
+        "code": "SKYBOX ROSSO 1",
+        "name": "SKYBox Rosso 1"
+      },
+      {
+        "code": "SKYBOX ROSSO 2",
+        "name": "SKYBox Rosso 2"
+      },
+      {
+        "code": "SKYBOX ROSSO 3",
+        "name": "SKYBox Rosso 3"
+      },
+      {
+        "code": "SKYBOX ROSSO 4",
+        "name": "SKYBox Rosso 4"
+      },
+      {
+        "code": "SKYBOX ROSSO 5",
+        "name": "SKYBox Rosso 5"
+      },
+      {
+        "code": "SKYBOX ROSSO 6",
+        "name": "SKYBox Rosso 6"
+      },
+      {
+        "code": "SKYBOX ROSSO 7",
+        "name": "SKYBox Rosso 7"
+      },
+      {
+        "code": "SKYBOX ROSSO 8",
+        "name": "SKYBox Rosso 8"
+      },
+      {
+        "code": "SKYBOX ROSSO 9",
+        "name": "SKYBox Rosso 9"
+      },
+      {
+        "code": "SKYBOX ROSSO 10",
+        "name": "SKYBox Rosso 10"
+      },
+      {
+        "code": "SKYBOX ROSSO 11",
+        "name": "SKYBox Rosso 11"
+      },
+      {
+        "code": "SKYBOX ROSSO 12",
+        "name": "SKYBox Rosso 12"
+      },
+      {
+        "code": "SKYBOX ROSSO 13",
+        "name": "SKYBox Rosso 13"
+      },
+      {
+        "code": "SKYBOX ROSSO 14",
+        "name": "SKYBox Rosso 14"
+      },
+      {
+        "code": "SKYBOX ROSSO 15",
+        "name": "SKYBox Rosso 15"
+      },
+      {
+        "code": "SL1 ARANCIO",
+        "name": "SL1 Arancio"
+      },
+      {
+        "code": "SL2 ARANCIO",
+        "name": "SL2 Arancio"
+      },
+      {
+        "code": "SL3 ARANCIO",
+        "name": "SL3 Arancio"
+      },
+      {
+        "code": "SL4 ARANCIO",
+        "name": "SL4 Arancio"
+      },
+      {
+        "code": "TERRAZZA",
+        "name": "Terrazza"
+      },
+      {
+        "code": "TRIB AUTORITA' SX",
+        "name": "Trib Autorita' SX"
+      },
+      {
+        "code": "TRIB ONORE 158",
+        "name": "Trib Onore 158"
+      },
+      {
+        "code": "TRIB ONORE 160",
+        "name": "Trib Onore 160"
+      },
+      {
+        "code": "TRIB ONORE 162",
+        "name": "Trib Onore 162"
+      },
+      {
+        "code": "TRIB ONORE 164",
+        "name": "Trib Onore 164"
+      },
+      {
+        "code": "TRIB. AUTORITA' DX",
+        "name": "Trib. Autorita' DX"
+      },
+      {
+        "code": "TRIBUNA EXECUTIVE",
+        "name": "Tribuna Executive"
+      },
+      {
+        "code": "TRIBUNA STAMPA INF",
+        "name": "Tribuna Stampa Inf"
+      },
+      {
+        "code": "TRIBUNA STAMPA SUP",
+        "name": "Tribuna Stampa Sup"
+      }
+    ],
+    "blockNames": [
+      "1 Anello Rosso P",
+      "1 Anello Rosso R",
+      "1 Anello Rosso O",
+      "1 Anello Rosso S",
+      "1 Anello Rosso N",
+      "1 Anello Rosso T",
+      "1 Anello Rosso M",
+      "1 Anello Rosso V",
+      "1 Anello Rosso L",
+      "1 Anello Rosso Z",
+      "1An Rosso A",
+      "1 Anello Rosso I",
+      "1 Anello Rosso B",
+      "1 Anello Rosso H",
+      "1 Anello Rosso C",
+      "1 Anello Rosso G",
+      "1 Anello Rosso D",
+      "1 Anello Rosso F",
+      "Trib Autorita' SX",
+      "Palco Rosso 1",
+      "1An.Rosso Y02",
+      "1 Anello Rosso Y01",
+      "1 Anello Rosso K01",
+      "1 Anello Rosso K02",
+      "1An Rosso X03",
+      "1An.Rosso X02",
+      "1 Anello Rosso X01",
+      "1 Anello Rosso J01",
+      "1 Anello Rosso J02",
+      "1 Anello Rosso J03",
+      "Tribuna Stampa Sup",
+      "2 Anello Rosso 227",
+      "2 Anello Rosso 229",
+      "2 Anello Rosso 225",
+      "2 Anello Rosso 231",
+      "2An.Rosso 223",
+      "2 Anello Rosso 233",
+      "2 Anello Rosso 228",
+      "2 Anello Rosso 230",
+      "2 Anello Rosso 226",
+      "2 Anello Rosso 232",
+      "2 Anello Rosso 221",
+      "2 Anello Rosso 235",
+      "2 Anello Rosso 237",
+      "2An.Rosso 224",
+      "2 Anello Rosso 234",
+      "2 Anello Rosso 222",
+      "2 Anello Rosso 236",
+      "2 Anello Rosso 238",
+      "1 Anel Arancio 161",
+      "1 Anel Arancio 159",
+      "1 Anel Arancio 163",
+      "1 Anel Arancio 157",
+      "1 Anel Arancio 165",
+      "1 Anel Arancio 155",
+      "Trib Onore 160",
+      "Trib Onore 162",
+      "Trib Onore 158",
+      "Trib Onore 164",
+      "1 Anel Arancio 156",
+      "1A.Arancio166",
+      "1 Anel Arancio 151",
+      "1A.Arancio167",
+      "1 Anel Arancio 149",
+      "1 Anel Arancio 169",
+      "1 Anel Arancio 154",
+      "1A.Arancio168",
+      "1 Anel Arancio 152",
+      "1A.Arancio170",
+      "1 Anel Arancio 150",
+      "1 Anel Arancio 172",
+      "2 Anel Arancio 265",
+      "2 Anel Arancio 263",
+      "2 Anel Arancio 267",
+      "2 Anel Arancio 261",
+      "2 Anel Arancio 269",
+      "2 Anel Arancio 259",
+      "2A.Arancio271",
+      "2 Anel Arancio 257",
+      "2 Anel Arancio 273",
+      "2 Anel Arancio 255",
+      "2 Anel Arancio 266",
+      "2 Anel Arancio 264",
+      "2 Anel Arancio 268",
+      "2 Anel Arancio 262",
+      "2 Anel Arancio 270",
+      "2 Anel Arancio 260",
+      "2 Anel Arancio 272",
+      "2 Anel Arancio 258",
+      "2A.Arancio274",
+      "2 Anel Arancio 256",
+      "2 Anel Arancio 276",
+      "1 Anello Blu 105",
+      "1 Anello Blu 107",
+      "1 Anello Blu 103",
+      "1 Anello Blu 109",
+      "1 Anello Blu 101",
+      "1 Anello Blu 111",
+      "1 Anello Blu 106 ",
+      "1 Anello Blu 108",
+      "1 Anello Blu 104",
+      "1 Anello Blu 110",
+      "1 Anello Blu 112",
+      "1 Anello Blu 102",
+      "1 Anello Verde 143",
+      "1 Anello Verde 141",
+      "1 Anello Verde 139",
+      "1 Anello Verde 145",
+      "1 Anello Verde 137",
+      "1 Anello Verde 147",
+      "1 Anello Verde 144",
+      "1 Anello Verde 142",
+      "1 Anello Verde 146",
+      "1 Anello Verde 140",
+      "1 Anello Verde 148",
+      "1 Anello Verde 138",
+      "2 Anello Blu 209",
+      "2 Anello Blu 211",
+      "2 Anello Blu 207",
+      "2 Anello Blu 213",
+      "2 Anello Blu 205",
+      "2 Anello Blu 215",
+      "2 An. Blu 203",
+      "2 An. Blu 217",
+      "2 An. Blu 201",
+      "2 An. Blu 219",
+      "2 Anello Blu 210 ",
+      "2 Anello Blu 208",
+      "2 Anello Blu 212",
+      "2 Anello Blu 206",
+      "2 Anello Blu 214",
+      "2 Anello Blu 204",
+      "2 Anello Blu 216",
+      "2 An. Blu 202",
+      "2 Anello Blu 218",
+      "2 Anello Blu 220",
+      "2 Anello Verde 247",
+      "2 Anello Verde 245",
+      "2 Anello Verde 249",
+      "2 Anello Verde 243",
+      "2 Anello Verde 251",
+      "2 Anello Verde 241",
+      "2 Anello Verde 253",
+      "2 Anello Verde 239",
+      "2 Anello Verde 246",
+      "2 Anello Verde 244",
+      "2 Anello Verde 248",
+      "2 Anello Verde 242",
+      "2 Anello Verde 250",
+      "2 Anello Verde 240",
+      "2 Anello Verde 252",
+      "2 Anello Verde 254",
+      "3 Anello Rosso 329",
+      "3 Anello Rosso 327",
+      "3 Anello Rosso 331",
+      "3 Anello Rosso 325",
+      "3 Anello Rosso 333",
+      "3An.Rosso 323",
+      "3 Anello Rosso 335",
+      "3An.Rosso 321",
+      "3 Anello Rosso 337",
+      "3An.Rosso 319",
+      "3 Anello Rosso 339",
+      "3 Anello Rosso 330",
+      "3 Anello Rosso 332",
+      "3 Anello Rosso 328",
+      "3 Anello Rosso 334",
+      "3 Anello Rosso 326",
+      "3 Anello Rosso 336",
+      "3An.Rosso 324",
+      "3 Anello Rosso 338",
+      "3An.Rosso 322",
+      "3 Anello Rosso 340",
+      "3An.Rosso 320",
+      "3 Anello Rosso 342",
+      "3 Anello Verde 349",
+      "3 Anello Verde 351",
+      "3 Anello Verde 347",
+      "3 Anello Verde 353",
+      "3 Anello Verde 345",
+      "3 Anello Verde 355",
+      "3 Anello Verde 343",
+      "3 Anello Verde 357",
+      "3 Anello Verde 352",
+      "3 Anello Verde 350",
+      "3 Anello Verde 354",
+      "3 Anello Verde 348",
+      "3 Anello Verde 356",
+      "3 Anello Verde 346",
+      "3 Anello Verde 358",
+      "3 Anello Verde 344",
+      "3 Anello Verde 360",
+      "3 Anello Blu 307",
+      "3 Anello Blu 309",
+      "3 Anello Blu 305",
+      "3 Anello Blu 311",
+      "3 Anello Blu 303",
+      "3 Anello Blu 313",
+      "3 Anello Blu 301",
+      "3 Anello Blu 315",
+      "3 Anello Blu 310",
+      "3 Anello Blu 308",
+      "3 Anello Blu 312",
+      "3 Anello Blu 306",
+      "3 Anello Blu 314",
+      "3 Anello Blu 304",
+      "3 Anello Blu 316",
+      "3 Anello Blu 302",
+      "3 Anello Blu 318",
+      "Palco Rosso 2",
+      "Palco Rosso 3",
+      "Palco Rosso 4",
+      "Palco Rosso 5",
+      "Palco Rosso 6",
+      "Palco Rosso 7",
+      "Palco Rosso 8",
+      "Palco Rosso 9",
+      "Palco Rosso 10",
+      "Palco Rosso 11",
+      "Palco Rosso 12",
+      "Palco Rosso 13",
+      "SKYBox Rosso 1",
+      "SKYBox Rosso 2",
+      "SKYBox Rosso 3",
+      "SKYBox Rosso 4",
+      "SKYBox Rosso 5",
+      "SKYBox Rosso 6",
+      "SKYBox Rosso 7",
+      "SKYBox Rosso 8",
+      "SKYBox Rosso 9",
+      "SKYBox Rosso 10",
+      "SKYBox Rosso 11",
+      "SKYBox Rosso 12",
+      "SKYBox Rosso 13",
+      "SKYBox Rosso 14",
+      "SKYBox Rosso 15",
+      "Sky A1",
+      "Sky A2",
+      "Sky A3",
+      "Sky A4",
+      "Sky A5",
+      "Sky A6",
+      "Sky A7",
+      "Sky A8",
+      "Sky A9",
+      "SkyA10",
+      "SkyA11",
+      "SkyA12",
+      "SkyA13",
+      "SkyA14",
+      "SkyA15",
+      "P A",
+      "P B",
+      "P C",
+      "P D",
+      "Palco Rosso 14",
+      "Palco Rosso 15",
+      "Sky Lounge 1",
+      "Sky Lounge 2",
+      "Sky Lounge 3",
+      "Sky Lounge 4",
+      "Sky Lounge 5",
+      "Sky Lounge 6",
+      "2 Anello Verde",
+      "3 Anello Non Num",
+      "1 Anello Verde",
+      "1 Anello Blu ",
+      "Palco Rosso 16",
+      "Palco Rosso 17",
+      "Palco Rosso 18",
+      "Palco Rosso AA",
+      "Palco Rosso BB",
+      "Palco Rosso CC",
+      "Terrazza",
+      "Parterre Numerato",
+      "2 Anello Blu NN",
+      "2 Anello Verde NN",
+      "Tribuna Executive",
+      "Trib. Autorita' DX",
+      "Tribuna Stampa Inf",
+      "Diversamente Abili",
+      "Palco B Arancio",
+      "Palco A Arancio",
+      "GOLD CIRCLE ORANGE",
+      "GOLD CIRCLE RED",
+      "1 Anel Arancio X",
+      "SL3 Arancio",
+      "SL4 Arancio",
+      "SL2 Arancio",
+      "SL1 Arancio",
+      "PRATO RED",
+      "PRATO ORANGE"
+    ],
+    "rawVenueName": "stadio san siro - milano",
+    "updatedAt": 1781273810726
   }
 }

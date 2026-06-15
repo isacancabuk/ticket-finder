@@ -2,17 +2,19 @@ import { connect } from "puppeteer-real-browser";
 import { writeFile, readFile } from "fs/promises";
 import path from "path";
 import { exec } from "child_process";
+import { buildSeatMapUrl } from "./ticketoneHelpers.js";
 
 // ── Configuration ─────────────────────────────────────────────────────
-const MAX_TOKEN_AGE_MS = 60 * 60 * 1000; // 60 minutes (conservative — Eventim tokens may last ~90min)
+const MAX_TOKEN_AGE_MS = 60 * 60 * 1000; // 60 minutes — metadata/categories cache lifetime
+const MAX_SIGNATURE_AGE_MS = 8 * 60 * 1000; // 8 minutes — Eventim API signatures expire quickly
 const ISOLATED_SESSION_DIR = path.resolve("ticketone-session-puppeteer");
 const TOKEN_DIR = path.resolve("ticketone-tokens");
 
 // In-memory cache: { [eventId]: { tokens, _harvestedAt } }
 const cachedTokensMap = {};
 
-// Global concurrency mutex
-let activeHarvestPromise = null;
+// Per-event concurrency mutex: Map<eventId, Promise>
+const activeHarvestPromises = new Map();
 
 // Per-event cooldown on failure
 const lastFailureTimeMap = {};
@@ -55,22 +57,25 @@ function getTokenFilePath(eventId) {
 }
 
 /**
- * Loads cached tokens from local JSON file if present and not expired.
+ * Loads cached tokens from local JSON file if present.
+ * @param {string} eventId
+ * @param {boolean} [ignoreExpiry=false] - If true, loads even expired tokens (stale fallback)
  */
-async function loadPersistedTokens(eventId) {
+async function loadPersistedTokens(eventId, ignoreExpiry = false) {
   const filePath = getTokenFilePath(eventId);
   try {
     const raw = await readFile(filePath, "utf-8");
     const data = JSON.parse(raw);
     if (data && data.tokens && data._harvestedAt) {
       const age = Date.now() - data._harvestedAt;
-      if (age < MAX_TOKEN_AGE_MS) {
+      if (ignoreExpiry || age < MAX_TOKEN_AGE_MS) {
         cachedTokensMap[eventId] = {
           tokens: data.tokens,
           _harvestedAt: data._harvestedAt,
         };
+        const label = ignoreExpiry && age >= MAX_TOKEN_AGE_MS ? "STALE" : "fresh";
         console.log(
-          `[ticketoneTokenProvider] 💾 Loaded persisted tokens for event ${eventId} (age: ${Math.round(age / 60000)} mins)`
+          `[ticketoneTokenProvider] 💾 Loaded ${label} persisted tokens for event ${eventId} (age: ${Math.round(age / 60000)} mins)`
         );
         return true;
       }
@@ -119,6 +124,18 @@ function parseSeatmapOptions(html) {
     // Decode unicode escapes in URLs
     const decode = (s) => (s ? s.replace(/\\u0026/g, "&") : null);
 
+    // Extract seatPlanGroup from packageData (required for premium/package events)
+    let seatPlanGroup = null;
+    const packageData = configJson.packageData;
+    if (packageData?.isPackage && packageData.seatPlanGroups?.length > 0) {
+      seatPlanGroup = packageData.seatPlanGroups[0].tdlSeatPlanGroup || null;
+      if (seatPlanGroup) {
+        console.log(
+          `[ticketoneTokenProvider] 📦 Package event detected — seatPlanGroup: ${seatPlanGroup}`
+        );
+      }
+    }
+
     return {
       additionalRequestParams: decode(seatmapOptions.additionalRequestParams),
       mappingUrl: decode(seatmapOptions.mappingUrl),
@@ -127,6 +144,7 @@ function parseSeatmapOptions(html) {
       cId: seatmapOptions.cId,
       cType: seatmapOptions.cType || "web",
       evId: seatmapOptions.evId,
+      seatPlanGroup, // null for regular events, number for package events
     };
   }
 
@@ -174,7 +192,7 @@ function parseEventMetadata(html) {
  * Parses price categories with Euro amounts from the application/configuration script.
  */
 function parsePriceData(html) {
-  // Iterate ALL application/configuration script blocks to find price data
+  // Strategy 1: Parse from application/configuration JSON blocks (full mode)
   const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
   let match;
 
@@ -213,8 +231,78 @@ function parsePriceData(html) {
     if (categories.length > 0) return categories;
   }
 
-  return [];
+  // Strategy 2: Parse from HTML elements (fallback for sold-out events)
+  // The page renders price category cards with data-qa="price-category"
+  // containing category names, prices, and availability text
+  const categories = [];
+  const seenNames = new Set();
+
+  // Match form elements with data-qa="pc-list-number-{name}" to get category names
+  const formRegex = /data-qa="pc-list-number-([^"]+)"/g;
+  let formMatch;
+  const categoryNames = [];
+  while ((formMatch = formRegex.exec(html)) !== null) {
+    const name = formMatch[1].trim();
+    if (name && !seenNames.has(name.toUpperCase())) {
+      seenNames.add(name.toUpperCase());
+      categoryNames.push(name);
+    }
+  }
+
+  if (categoryNames.length === 0) return [];
+
+  // For each category, try to find price and availability in the surrounding HTML
+  for (const name of categoryNames) {
+    // Find the form block for this category
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const blockRegex = new RegExp(
+      `pc-list-number-${escapedName}"[\\s\\S]*?(?=pc-list-number-|$)`,
+      "i"
+    );
+    const blockMatch = blockRegex.exec(html);
+    const block = blockMatch ? blockMatch[0] : "";
+
+    // Extract price from data-qa="tickettypeItem-price" 
+    let priceEur = 0;
+    let formattedPrice = null;
+    const priceMatch = block.match(
+      /data-qa="tickettypeItem-price"[^>]*>\s*([^<]+)/
+    );
+    if (priceMatch) {
+      formattedPrice = priceMatch[1].trim();
+      // Parse "€ 166,75" or "€&nbsp;166,75" or "€166.75"
+      const numStr = formattedPrice
+        .replace(/&nbsp;/g, " ")
+        .replace(/[€\s\u00A0]/g, "")
+        .replace(",", ".");
+      priceEur = parseFloat(numStr) || 0;
+    }
+
+    // Check availability — "Non disponibile" means sold out
+    const isUnavailable =
+      block.includes("Non disponibile") ||
+      block.includes("ticket-type-unavailable");
+
+    categories.push({
+      id: categories.length + 1,
+      name,
+      priceAsInt: Math.round(priceEur * 1000),
+      priceEur,
+      priceCents: Math.round(priceEur * 100),
+      formattedPrice,
+      available: !isUnavailable,
+    });
+  }
+
+  if (categories.length > 0) {
+    console.log(
+      `[ticketoneTokenProvider] 📋 Parsed ${categories.length} price categories from HTML fallback`
+    );
+  }
+
+  return categories;
 }
+
 
 /**
  * Launches a browser, navigates to the TicketOne event page,
@@ -292,9 +380,52 @@ async function harvestFromBrowser(eventUrl, eventId) {
     try {
       console.log(`[ticketoneTokenProvider] 🗺️ Trying to click "Scelta in pianta" tab...`);
       const tabSelector = 'a[data-qa="seatmapTab"]';
-      await page.waitForSelector(tabSelector, { timeout: 5000 });
-      await page.click(tabSelector);
-      console.log(`[ticketoneTokenProvider] ✅ Clicked "Scelta in pianta" tab.`);
+      
+      // Strategy 1: Standard selector
+      let clicked = false;
+      try {
+        await page.waitForSelector(tabSelector, { timeout: 5000 });
+        await page.click(tabSelector);
+        clicked = true;
+        console.log(`[ticketoneTokenProvider] ✅ Clicked "Scelta in pianta" tab (selector).`);
+      } catch {
+        // Strategy 2: Click by text — narrow search to tab-like elements only
+        try {
+          const textClickResult = await Promise.race([
+            page.evaluate(() => {
+              // Only search in elements that look like tabs/nav items (narrow scope)
+              const candidates = document.querySelectorAll(
+                '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a'
+              );
+              for (const el of candidates) {
+                if (/scelta\s+in\s+pianta/i.test(el.textContent || "")) {
+                  el.click();
+                  return "clicked";
+                }
+              }
+              // Fallback: search anchor tags only (much smaller set than all divs)
+              const anchors = document.querySelectorAll("a");
+              for (const el of anchors) {
+                if (/scelta\s+in\s+pianta/i.test(el.textContent || "")) {
+                  el.click();
+                  return "clicked";
+                }
+              }
+              return "not_found";
+            }),
+            new Promise((r) => setTimeout(() => r("timeout"), 5000)),
+          ]);
+          if (textClickResult === "clicked") {
+            clicked = true;
+            console.log(`[ticketoneTokenProvider] ✅ Clicked "Scelta in pianta" tab (text-match).`);
+          }
+        } catch { /* ignore */ }
+      }
+
+      if (!clicked) {
+        console.log(`[ticketoneTokenProvider] ℹ️ "Scelta in pianta" tab not found or already active — will poll for seatmapOptions anyway.`);
+      }
+
       await new Promise((r) => setTimeout(r, 3000));
     } catch (err) {
       console.warn(
@@ -306,11 +437,14 @@ async function harvestFromBrowser(eventUrl, eventId) {
     }
 
     // Poll for seatmapOptions to appear in the page content
-    const maxPollTimeMs = 15 * 1000; // 15s — if seatmapOptions exists, it's in the initial HTML
+    const maxPollTimeMs = 30 * 1000; // 30s — widget loads via JS, may take time
     const pollIntervalMs = 2000;
     const pollStart = Date.now();
     let html = "";
     let seatmapOptions = null;
+
+    let securityBlockRetries = 0;
+    const MAX_SECURITY_RETRIES = 2;
 
     while (Date.now() - pollStart < maxPollTimeMs) {
       html = await page.content().catch(() => "");
@@ -321,13 +455,25 @@ async function harvestFromBrowser(eventUrl, eventId) {
         html.includes("Error 15") ||
         html.includes("blocked by our security")
       ) {
+        securityBlockRetries++;
+        if (securityBlockRetries > MAX_SECURITY_RETRIES) {
+          console.error(
+            `[ticketoneTokenProvider] 🚫 Persistent security block after ${MAX_SECURITY_RETRIES} retries. Giving up.`
+          );
+          break;
+        }
         console.warn(
-          `[ticketoneTokenProvider] 🚨 Blocked by security. Reloading...`
+          `[ticketoneTokenProvider] 🚨 Blocked by security (attempt ${securityBlockRetries}/${MAX_SECURITY_RETRIES}). Clearing cookies and retrying...`
         );
-        await new Promise((r) => setTimeout(r, 3000));
-        await page
-          .reload({ waitUntil: "load", timeout: 45000 })
-          .catch(() => {});
+        // Clear all cookies and storage to get a fresh session
+        try {
+          const client = await page.createCDPSession();
+          await client.send("Network.clearBrowserCookies");
+          await client.send("Network.clearBrowserCache");
+          await client.detach();
+        } catch { /* CDP session errors are non-fatal */ }
+        await new Promise((r) => setTimeout(r, 2000));
+        await page.goto(eventUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
         await new Promise((r) => setTimeout(r, 5000));
         continue;
       }
@@ -347,10 +493,6 @@ async function harvestFromBrowser(eventUrl, eventId) {
     // If seatmapOptions not found, the event likely has no seat map
     // (sold out or different purchasing flow). Parse what we can.
     if (!seatmapOptions || !seatmapOptions.mappingUrl) {
-      console.warn(
-        `[ticketoneTokenProvider] ⚠️ seatmapOptions not found — switching to LITE MODE for event ${eventId}`
-      );
-
       // Get the latest page content for parsing
       if (!html) {
         html = await page.content().catch(() => "");
@@ -360,6 +502,36 @@ async function harvestFromBrowser(eventUrl, eventId) {
       const priceCategories = parsePriceData(html);
 
       await browser.close();
+
+      // ── Guard: detect bot blocking vs genuine lite mode ──────
+      // If we got NO metadata AND NO categories, the page was blocked by security
+      // (Access Denied, Akamai block, etc). Don't cache bad tokens!
+      const isBlocked =
+        !metadata?.eventName &&
+        !metadata?.eventLocation &&
+        priceCategories.length === 0;
+
+      if (isBlocked) {
+        console.error(
+          `[ticketoneTokenProvider] 🚫 Page appears blocked — no metadata or categories found. ` +
+            `NOT saving lite mode tokens for event ${eventId}`
+        );
+        // Clean up the flagged session directory so next harvest starts fresh
+        try {
+          const { rm } = await import("fs/promises");
+          await rm(ISOLATED_SESSION_DIR, { recursive: true, force: true });
+          console.log(
+            `[ticketoneTokenProvider] 🧹 Deleted flagged session directory: ${ISOLATED_SESSION_DIR}`
+          );
+        } catch { /* cleanup failure is non-fatal */ }
+        throw new Error(
+          "Page blocked by security — could not extract any data. Try again later."
+        );
+      }
+
+      console.warn(
+        `[ticketoneTokenProvider] ⚠️ seatmapOptions not found — switching to LITE MODE for event ${eventId}`
+      );
 
       const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
       const availCount = priceCategories.filter((p) => p.available).length;
@@ -394,16 +566,6 @@ async function harvestFromBrowser(eventUrl, eventId) {
       `[ticketoneTokenProvider] 📊 Found ${priceCategories.length} price categories`
     );
 
-    // Build the SeatMapHandler URL from extracted params
-    const seatMapHandlerUrl =
-      `${seatmapOptions.server}/seatmap/api/SeatMapHandler` +
-      `?smcVersion=v6.1&version=v6.2.11` +
-      `&cType=${seatmapOptions.cType}&cId=${seatmapOptions.cId}` +
-      `&evId=${seatmapOptions.evId}` +
-      `&a_holds=1&a_rowRules=1` +
-      seatmapOptions.additionalRequestParams +
-      `&fun=json&areaId=0`;
-
     await browser.close();
 
     const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
@@ -413,7 +575,6 @@ async function harvestFromBrowser(eventUrl, eventId) {
 
     const tokens = {
       seatmapOptions,
-      seatMapHandlerUrl,
       metadata,
       priceCategories,
       userAgent,
@@ -448,25 +609,46 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
   const eventIdMatch = eventUrl.match(/[-/](\d{6,})\/?(?:\?|$|#)/);
   const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
 
-  // If another harvest is in progress, wait for it
-  if (activeHarvestPromise) {
+  // If another harvest for THIS event is in progress, wait for it
+  const existingHarvest = activeHarvestPromises.get(eventId);
+  if (existingHarvest) {
     console.log(
-      `[ticketoneTokenProvider] ⏳ Another harvest is in progress. Waiting...`
+      `[ticketoneTokenProvider] ⏳ Harvest for event ${eventId} already in progress. Waiting...`
     );
-    return await activeHarvestPromise;
+    try {
+      return await existingHarvest;
+    } catch {
+      // If the in-flight harvest fails, fall through to try our own
+    }
   }
 
   // Check memory cache
   const cached = cachedTokensMap[eventId];
   if (!forceRefresh && cached && Date.now() - cached._harvestedAt < MAX_TOKEN_AGE_MS) {
-    return cached.tokens;
+    // Check if API signature has expired (needs re-harvest even if metadata is fresh)
+    const signatureAge = Date.now() - cached._harvestedAt;
+    if (cached.tokens.seatmapOptions && signatureAge > MAX_SIGNATURE_AGE_MS) {
+      console.log(
+        `[ticketoneTokenProvider] ⏳ Signature expired for event ${eventId} (${Math.round(signatureAge / 60000)}m). Re-harvesting...`
+      );
+      // Fall through to harvest — but mark that we have stale metadata
+    } else {
+      return cached.tokens;
+    }
   }
 
   // Check file cache
   if (!forceRefresh && !cached) {
     const loaded = await loadPersistedTokens(eventId);
     if (loaded && cachedTokensMap[eventId]) {
-      return cachedTokensMap[eventId].tokens;
+      const fileCached = cachedTokensMap[eventId];
+      const signatureAge = Date.now() - fileCached._harvestedAt;
+      if (!fileCached.tokens.seatmapOptions || signatureAge <= MAX_SIGNATURE_AGE_MS) {
+        return fileCached.tokens;
+      }
+      console.log(
+        `[ticketoneTokenProvider] ⏳ File-cached signature expired for event ${eventId}. Re-harvesting...`
+      );
     }
   }
 
@@ -481,7 +663,16 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
       console.warn(
         `[ticketoneTokenProvider] ⚠️ Harvester for event ${eventId} in cooldown (${remainingSec}s remaining).`
       );
+      // Return stale tokens if available (memory or file)
       if (cachedTokensMap[eventId]) {
+        return cachedTokensMap[eventId].tokens;
+      }
+      // Last resort: try loading expired file tokens
+      const loaded = await loadPersistedTokens(eventId, true);
+      if (loaded && cachedTokensMap[eventId]) {
+        console.warn(
+          `[ticketoneTokenProvider] ⚠️ Using stale file-cached tokens for event ${eventId} (cooldown active).`
+        );
         return cachedTokensMap[eventId].tokens;
       }
       throw new Error(
@@ -500,8 +691,8 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     );
   }
 
-  // Launch harvest
-  activeHarvestPromise = (async () => {
+  // Launch harvest with per-event mutex
+  const harvestPromise = (async () => {
     try {
       return await harvestFromBrowser(eventUrl, eventId);
     } catch (err) {
@@ -511,16 +702,27 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
       );
       throw err;
     } finally {
-      activeHarvestPromise = null;
+      activeHarvestPromises.delete(eventId);
     }
   })();
 
+  activeHarvestPromises.set(eventId, harvestPromise);
+
   try {
-    return await activeHarvestPromise;
+    return await harvestPromise;
   } catch (err) {
+    // Fallback 1: memory-cached stale tokens
     if (cachedTokensMap[eventId]) {
       console.warn(
-        `[ticketoneTokenProvider] ⚠️ Harvester failed, falling back to expired tokens for event ${eventId}.`
+        `[ticketoneTokenProvider] ⚠️ Harvester failed, falling back to stale memory-cached tokens for event ${eventId}.`
+      );
+      return cachedTokensMap[eventId].tokens;
+    }
+    // Fallback 2: file-cached stale tokens (even if expired)
+    const loaded = await loadPersistedTokens(eventId, true);
+    if (loaded && cachedTokensMap[eventId]) {
+      console.warn(
+        `[ticketoneTokenProvider] ⚠️ Harvester failed, falling back to stale file-cached tokens for event ${eventId}.`
       );
       return cachedTokensMap[eventId].tokens;
     }

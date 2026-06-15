@@ -55,12 +55,17 @@ async function start() {
         value: 'fr_cookie',
         description: 'Arka planda Puppeteer çalıştırarak Ticketmaster FR çerezlerini günceller. (API sunucusu başlatmaz)',
       },
+      {
+        name: 'Fansale Cookie Harvester (Puppeteer)',
+        value: 'fansale_cookie',
+        description: 'Arka planda Puppeteer çalıştırarak Fansale.it çerezlerini günceller. (API sunucusu başlatmaz)',
+      },
     ],
   });
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

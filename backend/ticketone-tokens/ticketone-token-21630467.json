@@ -7,10 +7,92 @@
       "eventLocation": "Unipol Dome (Arena Milano), MILANO",
       "eventDate": "2027-04-27"
     },
-    "priceCategories": [],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "priceCategories": [
+      {
+        "id": 1,
+        "name": "Parterre in Piedi",
+        "priceAsInt": 126500,
+        "priceEur": 126.5,
+        "priceCents": 12650,
+        "formattedPrice": "€&nbsp;126,50",
+        "available": false
+      },
+      {
+        "id": 2,
+        "name": "1 Settore Numerato",
+        "priceAsInt": 149500,
+        "priceEur": 149.5,
+        "priceCents": 14950,
+        "formattedPrice": "€&nbsp;149,50",
+        "available": false
+      },
+      {
+        "id": 3,
+        "name": "2 Settore Numerato",
+        "priceAsInt": 126500,
+        "priceEur": 126.5,
+        "priceCents": 12650,
+        "formattedPrice": "€&nbsp;126,50",
+        "available": false
+      },
+      {
+        "id": 4,
+        "name": "3 Settore Numerato",
+        "priceAsInt": 97750,
+        "priceEur": 97.75,
+        "priceCents": 9775,
+        "formattedPrice": "€&nbsp;97,75",
+        "available": false
+      },
+      {
+        "id": 5,
+        "name": "4 Settore Numerato",
+        "priceAsInt": 74750,
+        "priceEur": 74.75,
+        "priceCents": 7475,
+        "formattedPrice": "€&nbsp;74,75",
+        "available": false
+      },
+      {
+        "id": 6,
+        "name": "5 Settore Numerato",
+        "priceAsInt": 57500,
+        "priceEur": 57.5,
+        "priceCents": 5750,
+        "formattedPrice": "€&nbsp;57,50",
+        "available": false
+      },
+      {
+        "id": 7,
+        "name": "1 Settore Numerato Aisle",
+        "priceAsInt": 166750,
+        "priceEur": 166.75,
+        "priceCents": 16675,
+        "formattedPrice": "€&nbsp;166,75",
+        "available": false
+      },
+      {
+        "id": 8,
+        "name": "2 Settore Numerato Aisle",
+        "priceAsInt": 143750,
+        "priceEur": 143.75,
+        "priceCents": 14375,
+        "formattedPrice": "€&nbsp;143,75",
+        "available": false
+      },
+      {
+        "id": 9,
+        "name": "3 Settore Numerato Aisle",
+        "priceAsInt": 115000,
+        "priceEur": 115,
+        "priceCents": 11500,
+        "formattedPrice": "€&nbsp;115,00",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/olivia-rodrigo-unipol-dome-arena-milano-21630467/",
     "liteMode": true
   },
-  "_harvestedAt": 1780855385209
+  "_harvestedAt": 1781356543347
 }

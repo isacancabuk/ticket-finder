@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getTicketOneTokens } from "../utils/ticketoneTokenProvider.js";
+import { buildSeatMapUrl } from "../utils/ticketoneHelpers.js";
 import {
   cacheVenueSections,
   getCachedVenueSections,
@@ -28,56 +29,42 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
     let tokens = await getTicketOneTokens(eventUrl);
     const { seatmapOptions, priceCategories, userAgent, metadata } = tokens;
 
-    // ── LITE MODE ─────────────────────────────────────────────────
-    if (tokens.liteMode || !seatmapOptions) {
-      console.log(
-        `[fetchTicketOneManifestSections] 🔄 Lite mode for event ${eventId} — using page-level data`
-      );
-
+    // Helper: build lite mode result (used from initial check AND error fallbacks)
+    async function buildLiteModeResult(tkns) {
+      const cats = tkns.priceCategories || [];
+      const meta = tkns.metadata || metadata;
       const sections = [];
       const seenNames = new Set();
 
       // 1. Add price categories with availability indicators
-      const freshPriceCategories = priceCategories || [];
-      for (const pc of freshPriceCategories) {
+      for (const pc of cats) {
         const availIcon = pc.available ? "✅" : "❌";
         const priceStr = pc.formattedPrice || `€${pc.priceEur.toFixed(2)}`;
         const displayName = `${availIcon} ${pc.name} (${priceStr})`;
         const upper = pc.name.toUpperCase();
         if (!seenNames.has(upper)) {
           seenNames.add(upper);
-          sections.push({
-            code: upper,
-            name: displayName,
-          });
+          sections.push({ code: upper, name: displayName });
         }
       }
 
       // 2. Try to find cached venue sections from another event at the same venue
-      const venueName =
-        metadata?.eventLocation || tokens.metadata?.eventLocation;
+      const venueName = meta?.eventLocation;
       if (venueName) {
         const cached = await getCachedVenueSections(venueName);
         if (cached) {
-          // Add a separator/header
           sections.push({
             code: "__VENUE_HEADER__",
             name: `── 📍 Mekan Bölümleri (${cached.rawVenueName}) ──`,
             isHeader: true,
           });
-
-          // Add cached block names
           for (const blockName of cached.blockNames) {
             const upper = blockName.toUpperCase();
             if (!seenNames.has(upper)) {
               seenNames.add(upper);
-              sections.push({
-                code: upper,
-                name: blockName,
-              });
+              sections.push({ code: upper, name: blockName });
             }
           }
-
           console.log(
             `[fetchTicketOneManifestSections] 📍 Added ${cached.blockNames.length} cached venue sections from "${cached.rawVenueName}"`
           );
@@ -92,8 +79,15 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
       console.log(
         `[fetchTicketOneManifestSections] ✅ Lite mode: returning ${sections.length} sections`
       );
-
       return { success: true, sections };
+    }
+
+    // ── LITE MODE ─────────────────────────────────────────────────
+    if (tokens.liteMode || !seatmapOptions) {
+      console.log(
+        `[fetchTicketOneManifestSections] 🔄 Lite mode for event ${eventId} — using page-level data`
+      );
+      return buildLiteModeResult(tokens);
     }
 
     // ── FULL MODE ─────────────────────────────────────────────────
@@ -106,15 +100,6 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
 
     // Fetch SeatMapHandler for block names
     let blocks = [];
-
-    const buildSeatMapUrl = (opts) =>
-      `${opts.server}/seatmap/api/SeatMapHandler` +
-      `?smcVersion=v6.1&version=v6.2.11` +
-      `&cType=${opts.cType}&cId=${opts.cId}` +
-      `&evId=${opts.evId}` +
-      `&a_holds=1&a_rowRules=1` +
-      opts.additionalRequestParams +
-      `&fun=json&areaId=0`;
 
     try {
       const seatMapUrl = buildSeatMapUrl(seatmapOptions);
@@ -129,8 +114,17 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
           `[fetchTicketOneManifestSections] SeatMapHandler 403 — refreshing tokens...`
         );
         tokens = await getTicketOneTokens(eventUrl, true);
-        const retryUrl = buildSeatMapUrl(tokens.seatmapOptions);
+
+        // If refreshed tokens are lite mode, switch to lite mode path
+        if (tokens.liteMode || !tokens.seatmapOptions) {
+          console.log(
+            `[fetchTicketOneManifestSections] 🔄 Refreshed tokens are lite mode — switching to lite path`
+          );
+          return buildLiteModeResult(tokens);
+        }
+
         try {
+          const retryUrl = buildSeatMapUrl(tokens.seatmapOptions);
           const retryRes = await axios.get(retryUrl, {
             headers: {
               ...apiHeaders,
@@ -140,14 +134,23 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
           });
           blocks = retryRes.data?.blocks || [];
         } catch (retryErr) {
-          console.error(
-            `[fetchTicketOneManifestSections] SeatMapHandler retry failed: ${retryErr.message}`
+          // Any retry failure (400, 403, network) → lite mode
+          console.warn(
+            `[fetchTicketOneManifestSections] SeatMapHandler retry failed (${retryErr.response?.status || retryErr.message}) — falling back to lite mode`
           );
+          return buildLiteModeResult(tokens);
         }
+      } else if (err.response?.status === 400) {
+        // TDL connection error — use categories + venue cache
+        console.warn(
+          `[fetchTicketOneManifestSections] SeatMapHandler 400 (TDL error) — falling back to categories + venue cache`
+        );
+        return buildLiteModeResult(tokens);
       } else {
         console.error(
           `[fetchTicketOneManifestSections] SeatMapHandler error: ${err.message}`
         );
+        // Fall through with empty blocks
       }
     }
 

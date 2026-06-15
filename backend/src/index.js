@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 
 import queryRoutes from "./routes/query.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 import { startScheduler } from "./scheduler/startScheduler.js";
 import {
   getNextUKQueryToRun,
@@ -22,6 +23,7 @@ const corsOptions = {
     "Content-Type",
     "ngrok-skip-browser-warning",
     "Bypass-Tunnel-Reminder",
+    "x-admin-token",
   ],
 };
 
@@ -30,6 +32,7 @@ app.options(/.*/, cors(corsOptions));
 
 app.use(express.json());
 
+app.use("/api/auth", authRoutes);
 app.use("/api/queries", queryRoutes);
 
 const PORT = process.env.PORT || 4000;
@@ -69,4 +72,8 @@ if (mode === "fifa_cookie") {
 if (mode === "fr_cookie") {
   console.log("Ticketmaster FR Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/fr-harvester.js").catch(console.error);
+}
+if (mode === "fansale_cookie") {
+  console.log("Fansale.it Cookie Harvester (Puppeteer) çalıştırılıyor...");
+  import("./fetchers/fansale-harvester.js").catch(console.error);
 }

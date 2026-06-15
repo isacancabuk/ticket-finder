@@ -20,7 +20,41 @@ function normalizeVenueName(rawName) {
   if (!rawName) return null;
   // Take the part before the first comma (venue name without city)
   const venuePart = rawName.split(",")[0].trim();
-  return venuePart.toLowerCase();
+  // Strip parenthetical suffixes: "Unipol Dome (Arena Milano)" → "Unipol Dome"
+  const cleaned = venuePart.replace(/\s*\([^)]*\)\s*/g, "").trim();
+  return cleaned.toLowerCase();
+}
+
+/**
+ * Generates multiple normalized name variants for fuzzy venue matching.
+ * e.g., "Unipol Dome (Arena Milano), MILANO" → ["unipol dome", "unipol dome - milano", "unipol dome (arena milano)"]
+ */
+function getVenueNameVariants(rawName) {
+  if (!rawName) return [];
+  const parts = rawName.split(",");
+  const venuePart = parts[0].trim();
+  const city = parts[1]?.trim().toLowerCase() || "";
+  
+  const variants = new Set();
+  
+  // Base: cleaned name (no parens)
+  const cleaned = venuePart.replace(/\s*\([^)]*\)\s*/g, "").trim().toLowerCase();
+  variants.add(cleaned);
+  
+  // With city: "unipol dome - milano"
+  if (city) {
+    variants.add(`${cleaned} - ${city}`);
+  }
+  
+  // Full before comma, lowercased: "unipol dome (arena milano)"
+  variants.add(venuePart.toLowerCase());
+  
+  // With city and full name: "unipol dome (arena milano) - milano"
+  if (city) {
+    variants.add(`${venuePart.toLowerCase()} - ${city}`);
+  }
+  
+  return Array.from(variants);
 }
 
 /**
@@ -97,32 +131,40 @@ export async function cacheVenueSections(venueName, sections, blockNames) {
  * @returns {{ sections: Array<{ code: string, name: string }>, blockNames: string[], rawVenueName: string } | null}
  */
 export async function getCachedVenueSections(venueName) {
-  const key = normalizeVenueName(venueName);
-  if (!key) return null;
-
   await loadCache();
 
-  const entry = venueCache[key];
-  if (!entry) return null;
-
-  // Check TTL
-  if (Date.now() - entry.updatedAt > CACHE_TTL_MS) {
-    delete venueCache[key];
-    await saveCache();
-    return null;
+  // Try all name variants for flexible matching
+  const variants = getVenueNameVariants(venueName);
+  const primaryKey = normalizeVenueName(venueName);
+  if (primaryKey && !variants.includes(primaryKey)) {
+    variants.unshift(primaryKey);
   }
 
-  const ageHours = Math.round((Date.now() - entry.updatedAt) / (60 * 60 * 1000));
-  console.log(
-    `[venueSectionCache] 📍 Found cached venue data for "${key}" ` +
-      `(${entry.sections.length} sections, ${entry.blockNames.length} blocks, age: ${ageHours}h)`
-  );
+  for (const key of variants) {
+    const entry = venueCache[key];
+    if (!entry) continue;
 
-  return {
-    sections: entry.sections,
-    blockNames: entry.blockNames,
-    rawVenueName: entry.rawVenueName,
-  };
+    // Check TTL
+    if (Date.now() - entry.updatedAt > CACHE_TTL_MS) {
+      delete venueCache[key];
+      await saveCache();
+      continue;
+    }
+
+    const ageHours = Math.round((Date.now() - entry.updatedAt) / (60 * 60 * 1000));
+    console.log(
+      `[venueSectionCache] 📍 Found cached venue data for "${key}" ` +
+        `(${entry.sections.length} sections, ${entry.blockNames.length} blocks, age: ${ageHours}h)`
+    );
+
+    return {
+      sections: entry.sections,
+      blockNames: entry.blockNames,
+      rawVenueName: entry.rawVenueName,
+    };
+  }
+
+  return null;
 }
 
 /**

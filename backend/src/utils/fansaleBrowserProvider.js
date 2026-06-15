@@ -1,71 +1,100 @@
 import { connect } from "puppeteer-real-browser";
+import { exec } from "child_process";
+import path from "path";
+
+// Use real Chrome user data directory for established Akamai trust
+const REAL_CHROME_USER_DATA = path.join(
+  process.env.HOME,
+  "Library/Application Support/Google/Chrome"
+);
 
 let browserInstance = null;
 let pageInstance = null;
 let launchPromise = null;
 
 /**
- * Returns a persistent page instance of a Puppeteer browser.
- * Re-launches the browser if it got closed or disconnected.
- * @returns {Promise<import("puppeteer").Page>}
+ * Captures the currently focused (frontmost) application name on macOS.
+ */
+function getFrontmostApp() {
+  return new Promise((resolve) => {
+    exec(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true'`, (err, stdout) => {
+      if (err) resolve(null);
+      else resolve(stdout.trim() || null);
+    });
+  });
+}
+
+/**
+ * Hides Chrome and restores focus to the previously active app on macOS.
+ */
+function restoreFocusOnMac(previousApp) {
+  if (!previousApp) return;
+  const script = [
+    'tell application "System Events"',
+    '  set visible of process "Google Chrome" to false',
+    `  set frontmost of process "${previousApp}" to true`,
+    'end tell',
+  ].join("\n");
+
+  exec(`osascript -e '${script}'`, (err) => {
+    if (err) {
+      console.log(`[FansaleBrowserProvider] 🙈 Chrome hidden (could not restore ${previousApp}).`);
+    } else {
+      console.log(`[FansaleBrowserProvider] 🙈 Chrome hidden, focus restored to ${previousApp}.`);
+    }
+  });
+}
+
+/**
+ * Returns a persistent page instance using the REAL Chrome user profile.
+ * This is critical for Fansale because Akamai's _abck cookie requires
+ * the browser's JavaScript sensor to run — static cookies don't work.
+ * 
+ * By using the real Chrome profile, we get:
+ * 1. Established Akamai trust from normal browsing
+ * 2. Valid _abck sensor data
+ * 3. All session cookies (JSESSIONID, etc.)
  */
 export async function getFansaleBrowserPage() {
   if (pageInstance) {
     try {
-      // Check if page/browser connection is still alive
       await pageInstance.evaluate(() => 1);
       return pageInstance;
     } catch {
-      console.log("[FansaleBrowserProvider] ⚠️ Page connection lost. Closing and re-launching browser...");
+      console.log("[FansaleBrowserProvider] ⚠️ Page connection lost. Closing and re-launching...");
       await closeFansaleBrowser();
     }
   }
 
-  if (launchPromise) {
-    return launchPromise;
-  }
+  if (launchPromise) return launchPromise;
 
   launchPromise = (async () => {
-    console.log("[FansaleBrowserProvider] 🚀 Launching persistent chrome browser...");
+    console.log("[FansaleBrowserProvider] 🚀 Launching Chrome with REAL user profile for Akamai trust...");
+    const previousApp = await getFrontmostApp();
+
     try {
       const { browser, page } = await connect({
-        headless: false, // Must be false for stable turnstile bypassing
+        headless: false,
         turnstile: true,
+        customArgs: [
+          `--user-data-dir=${REAL_CHROME_USER_DATA}`,
+          "--profile-directory=Default",
+          "--window-position=-2400,-2400",
+        ],
       });
+
       browserInstance = browser;
       pageInstance = page;
 
-      // Set FANSALE_COOKIE if available in process.env
-      const cookieString = process.env.FANSALE_COOKIE || "";
-      if (cookieString) {
-        console.log("[FansaleBrowserProvider] Loading FANSALE_COOKIE from environment...");
-        const parsedCookies = cookieString.split(';').map(pair => {
-          const parts = pair.trim().split('=');
-          const name = parts[0];
-          const value = parts.slice(1).join('=');
-          if (!name) return null;
-          return {
-            name,
-            value,
-            domain: ".fansale.it",
-            path: '/'
-          };
-        }).filter(Boolean);
-        await page.setCookie(...parsedCookies);
-        console.log(`[FansaleBrowserProvider] Set ${parsedCookies.length} cookies.`);
-      } else {
-        console.warn("[FansaleBrowserProvider] ⚠️ FANSALE_COOKIE is not set in .env!");
-      }
+      restoreFocusOnMac(previousApp);
 
-      // Navigate to fansale homepage once to establish cookies/trust
-      console.log("[FansaleBrowserProvider] Navigating to fansale.it home page...");
-      await page.goto("https://www.fansale.it/", { waitUntil: "networkidle2", timeout: 30000 });
-      await new Promise((r) => setTimeout(r, 4000)); // wait for cookies/turnstile to settle
+      console.log("[FansaleBrowserProvider] ✅ Browser launched with real Chrome profile. Ready for navigation.");
 
       launchPromise = null;
       return pageInstance;
     } catch (err) {
       console.error("[FansaleBrowserProvider] ❌ Failed to launch browser:", err.message);
+      restoreFocusOnMac(previousApp);
       launchPromise = null;
       throw err;
     }

@@ -1,4 +1,5 @@
 import express from "express";
+import { requireAuth } from "../middleware/authMiddleware.js";
 import prisma from "../prisma.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { fetchEventMetadata } from "../utils/fetchEventMetadata.js";
@@ -262,8 +263,8 @@ router.get("/", async (req, res) => {
   res.json(enriched);
 });
 
-// ── Create a new query (with inputs + parsing + metadata) ────
-router.post("/", async (req, res) => {
+// ── Create a new query (with inputs + parsing + metadata) ── 🔒 Protected ────
+router.post("/", requireAuth, async (req, res) => {
   try {
     const {
       url,
@@ -429,8 +430,8 @@ router.post("/", async (req, res) => {
   }
 });
 
-// ── Manuel run a query (trigger) ────
-router.post("/:id/run", async (req, res) => {
+// ── Manuel run a query (trigger) ── 🔒 Protected ────
+router.post("/:id/run", requireAuth, async (req, res) => {
   try {
     const updatedQuery = await runQuery(req.params.id);
     res.json(updatedQuery);
@@ -447,8 +448,8 @@ router.post("/:id/run", async (req, res) => {
   }
 });
 
-// Stop a query
-router.patch("/:id/stop", async (req, res) => {
+// Stop a query — 🔒 Protected
+router.patch("/:id/stop", requireAuth, async (req, res) => {
   try {
     const query = await prisma.query.update({
       where: { id: req.params.id },
@@ -463,8 +464,8 @@ router.patch("/:id/stop", async (req, res) => {
   }
 });
 
-// Resume a query
-router.patch("/:id/resume", async (req, res) => {
+// Resume a query — 🔒 Protected
+router.patch("/:id/resume", requireAuth, async (req, res) => {
   try {
     const query = await prisma.query.update({
       where: { id: req.params.id },
@@ -479,8 +480,8 @@ router.patch("/:id/resume", async (req, res) => {
   }
 });
 
-// Purchase a query
-router.patch("/:id/purchase", async (req, res) => {
+// Purchase a query — 🔒 Protected
+router.patch("/:id/purchase", requireAuth, async (req, res) => {
   try {
     const currentQuery = await prisma.query.findUnique({
       where: { id: req.params.id },
@@ -527,8 +528,8 @@ router.patch("/:id/purchase", async (req, res) => {
   }
 });
 
-// Edit a query
-router.patch("/:id", async (req, res) => {
+// Edit a query — 🔒 Protected
+router.patch("/:id", requireAuth, async (req, res) => {
   try {
     const {
       section,
@@ -705,8 +706,8 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
-// Delete a query (cascades to CheckResults via schema)
-router.delete("/:id", async (req, res) => {
+// Delete a query (cascades to CheckResults via schema) — 🔒 Protected
+router.delete("/:id", requireAuth, async (req, res) => {
   try {
     await prisma.query.delete({
       where: { id: req.params.id },
@@ -863,7 +864,7 @@ function parseExpireDate(dateStr) {
   return null;
 }
 
-router.post("/auto-expire", async (req, res) => {
+router.post("/auto-expire", requireAuth, async (req, res) => {
   try {
     // Fetch all active queries that could be expired
     const activeQueries = await prisma.query.findMany({

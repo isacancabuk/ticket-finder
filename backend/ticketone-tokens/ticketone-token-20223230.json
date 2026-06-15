@@ -7,10 +7,38 @@
       "eventLocation": "Ippodromo SNAI La Maura, MILANO",
       "eventDate": "2026-07-17"
     },
-    "priceCategories": [],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "priceCategories": [
+      {
+        "id": 1,
+        "name": "Gold Circle",
+        "priceAsInt": 136450,
+        "priceEur": 136.45,
+        "priceCents": 13645,
+        "formattedPrice": "€&nbsp;136,45",
+        "available": false
+      },
+      {
+        "id": 2,
+        "name": "Posto Unico",
+        "priceAsInt": 90450,
+        "priceEur": 90.45,
+        "priceCents": 9045,
+        "formattedPrice": "€&nbsp;90,45",
+        "available": false
+      },
+      {
+        "id": 3,
+        "name": "Los Vecinos",
+        "priceAsInt": 234150,
+        "priceEur": 234.15,
+        "priceCents": 23415,
+        "formattedPrice": "€&nbsp;234,15",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/bad-bunny-ippodromo-snai-la-maura-20223230/",
     "liteMode": true
   },
-  "_harvestedAt": 1780854774507
+  "_harvestedAt": 1781356462876
 }

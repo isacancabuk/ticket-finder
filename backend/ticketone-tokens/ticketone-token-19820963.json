@@ -1,15 +1,15 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686126&expiryTime=29686136&chash=fGU-ttpryE&signature=dI0YHp9ydCAYECZ0gkBlyWcheRYFo5Rnd9-D46vHokk",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-19820963?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686126&expiryTime=29686136&chash=fGU-ttpryE&signature=dI0YHp9ydCAYECZ0gkBlyWcheRYFo5Rnd9-D46vHokk&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-19820963?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686126&expiryTime=29686136&chash=fGU-ttpryE&signature=dI0YHp9ydCAYECZ0gkBlyWcheRYFo5Rnd9-D46vHokk&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686689&expiryTime=29686699&chash=fGU-ttpryE&signature=nFXo8ImTzf3mLTmPR59s--9K-m13Npx-STSfX6tgkd8",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-19820963?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686689&expiryTime=29686699&chash=fGU-ttpryE&signature=nFXo8ImTzf3mLTmPR59s--9K-m13Npx-STSfX6tgkd8&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-19820963?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686689&expiryTime=29686699&chash=fGU-ttpryE&signature=nFXo8ImTzf3mLTmPR59s--9K-m13Npx-STSfX6tgkd8&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
       "evId": 19820963
     },
-    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=19820963&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686126&expiryTime=29686136&chash=fGU-ttpryE&signature=dI0YHp9ydCAYECZ0gkBlyWcheRYFo5Rnd9-D46vHokk&fun=json&areaId=0",
+    "seatMapHandlerUrl": "https://public-api.eventim.com/seatmap/api/SeatMapHandler?smcVersion=v6.1&version=v6.2.11&cType=web&cId=13&evId=19820963&a_holds=1&a_rowRules=1&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29686689&expiryTime=29686699&chash=fGU-ttpryE&signature=nFXo8ImTzf3mLTmPR59s--9K-m13Npx-STSfX6tgkd8&fun=json&areaId=0",
     "metadata": {
       "eventName": "Irama",
       "eventLocation": "Stadio San Siro, MILANO",
@@ -23,7 +23,7 @@
         "priceEur": 74.5,
         "priceCents": 7450,
         "formattedPrice": "€ 74,50",
-        "available": false
+        "available": true
       },
       {
         "id": 38807561,
@@ -32,7 +32,7 @@
         "priceEur": 85,
         "priceCents": 8500,
         "formattedPrice": "€ 85,00",
-        "available": false
+        "available": true
       },
       {
         "id": 38807572,
@@ -113,7 +113,7 @@
         "priceEur": 69,
         "priceCents": 6900,
         "formattedPrice": "€ 69,00",
-        "available": false
+        "available": true
       },
       {
         "id": 38807563,
@@ -122,11 +122,11 @@
         "priceEur": 74.5,
         "priceCents": 7450,
         "formattedPrice": "€ 74,50",
-        "available": false
+        "available": true
       }
     ],
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/irama-stadio-san-siro-stadio-san-siro-19820963/"
   },
-  "_harvestedAt": 1781167582640
+  "_harvestedAt": 1781201397519
 }
