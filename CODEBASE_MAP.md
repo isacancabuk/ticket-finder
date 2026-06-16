@@ -2,6 +2,12 @@
 
 This document maps the Ticket Availability Checker repository to quickly point you to the responsible code for any given feature.
 
+See also:
+- [ARCHITECTURE.md](file:///Users/isacancabuk/ticketmasteruk/ARCHITECTURE.md) - System architecture details and dynamic logic flows.
+- [API_ENDPOINTS.md](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) - Detailed map of external & regional API endpoints queried by scrapers.
+- [CURRENT_STATE.md](file:///Users/isacancabuk/ticketmasteruk/CURRENT_STATE.md) - Feature implementation checklist and parameters reference.
+- [CHANGE_SURFACE.md](file:///Users/isacancabuk/ticketmasteruk/CHANGE_SURFACE.md) - Summary of structural updates and codebase modifications.
+
 ## Top-Level Project Structure
 
 ```text

@@ -74,9 +74,9 @@ export default function AdminToggle() {
         ref={btnRef}
         onClick={handleToggleClick}
         className={`${styles.adminToggleBtn} ${isAuthenticated ? styles.adminToggleBtnActive : ""}`}
-        aria-label={isAuthenticated ? "Çıkış Yap" : "Admin Girişi"}
-        title={isAuthenticated ? "Çıkış Yap" : "Admin Girişi"}
-        id="admin-toggle-btn"
+        aria-label={isAuthenticated ? "Çıkış Yap" : "Yönetici Girişi"}
+        title={isAuthenticated ? "Çıkış Yap" : "Yönetici Girişi"}
+        id="tg-act-sh"
       >
         {isAuthenticated && <span className={styles.activeDot} />}
 
@@ -133,7 +133,7 @@ export default function AdminToggle() {
             <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
-          Admin Girişi
+          Yönetici Girişi
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -145,7 +145,7 @@ export default function AdminToggle() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
-              id="admin-username"
+              id="fld-act-user"
             />
             <input
               type="password"
@@ -154,7 +154,7 @@ export default function AdminToggle() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              id="admin-password"
+              id="fld-act-pass"
             />
           </div>
 
@@ -162,7 +162,7 @@ export default function AdminToggle() {
             type="submit"
             className={styles.submitBtn}
             disabled={loading || !username.trim() || !password.trim()}
-            id="admin-login-btn"
+            id="btn-act-sub"
           >
             {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
           </button>

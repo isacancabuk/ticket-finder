@@ -78,3 +78,8 @@ Use this guide to know exactly which files to edit when making common changes to
 ### Supporting varying found-ticket currencies across providers
 - **`backend/src/utils/currencyConfig.js`**: Map the domain explicitly using `DOMAIN_CURRENCY['ES'] = 'EUR'`. 
 - **`backend/fetch-*.js`**: Scrapers do not evaluate the currency itself but strictly align with the mapping set inside `currencyConfig.js`.
+
+---
+
+## 9. API Endpoints Reference Map
+- **[API_ENDPOINTS.md](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md)**: Catalog of all external and regional API endpoints, methods, headers, and payloads used by each scraper, manifest fetcher, and utility in the application.

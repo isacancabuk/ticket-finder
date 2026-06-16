@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29691971&expiryTime=29691981&chash=bQg6hHdGBo&signature=cMhuLkKsXqryHsLm6yS3zHcoKW-G-xxmAnA2xJhY3FI&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693448&expiryTime=29693458&chash=u6CwGd3QBY&signature=EGmxMp3XEj6V7wr-n9IL3wWR88vtmnXYUfgYK1Q6AFQ",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693448&expiryTime=29693458&chash=u6CwGd3QBY&signature=EGmxMp3XEj6V7wr-n9IL3wWR88vtmnXYUfgYK1Q6AFQ&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693448&expiryTime=29693458&chash=u6CwGd3QBY&signature=EGmxMp3XEj6V7wr-n9IL3wWR88vtmnXYUfgYK1Q6AFQ&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
@@ -47,5 +47,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/olivia-rodrigo-unipol-dome-arena-milano-21652205/"
   },
-  "_harvestedAt": 1781518324448
+  "_harvestedAt": 1781606913223
 }

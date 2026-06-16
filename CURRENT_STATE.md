@@ -2,6 +2,9 @@
 
 This document outlines the partially implemented, fully implemented, and rough edges of the current Ticket Availability Checker.
 
+> [!NOTE]
+> For a detailed catalog of external API endpoints and URL patterns mapped by region/scraped site, refer to the [API Endpoints Map](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) document.
+
 ### Working Features (Implemented Today)
 
 - **Query Creation & Editing:** Users can create queries via the header UI. `section`, `maxPrice`, `description`, `gogoPrice`, `tixPrice`, and `priority` constraints are fully optional.

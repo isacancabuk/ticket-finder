@@ -2,6 +2,9 @@
 
 This document describes the high-level architecture and data flow of the Ticket Availability Checker.
 
+> [!NOTE]
+> For a detailed catalog of external API endpoints and URL patterns mapped by region/scraped site, refer to the [API Endpoints Map](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) document.
+
 ## Frontend / Backend Flow (Data Flow)
 
 1. **Frontend State:** React acts primarily as a view layer rendering data fetched by `react-router-dom` loaders. There is no complex global state wrapper. State transitions happen via form posts hitting `App.jsx` actions.
