@@ -192,19 +192,38 @@ export async function runQuery(queryId, options = {}) {
     } else {
       // ── Non-EU/Custom domains: UK, MX, FR, FIFA, IT ──────────────────────
       // These domains have special fetch patterns (pagination, cookies, throttling).
-      // Section loop is preserved for these.
       const sectionString = query.section ? query.section.trim() : null;
+
+      // ── UK domain: tek fetch ile multi-section tarama ───────────────────
+      // UK fetchUK fonksiyonu section dizisini kabul eder ve tüm section'ları
+      // tek bir pagination döngüsünde tarar. Per-section döngüsüne girmez.
+      if (query.domain === "UK") {
+        const ukSections = sectionString
+          ? sectionString
+              .split(/,+/)
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0)
+          : null;
+
+        result = await fetchUK({
+          eventId: query.eventId,
+          sectionsToCheck: ukSections,
+          maxPrice: query.maxPrice,
+        });
+      } else {
+      // ── Diğer non-EU domain'ler: MX, FR, FIFA, IT ─────────────────────
+      // Section loop bu domain'ler için korunur.
       let sectionsToCheck;
       if (!sectionString) {
-        sectionsToCheck = [null]; // null means broad availability mode
+        sectionsToCheck = [null]; // null = broad availability mode
       } else if (query.domain === "FIFA" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE" || query.site === "FANSALE") {
-        // FIFA, FR, IT, ANDRE, HU and TICKETONE: Do NOT split into separate sections.
-        // The availability API returns ALL categories/blocks in one response.
-        // These fetchers handle multi-section matching internally in one call.
+        // FIFA, FR, IT, ANDRE, HU and TICKETONE: Ayrı section'lara bölme.
+        // API tüm kategorileri/blokları tek yanıtta döndürür.
+        // Bu fetcher'lar multi-section eşleştirmeyi dahili olarak tek çağrıda yapar.
         sectionsToCheck = [sectionString];
       } else {
-        // MX and IT section names contain spaces (e.g. "B 1", "E 10"),
-        // so split only by comma to preserve the full section name.
+        // MX ve IT section isimleri boşluk içerir (Örn: "B 1", "E 10"),
+        // tam section ismini korumak için sadece virgülle böl.
         const splitRegex = (query.domain === "IT" || query.domain === "MX") ? /,+/ : /[\s,]+/;
         sectionsToCheck = sectionString
           .split(splitRegex)
@@ -380,12 +399,9 @@ export async function runQuery(queryId, options = {}) {
             maxPrice: query.maxPrice,
           });
         } else if (query.domain === "UK") {
-          sectionResult = await fetchUK({
-            eventId: query.eventId,
-            section: section,
-            minSeats: query.minSeats || 1,
-            maxPrice: query.maxPrice,
-          });
+          // UK domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
+          // Bu dal sadece güvenlik amaçlı korunuyor.
+          throw new Error("UK_UNEXPECTED_LOOP: UK domain should not enter per-section loop");
         } else if (query.domain === "IT" && query.site === "FANSALE") {
           sectionResult = await fetchFansale({
             eventId: query.eventId,
@@ -516,6 +532,7 @@ export async function runQuery(queryId, options = {}) {
       }
 
       result = mergedResult;
+      } // UK else bloğunu kapat
     }
   } catch (err) {
     result = {

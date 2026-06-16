@@ -136,37 +136,39 @@ export default function AdminToggle() {
           Yönetici Girişi
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className={styles.inputGroup}>
-            <input
-              type="text"
-              className={styles.input}
-              placeholder="Kullanıcı adı"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              id="fld-act-user"
-            />
-            <input
-              type="password"
-              className={styles.input}
-              placeholder="Şifre"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              id="fld-act-pass"
-            />
-          </div>
+        {panelOpen && !isAuthenticated && (
+          <form onSubmit={handleSubmit}>
+            <div className={styles.inputGroup}>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Kullanıcı adı"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                id="fld-act-user"
+              />
+              <input
+                type="password"
+                className={styles.input}
+                placeholder="Şifre"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                id="fld-act-pass"
+              />
+            </div>
 
-          <button
-            type="submit"
-            className={styles.submitBtn}
-            disabled={loading || !username.trim() || !password.trim()}
-            id="btn-act-sub"
-          >
-            {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              className={styles.submitBtn}
+              disabled={loading || !username.trim() || !password.trim()}
+              id="btn-act-sub"
+            >
+              {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
+            </button>
+          </form>
+        )}
 
         {error && <div className={styles.error}>{error}</div>}
       </div>

@@ -81,7 +81,7 @@ export function startScheduler(
         } else {
           // Single query — use normal runQuery path
           console.log(
-            `[scheduler-${lane}] Running query (domain=${query.domain} eventId=${query.eventId} eventName="${query.eventName || "Unknown Event"}" section=${query.section || "ALL"} priority=${query.priority ?? 5})`,
+            `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
           );
           const result = await runQuery(query.id);
           results = [result];
@@ -160,7 +160,7 @@ export function startScheduler(
           }
         } else {
           console.log(
-            `[scheduler-${lane}] Running query (domain=FR eventId=${query.eventId} eventName="${query.eventName || "Unknown Event"}" section=${query.section || "ALL"} priority=${query.priority ?? 5})`,
+            `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
           );
           const result = await runQuery(query.id);
           results = [result];
@@ -243,7 +243,7 @@ export function startScheduler(
         } else {
           // Single FIFA query — normal path
           console.log(
-            `[scheduler-${lane}] Running query (domain=FIFA eventId=${query.eventId} eventName="${query.eventName || "Unknown Event"}" section=${query.section || "ALL"} priority=${query.priority ?? 5})`,
+            `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
           );
           const result = await runQuery(query.id);
           results = [result];
@@ -251,7 +251,7 @@ export function startScheduler(
       } else {
         // Non-groupable domains (UK, MX) — individual execution
         console.log(
-          `[scheduler-${lane}] Running query (domain=${query.domain} eventId=${query.eventId} eventName="${query.eventName || "Unknown Event"}" section=${query.section || "ALL"} priority=${query.priority ?? 5})`,
+          `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
         );
         const result = await runQuery(query.id);
         results = [result];

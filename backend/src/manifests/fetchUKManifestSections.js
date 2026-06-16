@@ -1,6 +1,7 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../utils/classifyManifestSection.js";
+import { getDisplayName } from "../utils/ukSectionMapper.js";
 
 const TM_UK_COOKIE = process.env.TM_UK_COOKIE || "";
 
@@ -13,19 +14,20 @@ const headersUK = {
 };
 
 /**
- * Fetches the manifest for a Ticketmaster UK event and extracts
- * section name pairs.
+ * Ticketmaster UK etkinliği için manifest'i çeker ve
+ * section code/name çiftlerini çıkarır.
  *
  * UK manifest endpoint: https://pubapi.ticketmaster.co.uk/sdk/static/manifest/v1/{eventId}
- * Response shape: { manifestSections: [{ numSeats, name }, ...] }
+ * Yanıt yapısı: { manifestSections: [{ numSeats, name }, ...] }
  *
- * Since the UK manifest only provides `name` (no separate `code`),
- * we use the name as both code and display name.
+ * UK manifest sadece `name` sağlar (ayrı `code` yok).
+ * code: orijinal kısa kod olarak korunur (Örn: "GA")
+ * name: ukSectionMapper alias haritasından kullanıcı dostu isim (Örn: "General Admission")
  *
- * Sections are sorted using the shared semantic classification helper.
+ * Section'lar paylaşılan semantik sınıflandırma helper'ı ile sıralanır.
  *
  * @param {object} opts
- * @param {string} opts.eventId - Alphanumeric event ID
+ * @param {string} opts.eventId - Alfanümerik event ID
  * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string}>, error?: string}>}
  */
 export async function fetchUKManifestSections({ eventId }) {
@@ -46,15 +48,15 @@ export async function fetchUKManifestSections({ eventId }) {
     ) {
       return {
         success: false,
-        error: "UK manifest response missing expected manifestSections array",
+        error: "UK manifest yanıtında beklenen manifestSections dizisi bulunamadı",
       };
     }
 
-    // Extract code + name pairs
-    // UK manifest only provides `name` — use it as both code and name
+    // code + name çiftlerini çıkar
+    // code: orijinal kısa kod, name: alias haritasından display name
     const sections = data.manifestSections
       .filter((s) => s.name)
-      .map((s) => ({ code: s.name, name: s.name }));
+      .map((s) => ({ code: s.name, name: getDisplayName(s.name) }));
 
     // Sort using semantic classification helper
     const sorted = sortManifestSections(sections);

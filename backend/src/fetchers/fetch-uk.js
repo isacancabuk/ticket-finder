@@ -1,11 +1,12 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { matchesSection, getDisplayName } from "../utils/ukSectionMapper.js";
 
 const TM_UK_COOKIE = process.env.TM_UK_COOKIE || "";
 
 if (!TM_UK_COOKIE) {
   console.warn(
-    "[fetch-uk] WARNING: TM_UK_COOKIE is not set in .env — UK requests will fail.",
+    "[SCRAPER-UK] UYARI: TM_UK_COOKIE .env içinde tanımlı değil — UK istekleri başarısız olacak.",
   );
 }
 
@@ -17,24 +18,25 @@ const headersUK = {
   Cookie: TM_UK_COOKIE,
 };
 
-// ── Pagination constants ──────────────────────────────────────
-const PAGE_SIZE = 20; // Assumed from observed offset deltas (180→200)
-const MAX_PAGES = 50; // Safety cap → max ~1000 tickets scanned
-const BASE_DELAY_MS = 20000; // Base inter-page delay
-const JITTER_MS = 10000; // Random jitter added to base delay (0..JITTER_MS)
+// ── Pagination sabitleri ──────────────────────────────────────
+const PAGE_SIZE = 20;
+const MAX_PAGES = 50;      // Güvenlik sınırı → max ~1000 bilet taranır
+const BASE_DELAY_MS = 20000;
+const JITTER_MS = 10000;
 
 /**
- * Builds the quickpicks URL with pagination support.
+ * Quickpicks URL'sini oluşturur (pagination destekli).
+ * qty parametresi DAİMA 1 olarak hardcode edilir.
+ *
  * @param {string} eventId
- * @param {number} qty
  * @param {number} offset
  * @returns {string}
  */
-function buildQuickpicksUrl(eventId, qty, offset) {
+function buildQuickpicksUrl(eventId, offset) {
   const params = new URLSearchParams({
     sort: "best",
     offset: String(offset),
-    qty: String(qty),
+    qty: "1",
     defaultToOne: "true",
     promoted: "primary",
     primary: "true",
@@ -44,54 +46,70 @@ function buildQuickpicksUrl(eventId, qty, offset) {
 }
 
 /**
- * Checks ticket availability on Ticketmaster UK via the paginated quickpicks API.
+ * Ticketmaster UK quickpicks API üzerinden bilet müsaitlik kontrolü yapar.
  *
- * Anti-bot-friendly pagination strategy:
- * - Jittered delay (250–500ms) between page requests
- * - MAX_PAGES = 10 (max ~200 tickets)
- * - Early exit as soon as a valid section+price match is found
- * - Partial success: if mid-stream pages get blocked (403), evaluates
- *   already-collected data instead of discarding everything
+ * Multi-section tek fetch stratejisi:
+ * - Tüm hedef section'lar tek bir pagination döngüsünde taranır
+ * - Her section için en ucuz fiyat ayrı ayrı takip edilir
+ * - Tüm section'lar bulunduğunda erken çıkış yapılır
  *
- * Both `picks` and `promoted` arrays from each response are merged
- * and deduplicated by pick.id.
+ * Section eşleştirme:
+ * - Case-insensitive
+ * - Alias-aware (ukSectionMapper üzerinden çift yönlü eşleştirme)
  *
- * Matching logic:
- * - Section matching is done against pick.section (case-insensitive)
- * - Price comes from originalPrice (per-ticket price in GBP)
- * - qty is set to minSeats; the API returns results compatible with the requested seat count
+ * Sonuç değerlendirme:
+ * - Birden fazla section bulunduysa → en ucuz section(lar) döndürülür
+ * - Aynı fiyattaki section'lar birleştirilir (Örn: "GA, GCNTH")
+ * - Tek section bulunduysa → sadece o döndürülür
+ *
+ * qty her zaman 1'dir — minSeats post-fetch validasyonu yapılmaz.
  *
  * @param {object} opts
- * @param {string} opts.eventId - Alphanumeric event ID
- * @param {string|null} opts.section - Target section (null = broad mode)
- * @param {number} opts.minSeats - Minimum seats desired (used as qty parameter)
- * @param {number|null} opts.maxPrice - Max per-ticket price in cents (null = no limit)
- * @returns {Promise<object>} - Result with isAvailable, foundPrice, priceExceeded, etc.
+ * @param {string} opts.eventId - Alfanümerik event ID
+ * @param {string[]|null} opts.sectionsToCheck - Hedef section code'ları dizisi (null = broad mode)
+ * @param {number|null} opts.maxPrice - Bilet başına tavan fiyat, cents cinsinden (null = sınırsız)
+ * @returns {Promise<object>} - isAvailable, foundPrice, priceExceeded, foundSections, placesCount
  */
-export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
-  const qty = minSeats || 1;
+export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
   const start = Date.now();
 
-  // ── Matching state (maintained across pages) ────────────────
-  let isAvailable = false;
-  let cheapestMatchingPrice = null;
-  const isBroadMode = !section;
-  let sectionFoundWithValidPrice = false;
+  // ── Broad mode kontrolü ─────────────────────────────────────
+  const isBroadMode = !sectionsToCheck || sectionsToCheck.length === 0;
 
-  // ── Accumulation state ──────────────────────────────────────
+  // ── Section bazında fiyat takip state'i ─────────────────────
+  // key: section code (uppercase), value: en ucuz fiyat (cents) veya null
+  const sectionPrices = {};
+  if (!isBroadMode) {
+    for (const sec of sectionsToCheck) {
+      sectionPrices[sec.toUpperCase()] = null;
+    }
+  }
+
+  // ── Broad mode fiyat takibi ─────────────────────────────────
+  let broadCheapestPrice = null;
+
+  // ── Genel birikim state'i ───────────────────────────────────
   const seenIds = new Set();
   let totalFromApi = null;
   let offset = 0;
   let firstPageValidated = false;
 
+  const sectionsLabel = isBroadMode
+    ? "BROAD"
+    : sectionsToCheck.join(", ");
+
+  console.log(
+    `[SCRAPER-UK] 🔍 Tarama başlıyor — sections=[${sectionsLabel}], maxPrice=${maxPrice ?? "sınırsız"}`,
+  );
+
   for (let page = 0; page < MAX_PAGES; page++) {
-    // ── Inter-page delay (skip page 0) ──────────────────────
+    // ── Sayfalar arası gecikme (ilk sayfa hariç) ──────────────
     if (page > 0) {
       const delay = BASE_DELAY_MS + Math.floor(Math.random() * JITTER_MS);
       await new Promise((r) => setTimeout(r, delay));
     }
 
-    const url = buildQuickpicksUrl(eventId, qty, offset);
+    const url = buildQuickpicksUrl(eventId, offset);
     let data;
 
     try {
@@ -101,11 +119,14 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
       });
       data = res.data;
     } catch (err) {
-      // ── Partial success: mid-stream error handling ────────
-      // If we have NO data yet (page 0 failed) → full error
+      // ── Kısmi başarı: akış ortasında hata yönetimi ──────────
       if (!firstPageValidated) {
+        // İlk sayfa başarısız → tam hata döndür
         const latencyMs = Date.now() - start;
         const normalized = normalizeError(err);
+        console.error(
+          `[SCRAPER-UK] ❌ İlk sayfa başarısız — category=${normalized.category}, message="${normalized.message}"`,
+        );
         return {
           success: false,
           errorMessage: `${normalized.category}: ${normalized.message}`,
@@ -117,14 +138,14 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
         };
       }
 
-      // We have data from previous pages → break and evaluate
+      // Önceki sayfalardan veri var → kır ve değerlendir
       console.warn(
-        `[fetch-uk] Page ${page} blocked (offset=${offset}), evaluating ${seenIds.size} picks from previous pages`,
+        `[SCRAPER-UK] ⚠️ Sayfa ${page} engellendi (offset=${offset}), önceki ${seenIds.size} pick ile değerlendiriliyor`,
       );
       break;
     }
 
-    // ── First-page structure validation ─────────────────────
+    // ── İlk sayfa yapısal doğrulama ───────────────────────────
     if (!firstPageValidated) {
       if (!data || typeof data !== "object" || !Array.isArray(data.picks)) {
         const latencyMs = Date.now() - start;
@@ -133,6 +154,9 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
             ? data.slice(0, 500)
             : JSON.stringify(data).slice(0, 500);
 
+        console.error(
+          `[SCRAPER-UK] ❌ Yapısal hata — 'picks' dizisi bulunamadı`,
+        );
         return {
           success: false,
           errorMessage:
@@ -148,18 +172,23 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
       firstPageValidated = true;
     }
 
-    // ── Merge picks + promoted (deduplicated) ───────────────
+    // ── picks + promoted birleştirme (deduplicate) ────────────
     const pagePicks = [
       ...(Array.isArray(data.picks) ? data.picks : []),
       ...(Array.isArray(data.promoted) ? data.promoted : []),
     ];
 
-    // Stop condition 1: empty page
-    if (pagePicks.length === 0) break;
+    // Durdurma koşulu 1: boş sayfa
+    if (pagePicks.length === 0) {
+      console.log(`[SCRAPER-UK] 📭 Sayfa ${page} boş — döngü sonlandırılıyor`);
+      break;
+    }
 
     let newCount = 0;
+    let pageMatchCount = 0;
+
     for (const pick of pagePicks) {
-      // Unique ID: prefer pick.id, fallback to resaleListingId, then composite key
+      // Benzersiz ID: pick.id > resaleListingId > composite key
       const id =
         pick.id ||
         pick.resaleListingId ||
@@ -169,80 +198,182 @@ export async function fetchUK({ eventId, section, minSeats = 1, maxPrice }) {
       seenIds.add(id);
       newCount++;
 
-      // ── Per-pick matching (inline) ──────────────────────
-      // Section match
-      if (!isBroadMode) {
-        if (
-          !pick.section ||
-          pick.section.toUpperCase() !== section.toUpperCase()
-        ) {
-          continue;
-        }
-      }
-
-      // Price evaluation
+      // ── Pick fiyat kontrolü ─────────────────────────────────
       const rawPrice = pick.originalPrice;
       if (rawPrice == null) continue;
-
       const priceCents = Math.round(rawPrice * 100);
 
-      // Track cheapest matching price
-      if (
-        cheapestMatchingPrice === null ||
-        priceCents < cheapestMatchingPrice
-      ) {
-        cheapestMatchingPrice = priceCents;
-      }
+      if (isBroadMode) {
+        // Broad mode: herhangi bir section'dan en ucuzu takip et
+        if (broadCheapestPrice === null || priceCents < broadCheapestPrice) {
+          broadCheapestPrice = priceCents;
+        }
+        pageMatchCount++;
+      } else {
+        // ── Multi-section mode: alias-aware eşleştirme ────────
+        if (!pick.section) continue;
 
-      // In section mode: section found — no need to check other offsets
-      // (this section won't appear with different price across offsets)
-      if (!isBroadMode) {
-        sectionFoundWithValidPrice = true;
-      }
+        for (const targetSec of sectionsToCheck) {
+          if (!matchesSection(pick.section, targetSec)) continue;
 
-      // Price check against maxPrice
-      if (!maxPrice || priceCents <= maxPrice) {
-        isAvailable = true;
+          const key = targetSec.toUpperCase();
+          if (sectionPrices[key] === null || priceCents < sectionPrices[key]) {
+            sectionPrices[key] = priceCents;
+            console.log(
+              `[SCRAPER-UK] 🎯 Section eşleşmesi: ${pick.section} → ${targetSec} — £${rawPrice} (${priceCents} cents)`,
+            );
+          }
+          pageMatchCount++;
+          break; // Bir pick sadece bir hedef section ile eşleşir
+        }
       }
     }
 
-    // ── Early exit: valid match found ────────────────────────
-    // For section mode: exit as soon as we find a valid price for that section
-    // For broad mode: continue searching all offsets
-    if (sectionFoundWithValidPrice || (isBroadMode && isAvailable)) break;
+    console.log(
+      `[SCRAPER-UK] 📄 Sayfa ${page} — offset=${offset}, yeni pick=${newCount}, eşleşme=${pageMatchCount}, toplam=${seenIds.size}`,
+    );
 
-    // Stop condition 2: all duplicates — server recycling results
-    if (newCount === 0) break;
+    // ── Erken çıkış: tüm hedef section'lar bulundu ───────────
+    if (!isBroadMode) {
+      const allFound = sectionsToCheck.every(
+        (sec) => sectionPrices[sec.toUpperCase()] !== null,
+      );
+      if (allFound) {
+        console.log(
+          `[SCRAPER-UK] ⚡ Erken çıkış — tüm hedef section'lar bulundu`,
+        );
+        break;
+      }
+    }
 
-    // Stop condition 3: total reached — full dataset accumulated
-    if (totalFromApi != null && seenIds.size >= totalFromApi) break;
+    // Broad mode'da eşleşme bulduysa çık
+    if (isBroadMode && broadCheapestPrice !== null) {
+      console.log(
+        `[SCRAPER-UK] ⚡ Erken çıkış — broad mode eşleşme bulundu`,
+      );
+      break;
+    }
+
+    // Durdurma koşulu 2: tüm kayıtlar yinelenmiş → sunucu sonuçları geri dönüştürüyor
+    if (newCount === 0) {
+      console.log(
+        `[SCRAPER-UK] 🔄 Sayfa ${page} tamamen yineleme — döngü sonlandırılıyor`,
+      );
+      break;
+    }
+
+    // Durdurma koşulu 3: toplam sayıya ulaşıldı
+    if (totalFromApi != null && seenIds.size >= totalFromApi) {
+      console.log(
+        `[SCRAPER-UK] 🏁 Toplam bilet sayısına ulaşıldı (${totalFromApi}) — döngü sonlandırılıyor`,
+      );
+      break;
+    }
 
     offset += PAGE_SIZE;
   }
 
   const latencyMs = Date.now() - start;
 
-  // ── Determine final result ──────────────────────────────────
-  let foundPrice = null;
-  let priceExceeded = false;
+  // ── Sonuç değerlendirmesi ───────────────────────────────────
+  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
 
-  if (cheapestMatchingPrice !== null) {
-    foundPrice = cheapestMatchingPrice;
-    if (!isAvailable) {
-      // Section matched but all prices exceeded maxPrice
-      priceExceeded = true;
+  if (isBroadMode) {
+    // Broad mode sonuç
+    let isAvailable = false;
+    let foundPrice = null;
+    let priceExceeded = false;
+
+    if (broadCheapestPrice !== null) {
+      foundPrice = broadCheapestPrice;
+      if (!maxPrice || broadCheapestPrice <= maxPrice) {
+        isAvailable = true;
+      } else {
+        priceExceeded = true;
+      }
+    }
+
+    console.log(
+      `[SCRAPER-UK] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}`,
+    );
+
+    return {
+      success: true,
+      isAvailable,
+      foundPrice,
+      priceExceeded,
+      foundSections: [],
+      placesCount,
+      eventName: null,
+      latencyMs,
+    };
+  }
+
+  // ── Multi-section sonuç değerlendirmesi ─────────────────────
+  // Bulunan section'ları ve fiyatlarını topla
+  const foundEntries = [];
+  for (const [secKey, price] of Object.entries(sectionPrices)) {
+    if (price !== null) {
+      foundEntries.push({ section: secKey, price });
     }
   }
 
-  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
+  if (foundEntries.length === 0) {
+    // Hiçbir hedef section bulunamadı
+    console.log(
+      `[SCRAPER-UK] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}`,
+    );
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      foundSections: [],
+      placesCount,
+      eventName: null,
+      latencyMs,
+    };
+  }
+
+  // En düşük fiyatı bul
+  const lowestPrice = Math.min(...foundEntries.map((e) => e.price));
+
+  // maxPrice kontrolü: en düşük fiyat bile aşıyorsa → priceExceeded
+  let isAvailable = false;
+  let priceExceeded = false;
+
+  if (!maxPrice || lowestPrice <= maxPrice) {
+    isAvailable = true;
+  } else {
+    priceExceeded = true;
+  }
+
+  // foundSections belirle:
+  // - Aynı fiyattaki section'lar birleştirilir
+  // - Farklı fiyattaysa sadece en ucuzu döndürülür
+  const cheapestSections = foundEntries
+    .filter((e) => e.price === lowestPrice)
+    .map((e) => {
+      // Orijinal kullanıcı girişindeki case'i koru
+      const original = sectionsToCheck.find(
+        (s) => s.toUpperCase() === e.section,
+      );
+      return original || e.section;
+    });
+
+  console.log(
+    `[SCRAPER-UK] ✅ Sonuç — isAvailable=${isAvailable}, foundPrice=${lowestPrice}, priceExceeded=${priceExceeded}, ` +
+    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}`,
+  );
 
   return {
     success: true,
     isAvailable,
-    foundPrice,
+    foundPrice: lowestPrice,
     priceExceeded,
+    foundSections: cheapestSections,
     placesCount,
-    eventName: null, // UK quickpicks API does not return event name
+    eventName: null,
     latencyMs,
   };
 }
