@@ -248,6 +248,89 @@ export function startScheduler(
           const result = await runQuery(query.id);
           results = [result];
         }
+      } else if (query.domain === "FIFA_SHOP") {
+        // ── FIFA Shop eventId-based grouping ───────────────────
+        // Same pattern as FIFA resale — availability API returns ALL categories
+        // in a single response. First sibling makes the full API call,
+        // remaining siblings reuse the shared availability data.
+        const siblings = await prisma.query.findMany({
+          where: {
+            eventId: query.eventId,
+            domain: "FIFA_SHOP",
+            status: { notIn: ["STOPPED", "PURCHASED"] },
+          },
+        });
+
+        if (siblings.length > 1) {
+          const eventName = query.eventName || "Unknown Event";
+          console.log(
+            `[scheduler-${lane}] 🔗 FIFA Shop grouped execution: ${siblings.length} queries for "${eventName}" (eventId=${query.eventId})`,
+          );
+          results = [];
+          let sharedData = null;
+          const queryCount = siblings.length;
+
+          for (let i = 0; i < queryCount; i++) {
+            const sibling = siblings[i];
+            const isLast = i === queryCount - 1;
+            const treeChar = isLast ? "└─" : "├─";
+            const sectionLabel = sibling.section || "Tümü";
+            const seatsLabel = sibling.minSeats || 1;
+            const priceLabel = sibling.maxPrice
+              ? `$${(sibling.maxPrice / 100).toFixed(0)}`
+              : "∞";
+
+            try {
+              // First sibling: full API call. Remaining: shared data evaluation only.
+              const result = await runQuery(sibling.id, {
+                fifaShopSharedData: sharedData,
+              });
+              results.push(result);
+
+              // Capture shared payload from first successful result
+              if (!sharedData && result._fifaShopSharedPayload) {
+                sharedData = result._fifaShopSharedPayload;
+                console.log(
+                  `[scheduler-${lane}]   ⚡ Captured shared availability data from leader query`,
+                );
+              }
+
+              // Build match label
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr = result.foundPrice != null && result.foundPrice !== -1
+                  ? `$${(result.foundPrice / 100).toFixed(2)}`
+                  : "fiyat yok";
+                const sectionStr = result.updatedQuery?.foundSection || "—";
+                matchLabel = `✅ MATCH (${priceStr} in ${sectionStr})`;
+              } else if (result.priceExceeded) {
+                const priceStr = result.foundPrice != null
+                  ? `$${(result.foundPrice / 100).toFixed(2)}`
+                  : "—";
+                matchLabel = `⚠️ PRICE_EXCEEDED (${priceStr})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+
+              console.log(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+              );
+            } catch (err) {
+              console.error(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,
+              );
+            }
+          }
+        } else {
+          // Single FIFA Shop query — normal path
+          console.log(
+            `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
+          );
+          const result = await runQuery(query.id);
+          results = [result];
+        }
       } else {
         // Non-groupable domains (UK, MX) — individual execution
         console.log(

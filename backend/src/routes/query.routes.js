@@ -48,12 +48,12 @@ router.get("/manifest-sections", async (req, res) => {
     }
 
     if (
-      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "IT", "ANDRE", "HU"].includes(
+      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU"].includes(
         parsed.domain,
       ) && parsed.site !== "TICKETONE"
     ) {
       return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, IT, TICKETONE, ANDRE ve HU etki alanları için desteklenir, alınan: ${parsed.domain}`,
+        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE ve HU etki alanları için desteklenir, alınan: ${parsed.domain}`,
       });
     }
 
@@ -107,7 +107,7 @@ router.get("/manifest-sections", async (req, res) => {
         seanceId: req.query.seanceId,
         eventUrl: url,
       });
-    } else if (parsed.domain === "FIFA") {
+    } else if (parsed.domain === "FIFA" || parsed.domain === "FIFA_SHOP") {
       result = await fetchFIFAManifestSections({
         eventId: parsed.eventId,
         variant: parsed.variant || "resale",
@@ -381,7 +381,7 @@ router.post("/", requireAuth, async (req, res) => {
 
     // Fetch event metadata (skip for FIFA — requires special cookies, scheduler will populate later)
     let metadata = { eventLocation: null, eventDate: null };
-    if (domain !== "FIFA") {
+    if (domain !== "FIFA" && domain !== "FIFA_SHOP") {
       metadata = await fetchEventMetadata(eventUrl);
     }
 

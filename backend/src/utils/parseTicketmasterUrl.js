@@ -181,7 +181,7 @@ export function parseTicketmasterUrl(url) {
 
     return {
       site: "FIFA",
-      domain: "FIFA",
+      domain: variant === "shop" ? "FIFA_SHOP" : "FIFA",
       eventId,
       eventSlug: null,
       eventName: null,

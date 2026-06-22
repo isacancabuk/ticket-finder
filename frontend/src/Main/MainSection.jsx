@@ -43,6 +43,9 @@ function getDisplayStatus(query) {
 
 // Helper: get site name from query
 function getQuerySite(q) {
+  // FIFA_SHOP domain → separate platform from resale FIFA
+  if (q.domain === "FIFA_SHOP") return "fifa_shop";
+
   if (q.site) {
     if (q.site.toLowerCase() === "ticketone") return "ticketone";
     return q.site.toLowerCase();

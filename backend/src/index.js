@@ -12,6 +12,7 @@ import {
   getNextFIFAQueryToRun,
   getNextFRQueryToRun,
   getNextFansaleQueryToRun,
+  getNextFIFAShopQueryToRun,
 } from "./services/getNextQueryToRun.js";
 
 const app = express();
@@ -65,6 +66,9 @@ if (mode === "all" || mode === "fr") {
 if (mode === "all" || mode === "fansale") {
   startScheduler("fansale", getNextFansaleQueryToRun, 30 * 1000);
 }
+if (mode === "all" || mode === "fifa_shop") {
+  startScheduler("fifa-shop", getNextFIFAShopQueryToRun, 30 * 1000, 15 * 1000);
+}
 if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/test-puppeteer.js").catch(console.error);
@@ -76,4 +80,8 @@ if (mode === "fr_cookie") {
 if (mode === "fansale_cookie") {
   console.log("Fansale.it Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/fansale-harvester.js").catch(console.error);
+}
+if (mode === "fifa_shop_cookie") {
+  console.log("FIFA Shop Cookie Harvester (Puppeteer) çalıştırılıyor...");
+  import("./fetchers/fifa-shop-harvester.js").catch(console.error);
 }

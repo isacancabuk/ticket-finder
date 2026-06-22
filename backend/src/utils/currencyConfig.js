@@ -18,6 +18,7 @@ export const DOMAIN_CURRENCY = {
   IT: "EUR",
   ANDRE: "EUR",
   FIFA: "USD",
+  FIFA_SHOP: "USD",
   HU: "HUF",
 };
 

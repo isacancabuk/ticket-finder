@@ -74,6 +74,39 @@ export function buildOffersMap(data) {
 }
 
 /**
+ * API key'inden section code'unu çıkarır.
+ * Key formatı genellikle "PREFIX-SECTIONCODE" şeklindedir.
+ * Son tire'den sonraki kısım section code olarak döndürülür.
+ *
+ * @param {string} key - API'den gelen section key (Örn: "12345-N1")
+ * @returns {string} - Section code (Örn: "N1")
+ */
+function extractSectionFromKey(key) {
+  const idx = key.lastIndexOf("-");
+  return idx >= 0 ? key.substring(idx + 1) : key;
+}
+
+/**
+ * Prefix-aware section key eşleştirmesi.
+ * Kullanıcının girdiği kısa section adı, API key'indeki section code'unun
+ * prefix'i olarak eşleşir.
+ *
+ * Örnekler:
+ *   - target="N" → key="12345-N1" (section "N1") → eşleşir (N1 starts with N)
+ *   - target="N3" → key="12345-N3" → eşleşir (tam eşleşme)
+ *   - target="N3" → key="12345-N1" → eşleşMEZ
+ *
+ * @param {string} key - API'den gelen section key (Örn: "12345-N1")
+ * @param {string} targetSection - Kullanıcının girdiği section (Örn: "N")
+ * @returns {boolean}
+ */
+function keyMatchesSection(key, targetSection) {
+  const apiSection = extractSectionFromKey(key).toUpperCase();
+  const target = targetSection.toUpperCase();
+  return apiSection.startsWith(target);
+}
+
+/**
  * Evaluates a pre-fetched API response against specific query criteria.
  *
  * @param {object} params
@@ -98,12 +131,14 @@ export function evaluateAvailability({
 }) {
   let isAvailable = false;
   let priceExceeded = false;
-  const foundSections = [];
 
   // Broad mode: when section is null, match ANY section
   const isBroadMode = !section;
 
-  const splitRegex = domain === "IT" ? /,+/ : /[\s,]+/;
+  // ── Tüm EU domain'leri için sadece virgülle böl ─────────────────
+  // Section isimleri boşluk içerebilir (Örn: "Stehplatz Links")
+  // Bu yüzden boşluk ayırıcı olarak kullanılMAMALI.
+  const splitRegex = /,+/;
   const sectionsToCheck = isBroadMode
     ? [null]
     : section
@@ -114,6 +149,11 @@ export function evaluateAvailability({
   // Track prices separately to avoid mixing available vs price-exceeded results
   let lowestAvailablePrice = null;
   let lowestPriceExceededPrice = null;
+
+  // ── Section'ları fiyatlarıyla birlikte topla ────────────────────
+  // Sonunda sadece en ucuz fiyata sahip section'lar foundSections'a eklenir
+  const availableSectionsWithPrice = [];  // [{ section, price }]
+  const exceededSectionsWithPrice = [];   // [{ section, price }]
 
   for (const singleSection of sectionsToCheck) {
     const sectionResult = evaluateSingleSection({
@@ -128,7 +168,10 @@ export function evaluateAvailability({
     if (sectionResult.isAvailable) {
       isAvailable = true;
       if (singleSection) {
-        foundSections.push(singleSection);
+        availableSectionsWithPrice.push({
+          section: singleSection,
+          price: sectionResult.foundPrice,
+        });
       }
       if (sectionResult.foundPrice != null) {
         if (
@@ -140,7 +183,10 @@ export function evaluateAvailability({
       }
     } else if (sectionResult.priceExceeded && sectionResult.foundPrice != null) {
       if (singleSection) {
-        foundSections.push(singleSection);
+        exceededSectionsWithPrice.push({
+          section: singleSection,
+          price: sectionResult.foundPrice,
+        });
       }
       if (
         lowestPriceExceededPrice == null ||
@@ -153,12 +199,22 @@ export function evaluateAvailability({
 
   // Set final foundPrice: prefer available prices over price-exceeded prices
   let foundPrice = null;
+  let foundSections = [];
+
   if (lowestAvailablePrice != null) {
     foundPrice = lowestAvailablePrice;
     priceExceeded = false;
+    // Sadece en ucuz fiyata sahip available section'ları göster
+    foundSections = availableSectionsWithPrice
+      .filter((e) => e.price === lowestAvailablePrice)
+      .map((e) => e.section);
   } else if (lowestPriceExceededPrice != null) {
     foundPrice = lowestPriceExceededPrice;
     priceExceeded = true;
+    // Sadece en ucuz fiyata sahip exceeded section'ları göster
+    foundSections = exceededSectionsWithPrice
+      .filter((e) => e.price === lowestPriceExceededPrice)
+      .map((e) => e.section);
   }
 
   return {
@@ -174,6 +230,17 @@ export function evaluateAvailability({
  * Evaluates a single section against the pre-fetched API data.
  * This is the core matching logic extracted from the EU fetchers.
  *
+ * Pricing bug fix:
+ *   Fiyatlı ve fiyatsız offer'lar artık ayrı ayrı izlenir.
+ *   - bestAvailablePrice: maxPrice altında en ucuz fiyat
+ *   - hasAvailableNullPrice: fiyatı olmayan ama uygun offer var mı?
+ *   - bestPriceExceededPrice: maxPrice'ı aşan en ucuz fiyat
+ *
+ *   Sonuç çözümleme sırası:
+ *   1. bestAvailablePrice varsa → isAvailable=true, foundPrice=bestAvailablePrice
+ *   2. hasAvailableNullPrice varsa → isAvailable=true, foundPrice=-1
+ *   3. bestPriceExceededPrice varsa → priceExceeded=true, foundPrice=bestPriceExceededPrice
+ *
  * @param {object} params
  * @param {object} params.data - Raw API response
  * @param {object} params.offersMap - Offers lookup map
@@ -184,19 +251,24 @@ export function evaluateAvailability({
  * @returns {{ isAvailable: boolean, foundPrice: number|null, priceExceeded: boolean }}
  */
 function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice }) {
-  let isAvailable = false;
-  let cheapestMatchingPrice = null;
   const isBroadMode = !section;
+
+  // ── Ayrıştırılmış fiyat takip state'leri ────────────────────────
+  // Fiyatlı ve fiyatsız offer'ların karışmasını önler
+  let bestAvailablePrice = null;      // maxPrice altında en ucuz fiyat
+  let hasAvailableNullPrice = false;   // Fiyatı olmayan ama uygun offer var mı?
+  let bestPriceExceededPrice = null;   // maxPrice'ı aşan en ucuz fiyat
+  let hasAnyOfferlessMatch = false;    // offerIds boş olan group eşleşmesi var mı?
 
   // ── Three-stage matching: section → seats → price ─────────
   for (const g of data.groups) {
     const places = g.places || {};
     const offerIds = g.offerIds || [];
 
-    // Stage 1: Section match
+    // Stage 1: Section match — prefix-aware eşleştirme
     const matchingKeys = isBroadMode
       ? Object.keys(places)
-      : Object.keys(places).filter((k) => k.endsWith(`-${section}`));
+      : Object.keys(places).filter((k) => keyMatchesSection(k, section));
     if (matchingKeys.length === 0) continue;
 
     // Check if this group's section has enough seats
@@ -253,40 +325,47 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
           }
         }
 
+        // ── Fiyat yoksa (null) ────────────────────────────────────
         if (offerPrice == null) {
-          isAvailable = true;
-          if (cheapestMatchingPrice === null) {
-            cheapestMatchingPrice = -1;
-          }
+          hasAvailableNullPrice = true;
           continue;
         }
 
-        if (
-          cheapestMatchingPrice === null ||
-          cheapestMatchingPrice === -1 ||
-          offerPrice < cheapestMatchingPrice
-        ) {
-          cheapestMatchingPrice = offerPrice;
-        }
-
+        // ── Fiyat varsa → maxPrice karşılaştırması ────────────────
         if (!maxPrice || offerPrice <= maxPrice) {
-          isAvailable = true;
+          // maxPrice altında veya sınırsız → available
+          if (bestAvailablePrice === null || offerPrice < bestAvailablePrice) {
+            bestAvailablePrice = offerPrice;
+          }
+        } else {
+          // maxPrice aşıldı
+          if (bestPriceExceededPrice === null || offerPrice < bestPriceExceededPrice) {
+            bestPriceExceededPrice = offerPrice;
+          }
         }
       }
     } else {
-      isAvailable = true;
+      // offerIds boş → section var ama offer bilgisi yok
+      hasAnyOfferlessMatch = true;
     }
   }
 
   // ── Floor / General-Admission fallback ─────────────────────
-  if (!isAvailable && cheapestMatchingPrice === null) {
+  // Sadece places tabanlı eşleşme hiç sonuç vermediyse sections tabanlı fallback
+  if (
+    bestAvailablePrice === null &&
+    !hasAvailableNullPrice &&
+    bestPriceExceededPrice === null &&
+    !hasAnyOfferlessMatch
+  ) {
     for (const g of data.groups) {
       const sections = g.sections || {};
       const offerIds = g.offerIds || [];
 
+      // Prefix-aware eşleştirme — floor/GA section'ları
       const matchingKeys = isBroadMode
         ? Object.keys(sections)
-        : Object.keys(sections).filter((k) => k.endsWith(`-${section}`));
+        : Object.keys(sections).filter((k) => keyMatchesSection(k, section));
       if (matchingKeys.length === 0) continue;
 
       if (offerIds.length > 0) {
@@ -307,39 +386,47 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
           }
 
           if (offerPrice == null) {
-            isAvailable = true;
-            if (cheapestMatchingPrice === null) {
-              cheapestMatchingPrice = -1;
-            }
+            hasAvailableNullPrice = true;
             continue;
           }
 
-          if (
-            cheapestMatchingPrice === null ||
-            cheapestMatchingPrice === -1 ||
-            offerPrice < cheapestMatchingPrice
-          ) {
-            cheapestMatchingPrice = offerPrice;
-          }
-
           if (!maxPrice || offerPrice <= maxPrice) {
-            isAvailable = true;
+            if (bestAvailablePrice === null || offerPrice < bestAvailablePrice) {
+              bestAvailablePrice = offerPrice;
+            }
+          } else {
+            if (bestPriceExceededPrice === null || offerPrice < bestPriceExceededPrice) {
+              bestPriceExceededPrice = offerPrice;
+            }
           }
         }
       } else {
-        isAvailable = true;
+        hasAnyOfferlessMatch = true;
       }
     }
   }
 
-  // Determine final price result
+  // ── Sonuç çözümleme ────────────────────────────────────────────
+  // Öncelik sırası:
+  //   1. Fiyatlı ve uygun offer → isAvailable=true, foundPrice=bestAvailablePrice
+  //   2. Fiyatsız ama uygun offer → isAvailable=true, foundPrice=-1
+  //   3. Fiyatı aşan offer → priceExceeded=true, foundPrice=bestPriceExceededPrice
+  //   4. Offer'sız section eşleşmesi → isAvailable=true, foundPrice=null
+  let isAvailable = false;
   let foundPrice = null;
   let priceExceeded = false;
-  if (cheapestMatchingPrice !== null) {
-    foundPrice = cheapestMatchingPrice;
-    if (!isAvailable) {
-      priceExceeded = true;
-    }
+
+  if (bestAvailablePrice !== null) {
+    isAvailable = true;
+    foundPrice = bestAvailablePrice;
+  } else if (hasAvailableNullPrice) {
+    isAvailable = true;
+    foundPrice = -1;
+  } else if (bestPriceExceededPrice !== null) {
+    priceExceeded = true;
+    foundPrice = bestPriceExceededPrice;
+  } else if (hasAnyOfferlessMatch) {
+    isAvailable = true;
   }
 
   return { isAvailable, foundPrice, priceExceeded };

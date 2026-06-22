@@ -1,11 +1,12 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { matchesSection } from "../utils/mxSectionMapper.js";
 
 const TM_MX_COOKIE = process.env.TM_MX_COOKIE || "";
 
 if (!TM_MX_COOKIE) {
   console.warn(
-    "[fetch-mx] WARNING: TM_MX_COOKIE is not set in .env — MX requests will fail.",
+    "[SCRAPER-MX] ⚠️ UYARI: TM_MX_COOKIE .env içinde tanımlı değil — MX istekleri başarısız olacak.",
   );
 }
 
@@ -17,14 +18,16 @@ const headersMX = {
   Cookie: TM_MX_COOKIE,
 };
 
-// ── Pagination constants ──────────────────────────────────────
-const PAGE_SIZE = 20; // Assumed from observed offset deltas
-const MAX_PAGES = 50; // Safety cap
-const BASE_DELAY_MS = 30000; // Base inter-page delay
-const JITTER_MS = 10000; // Random jitter added to base delay
+// ── Pagination sabitleri ──────────────────────────────────────
+const PAGE_SIZE = 20;
+const MAX_PAGES = 50;       // Güvenlik sınırı → max ~1000 bilet taranır
+const BASE_DELAY_MS = 30000;
+const JITTER_MS = 10000;
 
 /**
- * Builds the quickpicks URL with pagination support for MX.
+ * Quickpicks URL'sini oluşturur (pagination destekli).
+ * qty parametresi çağrı anında belirlenir.
+ *
  * @param {string} eventId
  * @param {number} qty
  * @param {number} offset
@@ -43,31 +46,117 @@ function buildQuickpicksUrl(eventId, qty, offset) {
 }
 
 /**
- * Checks ticket availability on Ticketmaster MX via the paginated quickpicks API.
- * Uses exact logic as UK scraper.
+ * Static manifest'ten manifestSections dizisini çeker.
+ * Her section'ın ga (floor) bayrağını içerir.
+ *
+ * @param {string} eventId
+ * @returns {Promise<Map<string, boolean>>} - Section code (uppercase) → isFloor
+ */
+async function fetchManifestFloorMap(eventId) {
+  const floorMap = new Map();
+  try {
+    const url = `https://pubapi.ticketmaster.com.mx/sdk/static/manifest/v1/${eventId}`;
+    const res = await axios.get(url, { headers: headersMX, timeout: 10000 });
+    const sections = res.data?.manifestSections;
+    if (Array.isArray(sections)) {
+      for (const s of sections) {
+        if (s.name) {
+          floorMap.set(s.name.toUpperCase(), s.ga === true);
+        }
+      }
+    }
+    console.log(
+      `[SCRAPER-MX] 📋 Manifest yüklendi — ${floorMap.size} section, ${[...floorMap.values()].filter(Boolean).length} floor (GA)`,
+    );
+  } catch (err) {
+    console.warn(
+      `[SCRAPER-MX] ⚠️ Manifest yüklenemedi — tüm section'lar seating olarak değerlendirilecek: ${err.message}`,
+    );
+  }
+  return floorMap;
+}
+
+/**
+ * Ticketmaster MX quickpicks API üzerinden bilet müsaitlik kontrolü yapar.
+ *
+ * Multi-section tek fetch stratejisi (UK ile aynı pattern):
+ * - Tüm hedef section'lar tek bir pagination döngüsünde taranır
+ * - Her section için en ucuz fiyat ayrı ayrı takip edilir
+ *
+ * Floor (GA) vs Seating ayrımı:
+ * - Floor-only query: qty=1, ilk eşleşmede erken çıkış
+ * - Seating query (en az bir non-GA section): qty=minSeats, tüm sayfalarda en ucuzu tara
+ *
+ * Section eşleştirme:
+ * - Case-insensitive
+ * - Alias-aware (mxSectionMapper üzerinden çift yönlü eşleştirme)
+ *
+ * Sonuç değerlendirme:
+ * - Birden fazla section bulunduysa → en ucuz section(lar) döndürülür
+ * - Aynı fiyattaki section'lar birleştirilir
+ * - Tek section bulunduysa → sadece o döndürülür
  *
  * @param {object} opts
- * @param {string} opts.eventId - Alphanumeric event ID
- * @param {string|null} opts.section - Target section (null = broad mode)
- * @param {number} opts.minSeats - Minimum seats desired
- * @param {number|null} opts.maxPrice - Max per-ticket price in cents
+ * @param {string} opts.eventId - Alfanümerik event ID
+ * @param {string[]|null} opts.sectionsToCheck - Hedef section code'ları dizisi (null = broad mode)
+ * @param {number} opts.minSeats - Minimum yan yana koltuk sayısı
+ * @param {number|null} opts.maxPrice - Bilet başına tavan fiyat, cents cinsinden (null = sınırsız)
  * @returns {Promise<object>}
  */
-export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
-  const qty = minSeats || 1;
+export async function fetchMX({ eventId, sectionsToCheck = null, minSeats = 1, maxPrice }) {
   const start = Date.now();
 
-  let isAvailable = false;
-  let cheapestMatchingPrice = null;
-  const isBroadMode = !section;
-  let sectionFoundWithValidPrice = false;
+  // ── Broad mode kontrolü ─────────────────────────────────────
+  const isBroadMode = !sectionsToCheck || sectionsToCheck.length === 0;
 
+  // ── Manifest'ten floor (GA) haritasını çek ──────────────────
+  const floorMap = await fetchManifestFloorMap(eventId);
+
+  // ── Floor-only query tespiti ────────────────────────────────
+  // Tüm hedef section'ların GA olup olmadığını kontrol et
+  let isFloorOnly = false;
+  if (!isBroadMode) {
+    isFloorOnly = sectionsToCheck.every((sec) => {
+      const upper = sec.toUpperCase();
+      // floorMap'te varsa bayrağını kullan, yoksa seating varsay
+      return floorMap.has(upper) ? floorMap.get(upper) : false;
+    });
+  }
+
+  // ── qty belirleme ───────────────────────────────────────────
+  // Floor-only → qty=1 (consecutive seat kontrolü gereksiz)
+  // Seating veya mixed → qty=minSeats
+  const qty = isFloorOnly ? 1 : (minSeats || 1);
+
+  // ── Section bazında fiyat takip state'i ─────────────────────
+  const sectionPrices = {};
+  if (!isBroadMode) {
+    for (const sec of sectionsToCheck) {
+      sectionPrices[sec.toUpperCase()] = null;
+    }
+  }
+
+  // ── Broad mode fiyat takibi ─────────────────────────────────
+  let broadCheapestPrice = null;
+
+  // ── Genel birikim state'i ───────────────────────────────────
   const seenIds = new Set();
   let totalFromApi = null;
   let offset = 0;
   let firstPageValidated = false;
 
+  const sectionsLabel = isBroadMode
+    ? "BROAD"
+    : sectionsToCheck.join(", ");
+
+  const modeLabel = isBroadMode ? "broad" : (isFloorOnly ? "floor-only" : "seating");
+
+  console.log(
+    `[SCRAPER-MX] 🔍 Tarama başlıyor — sections=[${sectionsLabel}], mode=${modeLabel}, qty=${qty}, maxPrice=${maxPrice ?? "sınırsız"}`,
+  );
+
   for (let page = 0; page < MAX_PAGES; page++) {
+    // ── Sayfalar arası gecikme (ilk sayfa hariç) ──────────────
     if (page > 0) {
       const delay = BASE_DELAY_MS + Math.floor(Math.random() * JITTER_MS);
       await new Promise((r) => setTimeout(r, delay));
@@ -83,9 +172,13 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
       });
       data = res.data;
     } catch (err) {
+      // ── Kısmi başarı: akış ortasında hata yönetimi ──────────
       if (!firstPageValidated) {
         const latencyMs = Date.now() - start;
         const normalized = normalizeError(err);
+        console.error(
+          `[SCRAPER-MX] ❌ İlk sayfa başarısız — category=${normalized.category}, message="${normalized.message}"`,
+        );
         return {
           success: false,
           errorMessage: `${normalized.category}: ${normalized.message}`,
@@ -96,12 +189,14 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
           latencyMs,
         };
       }
+
       console.warn(
-        `[fetch-mx] Page ${page} blocked (offset=${offset}), evaluating ${seenIds.size} picks from previous pages`,
+        `[SCRAPER-MX] ⚠️ Sayfa ${page} engellendi (offset=${offset}), önceki ${seenIds.size} pick ile değerlendiriliyor`,
       );
       break;
     }
 
+    // ── İlk sayfa yapısal doğrulama ───────────────────────────
     if (!firstPageValidated) {
       if (!data || typeof data !== "object" || !Array.isArray(data.picks)) {
         const latencyMs = Date.now() - start;
@@ -110,6 +205,9 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
             ? data.slice(0, 500)
             : JSON.stringify(data).slice(0, 500);
 
+        console.error(
+          `[SCRAPER-MX] ❌ Yapısal hata — 'picks' dizisi bulunamadı`,
+        );
         return {
           success: false,
           errorMessage:
@@ -125,15 +223,23 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
       firstPageValidated = true;
     }
 
+    // ── picks + promoted birleştirme (deduplicate) ────────────
     const pagePicks = [
       ...(Array.isArray(data.picks) ? data.picks : []),
       ...(Array.isArray(data.promoted) ? data.promoted : []),
     ];
 
-    if (pagePicks.length === 0) break;
+    // Durdurma koşulu 1: boş sayfa
+    if (pagePicks.length === 0) {
+      console.log(`[SCRAPER-MX] 📭 Sayfa ${page} boş — döngü sonlandırılıyor`);
+      break;
+    }
 
     let newCount = 0;
+    let pageMatchCount = 0;
+
     for (const pick of pagePicks) {
+      // Benzersiz ID: pick.id > resaleListingId > composite key
       const id =
         pick.id ||
         pick.resaleListingId ||
@@ -143,61 +249,178 @@ export async function fetchMX({ eventId, section, minSeats = 1, maxPrice }) {
       seenIds.add(id);
       newCount++;
 
-      if (!isBroadMode) {
-        if (
-          !pick.section ||
-          pick.section.toUpperCase() !== section.toUpperCase()
-        ) {
-          continue;
-        }
-      }
-
+      // ── Pick fiyat kontrolü ─────────────────────────────────
       const rawPrice = pick.originalPrice;
       if (rawPrice == null) continue;
-
       const priceCents = Math.round(rawPrice * 100);
 
-      if (
-        cheapestMatchingPrice === null ||
-        priceCents < cheapestMatchingPrice
-      ) {
-        cheapestMatchingPrice = priceCents;
-      }
+      if (isBroadMode) {
+        // Broad mode: herhangi bir section'dan en ucuzu takip et
+        if (broadCheapestPrice === null || priceCents < broadCheapestPrice) {
+          broadCheapestPrice = priceCents;
+        }
+        pageMatchCount++;
+      } else {
+        // ── Multi-section mode: alias-aware eşleştirme ────────
+        if (!pick.section) continue;
 
-      if (!isBroadMode) {
-        sectionFoundWithValidPrice = true;
-      }
+        for (const targetSec of sectionsToCheck) {
+          if (!matchesSection(pick.section, targetSec)) continue;
 
-      if (!maxPrice || priceCents <= maxPrice) {
-        isAvailable = true;
+          const key = targetSec.toUpperCase();
+          if (sectionPrices[key] === null || priceCents < sectionPrices[key]) {
+            sectionPrices[key] = priceCents;
+            console.log(
+              `[SCRAPER-MX] 🎯 Section eşleşmesi: ${pick.section} → ${targetSec} — $${rawPrice} (${priceCents} cents)`,
+            );
+          }
+          pageMatchCount++;
+          break; // Bir pick sadece bir hedef section ile eşleşir
+        }
       }
     }
 
-    if (sectionFoundWithValidPrice || (isBroadMode && isAvailable)) break;
-    if (newCount === 0) break;
-    if (totalFromApi != null && seenIds.size >= totalFromApi) break;
+    console.log(
+      `[SCRAPER-MX] 📄 Sayfa ${page} — offset=${offset}, yeni pick=${newCount}, eşleşme=${pageMatchCount}, toplam=${seenIds.size}`,
+    );
+
+    // ── Erken çıkış mantığı ───────────────────────────────────
+    if (!isBroadMode && isFloorOnly) {
+      // Floor-only: tüm hedef section'lar bulunduğunda erken çıkış
+      const allFound = sectionsToCheck.every(
+        (sec) => sectionPrices[sec.toUpperCase()] !== null,
+      );
+      if (allFound) {
+        console.log(
+          `[SCRAPER-MX] ⚡ Erken çıkış — tüm floor section'lar bulundu`,
+        );
+        break;
+      }
+    }
+    // Seating mode'da erken çıkış YOK — en ucuzu bulmak için tüm sayfalar taranır
+
+    // Broad mode'da eşleşme bulduysa çık
+    if (isBroadMode && broadCheapestPrice !== null) {
+      console.log(
+        `[SCRAPER-MX] ⚡ Erken çıkış — broad mode eşleşme bulundu`,
+      );
+      break;
+    }
+
+    // Durdurma koşulu 2: tüm kayıtlar yinelenmiş
+    if (newCount === 0) {
+      console.log(
+        `[SCRAPER-MX] 🔄 Sayfa ${page} tamamen yineleme — döngü sonlandırılıyor`,
+      );
+      break;
+    }
+
+    // Durdurma koşulu 3: toplam sayıya ulaşıldı
+    if (totalFromApi != null && seenIds.size >= totalFromApi) {
+      console.log(
+        `[SCRAPER-MX] 🏁 Toplam bilet sayısına ulaşıldı (${totalFromApi}) — döngü sonlandırılıyor`,
+      );
+      break;
+    }
 
     offset += PAGE_SIZE;
   }
 
   const latencyMs = Date.now() - start;
-  let foundPrice = null;
-  let priceExceeded = false;
 
-  if (cheapestMatchingPrice !== null) {
-    foundPrice = cheapestMatchingPrice;
-    if (!isAvailable) {
-      priceExceeded = true;
+  // ── Sonuç değerlendirmesi ───────────────────────────────────
+  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
+
+  if (isBroadMode) {
+    // Broad mode sonuç
+    let isAvailable = false;
+    let foundPrice = null;
+    let priceExceeded = false;
+
+    if (broadCheapestPrice !== null) {
+      foundPrice = broadCheapestPrice;
+      if (!maxPrice || broadCheapestPrice <= maxPrice) {
+        isAvailable = true;
+      } else {
+        priceExceeded = true;
+      }
+    }
+
+    console.log(
+      `[SCRAPER-MX] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}`,
+    );
+
+    return {
+      success: true,
+      isAvailable,
+      foundPrice,
+      priceExceeded,
+      foundSections: [],
+      placesCount,
+      eventName: null,
+      latencyMs,
+    };
+  }
+
+  // ── Multi-section sonuç değerlendirmesi ─────────────────────
+  const foundEntries = [];
+  for (const [secKey, price] of Object.entries(sectionPrices)) {
+    if (price !== null) {
+      foundEntries.push({ section: secKey, price });
     }
   }
 
-  const placesCount = totalFromApi != null ? totalFromApi : seenIds.size;
+  if (foundEntries.length === 0) {
+    console.log(
+      `[SCRAPER-MX] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}`,
+    );
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      foundSections: [],
+      placesCount,
+      eventName: null,
+      latencyMs,
+    };
+  }
+
+  // En düşük fiyatı bul
+  const lowestPrice = Math.min(...foundEntries.map((e) => e.price));
+
+  // maxPrice kontrolü
+  let isAvailable = false;
+  let priceExceeded = false;
+
+  if (!maxPrice || lowestPrice <= maxPrice) {
+    isAvailable = true;
+  } else {
+    priceExceeded = true;
+  }
+
+  // foundSections belirle: en ucuz fiyattaki section'ları seç
+  const cheapestSections = foundEntries
+    .filter((e) => e.price === lowestPrice)
+    .map((e) => {
+      // Orijinal kullanıcı girişindeki case'i koru
+      const original = sectionsToCheck.find(
+        (s) => s.toUpperCase() === e.section,
+      );
+      return original || e.section;
+    });
+
+  console.log(
+    `[SCRAPER-MX] ✅ Sonuç — isAvailable=${isAvailable}, foundPrice=${lowestPrice}, priceExceeded=${priceExceeded}, ` +
+    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}`,
+  );
 
   return {
     success: true,
     isAvailable,
-    foundPrice,
+    foundPrice: lowestPrice,
     priceExceeded,
+    foundSections: cheapestSections,
     placesCount,
     eventName: null,
     latencyMs,

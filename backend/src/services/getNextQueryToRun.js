@@ -316,3 +316,36 @@ export async function getNextFansaleQueryToRun() {
 
   return selectByPriorityScore(candidates);
 }
+
+/**
+ * Returns the next FIFA Shop query that should be checked.
+ * Used by the dedicated FIFA Shop scheduler lane.
+ * Completely isolated from resale FIFA queries (domain: "FIFA").
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextFIFAShopQueryToRun() {
+  // Prioritise never-checked queries
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "FIFA_SHOP",
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "FIFA_SHOP",
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+

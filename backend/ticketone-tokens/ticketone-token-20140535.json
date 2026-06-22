@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693352&expiryTime=29693362&chash=u6CwGd3QBY&signature=sV7Oz0ID8EDx_4p4_7wX-txwIsb9ungLxiolnyyhN-A",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693352&expiryTime=29693362&chash=u6CwGd3QBY&signature=sV7Oz0ID8EDx_4p4_7wX-txwIsb9ungLxiolnyyhN-A&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693352&expiryTime=29693362&chash=u6CwGd3QBY&signature=sV7Oz0ID8EDx_4p4_7wX-txwIsb9ungLxiolnyyhN-A&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693658&expiryTime=29693668&chash=u6CwGd3QBY&signature=bVj_jhOiJLQkRbbbbjYw8hmcyKOnCRPp7cWG3TPOUDo",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693658&expiryTime=29693668&chash=u6CwGd3QBY&signature=bVj_jhOiJLQkRbbbbjYw8hmcyKOnCRPp7cWG3TPOUDo&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20140535?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29693658&expiryTime=29693668&chash=u6CwGd3QBY&signature=bVj_jhOiJLQkRbbbbjYw8hmcyKOnCRPp7cWG3TPOUDo&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
@@ -23,7 +23,7 @@
         "priceEur": 95,
         "priceCents": 9500,
         "formattedPrice": "€ 95,00",
-        "available": false
+        "available": true
       },
       {
         "id": 39332811,
@@ -137,5 +137,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/eros-ramazzotti-una-storia-importante-world-tour-stadio-olimpico-20140535/"
   },
-  "_harvestedAt": 1781601143777
+  "_harvestedAt": 1781619501652
 }

@@ -18,6 +18,7 @@ enum Domain {
   MX
   FR
   FIFA
+  FIFA_SHOP
   IT
   ANDRE
   HU

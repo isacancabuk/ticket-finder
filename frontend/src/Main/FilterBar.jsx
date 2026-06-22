@@ -28,6 +28,7 @@ const COUNTRY_LABELS = {
 const PLATFORM_LABELS = {
   ticketmaster: "Ticketmaster",
   fifa: "FIFA",
+  fifa_shop: "FIFA Shop",
   andre: "Andre Rieu",
   funcode: "Funcode",
   fansale: "fanSALE",
@@ -97,12 +98,12 @@ export default function FilterBar({
   };
 
   const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
-  const ALL_PLATFORMS = ["ticketmaster", "fifa", "andre", "funcode", "fansale"];
+  const ALL_PLATFORMS = ["ticketmaster", "fifa", "fifa_shop", "andre", "funcode", "fansale"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data, then sort (exclude FIFA and ANDRE from countries/domains)
   const sortedCountryKeys = [...new Set([...ALL_COUNTRIES, ...Object.keys(countryCounts)])]
-    .filter((k) => k !== "FIFA" && k !== "ANDRE")
+    .filter((k) => k !== "FIFA" && k !== "FIFA_SHOP" && k !== "ANDRE")
     .sort((a, b) => {
       const iA = ALL_COUNTRIES.indexOf(a);
       const iB = ALL_COUNTRIES.indexOf(b);

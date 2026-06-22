@@ -60,12 +60,22 @@ async function start() {
         value: 'fansale_cookie',
         description: 'Arka planda Puppeteer çalıştırarak Fansale.it çerezlerini günceller. (API sunucusu başlatmaz)',
       },
+      {
+        name: 'FIFA Shop Scheduler (Ek Terminal)',
+        value: 'fifa_shop',
+        description: 'Sadece FIFA Shop sorgularını çalıştırır. (API sunucusu başlatmaz, 30sn aralıkla)',
+      },
+      {
+        name: 'FIFA Shop Cookie Harvester (Puppeteer)',
+        value: 'fifa_shop_cookie',
+        description: 'Arka planda Puppeteer çalıştırarak FIFA Shop çerezlerini günceller. (API sunucusu başlatmaz)',
+      },
     ],
   });
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', '--ignore', 'fifa-shop-cookies.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

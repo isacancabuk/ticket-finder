@@ -32,12 +32,13 @@ const DOMAIN_CURRENCY = {
   MX: "MXN",
   FR: "EUR",
   FIFA: "USD",
+  FIFA_SHOP: "USD",
   IT: "EUR",
   ANDRE: "EUR",
   HU: "HUF",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "IT", "ANDRE", "HU"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -90,7 +91,7 @@ export default function Card({ query, onClick }) {
     priority,
   } = query;
   const currentPriority = priority ?? 5;
-  const isFifa = domain === "FIFA";
+  const isFifa = domain === "FIFA" || domain === "FIFA_SHOP";
   const isAndre = domain === "ANDRE";
   const isTicketOne = site === "TICKETONE";
   const isFuncode = site === "FUNCODE";
