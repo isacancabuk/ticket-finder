@@ -20,6 +20,7 @@ import { fetchTicketOneManifestSections } from "../manifests/fetchTicketOneManif
 import { fetchANDREManifestSections } from "../manifests/fetchANDREManifestSections.js";
 import { fetchHUManifestSections } from "../manifests/fetchHUManifestSections.js";
 import { fetchFansaleManifestSections } from "../manifests/fetchFansaleManifestSections.js";
+import { fetchStDefranceManifestSections } from "../manifests/fetchStDefranceManifestSections.js";
 import { getFrHeaders } from "../utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
 import {
@@ -48,12 +49,12 @@ router.get("/manifest-sections", async (req, res) => {
     }
 
     if (
-      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU"].includes(
+      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE"].includes(
         parsed.domain,
       ) && parsed.site !== "TICKETONE"
     ) {
       return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE ve HU etki alanları için desteklenir, alınan: ${parsed.domain}`,
+        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
       });
     }
 
@@ -135,6 +136,8 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchHUManifestSections({
         eventId: parsed.eventId,
       });
+    } else if (parsed.domain === "STDEFRANCE") {
+      result = await fetchStDefranceManifestSections();
     }
 
     if (!result.success) {
@@ -381,7 +384,7 @@ router.post("/", requireAuth, async (req, res) => {
 
     // Fetch event metadata (skip for FIFA — requires special cookies, scheduler will populate later)
     let metadata = { eventLocation: null, eventDate: null };
-    if (domain !== "FIFA" && domain !== "FIFA_SHOP") {
+    if (domain !== "FIFA" && domain !== "FIFA_SHOP" && domain !== "STDEFRANCE") {
       metadata = await fetchEventMetadata(eventUrl);
     }
 

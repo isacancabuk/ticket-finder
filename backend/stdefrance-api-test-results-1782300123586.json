@@ -1,0 +1,664 @@
+{
+  "testDate": "2026-06-24T11:22:03.586Z",
+  "totalDurationMs": 27467,
+  "entries": [
+    {
+      "timestamp": "2026-06-24 11:21:44",
+      "testName": "cookie-collection",
+      "status": 200,
+      "latencyMs": 0,
+      "cookieCount": 15,
+      "cookieNames": [
+        "SERVERID-BE-INTERNET",
+        "_ga",
+        "lang",
+        "_ga_CDRL8JNQEP",
+        "CACHE_PKP_TOKEN",
+        "PKP_ID",
+        "STX_SESSION",
+        "stx_advantage_ids",
+        "_fbp",
+        "_pk_ses.dfa3b4c7-8155-47bc-8752-d792543700bc.4481",
+        "productCat_",
+        "_pk_id.dfa3b4c7-8155-47bc-8752-d792543700bc.4481",
+        "datadome",
+        "AcpAT-v3-q-SESDF",
+        "_gcl_au"
+      ],
+      "hasDatadome": true,
+      "hasSTXSession": true,
+      "hasPKPID": true,
+      "hasCachePKPToken": true,
+      "hasAcpAT": true
+    },
+    {
+      "timestamp": "2026-06-24 11:21:44",
+      "testName": "html-parse",
+      "method": "html-parse",
+      "status": 200,
+      "latencyMs": 2,
+      "productId": "10229913747730",
+      "performanceId": "10229913760961",
+      "csrf": "3eef0267-c8a9-4707-a333-d4f47edd7561",
+      "categories": [
+        {
+          "seatCategoryId": "10229911302942",
+          "name": "Gold",
+          "priceMillicents": 216000,
+          "priceEUR": "216.00",
+          "availableBlocks": 4,
+          "availableTribunes": 2,
+          "blocks": [
+            {
+              "value": "10229912707637",
+              "text": "Tribune inter EST",
+              "level": 1
+            },
+            {
+              "value": "10229912707637_10229912707779",
+              "text": "E12",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707787",
+              "text": "E6",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707788",
+              "text": "E9",
+              "level": 2
+            },
+            {
+              "value": "10229912707676",
+              "text": "Tribune inter OUEST",
+              "level": 1
+            },
+            {
+              "value": "10229912707676_10229912707909",
+              "text": "T8",
+              "level": 2
+            }
+          ],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302950",
+          "name": "Category 1",
+          "priceMillicents": 161000,
+          "priceEUR": "161.00",
+          "availableBlocks": 22,
+          "availableTribunes": 4,
+          "blocks": [
+            {
+              "value": "10229912707638",
+              "text": "Tribune haut EST",
+              "level": 1
+            },
+            {
+              "value": "10229912707638_10229912707772",
+              "text": "D6",
+              "level": 2
+            },
+            {
+              "value": "10229912707638_10229912707773",
+              "text": "D7",
+              "level": 2
+            },
+            {
+              "value": "10229912707638_10229912707774",
+              "text": "D8",
+              "level": 2
+            },
+            {
+              "value": "10229912707638_10229912707775",
+              "text": "D9",
+              "level": 2
+            },
+            {
+              "value": "10229912707638_10229912707789",
+              "text": "G1",
+              "level": 2
+            },
+            {
+              "value": "10229912707638_10229912707790",
+              "text": "G2",
+              "level": 2
+            },
+            {
+              "value": "10229912707643",
+              "text": "Tribune haut OUEST",
+              "level": 1
+            },
+            {
+              "value": "10229912707643_10229912707895",
+              "text": "S4",
+              "level": 2
+            },
+            {
+              "value": "10229912707643_10229912707918",
+              "text": "U19",
+              "level": 2
+            },
+            {
+              "value": "10229912707643_10229912707919",
+              "text": "U2",
+              "level": 2
+            },
+            {
+              "value": "10229912707643_10229912707923",
+              "text": "U3",
+              "level": 2
+            },
+            {
+              "value": "10229912707643_10229912707924",
+              "text": "U4",
+              "level": 2
+            },
+            {
+              "value": "10229912707637",
+              "text": "Tribune inter EST",
+              "level": 1
+            },
+            {
+              "value": "10229912707637_10229912707760",
+              "text": "C3",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707761",
+              "text": "C4",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707776",
+              "text": "E1",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707780",
+              "text": "E13",
+              "level": 2
+            },
+            {
+              "value": "10229912707637_10229912707783",
+              "text": "E2",
+              "level": 2
+            },
+            {
+              "value": "10229912707676",
+              "text": "Tribune inter OUEST",
+              "level": 1
+            },
+            {
+              "value": "10229912707676_10229912707935",
+              "text": "X14",
+              "level": 2
+            },
+            {
+              "value": "10229912707676_10229912707936",
+              "text": "X15",
+              "level": 2
+            },
+            {
+              "value": "10229912707676_10229912707937",
+              "text": "X2",
+              "level": 2
+            },
+            {
+              "value": "10229912707676_10229912707938",
+              "text": "X3",
+              "level": 2
+            },
+            {
+              "value": "10229912707676_10229912707939",
+              "text": "X4",
+              "level": 2
+            },
+            {
+              "value": "10229912707676_10229912707940",
+              "text": "X5",
+              "level": 2
+            }
+          ],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302951",
+          "name": "Category 2",
+          "priceMillicents": 106000,
+          "priceEUR": "106.00",
+          "availableBlocks": 4,
+          "availableTribunes": 1,
+          "blocks": [
+            {
+              "value": "10229912707639",
+              "text": "Tribune inter SUD",
+              "level": 1
+            },
+            {
+              "value": "10229912707639_10229912707945",
+              "text": "Y1",
+              "level": 2
+            },
+            {
+              "value": "10229912707639_10229912707949",
+              "text": "Y13",
+              "level": 2
+            },
+            {
+              "value": "10229912707639_10229912707950",
+              "text": "Y14",
+              "level": 2
+            },
+            {
+              "value": "10229912707639_10229912707953",
+              "text": "Y2",
+              "level": 2
+            }
+          ],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302941",
+          "name": "Category 3",
+          "priceMillicents": 89500,
+          "priceEUR": "89.50",
+          "availableBlocks": 9,
+          "availableTribunes": 2,
+          "blocks": [
+            {
+              "value": "10229912707643",
+              "text": "Tribune haut OUEST",
+              "level": 1
+            },
+            {
+              "value": "10229912707643_10229912707920",
+              "text": "U20",
+              "level": 2
+            },
+            {
+              "value": "10229912707643_10229912707934",
+              "text": "X13",
+              "level": 2
+            },
+            {
+              "value": "10229912707652",
+              "text": "Tribune haut SUD",
+              "level": 1
+            },
+            {
+              "value": "10229912707652_10229912707956",
+              "text": "Y5",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707957",
+              "text": "Y6",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707959",
+              "text": "Y8",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707972",
+              "text": "Z5",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707973",
+              "text": "Z6",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707974",
+              "text": "Z7",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707975",
+              "text": "Z8",
+              "level": 2
+            }
+          ],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302943",
+          "name": "Catégorie 4",
+          "priceMillicents": 73000,
+          "priceEUR": "73.00",
+          "availableBlocks": 6,
+          "availableTribunes": 1,
+          "blocks": [
+            {
+              "value": "10229912707652",
+              "text": "Tribune haut SUD",
+              "level": 1
+            },
+            {
+              "value": "10229912707652_10229912707733",
+              "text": "A1",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707958",
+              "text": "Y7",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707959",
+              "text": "Y8",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707972",
+              "text": "Z5",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707974",
+              "text": "Z7",
+              "level": 2
+            },
+            {
+              "value": "10229912707652_10229912707975",
+              "text": "Z8",
+              "level": 2
+            }
+          ],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302946",
+          "name": "Gold Pitch",
+          "priceMillicents": 216000,
+          "priceEUR": "216.00",
+          "availableBlocks": 0,
+          "availableTribunes": 0,
+          "blocks": [],
+          "quantityMax": 8
+        },
+        {
+          "seatCategoryId": "10229911302935",
+          "name": "Pitch",
+          "priceMillicents": 150000,
+          "priceEUR": "150.00",
+          "availableBlocks": 0,
+          "availableTribunes": 4,
+          "blocks": [
+            {
+              "value": "10229912707677",
+              "text": "PELOUSE-PORTE A",
+              "level": 1
+            },
+            {
+              "value": "10229912707654",
+              "text": "PELOUSE-PORTE C",
+              "level": 1
+            },
+            {
+              "value": "10229912707651",
+              "text": "PELOUSE-PORTE D",
+              "level": 1
+            },
+            {
+              "value": "10229912707649",
+              "text": "PELOUSE-PORTE Z",
+              "level": 1
+            }
+          ],
+          "quantityMax": 8
+        }
+      ],
+      "jsonLd": {
+        "name": "JAŸ-Z 30 - 10 septembre 2026",
+        "image": "https://s3.eu-west-3.amazonaws.com/content-sesdf-prod-secutix-tno6a09d/images/catalog/product/med/3fbe8cc1-e304-4a73-95a9-6a19e68c084a.jpg",
+        "startDate": "2026-09-10T19:00:00Z",
+        "location": {
+          "address": "23 avenue Jules Rimet, 93210, SAINT-DENIS LA PLAINE, FR",
+          "name": "Stade de France",
+          "type": "CivicStructure"
+        },
+        "offers": {
+          "url": "https://billets.stadefrance.com:443/api/1/redirect/product/performance?id=10229913760961",
+          "lowPrice": "€73.00",
+          "highPrice": "€216.00",
+          "availability": "http://schema.org/InStock",
+          "type": "AggregateOffer",
+          "category": "primary"
+        },
+        "context": "http://schema.org",
+        "@type": "Event"
+      }
+    },
+    {
+      "timestamp": "2026-06-24 11:21:45",
+      "testName": "browser-fetch: seatmap/availability (withPriceRange=true)",
+      "method": "browser-fetch",
+      "status": 400,
+      "latencyMs": 217,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "contentType": "application/json;charset=UTF-8",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:21:47",
+      "testName": "browser-fetch: seatmap/availability (withPriceRange=false)",
+      "method": "browser-fetch",
+      "status": 400,
+      "latencyMs": 314,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "contentType": "application/json;charset=UTF-8",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:21:49",
+      "testName": "browser-fetch: seatmap/availability (no secure prefix)",
+      "method": "browser-fetch",
+      "status": 400,
+      "latencyMs": 227,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "contentType": "application/json;charset=UTF-8",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:21:51",
+      "testName": "browser-fetch: X-Secutix-Host header ekli",
+      "method": "browser-fetch",
+      "status": 200,
+      "latencyMs": 305,
+      "bodyLength": 10759,
+      "bodyPreview": "{\"priceRangeCategories\":[{\"id\":10229911302942,\"name\":{\"en\":\"Gold\",\"fr\":\"Carré Or\"},\"rank\":2,\"bgColor\":\"844200\",\"textColor\":\"000000\",\"sameBlockRestrictionMode\":\"NONE\",\"minPrice\":216000,\"maxPrice\":216000,\"blocks\":[{\"id\":10229912707898,\"name\":{\"en\":\"S7\",\"fr\":\"S7\"}},{\"id\":10229912707927,\"name\":{\"en\":\"U7\",\"fr\":\"U7\"}},{\"id\":10229912707777,\"name\":{\"en\":\"E10\",\"fr\":\"E10\"}},{\"id\":10229912707778,\"name\":{\"en\":\"E11\",\"fr\":\"E11\"}},{\"id\":10229912707779,\"name\":{\"en\":\"E12\",\"fr\":\"E12\"}},{\"id\":10229912707787,\"name\"",
+      "contentType": "application/json;charset=UTF-8",
+      "jsonKeys": [
+        "priceRangeCategories",
+        "addedSeats",
+        "productType",
+        "maxAllowedSeats",
+        "priceFilters"
+      ],
+      "categories": [
+        {
+          "id": 10229911302942,
+          "name": "Gold",
+          "blockCount": 12,
+          "totalAvailability": 124,
+          "minPrice": 216000,
+          "maxPrice": 216000
+        },
+        {
+          "id": 10229911302950,
+          "name": "Category 1",
+          "blockCount": 33,
+          "totalAvailability": 2572,
+          "minPrice": 161000,
+          "maxPrice": 161000
+        },
+        {
+          "id": 10229911302951,
+          "name": "Category 2",
+          "blockCount": 11,
+          "totalAvailability": 133,
+          "minPrice": 106000,
+          "maxPrice": 106000
+        },
+        {
+          "id": 10229911302941,
+          "name": "Category 3",
+          "blockCount": 11,
+          "totalAvailability": 181,
+          "minPrice": 89500,
+          "maxPrice": 89500
+        },
+        {
+          "id": 10229911302943,
+          "name": "Catégorie 4",
+          "blockCount": 8,
+          "totalAvailability": 97,
+          "minPrice": 73000,
+          "maxPrice": 73000
+        },
+        {
+          "id": 10229911302946,
+          "name": "Gold Pitch",
+          "blockCount": 0,
+          "totalAvailability": 749,
+          "minPrice": 216000,
+          "maxPrice": 216000
+        },
+        {
+          "id": 10229911302935,
+          "name": "Pitch",
+          "blockCount": 0,
+          "totalAvailability": 2891,
+          "minPrice": 150000,
+          "maxPrice": 150000
+        }
+      ],
+      "totalAvailableTickets": 6747
+    },
+    {
+      "timestamp": "2026-06-24 11:21:54",
+      "testName": "got-scraping: seatmap/availability (withPriceRange=true)",
+      "method": "got-scraping",
+      "status": 400,
+      "latencyMs": 540,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:21:56",
+      "testName": "got-scraping: seatmap/availability (withPriceRange=false)",
+      "method": "got-scraping",
+      "status": 400,
+      "latencyMs": 308,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:21:59",
+      "testName": "got-scraping: seatmap/availability (no secure prefix)",
+      "method": "got-scraping",
+      "status": 400,
+      "latencyMs": 385,
+      "bodyLength": 112,
+      "bodyPreview": "{\"errors\":[{\"errorCode\":\"BAD_REQUEST_FORMAT\",\"errorMessage\":\"Missing/incorrect context header X-Secutix-Host\"}]}",
+      "jsonKeys": [
+        "errors"
+      ]
+    },
+    {
+      "timestamp": "2026-06-24 11:22:01",
+      "testName": "got-scraping: X-Secutix-Host header ekli",
+      "method": "got-scraping",
+      "status": 200,
+      "latencyMs": 357,
+      "bodyLength": 10759,
+      "bodyPreview": "{\"priceRangeCategories\":[{\"id\":10229911302942,\"name\":{\"en\":\"Gold\",\"fr\":\"Carré Or\"},\"rank\":2,\"bgColor\":\"844200\",\"textColor\":\"000000\",\"sameBlockRestrictionMode\":\"NONE\",\"minPrice\":216000,\"maxPrice\":216000,\"blocks\":[{\"id\":10229912707898,\"name\":{\"en\":\"S7\",\"fr\":\"S7\"}},{\"id\":10229912707927,\"name\":{\"en\":\"U7\",\"fr\":\"U7\"}},{\"id\":10229912707777,\"name\":{\"en\":\"E10\",\"fr\":\"E10\"}},{\"id\":10229912707778,\"name\":{\"en\":\"E11\",\"fr\":\"E11\"}},{\"id\":10229912707779,\"name\":{\"en\":\"E12\",\"fr\":\"E12\"}},{\"id\":10229912707787,\"name\"",
+      "jsonKeys": [
+        "priceRangeCategories",
+        "addedSeats",
+        "productType",
+        "maxAllowedSeats",
+        "priceFilters"
+      ],
+      "categories": [
+        {
+          "id": 10229911302942,
+          "name": "Gold",
+          "blockCount": 12,
+          "totalAvailability": 124,
+          "minPrice": 216000,
+          "maxPrice": 216000
+        },
+        {
+          "id": 10229911302950,
+          "name": "Category 1",
+          "blockCount": 33,
+          "totalAvailability": 2572,
+          "minPrice": 161000,
+          "maxPrice": 161000
+        },
+        {
+          "id": 10229911302951,
+          "name": "Category 2",
+          "blockCount": 11,
+          "totalAvailability": 133,
+          "minPrice": 106000,
+          "maxPrice": 106000
+        },
+        {
+          "id": 10229911302941,
+          "name": "Category 3",
+          "blockCount": 11,
+          "totalAvailability": 181,
+          "minPrice": 89500,
+          "maxPrice": 89500
+        },
+        {
+          "id": 10229911302943,
+          "name": "Catégorie 4",
+          "blockCount": 8,
+          "totalAvailability": 97,
+          "minPrice": 73000,
+          "maxPrice": 73000
+        },
+        {
+          "id": 10229911302946,
+          "name": "Gold Pitch",
+          "blockCount": 0,
+          "totalAvailability": 749,
+          "minPrice": 216000,
+          "maxPrice": 216000
+        },
+        {
+          "id": 10229911302935,
+          "name": "Pitch",
+          "blockCount": 0,
+          "totalAvailability": 2891,
+          "minPrice": 150000,
+          "maxPrice": 150000
+        }
+      ],
+      "totalAvailableTickets": 6747
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "tokens": {
+    "seatmapOptions": null,
+    "seatMapHandlerUrl": null,
+    "metadata": {
+      "eventName": "PITBULL",
+      "eventLocation": "Unipol Dome (Arena Milano), MILANO",
+      "eventDate": "2026-11-09"
+    },
+    "priceCategories": [
+      {
+        "id": 1,
+        "name": "Parterre in Piedi",
+        "priceAsInt": 104720,
+        "priceEur": 104.72,
+        "priceCents": 10472,
+        "formattedPrice": "€&nbsp;104,72",
+        "available": false
+      },
+      {
+        "id": 2,
+        "name": "1 Settore Numerato",
+        "priceAsInt": 139220,
+        "priceEur": 139.22,
+        "priceCents": 13922,
+        "formattedPrice": "€&nbsp;139,22",
+        "available": false
+      },
+      {
+        "id": 3,
+        "name": "2 Settore Numerato",
+        "priceAsInt": 116220,
+        "priceEur": 116.22,
+        "priceCents": 11622,
+        "formattedPrice": "€&nbsp;116,22",
+        "available": false
+      },
+      {
+        "id": 4,
+        "name": "3 Settore Numerato",
+        "priceAsInt": 93220,
+        "priceEur": 93.22,
+        "priceCents": 9322,
+        "formattedPrice": "€&nbsp;93,22",
+        "available": false
+      },
+      {
+        "id": 5,
+        "name": "4 Settore Numerato",
+        "priceAsInt": 87470,
+        "priceEur": 87.47,
+        "priceCents": 8747,
+        "formattedPrice": "€&nbsp;87,47",
+        "available": false
+      },
+      {
+        "id": 6,
+        "name": "5 Settore Numerato",
+        "priceAsInt": 75970,
+        "priceEur": 75.97,
+        "priceCents": 7597,
+        "formattedPrice": "€&nbsp;75,97",
+        "available": false
+      },
+      {
+        "id": 7,
+        "name": "6 Settore Numerato",
+        "priceAsInt": 64470,
+        "priceEur": 64.47,
+        "priceCents": 6447,
+        "formattedPrice": "€&nbsp;64,47",
+        "available": false
+      },
+      {
+        "id": 8,
+        "name": "7 Settore Numerato",
+        "priceAsInt": 58720,
+        "priceEur": 58.72,
+        "priceCents": 5872,
+        "formattedPrice": "€&nbsp;58,72",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/pitbull-unipol-dome-arena-milano-21402259/",
+    "liteMode": true
+  },
+  "_harvestedAt": 1782293536804
+}

@@ -45,6 +45,8 @@ function getDisplayStatus(query) {
 function getQuerySite(q) {
   // FIFA_SHOP domain → separate platform from resale FIFA
   if (q.domain === "FIFA_SHOP") return "fifa_shop";
+  // STDEFRANCE domain → separate platform
+  if (q.domain === "STDEFRANCE") return "stdefrance";
 
   if (q.site) {
     if (q.site.toLowerCase() === "ticketone") return "ticketone";

@@ -2,6 +2,7 @@ import prisma from "../prisma.js";
 import axios from "axios";
 import { fetchFIFA } from "../fetchers/fetch-fifa.js";
 import { fetchFIFAShop } from "../fetchers/fetch-fifa-shop.js";
+import { fetchStDefrance } from "../fetchers/fetch-stdefrance.js";
 import { fetchMX } from "../fetchers/fetch-mx.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
 import { fetchFR } from "../fetchers/fetch-fr.js";
@@ -95,7 +96,7 @@ const EU_DOMAIN_CONFIG = {
  */
 
 export async function runQuery(queryId, options = {}) {
-  const { fifaSharedData = null, fifaShopSharedData = null } = options;
+  const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null } = options;
   const query = await prisma.query.findUnique({
     where: { id: queryId },
   });
@@ -235,7 +236,7 @@ export async function runQuery(queryId, options = {}) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null = broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE" || query.site === "FANSALE") {
+      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "FANSALE") {
         // FIFA, FR, IT, ANDRE, HU and TICKETONE: Ayrı section'lara bölme.
         // API tüm kategorileri/blokları tek yanıtta döndürür.
         // Bu fetcher'lar multi-section eşleştirmeyi dahili olarak tek çağrıda yapar.
@@ -516,6 +517,92 @@ export async function runQuery(queryId, options = {}) {
               errorCategory: "FIFA_SHOP_TEMP_403",
             };
           }
+        } else if (query.domain === "STDEFRANCE") {
+          sectionResult = await fetchStDefrance({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            dbEventName: query.eventName || null,
+            _sharedData: stdefranceSharedData,
+          });
+
+          // Handle cooldown skip
+          if (sectionResult._sdfCooldownSkipped) {
+            console.log(
+              `[runQuery] SdF query ${queryId} skipped (cooldown active) — preserving previous state`,
+            );
+            const latencyMs = Date.now() - start;
+            await prisma.checkResult.create({
+              data: {
+                queryId: queryId,
+                status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                isAvailable: query.isAvailable ?? false,
+                foundPrice: query.foundPrice ?? null,
+                priceExceeded: query.priceExceeded ?? false,
+                foundSection: query.foundSection ?? null,
+                placesCount: query.placesCount ?? null,
+                eventName: query.eventName,
+                errorMessage: sectionResult.errorMessage,
+                latencyMs,
+              },
+            });
+            await prisma.query.update({
+              where: { id: queryId },
+              data: { lastCheckedAt: new Date() },
+            });
+            return {
+              ...query,
+              updatedQuery: query,
+              previousStatus: query.status,
+              previousIsAvailable: query.isAvailable,
+              currentStatus: query.status,
+              currentIsAvailable: query.isAvailable,
+              foundPrice: query.foundPrice,
+              priceExceeded: query.priceExceeded,
+              errorMessage: sectionResult.errorMessage,
+              errorCategory: "COOLDOWN_SKIP",
+            };
+          }
+
+          // Handle availability 403 — soft temporary state
+          if (sectionResult._sdfAvail403) {
+            console.log(
+              `[runQuery] SdF query ${queryId} got availability 403 — SOFT TEMPORARY, preserving previous state ` +
+              `(status=${query.status}, foundPrice=${query.foundPrice}, foundSection=${query.foundSection}, priceExceeded=${query.priceExceeded})`,
+            );
+            const latencyMs = Date.now() - start;
+            await prisma.checkResult.create({
+              data: {
+                queryId: queryId,
+                status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                isAvailable: query.isAvailable ?? false,
+                foundPrice: query.foundPrice ?? null,
+                priceExceeded: query.priceExceeded ?? false,
+                foundSection: query.foundSection ?? null,
+                placesCount: query.placesCount ?? null,
+                eventName: query.eventName,
+                errorMessage: sectionResult.errorMessage,
+                latencyMs,
+              },
+            });
+            await prisma.query.update({
+              where: { id: queryId },
+              data: { lastCheckedAt: new Date() },
+            });
+            return {
+              ...query,
+              updatedQuery: query,
+              previousStatus: query.status,
+              previousIsAvailable: query.isAvailable,
+              currentStatus: query.status,
+              currentIsAvailable: query.isAvailable,
+              foundPrice: query.foundPrice,
+              priceExceeded: query.priceExceeded,
+              errorMessage: sectionResult.errorMessage,
+              errorCategory: "SDF_TEMP_403",
+            };
+          }
         } else if (query.domain === "MX") {
           // MX domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
           // Bu dal sadece güvenlik amaçlı korunuyor.
@@ -607,7 +694,7 @@ export async function runQuery(queryId, options = {}) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -624,7 +711,7 @@ export async function runQuery(queryId, options = {}) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -737,6 +824,7 @@ export async function runQuery(queryId, options = {}) {
               "Ticketmaster IT Event",
               "FIFA Event",
               "FIFA Shop Event",
+              "Stade de France Event",
             ].includes(query.eventName)) && { eventName: result.eventName }),
         ...(result.eventDate &&
           !query.eventDate && { eventDate: result.eventDate }),
@@ -789,6 +877,7 @@ export async function runQuery(queryId, options = {}) {
       _fifaSharedPayload: query.domain === "FIFA" ? (result._sharedPayload || null) : null,
       // FIFA Shop grouped execution: pass shared payload to scheduler (domain-specific)
       _fifaShopSharedPayload: query.domain === "FIFA_SHOP" ? (result._sharedPayload || null) : null,
+      _stdefranceSharedPayload: query.domain === "STDEFRANCE" ? (result._sharedPayload || null) : null,
     };
   } catch (dbErr) {
     console.error(

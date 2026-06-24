@@ -1,121 +1,45 @@
-import { gotScraping } from "got-scraping";
 import { readFile } from "fs/promises";
 
-const MAX_COOKIE_AGE_MS = 5 * 60 * 1000; // 5 dakika
+const MAX_COOKIE_AGE_MS = 5 * 60 * 1000; // 5 dakika — health check only
+
+// Proxy server URL — must match fifa-shop-harvester.js
+const PROXY_BASE_URL = "http://localhost:3847";
 
 // Cache: aynı perfId için productId ve metadata tekrar çekilmesin
 // Resale cache'inden tamamen bağımsız
 const shopMetadataCache = new Map();
 
-// ── Rate limiting (bağımsız — resale ile paylaşılmaz) ───────────────
-const MIN_REQUEST_INTERVAL_MS = 15000; // İstekler arası minimum 15 saniye
-let shopConsecutive403Count = 0;
-let shopLastRequestTime = 0;
-
-// Metadata keys written by the harvester — must never appear in Cookie header
-const COOKIE_METADATA_KEYS = new Set(["_harvestedAt", "_readinessChecks"]);
-
 /**
- * Enforces minimum 15s between requests. No cooldown, no jitter.
- * Independent from resale rate limiter.
+ * Health-check: Verifies harvester is alive by checking cookie file freshness.
+ * No longer reads cookies for API calls — those go through the proxy.
+ * Throws if harvester appears to be down.
  */
-async function waitForRateLimit() {
-  const now = Date.now();
-  const elapsed = now - shopLastRequestTime;
-  if (elapsed < MIN_REQUEST_INTERVAL_MS) {
-    const waitMs = MIN_REQUEST_INTERVAL_MS - elapsed;
-    console.log(
-      `[FIFA-SHOP] ⏳ Rate limit: waiting ${(waitMs / 1000).toFixed(1)}s before next request`,
-    );
-    await new Promise((r) => setTimeout(r, waitMs));
-  }
-
-  shopLastRequestTime = Date.now();
-  return { skip: false };
-}
-
-/**
- * Logs 403 but does NOT activate any cooldown (aggressive mode).
- */
-function activateCooldown() {
-  shopConsecutive403Count++;
-  console.warn(
-    `[FIFA-SHOP] ⚠️ 403 detected (${shopConsecutive403Count} consecutive) — NO cooldown (aggressive mode)`,
-  );
-}
-
-/**
- * Resets consecutive 403 counter on successful response.
- */
-function resetCooldownEscalation() {
-  if (shopConsecutive403Count > 0) {
-    console.log(
-      `[FIFA-SHOP] ✅ Successful response — resetting consecutive 403 counter (was ${shopConsecutive403Count})`,
-    );
-    shopConsecutive403Count = 0;
-  }
-}
-
-/**
- * Validates that the shop cookie map contains all critical cookies
- * required for a working FIFA shop session.
- *
- * @param {object} cookieMap - key/value map of cookies
- * @returns {{ valid: boolean, missing: string[] }}
- */
-function validateShopCookies(cookieMap) {
-  const missing = [];
-
-  if (!cookieMap.datadome) missing.push("datadome");
-  if (!cookieMap.STX_SESSION && !cookieMap.PKP_ID) missing.push("STX_SESSION/PKP_ID");
-  if (!cookieMap.CACHE_PKP_TOKEN) missing.push("CACHE_PKP_TOKEN");
-
-  // Check for any AcpAT cookie (shop variant — not necessarily *-Resale)
-  const hasAuthCookie = Object.keys(cookieMap).some(
-    (k) => k.startsWith("AcpAT"),
-  );
-  if (!hasAuthCookie) missing.push("AcpAT-* (any variant)");
-
-  return { valid: missing.length === 0, missing };
-}
-
-/**
- * Reads cookies from fifa-shop-cookies.json.
- * Returns them as a Cookie header string.
- * Throws if the file is missing, cookies are too old,
- * or critical session cookies are missing.
- *
- * @returns {Promise<string>} - Cookie header string (name=value; name=value; ...)
- */
-async function loadFifaShopCookies() {
+async function checkHarvesterHealth() {
   let raw;
   try {
     raw = await readFile("fifa-shop-cookies.json", "utf-8");
   } catch {
     throw new Error(
-      "FIFA_SHOP_COOKIE_MISSING: fifa-shop-cookies.json dosyası bulunamadı. Lütfen FIFA Shop cookie harvester'ı çalıştırın.",
+      "FIFA_SHOP_HARVESTER_DOWN: fifa-shop-cookies.json dosyası bulunamadı. Lütfen FIFA Shop Harvester'ı çalıştırın.",
     );
   }
 
-  // Safe JSON parse — handle corrupted or half-written files
   let allCookies;
   try {
     allCookies = JSON.parse(raw);
   } catch (parseErr) {
     throw new Error(
-      `FIFA_SHOP_COOKIE_CORRUPTED: fifa-shop-cookies.json parse edilemedi (${parseErr.message}). Dosya yarım yazılmış olabilir.`,
+      `FIFA_SHOP_COOKIE_CORRUPTED: fifa-shop-cookies.json parse edilemedi (${parseErr.message}).`,
     );
   }
 
-  // Shop cookies are stored under "shop" key
   const shopCookies = allCookies.shop;
   if (!shopCookies || typeof shopCookies !== "object") {
     throw new Error(
-      `FIFA_SHOP_COOKIE_MISSING: "shop" key'i için çerez bulunamadı. fifa-shop-cookies.json içinde ${Object.keys(allCookies).join(", ")} key'leri var.`,
+      `FIFA_SHOP_HARVESTER_DOWN: "shop" key'i için çerez bulunamadı.`,
     );
   }
 
-  // Age check
   const age = Date.now() - (shopCookies._harvestedAt || 0);
   if (age > MAX_COOKIE_AGE_MS) {
     const ageMin = Math.round(age / 60000);
@@ -134,66 +58,68 @@ async function loadFifaShopCookies() {
     );
     process.exit(1);
   }
+}
 
-  // Validate critical cookies are present
-  const { valid, missing } = validateShopCookies(shopCookies);
-  if (!valid) {
-    console.error(
-      `[FIFA-SHOP] ❌ Cookie validation failed — missing critical cookies: ${missing.join(", ")}`,
-    );
-    throw new Error(
-      `FIFA_SHOP_COOKIE_INCOMPLETE: Shop session eksik — missing: ${missing.join(", ")}. Harvester çalışıyor mu kontrol edin.`,
-    );
+/**
+ * Fetches availability data from the FIFA Shop proxy server.
+ *
+ * @param {string} perfId
+ * @param {string} productId
+ * @returns {Promise<object>} - Parsed JSON response from the availability API
+ */
+async function fetchAvailabilityViaProxy(perfId, productId) {
+  const url = `${PROXY_BASE_URL}/api/availability?perfId=${perfId}&productId=${productId}`;
+
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  } catch (err) {
+    // Connection refused = harvester not running
+    if (err.cause?.code === "ECONNREFUSED" || err.message.includes("ECONNREFUSED") || err.message.includes("fetch failed")) {
+      throw new Error(
+        "FIFA_SHOP_PROXY_DOWN: Proxy sunucusuna bağlanılamadı (localhost:3847). FIFA Shop Harvester çalışmıyor olabilir.",
+      );
+    }
+    if (err.name === "TimeoutError") {
+      throw new Error(
+        "FIFA_SHOP_PROXY_TIMEOUT: Proxy 30s timeout aştı.",
+      );
+    }
+    throw err;
   }
 
-  // Build cookie string — exclude metadata keys (never send as browser cookies)
-  return Object.entries(shopCookies)
-    .filter(([k]) => !COOKIE_METADATA_KEYS.has(k) && !k.startsWith("_"))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("; ");
+  if (response.status === 200) {
+    return { status: 200, data: await response.json() };
+  }
+
+  // Parse error body
+  let errorBody = {};
+  try {
+    errorBody = await response.json();
+  } catch {
+    // Non-JSON error response
+  }
+
+  if (response.status === 403) {
+    return { status: 403, error: errorBody.error || "DATADOME_BLOCKED" };
+  }
+  if (response.status === 503) {
+    return { status: 503, error: errorBody.error || "BROWSER_NOT_READY", reason: errorBody.reason };
+  }
+  if (response.status === 502) {
+    return { status: 502, error: errorBody.error || "BROWSER_DEAD" };
+  }
+
+  return { status: response.status, error: errorBody.error || `HTTP_${response.status}` };
 }
 
 /**
- * Common headers for FIFA Shop requests, mimicking a real Chrome browser.
+ * Fetches metadata (productId, eventName, etc.) from the FIFA Shop proxy server.
+ *
+ * @param {string} perfId
+ * @returns {Promise<object>} - { productId, eventName, eventDate, eventLocation }
  */
-function buildHeaders(
-  cookieString,
-  perfId,
-  baseUrl = "https://fwc26-shop-usd.tickets.fifa.com",
-) {
-  const referer = perfId
-    ? `${baseUrl}/secure/selection/event/seat/performance/${perfId}/lang/en`
-    : `${baseUrl}/`;
-  const hostFromUrl = new URL(baseUrl).hostname;
-  return {
-    Cookie: cookieString,
-    "User-Agent":
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-    Accept:
-      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-    Referer: referer,
-    Origin: baseUrl,
-    "X-Secutix-Host": hostFromUrl,
-    "Sec-Ch-Ua":
-      '"Chromium";v="148", "Google Chrome";v="148", "Not/A)Brand";v="99"',
-    "Sec-Ch-Ua-Mobile": "?0",
-    "Sec-Ch-Ua-Platform": '"macOS"',
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "same-origin",
-    "Upgrade-Insecure-Requests": "1",
-  };
-}
-
-/**
- * Fetches the HTML page for a given perfId and extracts:
- *  - productId (from product_description_header CSS class)
- *  - eventName (from JSON-LD or og:title)
- *  - eventDate
- */
-async function fetchShopPageMetadata(perfId, cookieString, baseUrl) {
+async function fetchMetadataViaProxy(perfId) {
   // Check cache first
   if (shopMetadataCache.has(perfId)) {
     const cached = shopMetadataCache.get(perfId);
@@ -204,147 +130,47 @@ async function fetchShopPageMetadata(perfId, cookieString, baseUrl) {
   }
 
   console.log(
-    `[FIFA-SHOP] 🔄 Phase: Fetching metadata page (perfId=${perfId})`,
+    `[FIFA-SHOP] 🔄 Phase: Fetching metadata via proxy (perfId=${perfId})`,
   );
 
-  const pageUrl = `${baseUrl}/secure/selection/event/seat/performance/${perfId}/lang/en`;
+  const url = `${PROXY_BASE_URL}/api/metadata?perfId=${perfId}`;
 
   let response;
   try {
-    response = await gotScraping({
-      url: pageUrl,
-      headers: buildHeaders(cookieString, perfId, baseUrl),
-      headerGeneratorOptions: {
-        browsers: [{ name: "chrome", minVersion: 148, maxVersion: 148 }],
-        operatingSystems: ["macos"],
-      },
-      timeout: { request: 15000 },
-      maxRedirects: 3,
-      followRedirect: true,
-    });
-  } catch (reqErr) {
-    // Catch redirect loops and provide actionable error
-    if (reqErr.message?.includes("Redirected") || reqErr.code === "ERR_TOO_MANY_REDIRECTS") {
-      console.error(
-        `[FIFA-SHOP] ❌ Metadata page redirect loop detected (perfId=${perfId}). ` +
-        `This usually means cookies are expired or were harvested from a different flow. ` +
-        `Run the FIFA Shop cookie harvester to get fresh shop cookies.`,
-      );
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  } catch (err) {
+    if (err.cause?.code === "ECONNREFUSED" || err.message.includes("ECONNREFUSED") || err.message.includes("fetch failed")) {
       throw new Error(
-        `FIFA_SHOP_PAGE_ERROR: Redirect loop — cookies likely expired or invalid. Shop Harvester'ı yeniden çalıştırın.`,
+        "FIFA_SHOP_PROXY_DOWN: Proxy sunucusuna bağlanılamadı. FIFA Shop Harvester çalışmıyor olabilir.",
       );
     }
-    throw reqErr;
-  }
-
-  if (response.statusCode !== 200) {
-    if (response.statusCode === 403) {
-      activateCooldown();
+    if (err.name === "TimeoutError") {
+      throw new Error("FIFA_SHOP_PROXY_TIMEOUT: Metadata proxy 30s timeout aştı.");
     }
-    console.error(
-      `[FIFA-SHOP] ❌ Metadata page failed: HTTP ${response.statusCode} (perfId=${perfId})`,
-    );
-    throw new Error(
-      `FIFA_SHOP_PAGE_ERROR: Sayfa ${response.statusCode} döndürdü (perfId=${perfId})`,
-    );
+    throw err;
   }
 
-  const body = response.body;
+  if (response.status !== 200) {
+    let errorBody = {};
+    try { errorBody = await response.json(); } catch { /* ignore */ }
 
-  // Extract productId from: product_description_header product_{id}
-  const productMatch = body.match(/product_description_header\s+product_(\d+)/);
-  if (!productMatch) {
-    console.error(
-      `[FIFA-SHOP] ❌ Metadata parse failed: productId not found in page HTML (perfId=${perfId})`,
-    );
-    throw new Error(
-      "FIFA_SHOP_PARSE_ERROR: productId sayfada bulunamadı. Oturum süresi dolmuş olabilir.",
-    );
-  }
-  const productId = productMatch[1];
-
-  // Extract metadata from schema.org JSON-LD (most reliable source)
-  let eventName = null;
-  let eventDate = null;
-  let eventLocation = null;
-
-  const ldJsonMatch = body.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  if (ldJsonMatch) {
-    try {
-      const schema = JSON.parse(ldJsonMatch[1]);
-
-      if (schema.name) {
-        eventName = schema.name;
-      }
-
-      if (schema.startDate) {
-        const d = new Date(schema.startDate);
-        const day = String(d.getUTCDate()).padStart(2, "0");
-        const month = String(d.getUTCMonth() + 1).padStart(2, "0");
-        const year = d.getUTCFullYear();
-        const hours = String(d.getUTCHours()).padStart(2, "0");
-        const mins = String(d.getUTCMinutes()).padStart(2, "0");
-        eventDate = `${day}.${month}.${year} - ${hours}:${mins}`;
-      }
-
-      if (schema.location?.name) {
-        eventLocation = schema.location.name;
-      }
-    } catch {
-      // JSON parse failed — fall through to regex fallbacks
+    if (response.status === 403) {
+      throw new Error("FIFA_SHOP_PAGE_ERROR: Metadata page DataDome tarafından engellendi (403).");
     }
-  }
-
-  // Fallback: og:title extraction
-  if (!eventName) {
-    const ogMatch = body.match(
-      /<meta\s+property="og:title"\s+content="([^"]+)"/,
-    );
-    if (ogMatch) {
-      const ogTitle = ogMatch[1];
-      if (/\bvs\.?\b/i.test(ogTitle)) {
-        eventName = ogTitle;
-      } else {
-        console.log(
-          `[FIFA-SHOP] ℹ️ og:title doesn't contain team info, skipping as eventName: "${ogTitle}"`,
-        );
-        if (!eventDate || !eventLocation) {
-          const ogParts = ogTitle.split("|").map((s) => s.trim());
-          if (ogParts.length >= 2) {
-            if (!eventLocation && ogParts[0]) {
-              eventLocation = ogParts[0];
-            }
-            if (!eventDate && ogParts[1]) {
-              eventDate = ogParts[1];
-            }
-          }
-        }
-      }
+    if (response.status === 503) {
+      throw new Error(`FIFA_SHOP_PROXY_NOT_READY: Browser shop sayfasında değil: ${errorBody.reason || "unknown"}`);
     }
-  }
-
-  // Fallback: team name extraction from HTML spans
-  if (!eventName) {
-    const hostMatch = body.match(
-      /<span class="team host">\s*([^<]+?)\s*(?:<img)/s,
-    );
-    const opposingMatch = body.match(
-      /class="team opposing">[\s\S]*?<img[^>]*>\s*([\s\S]*?)\s*<\/span>/,
-    );
-    if (hostMatch && opposingMatch) {
-      const home = hostMatch[1].trim();
-      const away = opposingMatch[1].trim();
-      if (home && away) {
-        eventName = `${home} vs ${away}`;
-      }
+    if (response.status === 422) {
+      throw new Error("FIFA_SHOP_PARSE_ERROR: productId sayfada bulunamadı. Oturum süresi dolmuş olabilir.");
     }
+    throw new Error(`FIFA_SHOP_PAGE_ERROR: Metadata proxy HTTP ${response.status} döndürdü`);
   }
 
-  const metadata = { productId, eventName, eventDate, eventLocation };
+  const metadata = await response.json();
   shopMetadataCache.set(perfId, metadata);
 
   console.log(
-    `[FIFA-SHOP] ✅ Metadata fetched: productId=${productId} eventName="${eventName || "?"}" eventDate="${eventDate || "?"}"`,
+    `[FIFA-SHOP] ✅ Metadata fetched via proxy: productId=${metadata.productId} eventName="${metadata.eventName || "?"}" eventDate="${metadata.eventDate || "?"}"`,
   );
 
   return metadata;
@@ -548,7 +374,7 @@ export function evaluateFIFAShopCategories(data, { section, minSeats = 1, maxPri
 }
 
 /**
- * Checks ticket availability on FIFA WC26 Shop via the seatmap availability API.
+ * Checks ticket availability on FIFA WC26 Shop via the browser proxy.
  * Shop-only — resale variant is handled by fetch-fifa.js.
  *
  * NOTE: This function handles ALL sections in a single API call.
@@ -576,7 +402,6 @@ export async function fetchFIFAShop({
 }) {
   const start = Date.now();
   const perfId = eventId;
-  const baseUrl = "https://fwc26-shop-usd.tickets.fifa.com";
 
   // ── Grouped execution: skip all HTTP calls, just evaluate ──
   if (_sharedData) {
@@ -605,13 +430,12 @@ export async function fetchFIFAShop({
     };
   }
 
-  // ── Phase: Load and validate cookies ──
-  console.log(`[FIFA-SHOP] 🔄 Phase: Loading cookies for shop`);
-  let cookieString;
+  // ── Phase: Health check — is the harvester alive? ──
+  console.log(`[FIFA-SHOP] 🔄 Phase: Checking harvester health`);
   try {
-    cookieString = await loadFifaShopCookies();
+    await checkHarvesterHealth();
   } catch (err) {
-    console.error(`[FIFA-SHOP] ❌ Cookie/session error: ${err.message}`);
+    console.error(`[FIFA-SHOP] ❌ Harvester health check failed: ${err.message}`);
     return {
       success: false,
       errorMessage: err.message,
@@ -622,19 +446,6 @@ export async function fetchFIFAShop({
   }
 
   try {
-    // ── Phase: Rate limit check ──
-    const rateLimitResult = await waitForRateLimit();
-    if (rateLimitResult.skip) {
-      return {
-        success: false,
-        errorMessage: rateLimitResult.skipReason,
-        errorCategory: "COOLDOWN_SKIP",
-        retryable: true,
-        _fifaShopCooldownSkipped: true,
-        latencyMs: Date.now() - start,
-      };
-    }
-
     // ── Phase: Get productId ──
     let productId = cachedProductId;
     let eventName = null;
@@ -648,7 +459,7 @@ export async function fetchFIFAShop({
 
     if (productId && !needsEventName) {
       console.log(
-        `[FIFA-SHOP] ➕ Using DB-cached productId=${productId} — skipping metadata page fetch`,
+        `[FIFA-SHOP] ➕ Using DB-cached productId=${productId} — skipping metadata fetch`,
       );
       if (shopMetadataCache.has(perfId)) {
         const cached = shopMetadataCache.get(perfId);
@@ -661,114 +472,96 @@ export async function fetchFIFAShop({
     } else {
       if (productId && needsEventName) {
         console.log(
-          `[FIFA-SHOP] 🔄 productId=${productId} is cached but eventName is missing/generic ("${dbEventName || "null"}") — fetching metadata page to populate name`,
+          `[FIFA-SHOP] 🔄 productId=${productId} is cached but eventName is missing/generic ("${dbEventName || "null"}") — fetching metadata to populate name`,
         );
       }
-      const cacheHadEntry = shopMetadataCache.has(perfId);
-      const metadata = await fetchShopPageMetadata(perfId, cookieString, baseUrl);
+      const metadata = await fetchMetadataViaProxy(perfId);
       if (!productId) {
         productId = metadata.productId;
       }
       eventName = metadata.eventName;
       eventDate = metadata.eventDate;
 
-      // Wait 8–15s ONLY after a real HTTP request (not in-memory cache hit)
-      if (!cacheHadEntry) {
-        const metaGapMs = 8000 + Math.random() * 7000;
-        console.log(
-          `[FIFA-SHOP] ⏳ Metadata fetched via HTTP — waiting ${(metaGapMs / 1000).toFixed(1)}s before availability API call`,
-        );
-        await new Promise((r) => setTimeout(r, metaGapMs));
-      }
+      // Wait 3-6s after metadata fetch before availability call (less than before since proxy handles timing)
+      const metaGapMs = 3000 + Math.random() * 3000;
+      console.log(
+        `[FIFA-SHOP] ⏳ Metadata fetched — waiting ${(metaGapMs / 1000).toFixed(1)}s before availability API call`,
+      );
+      await new Promise((r) => setTimeout(r, metaGapMs));
     }
 
-    // ── Phase: Availability API call ──
+    // ── Phase: Availability API call via proxy ──
     console.log(
-      `[FIFA-SHOP] 🔄 Phase: Calling availability API (perfId=${perfId} productId=${productId})`,
+      `[FIFA-SHOP] 🔄 Phase: Calling availability API via proxy (perfId=${perfId} productId=${productId})`,
     );
 
-    // Re-read cookies fresh before availability call (may have been refreshed by harvester)
-    let freshCookieString;
-    try {
-      freshCookieString = await loadFifaShopCookies();
-    } catch {
-      freshCookieString = cookieString; // fallback to original
-    }
+    const proxyResult = await fetchAvailabilityViaProxy(perfId, productId);
 
-    const availUrl =
-      `${baseUrl}/tnwr/v1/secure/seatmap/availability` +
-      `?perfId=${perfId}&productId=${productId}` +
-      `&isSeasonTicketMode=false&advantageId=&withPriceRange=true` +
-      `&ppid=&reservationIdx=&crossSellId=&baseOperationIdsString=`;
-
-    const availResponse = await gotScraping({
-      url: availUrl,
-      headers: {
-        ...buildHeaders(freshCookieString, perfId, baseUrl),
-        Accept: "application/json, text/plain, */*",
-        "Sec-Fetch-Dest": "empty",
-        "Sec-Fetch-Mode": "cors",
-      },
-      headerGeneratorOptions: {
-        browsers: [{ name: "chrome", minVersion: 148, maxVersion: 148 }],
-        operatingSystems: ["macos"],
-      },
-      timeout: { request: 15000 },
-    });
-
-    if (availResponse.statusCode !== 200) {
-      if (availResponse.statusCode === 403) {
-        activateCooldown();
-        console.warn(
-          `[FIFA-SHOP] ⚠️ Availability API 403 — SOFT TEMPORARY block (no cooldown, will retry next tick). ` +
-          `${shopConsecutive403Count} consecutive 403s so far.`,
-        );
-        return {
-          success: false,
-          errorMessage: `FIFA_SHOP_AVAIL_403: Availability API temporarily blocked (403) — ${shopConsecutive403Count} consecutive`,
-          errorCategory: "FIFA_SHOP_TEMP_403",
-          httpStatus: 403,
-          retryable: true,
-          _fifaShopAvail403: true,
-          latencyMs: Date.now() - start,
-          _extractedProductId: productId,
-        };
-      }
-      console.error(
-        `[FIFA-SHOP] ❌ Availability API failed: HTTP ${availResponse.statusCode}`,
+    // Handle proxy error responses
+    if (proxyResult.status === 403) {
+      console.warn(
+        `[FIFA-SHOP] ⚠️ Availability API 403 via proxy — DataDome block. Session may need recovery.`,
       );
       return {
         success: false,
-        errorMessage: `FIFA_SHOP_AVAIL_ERROR: Availability API ${availResponse.statusCode} döndürdü`,
+        errorMessage: `FIFA_SHOP_AVAIL_403: Availability API blocked (403 via proxy)`,
+        errorCategory: "FIFA_SHOP_TEMP_403",
+        httpStatus: 403,
+        retryable: true,
+        _fifaShopAvail403: true,
+        latencyMs: Date.now() - start,
+        _extractedProductId: productId,
+      };
+    }
+
+    if (proxyResult.status === 503) {
+      console.warn(
+        `[FIFA-SHOP] ⚠️ Proxy returned 503 — browser not ready: ${proxyResult.reason || "unknown"}`,
+      );
+      return {
+        success: false,
+        errorMessage: `FIFA_SHOP_PROXY_NOT_READY: ${proxyResult.reason || "Browser not on shop domain"}`,
+        errorCategory: "FIFA_SHOP_TEMP_403",
+        retryable: true,
+        _fifaShopAvail403: true,
+        latencyMs: Date.now() - start,
+        _extractedProductId: productId,
+      };
+    }
+
+    if (proxyResult.status === 502) {
+      console.warn(
+        `[FIFA-SHOP] ⚠️ Proxy returned 502 — browser session dead`,
+      );
+      return {
+        success: false,
+        errorMessage: `FIFA_SHOP_PROXY_DEAD: Browser session is dead`,
+        errorCategory: "FIFA_SHOP_TEMP_403",
+        retryable: true,
+        _fifaShopAvail403: true,
+        latencyMs: Date.now() - start,
+        _extractedProductId: productId,
+      };
+    }
+
+    if (proxyResult.status !== 200) {
+      console.error(
+        `[FIFA-SHOP] ❌ Proxy returned unexpected status: ${proxyResult.status}`,
+      );
+      return {
+        success: false,
+        errorMessage: `FIFA_SHOP_PROXY_ERROR: Proxy returned HTTP ${proxyResult.status}`,
         errorCategory: "HTTP_ERROR",
-        httpStatus: availResponse.statusCode,
+        httpStatus: proxyResult.status,
         retryable: true,
         latencyMs: Date.now() - start,
         _extractedProductId: productId,
       };
     }
 
-    let data;
-    try {
-      data = JSON.parse(availResponse.body);
-    } catch {
-      console.error(
-        `[FIFA-SHOP] ❌ Availability API response is not valid JSON`,
-      );
-      return {
-        success: false,
-        errorMessage: "FIFA_SHOP_PARSE_ERROR: Availability API JSON parse edilemedi",
-        errorCategory: "PARSING_ERROR",
-        retryable: false,
-        latencyMs: Date.now() - start,
-        _extractedProductId: productId,
-      };
-    }
-
     // ── Phase: Process priceRangeCategories ──
-    resetCooldownEscalation();
+    const data = proxyResult.data;
 
-    // Evaluate categories using the shop-specific helper
     const evalResult = evaluateFIFAShopCategories(data, {
       section,
       minSeats,
@@ -778,7 +571,7 @@ export async function fetchFIFAShop({
     const latencyMs = Date.now() - start;
 
     console.log(
-      `[FIFA-SHOP] ✅ Availability API success: available=${evalResult.isAvailable} price=${evalResult.foundPrice} ` +
+      `[FIFA-SHOP] ✅ Availability via proxy: available=${evalResult.isAvailable} price=${evalResult.foundPrice} ` +
       `foundSection="${evalResult.foundSection || "none"}" priceExceeded=${evalResult.priceExceeded} (${latencyMs}ms)`,
     );
 
@@ -793,7 +586,7 @@ export async function fetchFIFAShop({
       _sharedPayload: { data, productId, eventName, eventDate },
     };
   } catch (err) {
-    // Only clear cache on page-level errors
+    // Clear metadata cache on page-level errors
     if (
       err.message.includes("FIFA_SHOP_PAGE_ERROR") ||
       err.message.includes("FIFA_SHOP_PARSE_ERROR")
@@ -803,13 +596,14 @@ export async function fetchFIFAShop({
 
     console.error(`[FIFA-SHOP] ❌ Unexpected error: ${err.message}`);
 
+    // Proxy connection errors should be treated as soft temporary errors
+    const isProxyError = err.message.includes("FIFA_SHOP_PROXY_");
     return {
       success: false,
       errorMessage: err.message,
-      errorCategory: err.message.startsWith("FIFA_SHOP_")
-        ? "SCRAPING_ERROR"
-        : "UNKNOWN",
+      errorCategory: isProxyError ? "FIFA_SHOP_TEMP_403" : (err.message.startsWith("FIFA_SHOP_") ? "SCRAPING_ERROR" : "UNKNOWN"),
       retryable: true,
+      _fifaShopAvail403: isProxyError,
       latencyMs: Date.now() - start,
     };
   }

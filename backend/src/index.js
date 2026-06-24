@@ -13,6 +13,7 @@ import {
   getNextFRQueryToRun,
   getNextFansaleQueryToRun,
   getNextFIFAShopQueryToRun,
+  getNextStDefranceQueryToRun,
 } from "./services/getNextQueryToRun.js";
 
 const app = express();
@@ -67,7 +68,7 @@ if (mode === "all" || mode === "fansale") {
   startScheduler("fansale", getNextFansaleQueryToRun, 30 * 1000);
 }
 if (mode === "all" || mode === "fifa_shop") {
-  startScheduler("fifa-shop", getNextFIFAShopQueryToRun, 30 * 1000, 15 * 1000);
+  startScheduler("fifa-shop", getNextFIFAShopQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");
@@ -84,4 +85,11 @@ if (mode === "fansale_cookie") {
 if (mode === "fifa_shop_cookie") {
   console.log("FIFA Shop Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/fifa-shop-harvester.js").catch(console.error);
+}
+if (mode === "all" || mode === "stdefrance") {
+  startScheduler("stdefrance", getNextStDefranceQueryToRun, 60 * 1000, 30 * 1000);
+}
+if (mode === "stdefrance_cookie") {
+  console.log("Stade de France Cookie Harvester (Puppeteer) çalıştırılıyor...");
+  import("./fetchers/stdefrance-harvester.js").catch(console.error);
 }

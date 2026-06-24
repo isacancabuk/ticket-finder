@@ -1,0 +1,116 @@
+{
+  "tokens": {
+    "seatmapOptions": null,
+    "seatMapHandlerUrl": null,
+    "metadata": {
+      "eventName": "Muse",
+      "eventLocation": "Unipol Dome (Arena Milano), MILANO",
+      "eventDate": "2026-11-21"
+    },
+    "priceCategories": [
+      {
+        "id": 1,
+        "name": "Primo Settore Corridoio",
+        "priceAsInt": 149500,
+        "priceEur": 149.5,
+        "priceCents": 14950,
+        "formattedPrice": "€&nbsp;149,50",
+        "available": false
+      },
+      {
+        "id": 2,
+        "name": "Primo Settore",
+        "priceAsInt": 138000,
+        "priceEur": 138,
+        "priceCents": 13800,
+        "formattedPrice": "€&nbsp;138,00",
+        "available": false
+      },
+      {
+        "id": 3,
+        "name": "Secondo Settore Corridoio",
+        "priceAsInt": 126500,
+        "priceEur": 126.5,
+        "priceCents": 12650,
+        "formattedPrice": "€&nbsp;126,50",
+        "available": false
+      },
+      {
+        "id": 4,
+        "name": "Secondo Settore",
+        "priceAsInt": 115000,
+        "priceEur": 115,
+        "priceCents": 11500,
+        "formattedPrice": "€&nbsp;115,00",
+        "available": false
+      },
+      {
+        "id": 5,
+        "name": "Terzo Settore Corridoio",
+        "priceAsInt": 103500,
+        "priceEur": 103.5,
+        "priceCents": 10350,
+        "formattedPrice": "€&nbsp;103,50",
+        "available": false
+      },
+      {
+        "id": 6,
+        "name": "Terzo Settore",
+        "priceAsInt": 92000,
+        "priceEur": 92,
+        "priceCents": 9200,
+        "formattedPrice": "€&nbsp;92,00",
+        "available": false
+      },
+      {
+        "id": 7,
+        "name": "Quarto Settore Corridoio",
+        "priceAsInt": 92000,
+        "priceEur": 92,
+        "priceCents": 9200,
+        "formattedPrice": "€&nbsp;92,00",
+        "available": false
+      },
+      {
+        "id": 8,
+        "name": "Quarto Settore",
+        "priceAsInt": 80500,
+        "priceEur": 80.5,
+        "priceCents": 8050,
+        "formattedPrice": "€&nbsp;80,50",
+        "available": false
+      },
+      {
+        "id": 9,
+        "name": "Quinto Settore",
+        "priceAsInt": 69000,
+        "priceEur": 69,
+        "priceCents": 6900,
+        "formattedPrice": "€&nbsp;69,00",
+        "available": false
+      },
+      {
+        "id": 10,
+        "name": "Sesto Settore",
+        "priceAsInt": 57500,
+        "priceEur": 57.5,
+        "priceCents": 5750,
+        "formattedPrice": "€&nbsp;57,50",
+        "available": false
+      },
+      {
+        "id": 11,
+        "name": "Parterre",
+        "priceAsInt": 103500,
+        "priceEur": 103.5,
+        "priceCents": 10350,
+        "formattedPrice": "€&nbsp;103,50",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/muse-unipol-dome-arena-milano-21850572/",
+    "liteMode": true
+  },
+  "_harvestedAt": 1782293137618
+}

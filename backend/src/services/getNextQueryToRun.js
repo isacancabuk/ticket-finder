@@ -349,3 +349,34 @@ export async function getNextFIFAShopQueryToRun() {
   return selectByPriorityScore(candidates);
 }
 
+/**
+ * Returns the next Stade de France query that should be checked.
+ * Used by the dedicated Stade de France scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextStDefranceQueryToRun() {
+  // Prioritise never-checked queries
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "STDEFRANCE",
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "STDEFRANCE",
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+

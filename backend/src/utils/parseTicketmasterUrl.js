@@ -90,6 +90,26 @@ export function parseTicketmasterUrl(url) {
     };
   }
 
+  // ── Stade de France URL handling ──────────────────────────
+  // Pattern: billets.stadefrance.com/selection/event/date?productId=10229913747730
+  if (hostname.includes("stadefrance.com")) {
+    const productId = parsed.searchParams.get("productId");
+    if (!productId || !/^\d+$/.test(productId)) {
+      throw new Error(
+        `Stade de France URL must contain a numeric productId query parameter, got: "${productId}"`,
+      );
+    }
+    return {
+      site: "STDEFRANCE",
+      domain: "STDEFRANCE",
+      eventId: productId,
+      eventSlug: null,
+      eventName: "Stade de France Event",
+      eventUrl: url,
+    };
+  }
+
+
   // ── Funcode URL handling ──────────────────────────────────
   if (hostname.includes("funcode.hu")) {
     const segments = parsed.pathname.split("/").filter(Boolean);
