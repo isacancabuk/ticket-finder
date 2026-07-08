@@ -14,6 +14,8 @@ import { fetchFansale } from "../fetchers/fetch-fansale.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
+import { fetchTicketSelection, TICKET_SELECTION_DOMAINS } from "../utils/fetchTicketSelection.js";
+import { resolvePageExperience } from "../utils/resolvePageExperience.js";
 import {
   evaluateAvailability,
   calculatePlacesCount,
@@ -40,6 +42,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.de/",
     origin: "https://www.ticketmaster.de",
     priceDomain: "de",
+    enablePrefixMatch: false,
   },
   ES: {
     baseUrl: "https://availability.ticketmaster.es/api/v2/TM_ES/availability",
@@ -47,6 +50,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.es/",
     origin: "https://www.ticketmaster.es",
     priceDomain: "es",
+    enablePrefixMatch: false,
   },
   NL: {
     baseUrl: "https://availability.ticketmaster.nl/api/v2/TM_NL/availability",
@@ -54,6 +58,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.nl/",
     origin: "https://www.ticketmaster.nl",
     priceDomain: "nl",
+    enablePrefixMatch: true,  // NL picker'da levels (1, 2, V) + compound codes (1-102) gösterilir
   },
   PL: {
     baseUrl: "https://availability.ticketmaster.pl/api/v2/TM_PL/availability",
@@ -61,6 +66,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.pl/",
     origin: "https://www.ticketmaster.pl",
     priceDomain: "pl",
+    enablePrefixMatch: true,  // PL compound codes (D-D1, G-G15, K1-K11) ve level matching
   },
   BE: {
     baseUrl: "https://availability.ticketmaster.be/api/v2/TM_BE/availability",
@@ -68,6 +74,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.be/",
     origin: "https://www.ticketmaster.be",
     priceDomain: "be",
+    enablePrefixMatch: true,  // BE picker'da levels (TR, BA, P) + compound codes (TR-103) gösterilir
   },
   SE: {
     baseUrl: "https://availability.ticketmaster.se/api/v2/TM_SE/availability",
@@ -75,6 +82,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.se/",
     origin: "https://www.ticketmaster.se",
     priceDomain: "se",
+    enablePrefixMatch: true,  // SE picker'da da compound (A-A1) ve level (A) kodları kullanılabilir
   },
   CH: {
     baseUrl: "https://availability.ticketmaster.ch/api/v2/TM_CH/availability",
@@ -82,6 +90,7 @@ const EU_DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.ch/",
     origin: "https://www.ticketmaster.ch",
     priceDomain: "ch",
+    enablePrefixMatch: false,
   },
 };
 
@@ -96,7 +105,7 @@ const EU_DOMAIN_CONFIG = {
  */
 
 export async function runQuery(queryId, options = {}) {
-  const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null } = options;
+  const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null, andreSharedData = null } = options;
   const query = await prisma.query.findUnique({
     where: { id: queryId },
   });
@@ -142,18 +151,34 @@ export async function runQuery(queryId, options = {}) {
         Cookie: cookie,
       };
 
-      try {
-        const res = await axios.get(apiUrl, { headers, timeout: 10000 });
-        const data = res.data;
+      let data;
+      let res;
+      let hasBlockOrEmpty = false;
 
-        if (!data || typeof data !== "object" || !Array.isArray(data.groups)) {
+      try {
+        res = await axios.get(apiUrl, {
+          headers,
+          timeout: 10000,
+          validateStatus: (status) => status < 500,
+        });
+        data = res.data;
+
+        if (
+          res.status === 403 ||
+          (data && typeof data === "object" && data.response === "block") ||
+          (data && Array.isArray(data.groups) && data.groups.length === 0)
+        ) {
+          hasBlockOrEmpty = true;
+        }
+
+        if (!hasBlockOrEmpty && (!data || typeof data !== "object" || !Array.isArray(data.groups))) {
           result = {
             success: false,
             errorMessage: "PARSING_ERROR: response missing expected structure",
             errorCategory: "PARSING_ERROR",
             httpStatus: res.status,
           };
-        } else {
+        } else if (!hasBlockOrEmpty) {
           // Single fetch succeeded — evaluate in memory
           const placesCount = calculatePlacesCount(data);
           const offersMap = buildOffersMap(data);
@@ -169,6 +194,7 @@ export async function runQuery(queryId, options = {}) {
             maxPrice: query.maxPrice,
             placesCount,
             domain: query.domain,
+            enablePrefixMatch: config.enablePrefixMatch ?? false,
           });
 
           result = {
@@ -182,6 +208,7 @@ export async function runQuery(queryId, options = {}) {
           };
         }
       } catch (fetchErr) {
+        // Only trigger catch for actual network failures or 5xx
         const normalized = normalizeError(fetchErr);
         result = {
           success: false,
@@ -190,6 +217,41 @@ export async function runQuery(queryId, options = {}) {
           httpStatus: normalized.httpStatus,
           retryable: normalized.retryable,
         };
+      }
+
+      // ── staticMap / block fallback (ES, BE, CH) ──
+      if (hasBlockOrEmpty && TICKET_SELECTION_DOMAINS.includes(query.domain)) {
+        const pageExperience = await resolvePageExperience(
+          query.domain,
+          query.eventId,
+          query.eventUrl,
+          query.eventLocation
+        );
+
+        if (pageExperience === "staticMap") {
+          const latencyMs = Date.now() - start;
+          const sectionString = query.section ? query.section.trim() : null;
+          const tsFallback = await fetchTicketSelection(
+            query.eventId,
+            sectionString,
+            query.maxPrice,
+            latencyMs,
+            query.domain,
+            query.minSeats || 1
+          );
+
+          if (tsFallback.success) {
+            result = {
+              success: true,
+              isAvailable: tsFallback.isAvailable,
+              foundPrice: tsFallback.foundPrice,
+              priceExceeded: tsFallback.priceExceeded,
+              foundSections: tsFallback.foundSection ? [tsFallback.foundSection] : [],
+              placesCount: tsFallback.placesCount || 0,
+              eventName: query.eventName || "Static Map Event",
+            };
+          }
+        }
       }
     } else {
       // ── Non-EU/Custom domains: UK, MX, FR, FIFA, IT ──────────────────────
@@ -641,6 +703,7 @@ export async function runQuery(queryId, options = {}) {
             section: section,
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
+            _sharedData: andreSharedData,
           });
         } else if (query.domain === "HU") {
           sectionResult = await fetchHU({
@@ -878,6 +941,7 @@ export async function runQuery(queryId, options = {}) {
       // FIFA Shop grouped execution: pass shared payload to scheduler (domain-specific)
       _fifaShopSharedPayload: query.domain === "FIFA_SHOP" ? (result._sharedPayload || null) : null,
       _stdefranceSharedPayload: query.domain === "STDEFRANCE" ? (result._sharedPayload || null) : null,
+      _andreSharedPayload: query.domain === "ANDRE" ? (result._sharedPayload || null) : null,
     };
   } catch (dbErr) {
     console.error(

@@ -20,15 +20,31 @@ const headersDE = {
 };
 
 /**
- * Checks if a sorted array of seat numbers contains at least `n` consecutive values.
- * e.g. [14, 15, 16, 17, 18] with n=3 → true (14,15,16)
+ * Detects the dominant step (gap) between adjacent seats.
+ * step=1: 1,2,3,4  |  step=2: 2,4,6,8 or 1,3,5,7
+ */
+function detectStep(sortedSeats) {
+  if (sortedSeats.length < 2) return 1;
+  let count1 = 0, count2 = 0;
+  for (let i = 1; i < sortedSeats.length; i++) {
+    const gap = sortedSeats[i] - sortedSeats[i - 1];
+    if (gap === 1) count1++;
+    else if (gap === 2) count2++;
+  }
+  return count2 > count1 ? 2 : 1;
+}
+
+/**
+ * Checks if a sorted array of seat numbers contains at least `n` adjacent seats.
+ * Step-aware: auto-detects step=1 or step=2 numbering patterns.
  */
 function hasConsecutiveSeats(sortedSeats, n) {
   if (sortedSeats.length < n) return false;
-
+  if (n <= 1) return true;
+  const step = detectStep(sortedSeats);
   let run = 1;
   for (let i = 1; i < sortedSeats.length; i++) {
-    if (sortedSeats[i] === sortedSeats[i - 1] + 1) {
+    if (sortedSeats[i] === sortedSeats[i - 1] + step) {
       run++;
       if (run >= n) return true;
     } else {

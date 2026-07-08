@@ -46,14 +46,30 @@ function decodeAvailability(availArray) {
 }
 
 /**
+ * Detects the dominant step (gap) between adjacent seats.
+ */
+function detectStep(sortedSeats) {
+  if (sortedSeats.length < 2) return 1;
+  let count1 = 0, count2 = 0;
+  for (let i = 1; i < sortedSeats.length; i++) {
+    const gap = sortedSeats[i] - sortedSeats[i - 1];
+    if (gap === 1) count1++;
+    else if (gap === 2) count2++;
+  }
+  return count2 > count1 ? 2 : 1;
+}
+
+/**
  * Checks consecutive available seats given sorted seat IDs.
+ * Step-aware: auto-detects step=1 or step=2 numbering patterns.
  */
 function hasConsecutiveSeats(sortedSeatIds, minSeats) {
   if (sortedSeatIds.length < minSeats) return false;
   if (minSeats <= 1) return sortedSeatIds.length >= 1;
+  const step = detectStep(sortedSeatIds);
   let run = 1;
   for (let i = 1; i < sortedSeatIds.length; i++) {
-    if (sortedSeatIds[i] === sortedSeatIds[i - 1] + 1) {
+    if (sortedSeatIds[i] === sortedSeatIds[i - 1] + step) {
       run++;
       if (run >= minSeats) return true;
     } else {

@@ -1,6 +1,8 @@
 import { connect } from "puppeteer-real-browser";
 import { writeFile, readFile, rename } from "fs/promises";
+import { mkdirSync } from "fs";
 import express from "express";
+import path from "path";
 
 // ── Configuration ─────────────────────────────────────────────────────
 const COOKIE_CHECK_INTERVAL_MS = 30 * 1000;     // Check readiness every 30s (was 15s — less DOM access)
@@ -778,9 +780,15 @@ async function main() {
   console.log("─── (Resale'deki gibi — ana sayfada kalmayın) ───");
   console.log("─── Harvester oturum hazır olana kadar cookie kaydetmeyecek ───\n");
 
+  const shopSessionDir = path.resolve("shop-session-puppeteer");
+  mkdirSync(shopSessionDir, { recursive: true });
+
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
+    customConfig: {
+      userDataDir: shopSessionDir,
+    },
   });
 
   // Create the mutex for request serialization

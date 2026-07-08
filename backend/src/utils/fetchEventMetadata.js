@@ -117,7 +117,7 @@ export async function fetchEventMetadata(eventUrl) {
       const eventId = match ? match[1] : null;
       if (eventId) {
         // 1. Fetch JWT token from sales API
-        const salesUrl = `https://shopping-api.paylogic.com/sales/${eventId}`;
+        const salesUrl = `https://shopping-api.protected.paylogic.com/sales/${eventId}`;
         const salesRes = await axios.get(salesUrl, {
           timeout: 10000,
           headers: {
@@ -129,7 +129,7 @@ export async function fetchEventMetadata(eventUrl) {
 
         if (token) {
           // 2. Fetch storefront using the JWT Bearer token
-          const metadataUrl = `https://shopping-api.paylogic.com/storefront?sale=https://shopping-api.paylogic.com/sales/${eventId}`;
+          const metadataUrl = `https://shopping-api.protected.paylogic.com/storefront?sale=https://shopping-api.protected.paylogic.com/sales/${eventId}`;
           const res = await axios.get(metadataUrl, {
             timeout: 10000,
             headers: {
@@ -369,7 +369,15 @@ export async function fetchEventMetadata(eventUrl) {
           eventDate = json.startDate.split("T")[0];
         }
 
-        return { eventLocation, eventDate };
+        // Extract pageExperience if present in next.js state/html to handle staticMap check
+        let pageExperience = "ismAvailable";
+        const peMatch = html.match(/"pageExperience"\s*:\s*"([^"]+)"/);
+        if (peMatch) {
+          pageExperience = peMatch[1];
+        }
+
+        const finalLocation = eventLocation ? `${eventLocation}||${pageExperience}` : `||${pageExperience}`;
+        return { eventLocation: finalLocation, eventDate };
       } catch {
         // JSON parse failed for this block — try next one
         continue;

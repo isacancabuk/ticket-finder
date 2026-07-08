@@ -30,6 +30,17 @@ import {
 
 const router = express.Router();
 
+function sanitizeQuery(q) {
+  if (!q) return q;
+  if (q.eventLocation && q.eventLocation.includes("||")) {
+    return {
+      ...q,
+      eventLocation: q.eventLocation.split("||")[0]
+    };
+  }
+  return q;
+}
+
 // ── Manifest sections helper ────
 router.get("/manifest-sections", async (req, res) => {
   try {
@@ -263,7 +274,7 @@ router.get("/", async (req, res) => {
     }),
   );
 
-  res.json(enriched);
+  res.json(enriched.map(sanitizeQuery));
 });
 
 // ── Create a new query (with inputs + parsing + metadata) ── 🔒 Protected ────
@@ -422,7 +433,7 @@ router.post("/", requireAuth, async (req, res) => {
         },
       });
 
-      res.status(201).json(query);
+      res.status(201).json(sanitizeQuery(query));
     } catch (err) {
       console.error("[POST /] prisma.query.create error:", err);
       res.status(500).json({ error: `Database error: ${err.message}` });
@@ -437,7 +448,7 @@ router.post("/", requireAuth, async (req, res) => {
 router.post("/:id/run", requireAuth, async (req, res) => {
   try {
     const updatedQuery = await runQuery(req.params.id);
-    res.json(updatedQuery);
+    res.json(sanitizeQuery(updatedQuery));
   } catch (err) {
     if (err.message === "QUERY_NOT_FOUND") {
       return res.status(404).json({ error: "Sorgu bulunamadı" });
@@ -458,7 +469,7 @@ router.patch("/:id/stop", requireAuth, async (req, res) => {
       where: { id: req.params.id },
       data: { status: "STOPPED" },
     });
-    res.json(query);
+    res.json(sanitizeQuery(query));
   } catch (err) {
     if (err.code === "P2025") {
       return res.status(404).json({ error: "Sorgu bulunamadı" });
@@ -474,7 +485,7 @@ router.patch("/:id/resume", requireAuth, async (req, res) => {
       where: { id: req.params.id },
       data: { status: "FINDING", lastErrorMessage: null },
     });
-    res.json(query);
+    res.json(sanitizeQuery(query));
   } catch (err) {
     if (err.code === "P2025") {
       return res.status(404).json({ error: "Sorgu bulunamadı" });
@@ -522,7 +533,7 @@ router.patch("/:id/purchase", requireAuth, async (req, res) => {
       where: { id: req.params.id },
       data: updateData,
     });
-    res.json(query);
+    res.json(sanitizeQuery(query));
   } catch (err) {
     if (err.code === "P2025") {
       return res.status(404).json({ error: "Sorgu bulunamadı" });
@@ -694,7 +705,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
       data: updateData,
     });
 
-    res.json(query);
+    res.json(sanitizeQuery(query));
   } catch (err) {
     // Handle query not found
     if (err.code === "P2025") {

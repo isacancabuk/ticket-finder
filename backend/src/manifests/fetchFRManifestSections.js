@@ -40,6 +40,19 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
   try {
     // 1. Get/Fetch Séance ID
     let idseanc = seanceId ? seanceId.toString() : null;
+    if (!idseanc && eventUrl) {
+      try {
+        const parsedUrl = new URL(eventUrl);
+        const segments = parsedUrl.pathname.split("/").filter(Boolean);
+        const idx = segments.indexOf("idseance");
+        if (idx !== -1 && idx + 1 < segments.length) {
+          idseanc = segments[idx + 1];
+          console.log(`[fetchFRManifestSections] Extracted seanceId ${idseanc} from eventUrl`);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
     const cachedSeance = frCache.getSeance(idmanif);
     
     if (cachedSeance) {
@@ -47,29 +60,49 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
         idseanc = cachedSeance.idseanc ? cachedSeance.idseanc.toString() : null;
       }
     } else {
-      const seancesUrl = isPack
-        ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
-        : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
-      const res = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
-      
-      const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
-      if (isHtml || (res.status === 200 && !Array.isArray(res.data) && !isPack)) {
-        const errorMsg = (typeof res.data === "string" && res.data.includes("queue-it"))
-          ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
-          : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
-        return { success: false, error: errorMsg };
-      }
-      
+      let fetchSuccess = false;
       let rawSeances = [];
-      if (res.status === 200) {
-        if (isPack) {
-          rawSeances = res.data?.seances || [];
-        } else if (Array.isArray(res.data)) {
-          rawSeances = res.data;
+
+      try {
+        const seancesUrl = isPack
+          ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
+          : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
+        const res = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
+        
+        const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
+        if (!isHtml && res.status === 200) {
+          if (isPack && res.data?.seances) {
+            rawSeances = res.data.seances;
+            fetchSuccess = true;
+          } else if (!isPack && Array.isArray(res.data)) {
+            rawSeances = res.data;
+            fetchSuccess = true;
+          }
+        }
+      } catch (err) {
+        console.warn(`[fetchFRManifestSections] Old seance API call failed, trying fallback:`, err.message);
+      }
+
+      // If old API failed and we have seanceId, try new API
+      if (!fetchSuccess && idseanc) {
+        try {
+          const newUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}?codLang=FR&codmodco=WEB`;
+          const res = await axios.get(newUrl, { headers: headersFR, timeout: 30000 });
+          const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
+          if (!isHtml && res.status === 200 && res.data && typeof res.data === "object" && res.data.idseanc) {
+            const seanceObj = {
+              ...res.data,
+              fromNewApi: true
+            };
+            rawSeances = [seanceObj];
+            fetchSuccess = true;
+          }
+        } catch (err) {
+          console.error(`[fetchFRManifestSections] New single-seance API also failed:`, err.message);
         }
       }
 
-      if (res.status === 200 && rawSeances.length > 0) {
+      if (fetchSuccess && rawSeances.length > 0) {
         if (!idseanc) {
           const activeSeance = rawSeances.find(s => s.hasPlacesDispo) || rawSeances[0];
           idseanc = activeSeance.idseanc ? activeSeance.idseanc.toString() : null;
@@ -78,7 +111,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       } else {
         return {
           success: false,
-          error: "Bu etkinlik için aktif bir seans bulunamadı.",
+          error: "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.",
         };
       }
     }
@@ -92,27 +125,25 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
     // 2. Fetch Pricing Grid (for Categories)
     let priceMap = frCache.getPriceMap(idseanc);
     if (!priceMap) {
-      if (isPack) {
-        const cachedSeance = frCache.getSeance(idmanif);
-        const seanceObj = cachedSeance?.seancesArray?.find(s => s.idseanc.toString() === idseanc.toString());
-        if (seanceObj && Array.isArray(seanceObj.infoCategories)) {
-          priceMap = {};
-          const categoryNames = {};
-          seanceObj.infoCategories.forEach(item => {
-            const catCode = item.llcCatPl || item.codCatPl;
-            const priceEuros = item.priceMin || item.priceOrdre;
-            if (catCode && priceEuros != null) {
-              priceMap[catCode] = priceEuros;
-              const desc = item.llgCatPl || item.llcCatPl || catCode;
-              categoryNames[catCode] = desc;
-              sectionsList.push({
-                code: catCode,
-                name: `Paket Kategori: ${desc} (${priceEuros} €)`,
-              });
-            }
-          });
-          frCache.setPriceMap(idseanc, priceMap, categoryNames);
-        }
+      const cachedSeance = frCache.getSeance(idmanif);
+      const seanceObj = cachedSeance?.seancesArray?.find(s => s.idseanc.toString() === idseanc.toString());
+      if (seanceObj && Array.isArray(seanceObj.infoCategories) && seanceObj.infoCategories.length > 0) {
+        priceMap = {};
+        const categoryNames = {};
+        seanceObj.infoCategories.forEach(item => {
+          const catCode = isPack ? (item.llcCatPl || item.codCatPl) : item.codCatPl;
+          const priceEuros = item.priceMin || item.priceOrdre;
+          if (catCode && priceEuros != null) {
+            priceMap[catCode] = priceEuros;
+            const desc = item.llgCatPl || item.llcCatPl || catCode;
+            categoryNames[catCode] = desc;
+            sectionsList.push({
+              code: catCode,
+              name: isPack ? `Paket Kategori: ${desc} (${priceEuros} €)` : `Kategori: ${desc} (${priceEuros} €)`,
+            });
+          }
+        });
+        frCache.setPriceMap(idseanc, priceMap, categoryNames);
       } else {
         try {
           const priceUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/ism/${idseanc}/${partnerId}?codCodMod=WEB&codLang=FR`;

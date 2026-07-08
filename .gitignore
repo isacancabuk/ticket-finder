@@ -1,4 +1,8 @@
 node_modules
 .env
 .DS_Store
-backend/scratch/
+backend/scratch*
+
+# Puppeteer session directories (per-harvester isolation)
+backend/resale-session-puppeteer/
+backend/shop-session-puppeteer/

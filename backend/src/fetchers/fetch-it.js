@@ -49,11 +49,24 @@ function matchesSection(seatSection, targetSection) {
   );
 }
 
+function detectStep(sortedSeats) {
+  if (sortedSeats.length < 2) return 1;
+  let count1 = 0, count2 = 0;
+  for (let i = 1; i < sortedSeats.length; i++) {
+    const gap = sortedSeats[i] - sortedSeats[i - 1];
+    if (gap === 1) count1++;
+    else if (gap === 2) count2++;
+  }
+  return count2 > count1 ? 2 : 1;
+}
+
 function hasConsecutiveSeats(sortedSeats, n) {
   if (sortedSeats.length < n) return false;
+  if (n <= 1) return true;
+  const step = detectStep(sortedSeats);
   let run = 1;
   for (let i = 1; i < sortedSeats.length; i++) {
-    if (sortedSeats[i] === sortedSeats[i - 1] + 1) {
+    if (sortedSeats[i] === sortedSeats[i - 1] + step) {
       run++;
       if (run >= n) return true;
     } else {

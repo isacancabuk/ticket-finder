@@ -2,6 +2,8 @@ import prisma from "../prisma.js";
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
+import { fetchTicketSelection, TICKET_SELECTION_DOMAINS } from "../utils/fetchTicketSelection.js";
+import { resolvePageExperience } from "../utils/resolvePageExperience.js";
 import {
   evaluateAvailability,
   calculatePlacesCount,
@@ -36,6 +38,7 @@ const DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.nl/",
     origin: "https://www.ticketmaster.nl",
     priceDomain: "nl",
+    enablePrefixMatch: true,
   },
   PL: {
     baseUrl: "https://availability.ticketmaster.pl/api/v2/TM_PL/availability",
@@ -43,6 +46,7 @@ const DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.pl/",
     origin: "https://www.ticketmaster.pl",
     priceDomain: "pl",
+    enablePrefixMatch: true,
   },
   BE: {
     baseUrl: "https://availability.ticketmaster.be/api/v2/TM_BE/availability",
@@ -50,6 +54,7 @@ const DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.be/",
     origin: "https://www.ticketmaster.be",
     priceDomain: "be",
+    enablePrefixMatch: true,
   },
   SE: {
     baseUrl: "https://availability.ticketmaster.se/api/v2/TM_SE/availability",
@@ -57,6 +62,7 @@ const DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.se/",
     origin: "https://www.ticketmaster.se",
     priceDomain: "se",
+    enablePrefixMatch: true,
   },
   CH: {
     baseUrl: "https://availability.ticketmaster.ch/api/v2/TM_CH/availability",
@@ -113,12 +119,26 @@ export async function runQueryGroup(queries) {
 
   // ── Single API fetch ──────────────────────────────────────────
   let data;
+  let res;
+  let hasBlockOrEmpty = false;
   try {
-    const res = await axios.get(url, { headers, timeout: 10000 });
+    res = await axios.get(url, {
+      headers,
+      timeout: 10000,
+      validateStatus: (status) => status < 500,
+    });
     data = res.data;
 
+    if (
+      res.status === 403 ||
+      (data && typeof data === "object" && data.response === "block") ||
+      (data && Array.isArray(data.groups) && data.groups.length === 0)
+    ) {
+      hasBlockOrEmpty = true;
+    }
+
     // Response shape validation
-    if (!data || typeof data !== "object" || !Array.isArray(data.groups)) {
+    if (!hasBlockOrEmpty && (!data || typeof data !== "object" || !Array.isArray(data.groups))) {
       const bodySnippet =
         typeof data === "string"
           ? data.slice(0, 500)
@@ -147,6 +167,70 @@ export async function runQueryGroup(queries) {
     };
 
     return handleGroupError(queries, errorResult, start);
+  }
+
+  // ── staticMap / block fallback (ES, BE, CH) ──
+  if (hasBlockOrEmpty && TICKET_SELECTION_DOMAINS.includes(domain)) {
+    const pageExperience = await resolvePageExperience(
+      domain,
+      eventId,
+      queries[0].eventUrl,
+      queries[0].eventLocation
+    );
+
+    if (pageExperience === "staticMap") {
+      const latencyMs = Date.now() - start;
+      const results = [];
+
+      for (const query of queries) {
+        const sectionString = query.section ? query.section.trim() : null;
+        const tsFallback = await fetchTicketSelection(
+          eventId,
+          sectionString,
+          query.maxPrice,
+          latencyMs,
+          domain,
+          query.minSeats || 1
+        );
+
+        const isAvailable = tsFallback.success && tsFallback.isAvailable;
+        const status = isAvailable ? "FOUND" : query.status === "FOUND" ? "FOUND" : "FINDING";
+
+        try {
+          await prisma.query.update({
+            where: { id: query.id },
+            data: {
+              status,
+              isAvailable,
+              lastCheckedAt: new Date(),
+              placesCount: tsFallback.placesCount || 0,
+              foundPrice: tsFallback.foundPrice ?? null,
+              priceExceeded: tsFallback.priceExceeded ?? false,
+              foundSection: tsFallback.foundSection ?? null,
+              lastErrorMessage: null,
+            },
+          });
+        } catch (dbErr) {
+          console.error(`[runQueryGroup] DB write failed (query ${query.id}):`, dbErr);
+        }
+
+        results.push({
+          queryId: query.id,
+          success: true,
+          isAvailable,
+          foundPrice: tsFallback.foundPrice ?? null,
+          priceExceeded: tsFallback.priceExceeded ?? false,
+          foundSection: tsFallback.foundSection ?? null,
+          placesCount: tsFallback.placesCount || 0,
+          latencyMs,
+        });
+      }
+
+      console.log(
+        `[runQueryGroup] 🔗 Grouped check for "${eventName}" (eventId=${eventId}, domain=${domain}) — ticketSelection fallback used`,
+      );
+      return results;
+    }
   }
 
   // ── Shared pre-computation ────────────────────────────────────
@@ -197,6 +281,7 @@ export async function runQueryGroup(queries) {
         maxPrice: query.maxPrice,
         placesCount,
         domain: domain,
+        enablePrefixMatch: config.enablePrefixMatch ?? false,
       });
 
       // Determine status

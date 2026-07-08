@@ -331,6 +331,89 @@ export function startScheduler(
           const result = await runQuery(query.id);
           results = [result];
         }
+      } else if (query.domain === "ANDRE") {
+        // ── ANDRE eventId-based grouping ───────────────────────
+        // Paylogic seating API returns ALL sections in a single response.
+        // First sibling makes the full API call (sales → storefront → seating).
+        // Remaining siblings reuse the shared data for evaluation only (no HTTP calls).
+        const siblings = await prisma.query.findMany({
+          where: {
+            eventId: query.eventId,
+            domain: "ANDRE",
+            status: { notIn: ["STOPPED", "PURCHASED"] },
+          },
+        });
+
+        if (siblings.length > 1) {
+          const eventName = query.eventName || "Unknown Event";
+          console.log(
+            `[scheduler-${lane}] 🎻 ANDRE grouped execution: ${siblings.length} queries for "${eventName}" (eventId=${query.eventId})`,
+          );
+          results = [];
+          let sharedData = null;
+          const queryCount = siblings.length;
+
+          for (let i = 0; i < queryCount; i++) {
+            const sibling = siblings[i];
+            const isLast = i === queryCount - 1;
+            const treeChar = isLast ? "└─" : "├─";
+            const sectionLabel = sibling.section || "Tümü";
+            const seatsLabel = sibling.minSeats || 1;
+            const priceLabel = sibling.maxPrice
+              ? `€${(sibling.maxPrice / 100).toFixed(0)}`
+              : "∞";
+
+            try {
+              // First sibling: full API call. Remaining: shared data evaluation only.
+              const result = await runQuery(sibling.id, {
+                andreSharedData: sharedData,
+              });
+              results.push(result);
+
+              // Capture shared payload from first successful result
+              if (!sharedData && result._andreSharedPayload) {
+                sharedData = result._andreSharedPayload;
+                console.log(
+                  `[scheduler-${lane}]   ⚡ Captured shared Paylogic data from leader query`,
+                );
+              }
+
+              // Build match label
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr = result.foundPrice != null && result.foundPrice !== -1
+                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  : "fiyat yok";
+                const sectionStr = result.updatedQuery?.foundSection || "—";
+                matchLabel = `✅ MATCH (${priceStr} in ${sectionStr})`;
+              } else if (result.priceExceeded) {
+                const priceStr = result.foundPrice != null
+                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  : "—";
+                matchLabel = `⚠️ PRICE_EXCEEDED (${priceStr})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+
+              console.log(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+              );
+            } catch (err) {
+              console.error(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,
+              );
+            }
+          }
+        } else {
+          // Single ANDRE query — normal path
+          console.log(
+            `[scheduler-${lane}] 🎻 Running query → "${query.eventName || "Unknown Event"}"`,
+          );
+          const result = await runQuery(query.id);
+          results = [result];
+        }
       } else {
         // Non-groupable domains (UK, MX) — individual execution
         console.log(

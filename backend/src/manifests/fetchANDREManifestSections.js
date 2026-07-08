@@ -2,6 +2,8 @@ import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../utils/classifyManifestSection.js";
 
+const PAYLOGIC_API = "https://shopping-api.protected.paylogic.com";
+
 const headers = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
   Accept: "application/json, text/plain, */*",
@@ -18,7 +20,7 @@ const headers = {
 export async function fetchANDREManifestSections({ eventId }) {
   try {
     // 1. Retrieve the required JWT token from sales API
-    const salesUrl = `https://shopping-api.paylogic.com/sales/${eventId}`;
+    const salesUrl = `${PAYLOGIC_API}/sales/${eventId}`;
     const salesRes = await axios.get(salesUrl, { headers, timeout: 10000 });
     const token = salesRes.data?.jwt_token;
     if (!token) {
@@ -29,7 +31,7 @@ export async function fetchANDREManifestSections({ eventId }) {
     }
 
     // 2. Query the storefront using the JWT Bearer token
-    const url = `https://shopping-api.paylogic.com/storefront?sale=https://shopping-api.paylogic.com/sales/${eventId}`;
+    const url = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${eventId}`;
     const res = await axios.get(url, {
       headers: {
         ...headers,

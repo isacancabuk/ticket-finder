@@ -34,13 +34,30 @@ export async function getPriceMap(eventId, domain, cookie) {
 
     const nextData = JSON.parse(nextDataMatch[1]);
     
-    // Ticketmaster uses different state structures for different events/domains
-    const offerTypes = 
-      nextData?.props?.pageProps?.initialState?.event?.offerTypes || 
+    // Ticketmaster farklı event/domain'lerde farklı state yapıları kullanıyor.
+    // 3 olası yol denenir:
+    //   1. initialState.event.offerTypes (eski yapı)
+    //   2. initialReduxState.ticketSelection.ticketTypes (doğrudan erişim)
+    //   3. initialReduxState.api.queries["ticketSelection(...)"].data.ticketTypes (RTK Query cache)
+    let offerTypes =
+      nextData?.props?.pageProps?.initialState?.event?.offerTypes ||
       nextData?.props?.pageProps?.initialReduxState?.ticketSelection?.ticketTypes;
 
+    // Yol 3: RTK Query cache yapısı (DE, ES, NL vb.)
+    // ticketTypes, api.queries altında dynamic key ile saklanır:
+    //   "ticketSelection({\"eventId\":\"1291764047\"})" → .data.ticketTypes
     if (!offerTypes || !Array.isArray(offerTypes)) {
-      console.warn(`[priceMapFetcher] offerTypes or ticketTypes not found in __NEXT_DATA__ for event ${eventId}`);
+      const queries = nextData?.props?.pageProps?.initialReduxState?.api?.queries;
+      if (queries) {
+        const tsKey = Object.keys(queries).find((k) => k.startsWith("ticketSelection("));
+        if (tsKey) {
+          offerTypes = queries[tsKey]?.data?.ticketTypes;
+        }
+      }
+    }
+
+    if (!offerTypes || !Array.isArray(offerTypes)) {
+      console.warn(`[priceMapFetcher] ⚠️ offerTypes/ticketTypes bulunamadı — event ${eventId}`);
       return null;
     }
 

@@ -5,6 +5,7 @@ This document maps the Ticket Availability Checker repository to quickly point y
 See also:
 - [ARCHITECTURE.md](file:///Users/isacancabuk/ticketmasteruk/ARCHITECTURE.md) - System architecture details and dynamic logic flows.
 - [API_ENDPOINTS.md](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) - Detailed map of external & regional API endpoints queried by scrapers.
+- [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md) - Mandatory behavioral contract for all fetchers: parameter definitions, return types, and evaluation rules.
 - [CURRENT_STATE.md](file:///Users/isacancabuk/ticketmasteruk/CURRENT_STATE.md) - Feature implementation checklist and parameters reference.
 - [CHANGE_SURFACE.md](file:///Users/isacancabuk/ticketmasteruk/CHANGE_SURFACE.md) - Summary of structural updates and codebase modifications.
 
@@ -61,7 +62,7 @@ Centralized business logic for processing queries.
 - `fetch-fifa.js` - Resilient specialized scraper for FIFA using puppeteer, intelligent request throttling (15s minimum), and active session-cookie refreshes.
 - `fetch-hu.js` - Dedicated scraper for Funcode Hungary (`HU`) parsing stadium layout structures and ticket categories.
 - `fetch-ticketone.js` - Scraper for TicketOne IT leveraging session tokens to check seating availability.
-- `fetch-andre.js` - Scraper for Andre Rieu events fetching ticket details and categories via UUID event endpoints.
+- `fetch-andre.js` - Scraper for Andre Rieu events via Paylogic protected API. Uses UUID-based section/product mapping, consecutive seat detection, and supports grouped execution via `_sharedData`. See [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md).
 - `fetch-it.js` & `fetch-it-shop.js` - Scrapers for Ticketmaster Italy and Shop Ticketmaster Italy, which leverage localized token/cookie provider managers.
 - `fr-harvester.js` & `fifa-harvester.js` - Automated browser cookie harvesting & Akamai/DataDome keep-alive engines running Puppeteer.
 - `shop-harvester.js` - Background cookie harvesting daemon running Puppeteer for Shop Ticketmaster IT.

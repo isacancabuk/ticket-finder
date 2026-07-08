@@ -1,0 +1,35 @@
+{
+  "tokens": {
+    "seatmapOptions": null,
+    "seatMapHandlerUrl": null,
+    "metadata": {
+      "eventName": "Blink 182",
+      "eventLocation": "Ippodromo Snai - San Siro, MILANO",
+      "eventDate": "2027-06-13"
+    },
+    "priceCategories": [
+      {
+        "id": 1,
+        "name": "Gold Circle",
+        "priceAsInt": 115000,
+        "priceEur": 115,
+        "priceCents": 11500,
+        "formattedPrice": "€&nbsp;115,00",
+        "available": false
+      },
+      {
+        "id": 2,
+        "name": "Posto Unico",
+        "priceAsInt": 74750,
+        "priceEur": 74.75,
+        "priceCents": 7475,
+        "formattedPrice": "€&nbsp;74,75",
+        "available": false
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.ticketone.it/event/blink-182-ippodromo-snai-san-siro-21756945/",
+    "liteMode": true
+  },
+  "_harvestedAt": 1783507162435
+}

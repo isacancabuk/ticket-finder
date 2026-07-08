@@ -259,7 +259,7 @@ This document maps all the external and region-specific API endpoints queried by
 
 ### 1. Sales API
 - **File:** [fetch-andre.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-andre.js)
-- **Endpoint:** `https://shopping-api.paylogic.com/sales/{eventId}`
+- **Endpoint:** `https://shopping-api.protected.paylogic.com/sales/{eventId}`
 - **Method:** `GET`
 - **Description:** Pulls the event schema.
 - **Requirements & Credentials:**
@@ -269,7 +269,7 @@ This document maps all the external and region-specific API endpoints queried by
 
 ### 2. Storefront Metadata API
 - **File:** [fetch-andre.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-andre.js)
-- **Endpoint:** `https://shopping-api.paylogic.com/storefront?sale=https://shopping-api.paylogic.com/sales/{eventId}`
+- **Endpoint:** `https://shopping-api.protected.paylogic.com/storefront?sale=https://shopping-api.protected.paylogic.com/sales/{eventId}`
 - **Method:** `GET`
 - **Headers:**
   ```json
@@ -281,7 +281,7 @@ This document maps all the external and region-specific API endpoints queried by
 
 ### 3. Seating Availability API
 - **File:** [fetch-andre.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-andre.js)
-- **Endpoint:** `https://shopping-api.paylogic.com/storefront/seating?sale=https://shopping-api.paylogic.com/sales/{eventId}&cache_allowed=true`
+- **Endpoint:** `https://shopping-api.protected.paylogic.com/storefront/seating?sale=https://shopping-api.protected.paylogic.com/sales/{eventId}&cache_allowed=true`
 - **Method:** `GET`
 - **Headers:** Same as above (`Authorization: Bearer {jwt_token}`)
 - **Requirements & Credentials:** Shares Bearer JWT auth.

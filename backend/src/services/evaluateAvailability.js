@@ -10,15 +10,47 @@
  */
 
 /**
- * Checks if a sorted array of seat numbers contains at least `n` consecutive values.
- * e.g. [14, 15, 16, 17, 18] with n=3 → true (14,15,16)
+ * Detects the dominant step (gap) between adjacent seats.
+ * Some venues number seats 1,2,3,4 (step=1) while others use
+ * 2,4,6,8 or 1,3,5,7 (step=2, same parity).
+ *
+ * @param {number[]} sortedSeats - Numerically sorted seat numbers
+ * @returns {number} 1 or 2
+ */
+function detectStep(sortedSeats) {
+  if (sortedSeats.length < 2) return 1;
+
+  let count1 = 0;
+  let count2 = 0;
+  for (let i = 1; i < sortedSeats.length; i++) {
+    const gap = sortedSeats[i] - sortedSeats[i - 1];
+    if (gap === 1) count1++;
+    else if (gap === 2) count2++;
+  }
+
+  return count2 > count1 ? 2 : 1;
+}
+
+/**
+ * Checks if a sorted array of seat numbers contains at least `n` adjacent seats.
+ *
+ * Step-aware: Otomatik olarak koltuk numaralama pattern'ini algılar.
+ *   step=1: 14,15,16,17 (klasik ardışık)
+ *   step=2: 46,48,50,52 (çift/tek numaralama — ES Estadio La Cartuja vb.)
+ *
+ * @param {number[]} sortedSeats - Numerically sorted seat numbers
+ * @param {number} n - Minimum adjacent seats required
+ * @returns {boolean}
  */
 function hasConsecutiveSeats(sortedSeats, n) {
   if (sortedSeats.length < n) return false;
+  if (n <= 1) return true;
+
+  const step = detectStep(sortedSeats);
 
   let run = 1;
   for (let i = 1; i < sortedSeats.length; i++) {
-    if (sortedSeats[i] === sortedSeats[i - 1] + 1) {
+    if (sortedSeats[i] === sortedSeats[i - 1] + step) {
       run++;
       if (run >= n) return true;
     } else {
@@ -39,6 +71,7 @@ export function calculatePlacesCount(data) {
   if (data.groups && data.groups.length > 0) {
     const uniqueSeats = new Set();
     for (const g of data.groups) {
+      // ── Numbered seats (places) ────────────────────────────
       const places = g.places || {};
       for (const sectionKey of Object.keys(places)) {
         const rows = places[sectionKey] || {};
@@ -49,8 +82,19 @@ export function calculatePlacesCount(data) {
           }
         }
       }
+
+      // ── General Admission sections (sections.placeCount) ───
+      // GA biletlerde koltuk numarası yoktur, sadece placeCount verilir.
+      // Örn: ES → { "-P": { placeCount: 270 }, "-GD": { placeCount: 172 } }
+      const sections = g.sections || {};
+      for (const secKey of Object.keys(sections)) {
+        const sec = sections[secKey];
+        if (sec && typeof sec === "object" && sec.placeCount != null) {
+          placesCount += sec.placeCount;
+        }
+      }
     }
-    placesCount = uniqueSeats.size;
+    placesCount += uniqueSeats.size;
   }
   return placesCount;
 }
@@ -87,23 +131,44 @@ function extractSectionFromKey(key) {
 }
 
 /**
- * Prefix-aware section key eşleştirmesi.
- * Kullanıcının girdiği kısa section adı, API key'indeki section code'unun
- * prefix'i olarak eşleşir.
+ * Prefix-aware section key eşleştirmesi (iki strateji).
  *
- * Örnekler:
- *   - target="N" → key="12345-N1" (section "N1") → eşleşir (N1 starts with N)
- *   - target="N3" → key="12345-N3" → eşleşir (tam eşleşme)
- *   - target="N3" → key="12345-N1" → eşleşMEZ
+ * Strategy 1 (her zaman aktif):
+ *   Son tireden sonraki kısmı çıkar, target ile prefix eşleştir.
+ *   DE pattern: key="U-151", target="151" → extracted="151" → match ✅
+ *   CH pattern: key="E1-J1", target="J1"  → extracted="J1"  → match ✅
+ *   CH pattern: key="E1-J1", target="E1"  → extracted="J1"  → match ❌ (doğru!)
  *
- * @param {string} key - API'den gelen section key (Örn: "12345-N1")
- * @param {string} targetSection - Kullanıcının girdiği section (Örn: "N")
+ * Strategy 2 (sadece enablePrefixMatch=true iken, BE için):
+ *   Tam key'in target ile tire sınırında eşleşip eşleşmediğine bak.
+ *   BE pattern: key="TR-103", target="TR"     → "TR-103".startsWith("TR-") → match ✅
+ *   BE pattern: key="TR-103", target="TR-103" → exact match → ✅
+ *   BE pattern: key="P-",     target="P"      → "P-".startsWith("P-") → match ✅
+ *
+ *   Bu strateji CH gibi domain'lerde devre dışıdır çünkü level/section
+ *   kodları çakışabilir (E1 hem Sitzplatz level'ı hem Sektor E1 section'ı).
+ *
+ * @param {string} key - API'den gelen section key (Örn: "12345-N1", "TR-103", "P-")
+ * @param {string} targetSection - Kullanıcının girdiği section (Örn: "N", "TR", "P")
+ * @param {boolean} [enablePrefixMatch=false] - Strategy 2'yi aktifleştir (BE için)
  * @returns {boolean}
  */
-function keyMatchesSection(key, targetSection) {
-  const apiSection = extractSectionFromKey(key).toUpperCase();
+function keyMatchesSection(key, targetSection, enablePrefixMatch = false) {
   const target = targetSection.toUpperCase();
-  return apiSection.startsWith(target);
+  const keyUpper = key.toUpperCase();
+
+  // Strategy 1: Son tireden sonrası ile prefix eşleştirme (her zaman aktif)
+  const apiSection = extractSectionFromKey(key).toUpperCase();
+  if (apiSection.length > 0 && apiSection.startsWith(target)) return true;
+
+  // Strategy 2: Tam key ile tire-sınırlı prefix eşleştirme
+  // Sadece enablePrefixMatch=true iken aktif (BE domain'i için).
+  // Level/section kod çakışması olan domain'lerde (CH) devre dışı.
+  if (enablePrefixMatch) {
+    if (keyUpper === target || keyUpper.startsWith(target + "-")) return true;
+  }
+
+  return false;
 }
 
 /**
@@ -128,6 +193,7 @@ export function evaluateAvailability({
   maxPrice,
   placesCount,
   domain,
+  enablePrefixMatch = false,
 }) {
   let isAvailable = false;
   let priceExceeded = false;
@@ -163,6 +229,7 @@ export function evaluateAvailability({
       section: singleSection,
       minSeats,
       maxPrice,
+      enablePrefixMatch,
     });
 
     if (sectionResult.isAvailable) {
@@ -250,7 +317,7 @@ export function evaluateAvailability({
  * @param {number|null} params.maxPrice - Max price in cents
  * @returns {{ isAvailable: boolean, foundPrice: number|null, priceExceeded: boolean }}
  */
-function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice }) {
+function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false }) {
   const isBroadMode = !section;
 
   // ── Ayrıştırılmış fiyat takip state'leri ────────────────────────
@@ -260,6 +327,49 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
   let bestPriceExceededPrice = null;   // maxPrice'ı aşan en ucuz fiyat
   let hasAnyOfferlessMatch = false;    // offerIds boş olan group eşleşmesi var mı?
 
+  // ── Cross-group koltuk birleştirmesi ────────────────────────────
+  // Resale biletler farklı group'larda tek tek gelir ama aynı row'da
+  // yan yana olabilirler. minSeats>1 kontrolü tek group içinde başarısız
+  // olsa bile, cross-group birleştirmede ardışık koltuklar bulunabilir.
+  //
+  // Yapı: eligibleCrossGroupRows = Set<"sectionKey:rowId">
+  // Sadece minSeats>1 iken hesaplanır (minSeats=1 için gereksiz).
+  const eligibleCrossGroupRows = new Set();
+  if (minSeats > 1) {
+    // Tüm group'lardan koltukları section+row bazında topla
+    const aggregatedSeats = new Map(); // "sectionKey:rowId" → Set<seatNumber>
+    for (const g of data.groups) {
+      const places = g.places || {};
+      const matchingKeys = isBroadMode
+        ? Object.keys(places)
+        : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
+
+      for (const sectionKey of matchingKeys) {
+        const rows = places[sectionKey];
+        if (!rows) continue;
+        for (const rowId of Object.keys(rows)) {
+          const compositeKey = `${sectionKey}:${rowId}`;
+          if (!aggregatedSeats.has(compositeKey)) {
+            aggregatedSeats.set(compositeKey, new Set());
+          }
+          const seatSet = aggregatedSeats.get(compositeKey);
+          for (const seat of (rows[rowId] || [])) {
+            const num = Number(seat);
+            if (!isNaN(num)) seatSet.add(num);
+          }
+        }
+      }
+    }
+
+    // Birleştirilmiş koltuklar üzerinden ardışık koltuk kontrolü
+    for (const [compositeKey, seatSet] of aggregatedSeats) {
+      const sortedSeats = [...seatSet].sort((a, b) => a - b);
+      if (hasConsecutiveSeats(sortedSeats, minSeats)) {
+        eligibleCrossGroupRows.add(compositeKey);
+      }
+    }
+  }
+
   // ── Three-stage matching: section → seats → price ─────────
   for (const g of data.groups) {
     const places = g.places || {};
@@ -268,11 +378,13 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
     // Stage 1: Section match — prefix-aware eşleştirme
     const matchingKeys = isBroadMode
       ? Object.keys(places)
-      : Object.keys(places).filter((k) => keyMatchesSection(k, section));
+      : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
     if (matchingKeys.length === 0) continue;
 
     // Check if this group's section has enough seats
+    // İki yolla geçebilir: per-group VEYA cross-group
     let sectionHasEnoughSeats = false;
+    let passedViaCrossGroup = false;
     for (const sectionKey of matchingKeys) {
       const rows = places[sectionKey];
       if (!rows) continue;
@@ -292,8 +404,19 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
             .filter((n) => !isNaN(n))
             .sort((a, b) => a - b);
 
+          // Per-group kontrol (standart biletler için)
           if (hasConsecutiveSeats(seats, minSeats)) {
             sectionHasEnoughSeats = true;
+            break;
+          }
+
+          // Cross-group kontrol (resale biletler için)
+          // Bu group tek koltukluk olsa bile, cross-group'ta o row
+          // yeterli ardışık koltuğa sahipse geçebilir.
+          const compositeKey = `${sectionKey}:${rowId}`;
+          if (eligibleCrossGroupRows.has(compositeKey)) {
+            sectionHasEnoughSeats = true;
+            passedViaCrossGroup = true;
             break;
           }
         }
@@ -308,9 +431,15 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         const offer = offersMap[offerId];
         if (!offer) continue;
 
+        // Quantities kontrolü — resale cross-group bypass
         if (offer.quantities && offer.quantities.length > 0) {
           const seatsMatch = offer.quantities.some((q) => q >= minSeats);
-          if (!seatsMatch) continue;
+          if (!seatsMatch) {
+            // Cross-group ile geçtiyse quantities kısıtlamasını atla
+            // (resale biletler tek tek satılır ama aynı row'daki
+            // farklı group'lardan yan yana koltuklar oluşturabilir)
+            if (!passedViaCrossGroup) continue;
+          }
         }
 
         let offerPrice = null;
@@ -365,7 +494,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
       // Prefix-aware eşleştirme — floor/GA section'ları
       const matchingKeys = isBroadMode
         ? Object.keys(sections)
-        : Object.keys(sections).filter((k) => keyMatchesSection(k, section));
+        : Object.keys(sections).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
       if (matchingKeys.length === 0) continue;
 
       if (offerIds.length > 0) {

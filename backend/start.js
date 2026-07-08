@@ -85,7 +85,7 @@ async function start() {
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

@@ -50,7 +50,9 @@ It is critical to distinguish between the different price variables in the syste
 
 - **EU Map-based Domains (DE, ES, NL, PL, BE, SE, CH):** When the scheduler picks a query, it checks for sibling queries sharing the same `eventId + domain`. If found, `runQueryGroup.js` executes a **single API fetch** and evaluates each query's criteria independently in memory via `evaluateAvailability.js`. This eliminates redundant API calls.
 - **FR Séance-based Grouping:** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance, pricing grid, and interactive seat map data (with a 30-second TTL), completely eliminating redundant heavy API fetches and delays across the group.
-- **Non-groupable Domains:** UK, MX (quickpicks API) and FIFA (special handling) continue to use individual execution.
+- **ANDRE (Paylogic) Grouping:** ANDRE queries sharing the same `eventId` are grouped and executed sequentially. The first query makes the full Paylogic API call (sales → storefront → seating), and subsequent siblings reuse the shared seat data for evaluation only (zero HTTP calls).
+- **FIFA / FIFA_SHOP Grouping:** FIFA and FIFA_SHOP queries sharing the same `eventId` are grouped and executed sequentially. The first query makes the full API call (using Puppeteer and harvester session synchronization), and subsequent siblings reuse the shared availability data for evaluation (zero HTTP calls).
+- **Non-groupable Domains:** UK and MX (quickpicks API) continue to use individual execution.
 
 ## Scraper Execution (`fetchers/fetch-*`)
 
@@ -58,7 +60,7 @@ It is critical to distinguish between the different price variables in the syste
 - **Section Sorting (`classifyManifestSection.js`):** Manifest sections are classified into priority buckets (Floor/Standing, Premium named Loge/Box, non-numeric codes, and numeric seating sections) using `sortManifestSections()`.
 - **Broad Availability Mode:** If `section` is null or empty, the scraper operates in Broad Availability Mode, matching *any* active section.
 - **Multiple Sections:** EU map-based domains handle multi-section queries in a single API call — the `evaluateAvailability.js` module evaluates all sections against the shared response in memory. UK and MX require per-section API calls due to their quickpicks API design. FIFA, FR, TicketOne, Funcode (HU), Andre Rieu, and Ticketmaster IT do NOT split multi-section queries into separate HTTP requests; they fetch all sectors in a single response and evaluate them internally.
-- **Seat Validations:** Decoupled from strict offer IDs where appropriate, checking if minimum seat groups are met.
+- **Seat Validations:** `minSeats` enforces consecutive (adjacent) seat detection — seats are grouped by section → row, sorted by position, and evaluated via sliding window for N sequential positions. This is NOT a total count check. See [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md) for the full behavioral contract.
 - **Returns:** Scrapers return `isAvailable`, `foundPrice` (or a special `-1` price flag), `priceExceeded`, an array of `foundSections`, and crucially, the stadium-wide **`placesCount`** representing the absolute total of active tickets.
 - **Seating Manifest Caching (`venueSectionCache.js`):** A custom file-based cache for storing venue seating structures (e.g. mapping TicketOne sectors/categories) to prevent redundant heavy scrapes and API calls.
 

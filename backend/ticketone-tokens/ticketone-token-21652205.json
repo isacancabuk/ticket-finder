@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29704927&expiryTime=29704937&chash=ln5W6ixL5c&signature=8IGZJfszWUnOK8pkLq4axWFwKdlSuMV482hvh91-ajw",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29704927&expiryTime=29704937&chash=ln5W6ixL5c&signature=8IGZJfszWUnOK8pkLq4axWFwKdlSuMV482hvh91-ajw&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29704927&expiryTime=29704937&chash=ln5W6ixL5c&signature=8IGZJfszWUnOK8pkLq4axWFwKdlSuMV482hvh91-ajw&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29725114&expiryTime=29725124&chash=UaMy1ICErI&signature=eZgEON3fMt7OTjJElpiThFFlUq_0TMpID6_WmpVCbNE",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29725114&expiryTime=29725124&chash=UaMy1ICErI&signature=eZgEON3fMt7OTjJElpiThFFlUq_0TMpID6_WmpVCbNE&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-21652205?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29725114&expiryTime=29725124&chash=UaMy1ICErI&signature=eZgEON3fMt7OTjJElpiThFFlUq_0TMpID6_WmpVCbNE&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
@@ -32,7 +32,7 @@
         "priceEur": 326,
         "priceCents": 32600,
         "formattedPrice": "€ 326,00",
-        "available": true
+        "available": false
       },
       {
         "id": 42218684,
@@ -47,5 +47,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/olivia-rodrigo-unipol-dome-arena-milano-21652205/"
   },
-  "_harvestedAt": 1782295671672
+  "_harvestedAt": 1783506854874
 }

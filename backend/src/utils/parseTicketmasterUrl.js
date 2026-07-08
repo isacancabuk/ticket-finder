@@ -339,7 +339,7 @@ export function parseTicketmasterUrl(url) {
     eventName = eventSlug
       .replace(/-/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase())
-      .replace(/\s+tickets\s*$/i, "")
+      .replace(/\s+(tickets|entradas)\s*$/i, "")
       .trim();
   }
 
