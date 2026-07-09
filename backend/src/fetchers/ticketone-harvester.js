@@ -1,0 +1,350 @@
+import { connect } from "puppeteer-real-browser";
+import express from "express";
+import path from "path";
+import {
+  parseSeatmapOptions,
+  parseEventMetadata,
+  parsePriceData,
+} from "../utils/ticketoneTokenProvider.js";
+
+// ── Konfigürasyon ─────────────────────────────────────────────────────
+const PROXY_PORT = 3849;
+const ISOLATED_SESSION_DIR = path.resolve("ticketone-session-puppeteer");
+
+// Signature süresi dolma limiti (8 dakika)
+const MAX_CACHE_AGE_MS = 8 * 60 * 1000;
+
+// In-memory token cache: { [eventId]: { tokens, _harvestedAt } }
+const tokenCache = {};
+
+// Per-event concurrency mutex: Map<eventId, Promise>
+const activeHarvestPromises = new Map();
+
+// ── Browser state ─────────────────────────────────────────────────────
+let browser = null;
+let page = null;
+
+/**
+ * Browser'ı başlatır. Zaten çalışıyorsa mevcut instance'ı döndürür.
+ */
+async function ensureBrowser() {
+  if (browser && page) {
+    try {
+      // Browser hâlâ aktif mi kontrol et
+      await page.evaluate(() => true);
+      return { browser, page };
+    } catch {
+      console.log("[HARVESTER-TICKETONE] ⚠️ Mevcut browser bağlantısı kopmuş, yeniden başlatılıyor...");
+      browser = null;
+      page = null;
+    }
+  }
+
+  console.log("[HARVESTER-TICKETONE] 🌐 Chromium başlatılıyor...");
+  const result = await connect({
+    headless: false,
+    turnstile: true,
+    customArgs: [
+      `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+      "--window-position=-2400,-2400",
+    ],
+  });
+
+  browser = result.browser;
+  page = result.page;
+
+  const ua = await page.evaluate(() => navigator.userAgent);
+  console.log(`[HARVESTER-TICKETONE] ✅ Browser aktif — UA: ${ua.substring(0, 60)}...`);
+
+  return { browser, page };
+}
+
+/**
+ * Event sayfasına navigate edip token'ları harvest eder.
+ * Her harvest için yeni tab açılır, bittikten sonra kapatılır.
+ * Bu, farklı event'ler arasında HTML cross-contamination'ı önler.
+ */
+async function harvestTokens(eventUrl) {
+  const { browser } = await ensureBrowser();
+  const harvestPage = await browser.newPage();
+  const start = Date.now();
+  const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
+
+  try {
+
+  // Event sayfasına git
+  console.log(`[HARVESTER-TICKETONE] 🧭 Navigating: ${eventUrl}`);
+  try {
+    await harvestPage.goto(eventUrl, { waitUntil: "networkidle2", timeout: 60000 });
+  } catch (navErr) {
+    console.warn(`[HARVESTER-TICKETONE] ⚠️ Navigasyon hatası (non-fatal): ${navErr.message}`);
+  }
+  await new Promise((r) => setTimeout(r, 3000));
+
+  // Cookie consent — "Accetta tutti i Cookie"
+  try {
+    const clicked = await harvestPage.evaluate(() => {
+      const otBtn = document.querySelector("#onetrust-accept-btn-handler");
+      if (otBtn) { otBtn.click(); return "onetrust"; }
+      const buttons = Array.from(document.querySelectorAll("button, a, span"));
+      const acceptBtn = buttons.find((el) => {
+        const txt = el.textContent || "";
+        return txt.includes("Accetta tutti i Cookie") || txt.includes("Accetta tutti i cookie") || txt.includes("Accetta");
+      });
+      if (acceptBtn) { acceptBtn.click(); return "text-match"; }
+      return null;
+    });
+    if (clicked) {
+      console.log(`[HARVESTER-TICKETONE] 🍪 Cookie consent tıklandı (${clicked})`);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  } catch (err) {
+    console.warn(`[HARVESTER-TICKETONE] ⚠️ Cookie consent hatası: ${err.message}`);
+  }
+
+  // "Scelta in pianta" tab'ını tıkla
+  try {
+    const tabSelector = 'a[data-qa="seatmapTab"]';
+    let clicked = false;
+    try {
+      await harvestPage.waitForSelector(tabSelector, { timeout: 5000 });
+      await harvestPage.click(tabSelector);
+      clicked = true;
+      console.log(`[HARVESTER-TICKETONE] 🗺️ "Scelta in pianta" tab tıklandı (selector)`);
+    } catch {
+      try {
+        const textResult = await Promise.race([
+          harvestPage.evaluate(() => {
+            const candidates = document.querySelectorAll(
+              '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a'
+            );
+            for (const el of candidates) {
+              if (/scelta\s+in\s+pianta/i.test(el.textContent || "")) {
+                el.click();
+                return "clicked";
+              }
+            }
+            const anchors = document.querySelectorAll("a");
+            for (const el of anchors) {
+              if (/scelta\s+in\s+pianta/i.test(el.textContent || "")) {
+                el.click();
+                return "clicked";
+              }
+            }
+            return "not_found";
+          }),
+          new Promise((r) => setTimeout(() => r("timeout"), 5000)),
+        ]);
+        if (textResult === "clicked") {
+          clicked = true;
+          console.log(`[HARVESTER-TICKETONE] 🗺️ "Scelta in pianta" tab tıklandı (text-match)`);
+        }
+      } catch { /* ignore */ }
+    }
+    if (!clicked) {
+      console.log(`[HARVESTER-TICKETONE] ℹ️ "Scelta in pianta" tab bulunamadı veya zaten aktif`);
+    }
+    await new Promise((r) => setTimeout(r, 5000)); // Seatmap JS'in yüklenmesi için 5s bekle
+  } catch (err) {
+    console.warn(`[HARVESTER-TICKETONE] ⚠️ Tab tıklama hatası: ${err.message}`);
+  }
+
+  // seatmapOptions için poll
+  const maxPollTimeMs = 60 * 1000; // 60 saniye — JS tabanlı sayfalar yavaş yüklenebilir
+  const pollIntervalMs = 2000;
+  const pollStart = Date.now();
+  let html = "";
+  let seatmapOptions = null;
+  let securityBlockRetries = 0;
+  const MAX_SECURITY_RETRIES = 2;
+
+  while (Date.now() - pollStart < maxPollTimeMs) {
+    html = await harvestPage.content().catch(() => "");
+
+    // Güvenlik bloğu kontrolü
+    if (html.includes("Access Denied") || html.includes("Error 15") || html.includes("blocked by our security")) {
+      securityBlockRetries++;
+      if (securityBlockRetries > MAX_SECURITY_RETRIES) {
+        console.error(`[HARVESTER-TICKETONE] 🚫 Kalıcı güvenlik bloğu — ${MAX_SECURITY_RETRIES} deneme sonrası vazgeçiliyor`);
+        break;
+      }
+      console.warn(`[HARVESTER-TICKETONE] 🚨 Güvenlik bloğu (deneme ${securityBlockRetries}/${MAX_SECURITY_RETRIES}). Cookie temizlenip yeniden deneniyor...`);
+      try {
+        const client = await harvestPage.createCDPSession();
+        await client.send("Network.clearBrowserCookies");
+        await client.send("Network.clearBrowserCache");
+        await client.detach();
+      } catch { /* non-fatal */ }
+      await new Promise((r) => setTimeout(r, 2000));
+      await harvestPage.goto(eventUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 5000));
+      continue;
+    }
+
+    seatmapOptions = parseSeatmapOptions(html);
+    if (seatmapOptions && seatmapOptions.mappingUrl) {
+      console.log(`[HARVESTER-TICKETONE] ✅ seatmapOptions bulundu! (evId: ${seatmapOptions.evId})`);
+      break;
+    }
+
+    await new Promise((r) => setTimeout(r, pollIntervalMs));
+  }
+
+  // Lite mode fallback
+  if (!seatmapOptions || !seatmapOptions.mappingUrl) {
+    if (!html) html = await harvestPage.content().catch(() => "");
+
+    const metadata = parseEventMetadata(html);
+    const priceCategories = parsePriceData(html);
+
+    // Güvenlik bloğu kontrolü — boş sayfa ise cache'leme
+    const isBlocked = !metadata?.eventName && !metadata?.eventLocation && priceCategories.length === 0;
+    if (isBlocked) {
+      throw new Error("Sayfa güvenlik tarafından engellendi — veri çıkarılamadı");
+    }
+
+    console.warn(`[HARVESTER-TICKETONE] ⚠️ seatmapOptions bulunamadı — LITE MODE aktif`);
+    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+    console.log(`[HARVESTER-TICKETONE] 🔄 Lite mode token'ları ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`);
+
+    return {
+      seatmapOptions: null,
+      seatMapHandlerUrl: null,
+      metadata,
+      priceCategories,
+      userAgent,
+      eventUrl,
+      liteMode: true,
+    };
+  }
+
+  // Full mode — metadata ve fiyat kategorilerini parse et
+  const metadata = parseEventMetadata(html);
+  const priceCategories = parsePriceData(html);
+
+  const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+  console.log(`[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi)`);
+
+  return {
+    seatmapOptions,
+    metadata,
+    priceCategories,
+    userAgent,
+    eventUrl,
+  };
+
+  } finally {
+    // Tab'ı kapat — browser açık kalır
+    try { await harvestPage.close(); } catch { /* tab zaten kapanmış olabilir */ }
+  }
+}
+
+// ── Express Proxy Sunucusu ────────────────────────────────────────────
+
+async function main() {
+  console.log(`\n${"═".repeat(70)}`);
+  console.log("🎟️  TICKETONE Harvester Proxy (Port 3849)");
+  console.log(`${"═".repeat(70)}\n`);
+
+  // Browser'ı önceden başlat
+  await ensureBrowser();
+
+  const app = express();
+
+  let proxyStats = {
+    totalRequests: 0,
+    successfulRequests: 0,
+    failedRequests: 0,
+    startedAt: Date.now(),
+  };
+
+  // ── GET /health ────────────────────────────────────────────────────
+  app.get("/health", async (_req, res) => {
+    try {
+      const alive = browser && page;
+      let pageUrl = "unknown";
+      try { pageUrl = page?.url() || "unknown"; } catch { /* ignore */ }
+      res.json({
+        status: alive ? "ok" : "degraded",
+        browserAlive: !!alive,
+        pageUrl: pageUrl.substring(0, 80),
+        cacheSize: Object.keys(tokenCache).length,
+        stats: proxyStats,
+        uptime: Math.round((Date.now() - proxyStats.startedAt) / 1000),
+      });
+    } catch (e) {
+      res.status(502).json({ status: "error", error: e.message });
+    }
+  });
+
+  // ── GET /api/tokens ────────────────────────────────────────────────
+  app.get("/api/tokens", async (req, res) => {
+    const { eventUrl } = req.query;
+    proxyStats.totalRequests++;
+
+    if (!eventUrl) {
+      res.status(400).json({ success: false, error: "eventUrl query parametresi eksik" });
+      return;
+    }
+
+    // eventId çıkar
+    const eventIdMatch = eventUrl.match(/[-/](\d{6,})\/?(?:\?|$|#)/);
+    const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
+
+    // Cache kontrol
+    const cached = tokenCache[eventId];
+    if (cached && Date.now() - cached._harvestedAt < MAX_CACHE_AGE_MS) {
+      console.log(`[HARVESTER-TICKETONE] 📦 Cache hit — event ${eventId} (age: ${Math.round((Date.now() - cached._harvestedAt) / 1000)}s)`);
+      proxyStats.successfulRequests++;
+      res.json({ success: true, tokens: cached.tokens, cached: true });
+      return;
+    }
+
+    // Per-event concurrency mutex
+    const existing = activeHarvestPromises.get(eventId);
+    if (existing) {
+      console.log(`[HARVESTER-TICKETONE] ⏳ Event ${eventId} zaten harvest ediliyor, bekleniyor...`);
+      try {
+        const tokens = await existing;
+        proxyStats.successfulRequests++;
+        res.json({ success: true, tokens, cached: false });
+      } catch (err) {
+        proxyStats.failedRequests++;
+        res.status(500).json({ success: false, error: err.message });
+      }
+      return;
+    }
+
+    // Harvest başlat
+    const harvestPromise = (async () => {
+      try {
+        const tokens = await harvestTokens(eventUrl);
+        tokenCache[eventId] = { tokens, _harvestedAt: Date.now() };
+        return tokens;
+      } finally {
+        activeHarvestPromises.delete(eventId);
+      }
+    })();
+
+    activeHarvestPromises.set(eventId, harvestPromise);
+
+    try {
+      const tokens = await harvestPromise;
+      proxyStats.successfulRequests++;
+      res.json({ success: true, tokens, cached: false });
+    } catch (err) {
+      proxyStats.failedRequests++;
+      console.error(`[HARVESTER-TICKETONE] ❌ Harvest hatası: ${err.message}`);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.listen(PROXY_PORT, () => {
+    console.log(`[HARVESTER-TICKETONE] 🚀 Proxy sunucusu Port ${PROXY_PORT} üzerinde dinliyor`);
+  });
+}
+
+main().catch((err) => {
+  console.error(`[HARVESTER-TICKETONE] ❌ Başlatma hatası: ${err.message}`);
+  process.exit(1);
+});

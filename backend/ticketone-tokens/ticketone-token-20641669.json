@@ -33,7 +33,7 @@
         "priceEur": 185.15,
         "priceCents": 18515,
         "formattedPrice": "€&nbsp;185,15",
-        "available": false
+        "available": true
       },
       {
         "id": 4,
@@ -51,7 +51,7 @@
         "priceEur": 144.9,
         "priceCents": 14490,
         "formattedPrice": "€&nbsp;144,90",
-        "available": false
+        "available": true
       },
       {
         "id": 6,
@@ -69,7 +69,7 @@
         "priceEur": 104.65,
         "priceCents": 10465,
         "formattedPrice": "€&nbsp;104,65",
-        "available": false
+        "available": true
       },
       {
         "id": 8,
@@ -87,7 +87,7 @@
         "priceEur": 81.65,
         "priceCents": 8165,
         "formattedPrice": "€&nbsp;81,65",
-        "available": false
+        "available": true
       },
       {
         "id": 10,
@@ -121,5 +121,5 @@
     "eventUrl": "https://www.ticketone.it/event/the-weeknd-stadio-san-siro-20641669/",
     "liteMode": true
   },
-  "_harvestedAt": 1783506406634
+  "_harvestedAt": 1783598670866
 }

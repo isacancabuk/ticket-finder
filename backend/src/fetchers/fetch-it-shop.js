@@ -36,7 +36,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
 
   // Directly delegate to HTML parsing mode if it is a category/HTML-only event URL
   if (eventUrl && eventUrl.includes("/tickets/")) {
-    console.log(`[fetch-it-shop] 📝 Event detected as HTML-only (category page). Delegating directly to fetchITShopFromHTML...`);
+    console.log(`[SCRAPER-IT-SHOP] 📝 Event detected as HTML-only (category page). Delegating directly to fetchITShopFromHTML...`);
     return fetchITShopFromHTML({ eventId, section, minSeats, maxPrice, eventUrl });
   }
 
@@ -56,11 +56,14 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
     Cookie: creds.cookieString,
   };
 
+  // Aynı istek döngüsünde birden fazla force-refresh önleyici
+  let selfHealingUsed = false;
+
   try {
     // -------------------------------------------------------------------------
     // Phase 1: Sending LOAD command to get performance ID, section views & prices
     // -------------------------------------------------------------------------
-    console.log(`[fetch-it-shop] Sending LOAD command for product ${idProduct}...`);
+    console.log(`[SCRAPER-IT-SHOP] Sending LOAD command for product ${idProduct}...`);
     const loadPayload = {
       idProduct: idProduct,
       idProductItem: null,
@@ -102,8 +105,9 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
         { headers, timeout: 15000 }
       );
     } catch (err) {
-      if (err.response?.status === 403 || err.response?.status === 412) {
-        console.warn(`[fetch-it-shop] 🛡️ LOAD command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+      if ((err.response?.status === 403 || err.response?.status === 412) && !selfHealingUsed) {
+        console.warn(`[SCRAPER-IT-SHOP] 🛡️ LOAD command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+        selfHealingUsed = true;
         creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
         headers = {
           "User-Agent": creds.userAgent,
@@ -113,7 +117,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
           Origin: "https://shop.ticketmaster.it",
           Cookie: creds.cookieString,
         };
-        console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
+        console.log("[SCRAPER-IT-SHOP] 🔄 Retrying LOAD command with fresh session cookies...");
         loadRes = await axios.post(
           "https://shop.ticketmaster.it/mapHandler.json",
           loadPayload,
@@ -130,11 +134,12 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
     // The mapHandler API can return various error codes (SESSION_EXPIRED, SESSION_INVALID,
     // INTERNAL, etc.) when the session/cookie is invalid or expired. All of these warrant
     // a cookie refresh attempt before giving up.
-    if (!loadData || loadData.cdResponseCode !== "OK") {
+    if ((!loadData || loadData.cdResponseCode !== "OK") && !selfHealingUsed) {
       const failCode = loadData?.cdResponseCode || "EMPTY";
       console.warn(
-        `[fetch-it-shop] 🛡️ LOAD command returned non-OK code: "${failCode}". Triggering cookie self-healing...`
+        `[SCRAPER-IT-SHOP] 🛡️ LOAD command returned non-OK code: "${failCode}". Triggering cookie self-healing...`
       );
+      selfHealingUsed = true;
       creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
       headers = {
         "User-Agent": creds.userAgent,
@@ -144,7 +149,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
         Origin: "https://shop.ticketmaster.it",
         Cookie: creds.cookieString,
       };
-      console.log("[fetch-it-shop] 🔄 Retrying LOAD command with fresh session cookies...");
+      console.log("[SCRAPER-IT-SHOP] 🔄 Retrying LOAD command with fresh session cookies...");
       loadRes = await axios.post(
         "https://shop.ticketmaster.it/mapHandler.json",
         loadPayload,
@@ -159,7 +164,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
       // Partner pages (/partner/) are map-based and have NO HTML tables, so HTML parsing always fails.
       if (eventUrl && eventUrl.includes("/tickets/")) {
         console.warn(
-          `[fetch-it-shop] mapHandler LOAD phase did not return OK (received: "${responseCode}"). ` +
+          `[SCRAPER-IT-SHOP] mapHandler LOAD phase did not return OK (received: "${responseCode}"). ` +
           `Attempting seamless HTML parsing fallback for /tickets/ page...`
         );
         return fetchITShopFromHTML({ eventId, section, minSeats, maxPrice, eventUrl });
@@ -181,7 +186,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
     const matchedViews = viewList.filter((v) => matchesSection(v.cdSection, section));
 
     if (matchedViews.length === 0) {
-      console.log(`[fetch-it-shop] Target section "${section}" not found in event layout.`);
+      console.log(`[SCRAPER-IT-SHOP] Target section "${section}" not found in event layout.`);
       const latencyMs = Date.now() - start;
       return {
         success: true,
@@ -218,7 +223,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
     }
 
     if (activeViews.length === 0) {
-      console.log(`[fetch-it-shop] All matching sections are currently SOLD OUT.`);
+      console.log(`[SCRAPER-IT-SHOP] All matching sections are currently SOLD OUT.`);
       const latencyMs = Date.now() - start;
       return {
         success: true,
@@ -239,12 +244,12 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
 
     for (const view of activeViews) {
       console.log(
-        `[fetch-it-shop] Delaying 2 seconds before requesting seat map for Section ${view.cdSection}...`
+        `[SCRAPER-IT-SHOP] Delaying 2 seconds before requesting seat map for Section ${view.cdSection}...`
       );
       await delay(2000);
 
       console.log(
-        `[fetch-it-shop] Sending LOADVIEW command for Section ${view.cdSection} (idVenueSchemaView: ${view.idVenueSchemaView})...`
+        `[SCRAPER-IT-SHOP] Sending LOADVIEW command for Section ${view.cdSection} (idVenueSchemaView: ${view.idVenueSchemaView})...`
       );
 
       const loadViewPayload = {
@@ -289,8 +294,9 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
           { headers, timeout: 15000 }
         );
       } catch (err) {
-        if (err.response?.status === 403 || err.response?.status === 412) {
-          console.warn(`[fetch-it-shop] 🛡️ LOADVIEW command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+        if ((err.response?.status === 403 || err.response?.status === 412) && !selfHealingUsed) {
+          console.warn(`[SCRAPER-IT-SHOP] 🛡️ LOADVIEW command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
+          selfHealingUsed = true;
           creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
           headers = {
             "User-Agent": creds.userAgent,
@@ -300,7 +306,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
             Origin: "https://shop.ticketmaster.it",
             Cookie: creds.cookieString,
           };
-          console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
+          console.log("[SCRAPER-IT-SHOP] 🔄 Retrying LOADVIEW command with fresh session cookies...");
           viewRes = await axios.post(
             "https://shop.ticketmaster.it/mapHandler.json",
             loadViewPayload,
@@ -314,11 +320,12 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
       let viewData = viewRes.data;
 
       // Self-healing: retry with fresh cookies on any non-OK LOADVIEW response
-      if (!viewData || viewData.cdResponseCode !== "OK") {
+      if ((!viewData || viewData.cdResponseCode !== "OK") && !selfHealingUsed) {
         const failCode = viewData?.cdResponseCode || "EMPTY";
         console.warn(
-          `[fetch-it-shop] 🛡️ LOADVIEW returned non-OK code: "${failCode}". Triggering cookie self-healing...`
+          `[SCRAPER-IT-SHOP] 🛡️ LOADVIEW returned non-OK code: "${failCode}". Triggering cookie self-healing...`
         );
+        selfHealingUsed = true;
         creds = await getITShopCredentials(cdApplication, eventUrl, true); // force fresh credentials
         headers = {
           "User-Agent": creds.userAgent,
@@ -328,7 +335,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
           Origin: "https://shop.ticketmaster.it",
           Cookie: creds.cookieString,
         };
-        console.log("[fetch-it-shop] 🔄 Retrying LOADVIEW command with fresh session cookies...");
+        console.log("[SCRAPER-IT-SHOP] 🔄 Retrying LOADVIEW command with fresh session cookies...");
         viewRes = await axios.post(
           "https://shop.ticketmaster.it/mapHandler.json",
           loadViewPayload,
@@ -339,7 +346,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
 
       if (!viewData || viewData.cdResponseCode !== "OK") {
         console.warn(
-          `[fetch-it-shop] LOADVIEW request failed for section ${view.cdSection} with response code: ${viewData?.cdResponseCode || "EMPTY"}`
+          `[SCRAPER-IT-SHOP] LOADVIEW request failed for section ${view.cdSection} with response code: ${viewData?.cdResponseCode || "EMPTY"}`
         );
         continue;
       }

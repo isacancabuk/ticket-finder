@@ -103,7 +103,7 @@ export function evaluateLiteMode({ categories = [], section, maxPrice, eventName
     foundSectionsSet.size > 0 ? Array.from(foundSectionsSet).join(", ") : null;
 
   console.log(
-    `[fetch-ticketone] 📋 Lite result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
+    `[SCRAPER-TICKETONE] 📋 Lite result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
       `section="${foundSection}", availCategories=${matchingCategories.filter((c) => c.available).length}/${categories.length}, latency=${latencyMs}ms`
   );
 

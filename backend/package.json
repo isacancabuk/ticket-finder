@@ -9,7 +9,8 @@
     "db:generate": "prisma generate",
     "harvester:fr": "node src/fetchers/fr-harvester.js",
     "harvester:fifa": "node src/fetchers/test-puppeteer.js",
-    "harvester:shop": "node src/fetchers/shop-harvester.js"
+    "harvester:shop": "node src/fetchers/shop-it-harvester.js",
+    "harvester:ticketone": "node src/fetchers/ticketone-harvester.js"
   },
   "keywords": [],
   "author": "",

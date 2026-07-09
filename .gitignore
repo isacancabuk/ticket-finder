@@ -6,3 +6,10 @@ backend/scratch*
 # Puppeteer session directories (per-harvester isolation)
 backend/resale-session-puppeteer/
 backend/shop-session-puppeteer/
+backend/fansale-session-puppeteer/
+backend/ticketone-session-puppeteer/
+backend/shop-it-session-puppeteer/
+
+# Cookie/token cache files
+backend/ticketone-tokens/
+backend/shop-it-cookies/

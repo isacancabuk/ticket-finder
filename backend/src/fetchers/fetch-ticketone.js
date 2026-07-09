@@ -180,7 +180,7 @@ export async function fetchTicketOne({
     // ── LITE MODE: Page-level availability (no Eventim API) ─────────
     if (tokens.liteMode || !seatmapOptions) {
       console.log(
-        `[fetch-ticketone] 🔄 Lite mode for event ${eventId} — using page-level data`
+        `[SCRAPER-TICKETONE] 🔄 Lite mode for event ${eventId} — using page-level data`
       );
       return evaluateLiteMode({
         categories: priceCategories || [],
@@ -213,13 +213,13 @@ export async function fetchTicketOne({
       seatMapRawData = seatMapRes.data;
       blocks = seatMapRawData?.blocks || [];
       console.log(
-        `[fetch-ticketone] 🗺️  SeatMapHandler returned ${blocks.length} blocks`
+        `[SCRAPER-TICKETONE] 🗺️  SeatMapHandler returned ${blocks.length} blocks`
       );
     } catch (err) {
       if (err.response?.status === 403) {
         // Token signature expired — force refresh and retry
         console.warn(
-          `[fetch-ticketone] 🛡️ SeatMapHandler returned 403 — tokens expired. Forcing refresh...`
+          `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler returned 403 — tokens expired. Forcing refresh...`
         );
         try {
           tokens = await getTicketOneTokens(eventUrl, true);
@@ -227,7 +227,7 @@ export async function fetchTicketOne({
           // If refreshed tokens are lite mode, use lite mode path
           if (tokens.liteMode || !tokens.seatmapOptions) {
             console.log(
-              `[fetch-ticketone] 🔄 Refreshed tokens are lite mode — using page-level data`
+              `[SCRAPER-TICKETONE] 🔄 Refreshed tokens are lite mode — using page-level data`
             );
             return evaluateLiteMode({
               categories: tokens.priceCategories || [],
@@ -246,12 +246,12 @@ export async function fetchTicketOne({
           seatMapRawData = retryRes.data;
           blocks = seatMapRawData?.blocks || [];
           console.log(
-            `[fetch-ticketone] ✅ SeatMapHandler retry succeeded — ${blocks.length} blocks`
+            `[SCRAPER-TICKETONE] ✅ SeatMapHandler retry succeeded — ${blocks.length} blocks`
           );
         } catch (retryErr) {
           // Any retry failure (400, 403, network) → fall back to lite mode
           console.warn(
-            `[fetch-ticketone] 🛡️ SeatMapHandler retry also failed (${retryErr.response?.status || retryErr.message}) — falling back to categories`
+            `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler retry also failed (${retryErr.response?.status || retryErr.message}) — falling back to categories`
           );
           return evaluateLiteMode({
             categories: tokens.priceCategories || [],
@@ -264,7 +264,7 @@ export async function fetchTicketOne({
       } else if (err.response?.status === 400) {
         // TDL connection error — SeatMapHandler doesn't work for this event
         console.warn(
-          `[fetch-ticketone] 🛡️ SeatMapHandler returned 400 (TDL error) — using category-level data`
+          `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler returned 400 (TDL error) — using category-level data`
         );
         return evaluateLiteMode({
           categories: tokens.priceCategories || [],
@@ -275,7 +275,7 @@ export async function fetchTicketOne({
         });
       } else {
         console.error(
-          `[fetch-ticketone] ❌ SeatMapHandler error: ${err.message}`
+          `[SCRAPER-TICKETONE] ❌ SeatMapHandler error: ${err.message}`
         );
         seatMapFailed = true;
       }
@@ -295,7 +295,7 @@ export async function fetchTicketOne({
     // ── Guard: If SeatMapHandler failed, fall back to lite mode ──────
     if (seatMapFailed) {
       console.warn(
-        `[fetch-ticketone] 🛡️ SeatMapHandler failed — skipping Mapping/Availability APIs, using category-level data`
+        `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler failed — skipping Mapping/Availability APIs, using category-level data`
       );
       return evaluateLiteMode({
         categories: activePriceCategories || [],
@@ -322,7 +322,7 @@ export async function fetchTicketOne({
       ]);
     } catch (apiErr) {
       console.warn(
-        `[fetch-ticketone] 🛡️ Mapping/Availability API failed (${apiErr.response?.status || apiErr.message}) — falling back to lite mode`
+        `[SCRAPER-TICKETONE] 🛡️ Mapping/Availability API failed (${apiErr.response?.status || apiErr.message}) — falling back to lite mode`
       );
       return evaluateLiteMode({
         categories: activePriceCategories || [],
@@ -349,7 +349,7 @@ export async function fetchTicketOne({
     const availabilityMap = decodeAvailability(availData.seats);
 
     console.log(
-      `[fetch-ticketone] 📊 Decoded ${decodedSeats.length} seats, ${availabilityMap.size} availability entries`
+      `[SCRAPER-TICKETONE] 📊 Decoded ${decodedSeats.length} seats, ${availabilityMap.size} availability entries`
     );
 
     // ── Phase 4: Build seat inventory per PC ────────────────────────
@@ -481,7 +481,7 @@ export async function fetchTicketOne({
     if (targetPcIndices.size === 0) {
       // Section specified but no match found
       console.log(
-        `[fetch-ticketone] Section "${section}" not found among ${blocks.length} blocks or ${apiPriceCategories.length} categories.`
+        `[SCRAPER-TICKETONE] Section "${section}" not found among ${blocks.length} blocks or ${apiPriceCategories.length} categories.`
       );
       return {
         success: true,
@@ -513,7 +513,7 @@ export async function fetchTicketOne({
         }
       }
       console.log(
-        `[fetch-ticketone] 🔍 Block-level seat caps per PC: ${JSON.stringify(blockPcSeats)} ` +
+        `[SCRAPER-TICKETONE] 🔍 Block-level seat caps per PC: ${JSON.stringify(blockPcSeats)} ` +
           `(matched blocks: ${matchedBlockNames.join(", ")})`
       );
     }
@@ -524,7 +524,7 @@ export async function fetchTicketOne({
 
     if (matchedBlockAreaIds.length > 0) {
       try {
-        console.log(`[fetch-ticketone] 🌐 Fetching area details for matched blocks: ${matchedBlockAreaIds.map(b => b.name).join(", ")}`);
+        console.log(`[SCRAPER-TICKETONE] 🌐 Fetching area details for matched blocks: ${matchedBlockAreaIds.map(b => b.name).join(", ")}`);
         const areaPromises = matchedBlockAreaIds.map((b) => {
           const areaUrl = buildSeatMapUrl(activeSeatmapOptions, b.areaId);
           return axios.get(areaUrl, { headers: activeHeaders, timeout: 15000 })
@@ -556,7 +556,7 @@ export async function fetchTicketOne({
               }
             }
           } else {
-            console.log(`[fetch-ticketone] ⚠️ Precise check skipped: block '${res.blockName}' has no row ('r') data (e.g. standing/GA block)`);
+            console.log(`[SCRAPER-TICKETONE] ⚠️ Precise check skipped: block '${res.blockName}' has no row ('r') data (e.g. standing/GA block)`);
             allSucceeded = false;
             break;
           }
@@ -565,10 +565,10 @@ export async function fetchTicketOne({
         if (allSucceeded) {
           preciseBlockSeatsByPc = tempPreciseSeats;
           usePreciseCheck = true;
-          console.log(`[fetch-ticketone] ✅ Precise check active using exact seat-to-row layout for matched blocks`);
+          console.log(`[SCRAPER-TICKETONE] ✅ Precise check active using exact seat-to-row layout for matched blocks`);
         }
       } catch (err) {
-        console.warn(`[fetch-ticketone] ⚠️ Failed to fetch precise area details: ${err.message}. Falling back to approximate checks.`);
+        console.warn(`[SCRAPER-TICKETONE] ⚠️ Failed to fetch precise area details: ${err.message}. Falling back to approximate checks.`);
       }
     }
 
@@ -712,7 +712,7 @@ export async function fetchTicketOne({
     }
 
     console.log(
-      `[fetch-ticketone] 📋 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
+      `[SCRAPER-TICKETONE] 📋 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
         `section="${foundSection}", sectionSeats=${sectionAvailableCount}, totalEvent=${totalEventAvailableCount}, latency=${latencyMs}ms`
     );
 
@@ -730,7 +730,7 @@ export async function fetchTicketOne({
     const latencyMs = Date.now() - start;
     const normalized = normalizeError(err);
     console.error(
-      `[fetch-ticketone] ❌ Error: ${normalized.category}: ${normalized.message}`
+      `[SCRAPER-TICKETONE] ❌ Error: ${normalized.category}: ${normalized.message}`
     );
     return {
       success: false,

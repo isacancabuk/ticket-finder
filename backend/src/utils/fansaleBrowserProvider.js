@@ -1,59 +1,117 @@
 import { connect } from "puppeteer-real-browser";
-import { exec } from "child_process";
 import path from "path";
+import readline from "readline";
 
-// Use real Chrome user data directory for established Akamai trust
-const REAL_CHROME_USER_DATA = path.join(
-  process.env.HOME,
-  "Library/Application Support/Google/Chrome"
-);
+// Isolated session directory — NOT the user's real Chrome profile
+const ISOLATED_SESSION_DIR = path.resolve("fansale-session-puppeteer");
 
 let browserInstance = null;
 let pageInstance = null;
 let launchPromise = null;
 
 /**
- * Captures the currently focused (frontmost) application name on macOS.
+ * Launches Chromium with the isolated profile.
+ *
+ * @param {boolean} visible - If true, opens on-screen (for interactive session setup).
+ *                            If false, opens off-screen (for background scheduler).
+ * @returns {Promise<{ browser: object, page: object }>}
  */
-function getFrontmostApp() {
-  return new Promise((resolve) => {
-    exec(`osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true'`, (err, stdout) => {
-      if (err) resolve(null);
-      else resolve(stdout.trim() || null);
+async function launchBrowser(visible = false) {
+  const windowPosition = visible ? "--window-position=100,100" : "--window-position=-2400,-2400";
+
+  console.log(
+    `[FANSALE-BROWSER] 🚀 Launching Chromium with isolated profile (${visible ? "visible" : "background"})...`
+  );
+
+  const { browser, page } = await connect({
+    headless: false,
+    turnstile: true,
+    customArgs: [
+      `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+      windowPosition,
+    ],
+  });
+
+  console.log(`[FANSALE-BROWSER] ✅ Browser launched. Session dir: ${ISOLATED_SESSION_DIR}`);
+  return { browser, page };
+}
+
+/**
+ * Interactive session initializer.
+ *
+ * Opens Chromium visibly with the isolated profile, navigates to fansale.it,
+ * and waits for the user to solve any Akamai/Turnstile challenges.
+ * Once the user presses Enter, the browser window is moved off-screen
+ * and the same browser instance is reused by the scheduler.
+ *
+ * Call this BEFORE starting the scheduler in "fansale" mode.
+ */
+export async function initFansaleSession() {
+  console.log(`\n${"═".repeat(65)}`);
+  console.log("🎟️  FANSALE.IT — Interactive Session Initializer");
+  console.log(`${"═".repeat(65)}`);
+  console.log("  Chromium izole profil ile açılıyor...");
+  console.log(`${"═".repeat(65)}\n`);
+
+  const { browser, page } = await launchBrowser(true);
+
+  browserInstance = browser;
+  pageInstance = page;
+
+  // Navigate to fansale.it
+  try {
+    await page.goto("https://www.fansale.it/", {
+      waitUntil: "domcontentloaded",
+      timeout: 45000,
+    });
+    console.log("[FANSALE-BROWSER] 🌐 Navigated to fansale.it");
+  } catch (err) {
+    console.warn(`[FANSALE-BROWSER] ⚠️ Navigation warning: ${err.message}`);
+  }
+
+  // Prompt user
+  console.log(`\n${"═".repeat(65)}`);
+  console.log("  ✅ Chromium açıldı ve fansale.it yüklendi.");
+  console.log("");
+  console.log("  → Varsa Turnstile/Akamai challenge'larını çözün.");
+  console.log("  → Gerekirse giriş yapın.");
+  console.log("  → Hazır olduğunuzda buraya gelip ENTER'a basın.");
+  console.log(`${"═".repeat(65)}\n`);
+
+  // Wait for Enter key
+  await new Promise((resolve) => {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    rl.question("  ▶ Scheduler'ı başlatmak için ENTER'a basın... ", () => {
+      rl.close();
+      resolve();
     });
   });
+
+  // Move browser window off-screen via CDP
+  try {
+    const cdp = await page.createCDPSession();
+    const { windowId } = await cdp.send("Browser.getWindowForTarget");
+    await cdp.send("Browser.setWindowBounds", {
+      windowId,
+      bounds: { left: -2400, top: -2400 },
+    });
+    console.log("[FANSALE-BROWSER] 🙈 Browser penceresi arka plana alındı.");
+  } catch (err) {
+    console.warn(`[FANSALE-BROWSER] ⚠️ Pencere gizleme başarısız (sorun değil): ${err.message}`);
+  }
+
+  console.log("[FANSALE-BROWSER] ✅ Session hazır. Scheduler başlatılıyor...\n");
 }
 
 /**
- * Hides Chrome and restores focus to the previously active app on macOS.
- */
-function restoreFocusOnMac(previousApp) {
-  if (!previousApp) return;
-  const script = [
-    'tell application "System Events"',
-    '  set visible of process "Google Chrome" to false',
-    `  set frontmost of process "${previousApp}" to true`,
-    'end tell',
-  ].join("\n");
-
-  exec(`osascript -e '${script}'`, (err) => {
-    if (err) {
-      console.log(`[FansaleBrowserProvider] 🙈 Chrome hidden (could not restore ${previousApp}).`);
-    } else {
-      console.log(`[FansaleBrowserProvider] 🙈 Chrome hidden, focus restored to ${previousApp}.`);
-    }
-  });
-}
-
-/**
- * Returns a persistent page instance using the REAL Chrome user profile.
- * This is critical for Fansale because Akamai's _abck cookie requires
- * the browser's JavaScript sensor to run — static cookies don't work.
- * 
- * By using the real Chrome profile, we get:
- * 1. Established Akamai trust from normal browsing
- * 2. Valid _abck sensor data
- * 3. All session cookies (JSESSIONID, etc.)
+ * Returns a persistent page instance using the shared isolated profile.
+ *
+ * If initFansaleSession() was called beforehand, returns the already-open page.
+ * Otherwise, launches a new browser in background mode (for mode="all" or
+ * when the scheduler runs without interactive init).
  */
 export async function getFansaleBrowserPage() {
   if (pageInstance) {
@@ -61,7 +119,7 @@ export async function getFansaleBrowserPage() {
       await pageInstance.evaluate(() => 1);
       return pageInstance;
     } catch {
-      console.log("[FansaleBrowserProvider] ⚠️ Page connection lost. Closing and re-launching...");
+      console.log("[FANSALE-BROWSER] ⚠️ Page connection lost. Re-launching...");
       await closeFansaleBrowser();
     }
   }
@@ -69,32 +127,14 @@ export async function getFansaleBrowserPage() {
   if (launchPromise) return launchPromise;
 
   launchPromise = (async () => {
-    console.log("[FansaleBrowserProvider] 🚀 Launching Chrome with REAL user profile for Akamai trust...");
-    const previousApp = await getFrontmostApp();
-
     try {
-      const { browser, page } = await connect({
-        headless: false,
-        turnstile: true,
-        customArgs: [
-          `--user-data-dir=${REAL_CHROME_USER_DATA}`,
-          "--profile-directory=Default",
-          "--window-position=-2400,-2400",
-        ],
-      });
-
+      const { browser, page } = await launchBrowser(false);
       browserInstance = browser;
       pageInstance = page;
-
-      restoreFocusOnMac(previousApp);
-
-      console.log("[FansaleBrowserProvider] ✅ Browser launched with real Chrome profile. Ready for navigation.");
-
       launchPromise = null;
       return pageInstance;
     } catch (err) {
-      console.error("[FansaleBrowserProvider] ❌ Failed to launch browser:", err.message);
-      restoreFocusOnMac(previousApp);
+      console.error("[FANSALE-BROWSER] ❌ Failed to launch browser:", err.message);
       launchPromise = null;
       throw err;
     }
@@ -108,11 +148,11 @@ export async function getFansaleBrowserPage() {
  */
 export async function closeFansaleBrowser() {
   if (browserInstance) {
-    console.log("[FansaleBrowserProvider] 🛑 Closing browser...");
+    console.log("[FANSALE-BROWSER] 🛑 Closing browser...");
     try {
       await browserInstance.close();
     } catch (err) {
-      console.error("[FansaleBrowserProvider] Error closing browser:", err.message);
+      console.error("[FANSALE-BROWSER] Error closing browser:", err.message);
     }
     browserInstance = null;
     pageInstance = null;

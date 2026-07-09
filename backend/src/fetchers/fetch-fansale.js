@@ -55,12 +55,12 @@ function checkConsecutiveSeats(seats, minSeats) {
 /**
  * Fetches ticket availability for a Fansale event.
  *
- * Uses a persistent Chrome browser with the user's REAL Chrome profile.
+ * Uses a persistent Chrome browser with a shared isolated profile.
  * This is required because Akamai's _abck cookie needs the browser's
  * JavaScript sensor to run dynamically — static cookies (axios/got-scraping)
  * always get 403.
  *
- * The browser stays on the fansale.it homepage and calls the /json/offers/
+ * The browser stays on the fansale.it event page and calls the /json/offers/
  * API via same-origin fetch() — no event page navigation needed.
  *
  * @param {{
@@ -74,7 +74,7 @@ function checkConsecutiveSeats(seats, minSeats) {
  */
 export async function fetchFansale({ eventId, section, minSeats, maxPrice, eventUrl }) {
   const start = Date.now();
-  console.log(`[fetch-fansale] 🔄 Running availability check for event ${eventId} (url=${eventUrl})...`);
+  console.log(`[SCRAPER-FANSALE] 🔄 Running availability check for event ${eventId} (url=${eventUrl})...`);
 
   try {
     const page = await getFansaleBrowserPage();
@@ -89,14 +89,14 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
         // Navigate to the event page — API returns 403 from homepage but 200 from event page!
         const currentUrl = page.url();
         if (!currentUrl.includes(`/${eventId}`)) {
-          console.log(`[fetch-fansale] Navigating to event page: ${eventUrl}`);
+          console.log(`[SCRAPER-FANSALE] Navigating to event page: ${eventUrl}`);
           await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
           await new Promise((r) => setTimeout(r, 3000));
         }
 
         // Call the API via same-origin fetch from within the browser context
         const apiUrl = `/json/offers/${eventId}`;
-        console.log(`[fetch-fansale] 📡 Calling API from browser context (attempt ${attempts}): ${apiUrl}`);
+        console.log(`[SCRAPER-FANSALE] 📡 Calling API from browser context (attempt ${attempts}): ${apiUrl}`);
 
         data = await page.evaluate(async (url) => {
           const res = await fetch(url);
@@ -108,11 +108,11 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
 
         break; // Success
       } catch (err) {
-        console.warn(`[fetch-fansale] Attempt ${attempts} failed: ${err.message}`);
+        console.warn(`[SCRAPER-FANSALE] Attempt ${attempts} failed: ${err.message}`);
         if (attempts >= maxAttempts) throw err;
 
         // Try reloading the event page to refresh Akamai sensor
-        console.log(`[fetch-fansale] 🔄 Reloading event page to refresh Akamai session...`);
+        console.log(`[SCRAPER-FANSALE] 🔄 Reloading event page to refresh Akamai session...`);
         await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
         await new Promise((r) => setTimeout(r, 5000));
       }
@@ -202,7 +202,7 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
     const eventName = data.offers[0]?.cleanedEventName || null;
 
     console.log(
-      `[fetch-fansale] 📋 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
+      `[SCRAPER-FANSALE] 📋 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
         `section="${foundSection}", totalEvent=${totalEventAvailableCount}, latency=${latencyMs}ms`
     );
 
@@ -219,7 +219,7 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
   } catch (err) {
     const latencyMs = Date.now() - start;
     const normalized = normalizeError(err);
-    console.error(`[fetch-fansale] ❌ Error checking availability: ${normalized.category} - ${normalized.message}`);
+    console.error(`[SCRAPER-FANSALE] ❌ Error checking availability: ${normalized.category} - ${normalized.message}`);
 
     return {
       success: false,

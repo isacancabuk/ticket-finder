@@ -5,6 +5,7 @@ import cors from "cors";
 import queryRoutes from "./routes/query.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import { startScheduler } from "./scheduler/startScheduler.js";
+import { initFansaleSession } from "./utils/fansaleBrowserProvider.js";
 import {
   getNextUKQueryToRun,
   getNextNonUKQueryToRun,
@@ -14,6 +15,7 @@ import {
   getNextFansaleQueryToRun,
   getNextFIFAShopQueryToRun,
   getNextStDefranceQueryToRun,
+  getNextITQueryToRun,
 } from "./services/getNextQueryToRun.js";
 
 const app = express();
@@ -64,8 +66,12 @@ if (mode === "all" || mode === "fifa") {
 if (mode === "all" || mode === "fr") {
   startScheduler("fr", getNextFRQueryToRun, 15 * 1000);
 }
-if (mode === "all" || mode === "fansale") {
-  startScheduler("fansale", getNextFansaleQueryToRun, 30 * 1000);
+if (mode === "fansale") {
+  await initFansaleSession();
+  startScheduler("fansale", getNextFansaleQueryToRun, 60 * 1000, 30 * 1000);
+}
+if (mode === "all") {
+  startScheduler("fansale", getNextFansaleQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "all" || mode === "fifa_shop") {
   startScheduler("fifa-shop", getNextFIFAShopQueryToRun, 60 * 1000, 30 * 1000);
@@ -78,10 +84,7 @@ if (mode === "fr_cookie") {
   console.log("Ticketmaster FR Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/fr-harvester.js").catch(console.error);
 }
-if (mode === "fansale_cookie") {
-  console.log("Fansale.it Cookie Harvester (Puppeteer) çalıştırılıyor...");
-  import("./fetchers/fansale-harvester.js").catch(console.error);
-}
+
 if (mode === "fifa_shop_cookie") {
   console.log("FIFA Shop Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/fifa-shop-harvester.js").catch(console.error);
@@ -92,4 +95,15 @@ if (mode === "all" || mode === "stdefrance") {
 if (mode === "stdefrance_cookie") {
   console.log("Stade de France Cookie Harvester (Puppeteer) çalıştırılıyor...");
   import("./fetchers/stdefrance-harvester.js").catch(console.error);
+}
+if (mode === "all" || mode === "italy") {
+  startScheduler("italy", getNextITQueryToRun, 60 * 1000, 30 * 1000);
+}
+if (mode === "ticketone_harvester") {
+  console.log("TicketOne Harvester (Port 3849) çalıştırılıyor...");
+  import("./fetchers/ticketone-harvester.js").catch(console.error);
+}
+if (mode === "shop_it_harvester") {
+  console.log("TM IT Shop Harvester (Port 3850) çalıştırılıyor...");
+  import("./fetchers/shop-it-harvester.js").catch(console.error);
 }

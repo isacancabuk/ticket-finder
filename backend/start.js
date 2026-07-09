@@ -43,7 +43,7 @@ async function start() {
       {
         name: 'Fansale Scheduler (Ek Terminal)',
         value: 'fansale',
-        description: 'Sadece Fansale (IT) sorgularını çalıştırır. (API sunucusu başlatmaz, 30sn aralıkla)',
+        description: 'Fansale.it oturumunu açar, ardından sorgulama başlatır. (60sn + jitter aralıkla)',
       },
       {
         name: 'FIFA Cookie Harvester (Puppeteer)',
@@ -55,11 +55,7 @@ async function start() {
         value: 'fr_cookie',
         description: 'Arka planda Puppeteer çalıştırarak Ticketmaster FR çerezlerini günceller. (API sunucusu başlatmaz)',
       },
-      {
-        name: 'Fansale Cookie Harvester (Puppeteer)',
-        value: 'fansale_cookie',
-        description: 'Arka planda Puppeteer çalıştırarak Fansale.it çerezlerini günceller. (API sunucusu başlatmaz)',
-      },
+
       {
         name: 'FIFA Shop Scheduler (Ek Terminal)',
         value: 'fifa_shop',
@@ -80,12 +76,27 @@ async function start() {
         value: 'stdefrance_cookie',
         description: 'Arka planda Puppeteer çalıştırarak Stade de France çerezlerini günceller. (API sunucusu başlatmaz)',
       },
+      {
+        name: 'Italy Scheduler (TicketOne & TM IT)',
+        value: 'italy',
+        description: 'Sadece IT domain sorgularını çalıştırır. (60sn + 30sn jitter aralıkla)',
+      },
+      {
+        name: 'TicketOne Harvester (Port 3849)',
+        value: 'ticketone_harvester',
+        description: 'Persistent Chromium ile TicketOne token proxy\'si çalıştırır. (Port 3849)',
+      },
+      {
+        name: 'TM IT Shop Harvester (Port 3850)',
+        value: 'shop_it_harvester',
+        description: 'Persistent Chromium ile Shop IT + standard TM IT cookie proxy\'si çalıştırır. (Port 3850)',
+      },
     ],
   });
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fansale-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,
