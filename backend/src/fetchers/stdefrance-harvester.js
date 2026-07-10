@@ -1,5 +1,7 @@
 import { connect } from "puppeteer-real-browser";
 import { writeFile, readFile, rename } from "fs/promises";
+import express from "express";
+import { Mutex } from "async-mutex";
 
 // ── Configuration ─────────────────────────────────────────────────────
 const COOKIE_CHECK_INTERVAL_MS = 15 * 1000;    // Check readiness every 15s
@@ -7,6 +9,9 @@ const KEEP_ALIVE_BASE_MS = 150 * 1000;          // Keep-alive base interval: 2.5
 const KEEP_ALIVE_JITTER_MS = 90 * 1000;         // Keep-alive jitter: up to +90s (so 2.5–4min)
 
 const COOKIE_FILE = "stdefrance-cookies.json";
+
+// Proxy server port
+const PROXY_PORT = 3851;
 
 // Stade de France bilet seçim sayfası
 const STDEFRANCE_TARGET_URL =
@@ -321,6 +326,259 @@ function startKeepAlive(page) {
   scheduleNext();
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// EXPRESS PROXY SERVER — Routes scheduler API calls through the browser
+// ══════════════════════════════════════════════════════════════════════
+
+function startProxyServer(page, mutex) {
+  const app = express();
+
+  let proxyStats = {
+    totalRequests: 0,
+    successfulRequests: 0,
+    failedRequests: 0,
+    startedAt: Date.now(),
+  };
+
+  // ── GET /health ─────────────────────────────────────────────────────
+  app.get("/health", async (_req, res) => {
+    try {
+      const pageState = await validatePageState(page);
+      res.json({
+        status: pageState.valid ? "ok" : "degraded",
+        browserAlive: true,
+        onDomain: pageState.valid,
+        pageUrl: page.url().substring(0, 80),
+        reason: pageState.reason,
+        stats: proxyStats,
+        uptime: Math.round((Date.now() - proxyStats.startedAt) / 1000),
+      });
+    } catch (e) {
+      res.status(502).json({
+        status: "error",
+        browserAlive: false,
+        error: e.message,
+      });
+    }
+  });
+
+  // ── GET /api/availability ───────────────────────────────────────────
+  app.get("/api/availability", async (req, res) => {
+    const { perfId, productId } = req.query;
+    const now = new Date().toLocaleTimeString();
+    proxyStats.totalRequests++;
+
+    if (!perfId || !productId) {
+      res.status(400).json({ error: "Missing perfId or productId query params" });
+      return;
+    }
+
+    try {
+      const pageState = await validatePageState(page);
+      if (!pageState.valid) {
+        console.log(`[${now}] 🔌 Proxy /api/availability — browser not on domain: ${pageState.reason}`);
+        proxyStats.failedRequests++;
+        res.status(503).json({
+          error: "BROWSER_NOT_READY",
+          reason: pageState.reason,
+          message: "Browser is not on the Stade de France domain. Please navigate back manually.",
+        });
+        return;
+      }
+    } catch (e) {
+      proxyStats.failedRequests++;
+      res.status(502).json({ error: "BROWSER_DEAD", message: e.message });
+      return;
+    }
+
+    try {
+      await mutex.acquire();
+      console.log(`[${now}] 🔌 Proxy /api/availability — perfId=${perfId} productId=${productId}`);
+
+      // Simulate human activity before fetch
+      await simulateHumanActivity(page);
+
+      const availUrl =
+        `https://billets.stadefrance.com/tnwr/v1/secure/seatmap/availability` +
+        `?perfId=${perfId}&productId=${productId}` +
+        `&isSeasonTicketMode=false&advantageId=&withPriceRange=true` +
+        `&ppid=&reservationIdx=&crossSellId=&baseOperationIdsString=`;
+
+      const fetchStart = Date.now();
+      const result = await page.evaluate(async (url) => {
+        try {
+          const resp = await fetch(url, {
+            method: "GET",
+            credentials: "include",
+            headers: {
+              "Accept": "application/json, text/plain, */*",
+              "Sec-Fetch-Dest": "empty",
+              "Sec-Fetch-Mode": "cors",
+              "Sec-Fetch-Site": "same-origin",
+              "X-Secutix-Host": "billets.stadefrance.com",
+            },
+          });
+          const text = await resp.text();
+          return { status: resp.status, body: text };
+        } catch (e) {
+          return { status: -1, error: e.message };
+        }
+      }, availUrl);
+
+      const latency = Date.now() - fetchStart;
+
+      if (result.status === 200) {
+        proxyStats.successfulRequests++;
+        console.log(`[${now}]    ✅ Availability API success (${latency}ms)`);
+        res.setHeader("Content-Type", "application/json");
+        res.status(200).send(result.body);
+      } else if (result.status === 403) {
+        proxyStats.failedRequests++;
+        console.log(`[${now}]    ⚠️ Availability API 403 (${latency}ms) — DataDome block`);
+        res.status(403).json({
+          error: "DATADOME_BLOCKED",
+          httpStatus: 403,
+          message: "DataDome blocked the request. Session may need recovery.",
+        });
+      } else {
+        proxyStats.failedRequests++;
+        console.log(`[${now}]    ❌ Availability API error: status=${result.status} (${latency}ms)`);
+        res.status(502).json({
+          error: "FETCH_FAILED",
+          httpStatus: result.status,
+          message: result.error || `Unexpected status ${result.status}`,
+        });
+      }
+    } catch (e) {
+      proxyStats.failedRequests++;
+      console.error(`[${now}]    ❌ Proxy availability error: ${e.message}`);
+      res.status(500).json({ error: "PROXY_ERROR", message: e.message });
+    } finally {
+      mutex.release();
+    }
+  });
+
+  // ── GET /api/metadata ───────────────────────────────────────────────
+  app.get("/api/metadata", async (req, res) => {
+    const { productId } = req.query;
+    const now = new Date().toLocaleTimeString();
+    proxyStats.totalRequests++;
+
+    if (!productId) {
+      res.status(400).json({ error: "Missing productId query param" });
+      return;
+    }
+
+    try {
+      const pageState = await validatePageState(page);
+      if (!pageState.valid) {
+        proxyStats.failedRequests++;
+        res.status(503).json({
+          error: "BROWSER_NOT_READY",
+          reason: pageState.reason,
+        });
+        return;
+      }
+    } catch (e) {
+      proxyStats.failedRequests++;
+      res.status(502).json({ error: "BROWSER_DEAD", message: e.message });
+      return;
+    }
+
+    try {
+      await mutex.acquire();
+      console.log(`[${now}] 🔌 Proxy /api/metadata — productId=${productId}`);
+
+      await simulateHumanActivity(page);
+
+      const pageUrl = `https://billets.stadefrance.com/selection/event/date?productId=${productId}`;
+      
+      const fetchStart = Date.now();
+      const result = await page.evaluate(async (url) => {
+        try {
+          const resp = await fetch(url, {
+            method: "GET",
+            credentials: "include",
+            headers: {
+              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "Sec-Fetch-Dest": "document",
+              "Sec-Fetch-Mode": "navigate",
+              "X-Secutix-Host": "billets.stadefrance.com",
+            },
+          });
+          const text = await resp.text();
+          return { status: resp.status, body: text, redirected: resp.redirected };
+        } catch (e) {
+          return { status: -1, error: e.message };
+        }
+      }, pageUrl);
+
+      const latency = Date.now() - fetchStart;
+
+      if (result.status === 200) {
+        proxyStats.successfulRequests++;
+        console.log(`[${now}]    ✅ Metadata page fetch success (${latency}ms)`);
+        
+        // Extract performanceId from HTML body
+        const body = result.body;
+        const perfMatch = body.match(/<input[^>]*id="performanceId"[^>]*value="(\d+)"/);
+        const performanceId = perfMatch ? perfMatch[1] : null;
+
+        let eventName = null;
+        let eventDate = null;
+        let eventLocation = null;
+
+        const ldJsonMatch = body.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
+        if (ldJsonMatch) {
+          try {
+            const schema = JSON.parse(ldJsonMatch[1]);
+            if (schema.name) eventName = schema.name;
+            if (schema.startDate) {
+              const d = new Date(schema.startDate);
+              const day = String(d.getUTCDate()).padStart(2, "0");
+              const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+              const year = d.getUTCFullYear();
+              const hours = String(d.getUTCHours()).padStart(2, "0");
+              const mins = String(d.getUTCMinutes()).padStart(2, "0");
+              eventDate = `${day}.${month}.${year} - ${hours}:${mins}`;
+            }
+            if (schema.location?.name) eventLocation = schema.location.name;
+          } catch {
+            // JSON parse failed
+          }
+        }
+
+        if (performanceId) {
+          res.status(200).json({ performanceId, productId, eventName, eventDate, eventLocation });
+        } else {
+          res.status(422).json({ error: "PARSE_ERROR", message: "performanceId not found in page" });
+        }
+      } else if (result.status === 403) {
+        proxyStats.failedRequests++;
+        console.log(`[${now}]    ⚠️ Metadata fetch 403 (${latency}ms) — DataDome block`);
+        res.status(403).json({ error: "DATADOME_BLOCKED", httpStatus: 403 });
+      } else {
+        proxyStats.failedRequests++;
+        console.log(`[${now}]    ❌ Metadata fetch error: HTTP ${result.status}`);
+        res.status(502).json({ error: "FETCH_FAILED", httpStatus: result.status });
+      }
+    } catch (e) {
+      proxyStats.failedRequests++;
+      console.error(`[${now}]    ❌ Proxy metadata error: ${e.message}`);
+      res.status(500).json({ error: "PROXY_ERROR", message: e.message });
+    } finally {
+      mutex.release();
+    }
+  });
+
+  app.listen(PROXY_PORT, () => {
+    console.log(`\n[PROXY] 🌐 Express Server running on port ${PROXY_PORT}`);
+    console.log(`[PROXY]    👉 Health: http://localhost:${PROXY_PORT}/health`);
+    console.log(`[PROXY]    👉 Metadata: http://localhost:${PROXY_PORT}/api/metadata?productId=...`);
+    console.log(`[PROXY]    👉 Avail: http://localhost:${PROXY_PORT}/api/availability?perfId=...&productId=...\n`);
+  });
+}
+
 // ── Main Entry Point ──────────────────────────────────────────────────
 async function main() {
   console.log(`\n${"═".repeat(70)}`);
@@ -357,8 +615,11 @@ async function main() {
     // Wait for initial cookie capture before starting keep-alive
     const success = await startHarvesting(page);
 
+    const mutex = new Mutex();
+
     if (success) {
       startKeepAlive(page);
+      startProxyServer(page, mutex);
 
       console.log(`${"═".repeat(70)}`);
       console.log("✅ Initial capture complete. Harvester will continue running.");

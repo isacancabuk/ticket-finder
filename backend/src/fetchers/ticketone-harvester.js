@@ -61,12 +61,11 @@ async function ensureBrowser() {
 
 /**
  * Event sayfasına navigate edip token'ları harvest eder.
- * Her harvest için yeni tab açılır, bittikten sonra kapatılır.
- * Bu, farklı event'ler arasında HTML cross-contamination'ı önler.
+ * Mevcut persistent page kullanılır (yeni tab açılmaz — focus çalınmaz).
+ * Cross-contamination, harvest sonunda about:blank'e navigate edilerek önlenir.
  */
 async function harvestTokens(eventUrl) {
-  const { browser } = await ensureBrowser();
-  const harvestPage = await browser.newPage();
+  const { page: harvestPage } = await ensureBrowser();
   const start = Date.now();
   const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
 
@@ -234,8 +233,8 @@ async function harvestTokens(eventUrl) {
   };
 
   } finally {
-    // Tab'ı kapat — browser açık kalır
-    try { await harvestPage.close(); } catch { /* tab zaten kapanmış olabilir */ }
+    // Sayfayı temizle — cross-contamination önleme (tab kapatılmaz, aynı tab kalır)
+    try { await harvestPage.goto("about:blank", { timeout: 5000 }); } catch { /* non-fatal */ }
   }
 }
 

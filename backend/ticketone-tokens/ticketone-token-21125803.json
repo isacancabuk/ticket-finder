@@ -117,9 +117,9 @@
         "available": false
       }
     ],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/bruno-mars-stadio-san-siro-21125803/",
     "liteMode": true
   },
-  "_harvestedAt": 1783588450596
+  "_harvestedAt": 1783681180137
 }

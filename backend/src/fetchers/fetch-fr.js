@@ -249,6 +249,30 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             categoryNames[catCode] = item.llgCatPl || item.llcCatPl || catCode;
           }
         });
+
+        // Supplement with ISM API for PACK/VIP categories missing from infoCategories
+        // infoCategories often only contains STD (standard) categories, missing PCK (pack) types
+        // like YL (CASHMERE THOUGHTS VIP), 5K (96 & FOREVER VIP), etc.
+        try {
+          const ismUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/ism/${idseanc}/${partnerId}?codCodMod=WEB&codLang=FR`;
+          const ismRes = await axios.post(ismUrl, {}, { headers: headersFR, timeout: 30000 });
+          if (ismRes.status === 200 && Array.isArray(ismRes.data)) {
+            let supplemented = 0;
+            ismRes.data.forEach(item => {
+              if (item.codcatpl && item.mntplace != null && !priceMap[item.codcatpl]) {
+                priceMap[item.codcatpl] = item.mntplace;
+                categoryNames[item.codcatpl] = item.llgcatpl || item.llccatpl || item.codcatpl;
+                supplemented++;
+              }
+            });
+            if (supplemented > 0) {
+              console.log(`[fetch-fr] 💰 Supplemented priceMap with ${supplemented} categories from ISM API (PACK/VIP)`);
+            }
+          }
+        } catch (ismErr) {
+          console.warn(`[fetch-fr] ⚠️ ISM supplement failed (non-critical): ${ismErr.message}`);
+        }
+
         frCache.setPriceMap(idseanc, priceMap, categoryNames);
       } else {
         try {
@@ -747,8 +771,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
                 }
               }
             } else {
-              // No price available
-              if (cheapestAvailablePrice === null) {
+              // No price data available for this category
+              if (maxPrice) {
+                // maxPrice set → can't evaluate price constraint → skip
+                console.log(`[fetch-fr]      ↳ skipped GA category "${blockLabel}" (no price data, cannot evaluate against maxPrice)`);
+              } else if (cheapestAvailablePrice === null) {
+                // No maxPrice limit → treat as available with unknown price
                 if (!cheapestAvailableBlocks.includes(blockLabel)) {
                   cheapestAvailableBlocks.push(blockLabel);
                 }
@@ -806,7 +834,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           }
         }
       } else {
-        if (cheapestAvailablePrice === null) {
+        // No price data available for this GA seat
+        if (maxPrice) {
+          // maxPrice set → can't evaluate price constraint → skip
+          console.log(`[fetch-fr]      ↳ skipped GA seat "${blockLabel}" (no price data, cannot evaluate against maxPrice)`);
+        } else if (cheapestAvailablePrice === null) {
+          // No maxPrice limit → treat as available with unknown price
           if (!cheapestAvailableBlocks.includes(blockLabel)) {
             cheapestAvailableBlocks.push(blockLabel);
           }
@@ -887,8 +920,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
               }
             }
           } else {
-            // Fallback if price is not found on grid: treat as matching but unknown price
-            if (cheapestAvailablePrice === null) {
+            // No price data available for this numbered seat
+            if (maxPrice) {
+              // maxPrice set → can't evaluate price constraint → skip
+              console.log(`[fetch-fr]      ↳ skipped seat in "${blockLabel}" (no price data, cannot evaluate against maxPrice)`);
+            } else if (cheapestAvailablePrice === null) {
+              // No maxPrice limit → treat as available with unknown price
               if (!cheapestAvailableBlocks.includes(blockLabel)) {
                 cheapestAvailableBlocks.push(blockLabel);
               }

@@ -108,9 +108,9 @@
         "available": false
       }
     ],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/muse-unipol-dome-arena-milano-21796964/",
     "liteMode": true
   },
-  "_harvestedAt": 1783578779166
+  "_harvestedAt": 1783678072892
 }

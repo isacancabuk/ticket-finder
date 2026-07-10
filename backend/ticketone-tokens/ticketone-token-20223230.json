@@ -36,9 +36,9 @@
         "available": false
       }
     ],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/bad-bunny-ippodromo-snai-la-maura-20223230/",
     "liteMode": true
   },
-  "_harvestedAt": 1783597848845
+  "_harvestedAt": 1783679675832
 }

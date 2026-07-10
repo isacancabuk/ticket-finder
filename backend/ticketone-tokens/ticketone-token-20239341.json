@@ -15,7 +15,7 @@
         "priceEur": 136.45,
         "priceCents": 13645,
         "formattedPrice": "€&nbsp;136,45",
-        "available": true
+        "available": false
       },
       {
         "id": 2,
@@ -24,7 +24,7 @@
         "priceEur": 90.45,
         "priceCents": 9045,
         "formattedPrice": "€&nbsp;90,45",
-        "available": true
+        "available": false
       },
       {
         "id": 3,
@@ -33,12 +33,12 @@
         "priceEur": 234.15,
         "priceCents": 23415,
         "formattedPrice": "€&nbsp;234,15",
-        "available": true
+        "available": false
       }
     ],
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/bad-bunny-ippodromo-snai-la-maura-20239341/",
     "liteMode": true
   },
-  "_harvestedAt": 1783597427141
+  "_harvestedAt": 1783680893089
 }

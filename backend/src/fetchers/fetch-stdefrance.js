@@ -1,24 +1,12 @@
-import { gotScraping } from "got-scraping";
-import { readFile } from "fs/promises";
+const PROXY_BASE_URL = "http://localhost:3851";
 
-const MAX_COOKIE_AGE_MS = 5 * 60 * 1000; // 5 dakika
-
-// Stade de France base URL
-const STDEFRANCE_BASE_URL = "https://billets.stadefrance.com";
-
-// Cookie file path
-const COOKIE_FILE = "stdefrance-cookies.json";
+// Cache: aynı productId için metadata tekrar çekilmesin
+const metadataCache = new Map();
 
 // Rate limiting
 const MIN_REQUEST_INTERVAL_MS = 15000; // İstekler arası minimum 15 saniye
 let consecutive403Count = 0;
 let lastRequestTime = 0;
-
-// Metadata keys written by the harvester — must never appear in Cookie header
-const COOKIE_METADATA_KEYS = new Set(["_harvestedAt"]);
-
-// Cache: aynı productId için metadata tekrar çekilmesin
-const metadataCache = new Map();
 
 /**
  * Enforces minimum 15s between requests.
@@ -55,122 +43,9 @@ function resetCooldownEscalation() {
 }
 
 /**
- * Validates that the cookie map contains all critical cookies
- * required for a working Stade de France session.
+ * Fetches metadata (performanceId, eventName, etc.) from the Harvester proxy server.
  */
-function validateCookies(cookieMap) {
-  const missing = [];
-
-  if (!cookieMap.datadome) missing.push("datadome");
-  if (!cookieMap.STX_SESSION && !cookieMap.PKP_ID) missing.push("STX_SESSION/PKP_ID");
-  if (!cookieMap.CACHE_PKP_TOKEN) missing.push("CACHE_PKP_TOKEN");
-
-  // Check for AcpAT-* cookie (Stade de France uses AcpAT-v3-q-SESDF)
-  const hasAuth = Object.keys(cookieMap).some(
-    (k) => k.startsWith("AcpAT"),
-  );
-  if (!hasAuth) missing.push("AcpAT-*");
-
-  return { valid: missing.length === 0, missing };
-}
-
-/**
- * Reads cookies from stdefrance-cookies.json.
- * Returns them as a Cookie header string.
- */
-async function loadCookies() {
-  let raw;
-  try {
-    raw = await readFile(COOKIE_FILE, "utf-8");
-  } catch {
-    throw new Error(
-      `SDF_COOKIE_MISSING: ${COOKIE_FILE} dosyası bulunamadı. Lütfen stdefrance harvester'ı çalıştırın.`,
-    );
-  }
-
-  let allCookies;
-  try {
-    allCookies = JSON.parse(raw);
-  } catch (parseErr) {
-    throw new Error(
-      `SDF_COOKIE_CORRUPTED: ${COOKIE_FILE} parse edilemedi (${parseErr.message}).`,
-    );
-  }
-
-  const cookies = allCookies.stdefrance;
-  if (!cookies || typeof cookies !== "object") {
-    throw new Error(
-      `SDF_COOKIE_MISSING: "stdefrance" key'i için çerez bulunamadı.`,
-    );
-  }
-
-  // Age check
-  const age = Date.now() - (cookies._harvestedAt || 0);
-  if (age > MAX_COOKIE_AGE_MS) {
-    const ageMin = Math.round(age / 60000);
-    const maxMin = MAX_COOKIE_AGE_MS / 60000;
-    console.error(
-      `\n${'═'.repeat(70)}`,
-    );
-    console.error(
-      `[SdF] 💀 FATAL: Cookie'ler ${ageMin} dakikadır refresh edilmedi (max ${maxMin} dk).`,
-    );
-    console.error(
-      `[SdF] 💀 Harvester çalışmıyor olabilir. Process sonlandırılıyor...`,
-    );
-    console.error(
-      `${'═'.repeat(70)}\n`,
-    );
-    process.exit(1);
-  }
-
-  // Validate critical cookies
-  const { valid, missing } = validateCookies(cookies);
-  if (!valid) {
-    console.error(
-      `[SdF] ❌ Cookie validation failed — missing: ${missing.join(", ")}`,
-    );
-    throw new Error(
-      `SDF_COOKIE_INCOMPLETE: Session eksik — missing: ${missing.join(", ")}. Harvester çalışıyor mu kontrol edin.`,
-    );
-  }
-
-  // Build cookie string
-  return Object.entries(cookies)
-    .filter(([k]) => !COOKIE_METADATA_KEYS.has(k) && !k.startsWith("_"))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("; ");
-}
-
-/**
- * Common headers for Stade de France requests.
- */
-function buildHeaders(cookieString) {
-  return {
-    Cookie: cookieString,
-    "User-Agent":
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-    Accept: "application/json, text/plain, */*",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-    Referer: STDEFRANCE_BASE_URL + "/",
-    Origin: STDEFRANCE_BASE_URL,
-    "X-Secutix-Host": "billets.stadefrance.com",
-    "Sec-Ch-Ua":
-      '"Chromium";v="148", "Google Chrome";v="148", "Not/A)Brand";v="99"',
-    "Sec-Ch-Ua-Mobile": "?0",
-    "Sec-Ch-Ua-Platform": '"macOS"',
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Sec-Fetch-Site": "same-origin",
-  };
-}
-
-/**
- * Fetches the HTML page for a given productId and extracts event metadata.
- * Uses JSON-LD and hidden form fields to extract performanceId, eventName, etc.
- */
-async function fetchPageMetadata(productId, cookieString) {
+async function fetchPageMetadataViaProxy(productId) {
   if (metadataCache.has(productId)) {
     const cached = metadataCache.get(productId);
     console.log(
@@ -180,83 +55,48 @@ async function fetchPageMetadata(productId, cookieString) {
   }
 
   console.log(
-    `[SdF] 🔄 Phase: Fetching metadata page (productId=${productId})`,
+    `[SdF] 🔄 Phase: Fetching metadata via proxy (productId=${productId})`,
   );
 
-  const pageUrl = `${STDEFRANCE_BASE_URL}/selection/event/date?productId=${productId}`;
+  const url = `${PROXY_BASE_URL}/api/metadata?productId=${productId}`;
 
   let response;
   try {
-    response = await gotScraping({
-      url: pageUrl,
-      headers: {
-        ...buildHeaders(cookieString),
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Sec-Fetch-Dest": "document",
-        "Sec-Fetch-Mode": "navigate",
-      },
-      headerGeneratorOptions: {
-        browsers: [{ name: "chrome", minVersion: 148, maxVersion: 148 }],
-        operatingSystems: ["macos"],
-      },
-      timeout: { request: 15000 },
-      maxRedirects: 3,
-      followRedirect: true,
-    });
-  } catch (reqErr) {
-    if (reqErr.message?.includes("Redirected") || reqErr.code === "ERR_TOO_MANY_REDIRECTS") {
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  } catch (err) {
+    if (err.cause?.code === "ECONNREFUSED" || err.message.includes("ECONNREFUSED") || err.message.includes("fetch failed")) {
       throw new Error(
-        "SDF_PAGE_ERROR: Redirect loop — cookies expired. Harvester'ı yeniden çalıştırın.",
+        "SDF_PROXY_DOWN: Proxy sunucusuna bağlanılamadı. Stade de France Harvester çalışmıyor olabilir.",
       );
     }
-    throw reqErr;
+    if (err.name === "TimeoutError") {
+      throw new Error("SDF_PROXY_TIMEOUT: Metadata proxy 30s timeout aştı.");
+    }
+    throw err;
   }
 
-  if (response.statusCode !== 200) {
-    if (response.statusCode === 403) {
+  if (response.status !== 200) {
+    let errorBody = {};
+    try { errorBody = await response.json(); } catch { /* ignore */ }
+
+    if (response.status === 403) {
       activateCooldown();
+      throw new Error("SDF_PAGE_ERROR: Metadata page DataDome tarafından engellendi (403).");
     }
-    throw new Error(
-      `SDF_PAGE_ERROR: Sayfa ${response.statusCode} döndürdü (productId=${productId})`,
-    );
+    if (response.status === 503) {
+      throw new Error(`SDF_PROXY_NOT_READY: Browser hazır değil: ${errorBody.reason || "unknown"}`);
+    }
+    if (response.status === 422) {
+      throw new Error("SDF_PARSE_ERROR: performanceId sayfada bulunamadı.");
+    }
+    throw new Error(`SDF_PAGE_ERROR: Metadata proxy HTTP ${response.status} döndürdü`);
   }
 
-  const body = response.body;
-
-  // Extract performanceId from hidden input
-  const perfMatch = body.match(/<input[^>]*id="performanceId"[^>]*value="(\d+)"/);
-  const performanceId = perfMatch ? perfMatch[1] : null;
-
-  // Extract metadata from JSON-LD
-  let eventName = null;
-  let eventDate = null;
-  let eventLocation = null;
-
-  const ldJsonMatch = body.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
-  if (ldJsonMatch) {
-    try {
-      const schema = JSON.parse(ldJsonMatch[1]);
-      if (schema.name) eventName = schema.name;
-      if (schema.startDate) {
-        const d = new Date(schema.startDate);
-        const day = String(d.getUTCDate()).padStart(2, "0");
-        const month = String(d.getUTCMonth() + 1).padStart(2, "0");
-        const year = d.getUTCFullYear();
-        const hours = String(d.getUTCHours()).padStart(2, "0");
-        const mins = String(d.getUTCMinutes()).padStart(2, "0");
-        eventDate = `${day}.${month}.${year} - ${hours}:${mins}`;
-      }
-      if (schema.location?.name) eventLocation = schema.location.name;
-    } catch {
-      // JSON parse failed
-    }
-  }
-
-  const metadata = { performanceId, productId, eventName, eventDate, eventLocation };
+  const metadata = await response.json();
   metadataCache.set(productId, metadata);
 
   console.log(
-    `[SdF] ✅ Metadata fetched: perfId=${performanceId} eventName="${eventName || "?"}" eventDate="${eventDate || "?"}"`,
+    `[SdF] ✅ Metadata fetched via proxy: perfId=${metadata.performanceId} eventName="${metadata.eventName || "?"}" eventDate="${metadata.eventDate || "?"}"`,
   );
 
   return metadata;
@@ -595,22 +435,6 @@ export async function fetchStDefrance({
     };
   }
 
-  // ── Phase: Load and validate cookies ──
-  console.log(`[SdF] 🔄 Phase: Loading cookies`);
-  let cookieString;
-  try {
-    cookieString = await loadCookies();
-  } catch (err) {
-    console.error(`[SdF] ❌ Cookie/session error: ${err.message}`);
-    return {
-      success: false,
-      errorMessage: err.message,
-      errorCategory: "AUTH_ERROR",
-      retryable: true,
-      latencyMs: Date.now() - start,
-    };
-  }
-
   try {
     // ── Phase: Rate limit check ──
     const rateLimitResult = await waitForRateLimit();
@@ -625,7 +449,7 @@ export async function fetchStDefrance({
       };
     }
 
-    // ── Phase: Get performanceId via metadata ──
+    // ── Phase: Get performanceId via proxy metadata ──
     let performanceId = null;
     let eventName = null;
     let eventDate = null;
@@ -635,9 +459,8 @@ export async function fetchStDefrance({
     ]);
     const needsEventName = GENERIC_EVENT_NAMES.has(dbEventName);
 
-    // Always need performanceId for the API call
     const cacheHadEntry = metadataCache.has(productId);
-    const metadata = await fetchPageMetadata(productId, cookieString);
+    const metadata = await fetchPageMetadataViaProxy(productId);
     performanceId = metadata.performanceId;
     eventName = metadata.eventName;
     eventDate = metadata.eventDate;
@@ -648,12 +471,11 @@ export async function fetchStDefrance({
       );
     }
 
-    // Use DB eventName if we already have it and it's not generic
     if (!needsEventName && dbEventName) {
       eventName = dbEventName;
     }
 
-    // Wait 5-10s after metadata fetch (if it was a real HTTP call)
+    // Wait 5-10s after metadata fetch (if it was a real HTTP call via proxy)
     if (!cacheHadEntry) {
       const metaGapMs = 5000 + Math.random() * 5000;
       console.log(
@@ -662,75 +484,78 @@ export async function fetchStDefrance({
       await new Promise((r) => setTimeout(r, metaGapMs));
     }
 
-    // ── Phase: Availability API call ──
+    // ── Phase: Availability API call via proxy ──
     console.log(
-      `[SdF] 🔄 Phase: Calling availability API (perfId=${performanceId} productId=${productId})`,
+      `[SdF] 🔄 Phase: Calling availability API via proxy (perfId=${performanceId} productId=${productId})`,
     );
 
-    // Re-read cookies fresh before availability call
-    let freshCookieString;
+    const availUrl = `${PROXY_BASE_URL}/api/availability?perfId=${performanceId}&productId=${productId}`;
+
+    let proxyResult;
     try {
-      freshCookieString = await loadCookies();
-    } catch {
-      freshCookieString = cookieString;
+      const resp = await fetch(availUrl, { signal: AbortSignal.timeout(15000) });
+      const body = await resp.json().catch(() => ({}));
+      proxyResult = { status: resp.status, data: body };
+    } catch (err) {
+      if (err.cause?.code === "ECONNREFUSED" || err.message.includes("ECONNREFUSED") || err.message.includes("fetch failed")) {
+        throw new Error(
+          "SDF_PROXY_DOWN: Proxy sunucusuna bağlanılamadı. Stade de France Harvester çalışmıyor olabilir.",
+        );
+      }
+      if (err.name === "TimeoutError") {
+        throw new Error("SDF_PROXY_TIMEOUT: Availability proxy 15s timeout aştı.");
+      }
+      throw err;
     }
 
-    const availUrl =
-      `${STDEFRANCE_BASE_URL}/tnwr/v1/secure/seatmap/availability` +
-      `?perfId=${performanceId}&productId=${productId}` +
-      `&isSeasonTicketMode=false&advantageId=&withPriceRange=true` +
-      `&ppid=&reservationIdx=&crossSellId=&baseOperationIdsString=`;
-
-    const availResponse = await gotScraping({
-      url: availUrl,
-      headers: buildHeaders(freshCookieString),
-      headerGeneratorOptions: {
-        browsers: [{ name: "chrome", minVersion: 148, maxVersion: 148 }],
-        operatingSystems: ["macos"],
-      },
-      timeout: { request: 15000 },
-    });
-
-    if (availResponse.statusCode !== 200) {
-      if (availResponse.statusCode === 403) {
-        activateCooldown();
-        console.warn(
-          `[SdF] ⚠️ Availability API 403 — SOFT TEMPORARY block. ${consecutive403Count} consecutive 403s.`,
-        );
-        return {
-          success: false,
-          errorMessage: `SDF_AVAIL_403: Availability API temporarily blocked (403) — ${consecutive403Count} consecutive`,
-          errorCategory: "SDF_TEMP_403",
-          httpStatus: 403,
-          retryable: true,
-          _sdfAvail403: true,
-          latencyMs: Date.now() - start,
-        };
-      }
-      console.error(
-        `[SdF] ❌ Availability API failed: HTTP ${availResponse.statusCode}`,
+    if (proxyResult.status === 403) {
+      activateCooldown();
+      console.warn(
+        `[SdF] ⚠️ Availability API 403 via proxy — SOFT TEMPORARY block. ${consecutive403Count} consecutive 403s.`,
       );
       return {
         success: false,
-        errorMessage: `SDF_AVAIL_ERROR: HTTP ${availResponse.statusCode}`,
-        errorCategory: "HTTP_ERROR",
-        httpStatus: availResponse.statusCode,
+        errorMessage: `SDF_AVAIL_403: Availability API blocked (403 via proxy) — ${consecutive403Count} consecutive`,
+        errorCategory: "SDF_TEMP_403",
+        httpStatus: 403,
+        retryable: true,
+        _sdfAvail403: true,
+        latencyMs: Date.now() - start,
+      };
+    }
+    
+    if (proxyResult.status === 503) {
+      console.warn(`[SdF] ⚠️ Proxy returned 503 — browser not ready: ${proxyResult.data.reason || "unknown"}`);
+      return {
+        success: false,
+        errorMessage: `SDF_PROXY_NOT_READY: ${proxyResult.data.reason || "Browser not on domain"}`,
+        errorCategory: "BROWSER_NOT_READY",
+        httpStatus: 503,
         retryable: true,
         latencyMs: Date.now() - start,
       };
     }
 
-    // Successful response — reset 403 counter
-    resetCooldownEscalation();
-
-    // Parse JSON response
-    let data;
-    try {
-      data = JSON.parse(availResponse.body);
-    } catch (parseErr) {
+    if (proxyResult.status !== 200) {
+      console.error(`[SdF] ❌ Proxy availability failed: HTTP ${proxyResult.status}`);
       return {
         success: false,
-        errorMessage: `SDF_PARSE_ERROR: JSON parse failed: ${parseErr.message}`,
+        errorMessage: `SDF_PROXY_ERROR: HTTP ${proxyResult.status}`,
+        errorCategory: "HTTP_ERROR",
+        httpStatus: proxyResult.status,
+        retryable: true,
+        latencyMs: Date.now() - start,
+      };
+    }
+
+    resetCooldownEscalation();
+
+    const data = proxyResult.data;
+
+    if (!data || !data.priceRangeCategories) {
+      return {
+        success: false,
+        errorMessage: `SDF_PARSE_ERROR: Invalid JSON structure returned by proxy`,
         errorCategory: "PARSING_ERROR",
         retryable: true,
         latencyMs: Date.now() - start,
@@ -761,7 +586,6 @@ export async function fetchStDefrance({
       _sharedPayload: { data, productId, eventName, eventDate },
     };
   } catch (err) {
-    // Clear metadata cache on page-level errors
     if (
       err.message.includes("SDF_PAGE_ERROR") ||
       err.message.includes("SDF_PARSE_ERROR")
