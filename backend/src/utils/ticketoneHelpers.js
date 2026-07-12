@@ -10,8 +10,21 @@
 // ── Section Matching ──────────────────────────────────────────────────
 
 /**
+ * Escapes special regex characters in a string.
+ */
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
  * Matches user section input against block names or category names.
  * Supports comma-separated multi-section queries.
+ *
+ * Uses strict matching rules to prevent false positives:
+ * - Exact match always works
+ * - Word-boundary substring matching only when both sides are >= 3 chars
+ * - Numeric/alphanumeric matching only when the shorter token has enough
+ *   specificity (>= 2 chars for pure-numeric, >= 3 chars for alphanumeric)
  *
  * @param {string} blockOrCategoryName - Block or category name to test
  * @param {string|null} targetSection - Comma-separated section filter (null = match all)
@@ -28,14 +41,32 @@ export function matchesSection(blockOrCategoryName, targetSection) {
     .filter(Boolean);
 
   return targets.some((t) => {
+    // 1. Exact match — always works
     if (normalizedBlock === t) return true;
-    if (normalizedBlock.includes(t) || t.includes(normalizedBlock)) return true;
-    // Numeric matching: "139" matches "Settore 139", "BLOCCO B12" matches "B12"
+
+    // 2. Word-boundary matching (bi-directional)
+    //    Only when both sides are >= 3 chars to prevent single-letter
+    //    blocks (R, O, D) from matching inside "GOLD CIRCLE RED" etc.
+    if (normalizedBlock.length >= 3 && t.length >= 3) {
+      const blockRegex = new RegExp(`\\b${escapeRegex(normalizedBlock)}\\b`);
+      const targetRegex = new RegExp(`\\b${escapeRegex(t)}\\b`);
+      if (blockRegex.test(t) || targetRegex.test(normalizedBlock)) return true;
+    }
+
+    // 3. Numeric/alphanumeric matching for section numbers:
+    //    "139" vs "Settore 139", "BLOCCO B12" vs "B12"
+    //    Only when the shorter token has enough specificity to avoid
+    //    single-digit blocks (e.g. "3") matching inside "343"
     const numBlock = normalizedBlock.replace(/[^0-9A-Z]/g, "");
     const numTarget = t.replace(/[^0-9A-Z]/g, "");
-    if (numBlock && numTarget && (numBlock.includes(numTarget) || numTarget.includes(numBlock))) {
-      return true;
+    if (numBlock && numTarget) {
+      const shorter = numBlock.length <= numTarget.length ? numBlock : numTarget;
+      const longer = numBlock.length <= numTarget.length ? numTarget : numBlock;
+      const isPureNumeric = /^\d+$/.test(shorter);
+      const minLen = isPureNumeric ? 2 : 3;
+      if (shorter.length >= minLen && longer.includes(shorter)) return true;
     }
+
     return false;
   });
 }

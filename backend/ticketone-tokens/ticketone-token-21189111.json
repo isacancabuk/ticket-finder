@@ -33,7 +33,7 @@
         "priceEur": 207,
         "priceCents": 20700,
         "formattedPrice": "€&nbsp;207,00",
-        "available": true
+        "available": false
       },
       {
         "id": 4,
@@ -121,5 +121,5 @@
     "eventUrl": "https://www.ticketone.it/event/bruno-mars-stadio-san-siro-21189111/",
     "liteMode": true
   },
-  "_harvestedAt": 1783680036776
+  "_harvestedAt": 1783852763047
 }

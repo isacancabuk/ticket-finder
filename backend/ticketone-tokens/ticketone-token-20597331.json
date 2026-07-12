@@ -1,7 +1,15 @@
 {
   "tokens": {
-    "seatmapOptions": null,
-    "seatMapHandlerUrl": null,
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 13,
+      "cType": "web",
+      "evId": 20597331,
+      "seatPlanGroup": null
+    },
     "metadata": {
       "eventName": "The Weeknd",
       "eventLocation": "Stadio San Siro, MILANO",
@@ -9,117 +17,116 @@
     },
     "priceCategories": [
       {
-        "id": 1,
-        "name": "Gold Circle",
-        "priceAsInt": 173650,
-        "priceEur": 173.65,
-        "priceCents": 17365,
-        "formattedPrice": "€&nbsp;173,65",
-        "available": false
-      },
-      {
-        "id": 2,
-        "name": "Prato",
-        "priceAsInt": 139150,
-        "priceEur": 139.15,
-        "priceCents": 13915,
-        "formattedPrice": "€&nbsp;139,15",
-        "available": true
-      },
-      {
-        "id": 3,
-        "name": "1 Settore Numerato",
-        "priceAsInt": 185150,
-        "priceEur": 185.15,
-        "priceCents": 18515,
-        "formattedPrice": "€&nbsp;185,15",
-        "available": true
-      },
-      {
-        "id": 4,
+        "id": 40273606,
         "name": "1 Settore Numerato Aisle",
         "priceAsInt": 208150,
         "priceEur": 208.15,
         "priceCents": 20815,
-        "formattedPrice": "€&nbsp;208,15",
+        "formattedPrice": "€ 208,15",
         "available": false
       },
       {
-        "id": 5,
+        "id": 40273607,
         "name": "2 Settore Numerato",
         "priceAsInt": 144900,
         "priceEur": 144.9,
         "priceCents": 14490,
-        "formattedPrice": "€&nbsp;144,90",
+        "formattedPrice": "€ 144,90",
         "available": true
       },
       {
-        "id": 6,
+        "id": 40273604,
+        "name": "Prato",
+        "priceAsInt": 139150,
+        "priceEur": 139.15,
+        "priceCents": 13915,
+        "formattedPrice": "€ 139,15",
+        "available": true
+      },
+      {
+        "id": 40273605,
+        "name": "1 Settore Numerato",
+        "priceAsInt": 185150,
+        "priceEur": 185.15,
+        "priceCents": 18515,
+        "formattedPrice": "€ 185,15",
+        "available": true
+      },
+      {
+        "id": 40273608,
         "name": "2 Settore Numerato Aisle",
         "priceAsInt": 167900,
         "priceEur": 167.9,
         "priceCents": 16790,
-        "formattedPrice": "€&nbsp;167,90",
+        "formattedPrice": "€ 167,90",
         "available": false
       },
       {
-        "id": 7,
+        "id": 40273609,
         "name": "3 Settore Numerato",
         "priceAsInt": 104650,
         "priceEur": 104.65,
         "priceCents": 10465,
-        "formattedPrice": "€&nbsp;104,65",
+        "formattedPrice": "€ 104,65",
         "available": true
       },
       {
-        "id": 8,
+        "id": 40273610,
         "name": "3 Settore Numerato Aisle",
         "priceAsInt": 127650,
         "priceEur": 127.65,
         "priceCents": 12765,
-        "formattedPrice": "€&nbsp;127,65",
+        "formattedPrice": "€ 127,65",
         "available": false
       },
       {
-        "id": 9,
-        "name": "4 Settore Numerato",
-        "priceAsInt": 81650,
-        "priceEur": 81.65,
-        "priceCents": 8165,
-        "formattedPrice": "€&nbsp;81,65",
-        "available": true
-      },
-      {
-        "id": 10,
-        "name": "4 Settore Numerato Aisle",
-        "priceAsInt": 104650,
-        "priceEur": 104.65,
-        "priceCents": 10465,
-        "formattedPrice": "€&nbsp;104,65",
-        "available": false
-      },
-      {
-        "id": 11,
+        "id": 40273613,
         "name": "5 Settore Numerato",
         "priceAsInt": 64400,
         "priceEur": 64.4,
         "priceCents": 6440,
-        "formattedPrice": "€&nbsp;64,40",
+        "formattedPrice": "€ 64,40",
         "available": false
       },
       {
-        "id": 12,
+        "id": 40273603,
+        "name": "Gold Circle",
+        "priceAsInt": 173650,
+        "priceEur": 173.65,
+        "priceCents": 17365,
+        "formattedPrice": "€ 173,65",
+        "available": false
+      },
+      {
+        "id": 40273614,
         "name": "5 Settore Numerato Aisle",
         "priceAsInt": 87400,
         "priceEur": 87.4,
         "priceCents": 8740,
-        "formattedPrice": "€&nbsp;87,40",
+        "formattedPrice": "€ 87,40",
+        "available": false
+      },
+      {
+        "id": 40273611,
+        "name": "4 Settore Numerato",
+        "priceAsInt": 81650,
+        "priceEur": 81.65,
+        "priceCents": 8165,
+        "formattedPrice": "€ 81,65",
+        "available": true
+      },
+      {
+        "id": 40273612,
+        "name": "4 Settore Numerato Aisle",
+        "priceAsInt": 104650,
+        "priceEur": 104.65,
+        "priceCents": 10465,
+        "formattedPrice": "€ 104,65",
         "available": false
       }
     ],
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-    "eventUrl": "https://www.ticketone.it/event/the-weeknd-stadio-san-siro-20597331/",
-    "liteMode": true
+    "eventUrl": "https://www.ticketone.it/event/the-weeknd-stadio-san-siro-20597331/"
   },
-  "_harvestedAt": 1783680705389
+  "_harvestedAt": 1783849029722
 }
