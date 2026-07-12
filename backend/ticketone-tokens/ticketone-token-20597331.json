@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730816&expiryTime=29730826&chash=3lIRAMCS74&signature=ug8OE3uqFIwnSU_mTeP_jeyvZiu-6IgD-JLVVvofbQ0&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731234&expiryTime=29731244&chash=ZQis6rh17M&signature=doDWh53pzWf6FFQYbzwWg9KcEYPZoyCX799WCTPlw_c",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731234&expiryTime=29731244&chash=ZQis6rh17M&signature=doDWh53pzWf6FFQYbzwWg9KcEYPZoyCX799WCTPlw_c&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20597331?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731234&expiryTime=29731244&chash=ZQis6rh17M&signature=doDWh53pzWf6FFQYbzwWg9KcEYPZoyCX799WCTPlw_c&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
@@ -128,5 +128,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/the-weeknd-stadio-san-siro-20597331/"
   },
-  "_harvestedAt": 1783849029722
+  "_harvestedAt": 1783874063990
 }

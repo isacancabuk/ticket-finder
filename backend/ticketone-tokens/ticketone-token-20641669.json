@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730858&expiryTime=29730868&chash=3lIRAMCS74&signature=h1jtqEgNAI0pB2xyYZ9kMNAuhXaUaOw26_s5Vp-8FVI",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20641669?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730858&expiryTime=29730868&chash=3lIRAMCS74&signature=h1jtqEgNAI0pB2xyYZ9kMNAuhXaUaOw26_s5Vp-8FVI&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20641669?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29730858&expiryTime=29730868&chash=3lIRAMCS74&signature=h1jtqEgNAI0pB2xyYZ9kMNAuhXaUaOw26_s5Vp-8FVI&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731221&expiryTime=29731231&chash=ZQis6rh17M&signature=M0EPZ4of4gId2Ag7kVI4DusF40hVdWmyAn_8VCPE2Lo",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-13-20641669?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731221&expiryTime=29731231&chash=ZQis6rh17M&signature=M0EPZ4of4gId2Ag7kVI4DusF40hVdWmyAn_8VCPE2Lo&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-13-20641669?a_systemId=59&a_promotionId=0&a_sessionId=ITT_NO_SESSION&timestamp=29731221&expiryTime=29731231&chash=ZQis6rh17M&signature=M0EPZ4of4gId2Ag7kVI4DusF40hVdWmyAn_8VCPE2Lo&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 13,
       "cType": "web",
@@ -128,5 +128,5 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
     "eventUrl": "https://www.ticketone.it/event/the-weeknd-stadio-san-siro-20641669/"
   },
-  "_harvestedAt": 1783852012198
+  "_harvestedAt": 1783873284807
 }
