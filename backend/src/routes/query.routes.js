@@ -195,9 +195,10 @@ router.get("/seances", async (req, res) => {
       Cookie: dynamicHeaders.cookieString,
     };
 
+    // Use new liste-seance endpoint for standard manifestations (grille-tarifaire was deprecated → 404)
     const seancesUrl = parsed.isPack
       ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${eventId}/${partnerId}?codLang=FR&codCoMod=WEB`
-      : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${eventId}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
+      : `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/${eventId}/idtier/${partnerId}?codLang=FR&codmodco=WEB`;
     
     const axios = (await import("axios")).default;
     const response = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
@@ -222,11 +223,12 @@ router.get("/seances", async (req, res) => {
     }
 
     if (response.status === 200 && rawSeances.length > 0) {
+      // Normalize field names: new API uses idSeance/available/labels, old used idseanc/hasPlacesDispo/llgseanc
       const seances = rawSeances.map(s => ({
-        idseanc: s.idseanc,
+        idseanc: s.idSeance ?? s.idseanc,
         dateSeance: s.dateSeance,
-        hasPlacesDispo: s.hasPlacesDispo,
-        llgseanc: s.llgseanc,
+        hasPlacesDispo: s.available ?? s.hasPlacesDispo,
+        llgseanc: s.labels?.[0] ?? s.llgseanc,
       }));
       return res.json({ seances });
     }

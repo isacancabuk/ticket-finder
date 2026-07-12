@@ -10,7 +10,7 @@ This document maps all the external and region-specific API endpoints queried by
 | :--- | :--- | :--- | :--- | :--- |
 | **UK** (United Kingdom) | Availability | `/api/quickpicks/{eventId}/list` | [fetch-uk.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-uk.js) | `GET` |
 | **UK** (United Kingdom) | Manifest | `/sdk/static/manifest/v1/{eventId}` | [fetchUKManifestSections.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/manifests/fetchUKManifestSections.js) | `GET` |
-| **FR** (France) | Séance | `/api/seances/manifestation/idmanif/{eventId}/{partnerId}` | [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js) | `GET` |
+| **FR** (France) | Séance | `/api/liste-seance/manifestation/idmanif/{eventId}/idtier/{partnerId}` | [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js) | `GET` |
 | **FR** (France) | Pricing Grid | `/api/grille-tarifaire/ism/{seanceId}/{partnerId}` | [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js) | `POST` |
 | **FR** (France) | Seating Map | `/api/ism/donnee-plan-interactif/...` | [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js) | `POST` |
 | **FR** (France) | Resale Lot | `/api/seance/lotbilletrevente/...` | [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js) | `POST` |
@@ -76,8 +76,9 @@ This document maps all the external and region-specific API endpoints queried by
 ### 1. Séance / Performance details API
 - **File:** [fetch-fr.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/fetchers/fetch-fr.js)
 - **Endpoints:**
-  - Regular Manifestation URL: `https://www.ticketmaster.fr/api/seances/manifestation/idmanif/{eventId}/{partnerId}?codLang=FR&codCoMod=WEB`
-  - Pack Event URL: `https://www.ticketmaster.fr/api/seances/pack/idpack/{eventId}/{partnerId}?codLang=FR&codCoMod=WEB`
+  - Standard Manifestation URL: `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/{eventId}/idtier/{partnerId}?codLang=FR&codmodco=WEB`
+  - Pack Event URL: `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/{eventId}/{partnerId}?codLang=FR&codCoMod=WEB`
+  - ~~(Deprecated, returns 404)~~ Old URL: `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/{eventId}/{partnerId}?codLang=FR&codCoMod=WEB`
 - **Method:** `GET`
 - **Headers:**
   ```json

@@ -9,6 +9,30 @@ import { getFrHeaders } from "../utils/frCookieHelper.js";
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
+/**
+ * Normalizes the new /api/liste-seance response format to the legacy
+ * grille-tarifaire format that downstream code expects.
+ *
+ * New API fields → Legacy fields:
+ *   idSeance  → idseanc
+ *   available → hasPlacesDispo
+ *   labels[0] → llgseanc
+ *   priceMin  → (kept as-is, no infoCategories in new API)
+ */
+function normalizeSeanceResponse(data) {
+  if (!Array.isArray(data)) return [];
+  return data.map(s => ({
+    idseanc: s.idSeance ?? s.idseanc,
+    dateSeance: s.dateSeance,
+    hasPlacesDispo: s.available ?? s.hasPlacesDispo ?? true,
+    llgseanc: s.labels?.[0] ?? s.llgseanc ?? null,
+    priceMin: s.priceMin,
+    resaleAvailable: s.resaleAvailable || false,
+    // Preserve infoCategories if present (old API had them, new API doesn't)
+    ...(s.infoCategories ? { infoCategories: s.infoCategories } : {}),
+  }));
+}
+
 // ── Queue-it Target Registration ──────────────────────────────────────
 const QUEUEIT_TARGETS_PATH = path.resolve("fr-queueit-targets.json");
 
@@ -154,11 +178,11 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       let fetchSuccess = false;
       let rawSeances = [];
 
-      // Try the old endpoint first
+      // Try the new liste-seance endpoint first (grille-tarifaire was deprecated and returns 404)
       try {
         const seancesUrl = isPack
           ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
-          : `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB&onlyFirstAvailableByDay=false&tokenRecaptchaGoogle=`;
+          : `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/${idmanif}/idtier/${partnerId}?codLang=FR&codmodco=WEB`;
         const res = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
         
         const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
@@ -167,7 +191,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             rawSeances = res.data.seances;
             fetchSuccess = true;
           } else if (!isPack && Array.isArray(res.data)) {
-            rawSeances = res.data;
+            rawSeances = normalizeSeanceResponse(res.data);
             fetchSuccess = true;
           }
         } else if (isHtml || (res.status === 200 && !Array.isArray(res.data) && !isPack)) {
@@ -177,26 +201,27 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           }
         }
       } catch (err) {
-        console.warn(`[fetch-fr] Old seance API call failed, will try fallback if seanceId is available:`, err.message);
+        console.warn(`[fetch-fr] liste-seance API call failed, will try fallback if seanceId is available:`, err.message);
       }
 
-      // If old endpoint failed or returned empty, and we have a seanceId, try the new endpoint
+      // If new endpoint failed or returned empty, and we have a seanceId, try the single-seance grille-tarifaire fallback
       if (!fetchSuccess && idseanc) {
         try {
           const newUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}?codLang=FR&codmodco=WEB`;
-          console.log(`[fetch-fr] Trying new single-seance API: ${newUrl}`);
+          console.log(`[fetch-fr] Trying single-seance fallback API: ${newUrl}`);
           const res = await axios.get(newUrl, { headers: headersFR, timeout: 30000 });
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
-          if (!isHtml && res.status === 200 && res.data && typeof res.data === "object" && res.data.idseanc) {
+          if (!isHtml && res.status === 200 && res.data && typeof res.data === "object" && (res.data.idseanc || res.data.idSeance)) {
+            const normalized = res.data.idSeance ? normalizeSeanceResponse([res.data])[0] : res.data;
             const seanceObj = {
-              ...res.data,
+              ...normalized,
               fromNewApi: true
             };
             rawSeances = [seanceObj];
             fetchSuccess = true;
           }
         } catch (err) {
-          console.error(`[fetch-fr] New single-seance API also failed:`, err.message);
+          console.error(`[fetch-fr] Single-seance fallback API also failed:`, err.message);
         }
       }
 
