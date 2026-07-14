@@ -23,7 +23,22 @@ async function start() {
       {
         name: 'Non-UK Scheduler (Ek Terminal)',
         value: 'non_uk',
-        description: 'Sadece DE, ES, NL, vb. sorgularını çalıştırır. (API sunucusu başlatmaz)',
+        description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (API sunucusu başlatmaz)',
+      },
+      {
+        name: 'DE Scheduler (Ek Terminal)',
+        value: 'de',
+        description: 'Sadece Ticketmaster DE sorgularını çalıştırır. (API sunucusu başlatmaz, 5sn aralıkla)',
+      },
+      {
+        name: 'ES Scheduler (Ek Terminal)',
+        value: 'es',
+        description: 'Sadece Ticketmaster ES sorgularını çalıştırır. (API sunucusu başlatmaz, 5sn aralıkla)',
+      },
+      {
+        name: 'NL Scheduler (Ek Terminal)',
+        value: 'nl',
+        description: 'Sadece Ticketmaster NL sorgularını çalıştırır. (API sunucusu başlatmaz, 5sn aralıkla)',
       },
       {
         name: 'MX Scheduler (Ek Terminal)',
