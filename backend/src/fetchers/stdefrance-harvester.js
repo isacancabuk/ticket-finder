@@ -20,6 +20,11 @@ const STDEFRANCE_TARGET_URL =
 // Cookie refresh every Nth keep-alive tick (HTTP touch to keep server-side session alive)
 const COOKIE_REFRESH_EVERY_N_TICKS = 2; // HTTP refresh every 2nd keep-alive (≈5-8 min)
 
+// ── DataDome Block Recovery ───────────────────────────────────────────
+const DATADOME_RECOVERY_COOLDOWN_MS = 5 * 60 * 1000; // Wait 5 minutes before auto-recovery
+let datadomeBlockDetectedAt = null;  // Timestamp when block was first detected
+let datadomeRecoveryAttempts = 0;    // Number of recovery attempts since last success
+
 // ── Readiness Check ───────────────────────────────────────────────────
 // All conditions must pass before cookies are written to JSON file.
 function checkCookieReadiness(cookies) {
@@ -64,14 +69,29 @@ async function validatePageState(page) {
   try {
     const url = page.url();
 
-    // Accept any page on the stadefrance domain
-    if (url.includes("stadefrance.com")) {
-      return { valid: true, reason: `On Stade de France domain ✓ (${url.substring(0, 60)}…)` };
+    // Must be on stadefrance.com domain
+    if (!url.includes("stadefrance.com")) {
+      return { valid: false, blocked: false, reason: `Page is NOT on Stade de France domain (current: ${url.substring(0, 80)}…)` };
     }
 
-    return { valid: false, reason: `Page is NOT on Stade de France domain (current: ${url.substring(0, 80)}…)` };
+    // Check if DataDome has blocked the page
+    const isBlocked = await page.evaluate(() => {
+      const bodyText = document.body?.innerText || "";
+      // DataDome block indicators
+      return bodyText.includes("Access is temporarily restricted")
+          || bodyText.includes("unusual activity")
+          || bodyText.includes("temporarily restricted")
+          || !!document.querySelector(".captcha-container")
+          || (document.title && document.title.toLowerCase().includes("blocked"));
+    }).catch(() => false);
+
+    if (isBlocked) {
+      return { valid: false, blocked: true, reason: "DataDome block page detected — Access is temporarily restricted" };
+    }
+
+    return { valid: true, blocked: false, reason: `On Stade de France domain ✓ (${url.substring(0, 60)}…)` };
   } catch (e) {
-    return { valid: false, reason: `Validation error: ${e.message}` };
+    return { valid: false, blocked: false, reason: `Validation error: ${e.message}` };
   }
 }
 
@@ -221,21 +241,82 @@ function startKeepAlive(page) {
         const pageState = await validatePageState(page);
 
         if (!pageState.valid) {
-          // Session has been lost — DO NOT reload/navigate
-          console.log(
-            `[${now}] ⚠️ Keep-alive #${keepAliveCount}: Page left SdF domain`,
-          );
-          console.log(
-            `[${now}]    ❌ ${pageState.reason}`,
-          );
-          console.log(
-            `[${now}]    ℹ️  Lütfen tarayıcıda manuel olarak SdF sayfasına geri dönün.`,
-          );
-          console.log(
-            `[${now}]    ℹ️  Otomatik yenileme YAPILMIYOR (DataDome'u tetikler).`,
-          );
+          if (pageState.blocked) {
+            // ── DataDome block detected — attempt auto-recovery after cooldown ──
+            if (!datadomeBlockDetectedAt) {
+              datadomeBlockDetectedAt = Date.now();
+              console.log(
+                `[${now}] 🚫 Keep-alive #${keepAliveCount}: DataDome BLOCK detected!`,
+              );
+              console.log(
+                `[${now}]    🧊 Cooldown başlatıldı: ${DATADOME_RECOVERY_COOLDOWN_MS / 60000} dakika bekleniyor…`,
+              );
+            }
+
+            const elapsed = Date.now() - datadomeBlockDetectedAt;
+            const remaining = DATADOME_RECOVERY_COOLDOWN_MS - elapsed;
+
+            if (remaining > 0) {
+              console.log(
+                `[${now}] 🧊 Keep-alive #${keepAliveCount}: DataDome cooldown — ${(remaining / 1000).toFixed(0)}s kaldı`,
+              );
+            } else {
+              // Cooldown expired — attempt recovery by navigating back
+              datadomeRecoveryAttempts++;
+              console.log(
+                `[${now}] 🔄 Keep-alive #${keepAliveCount}: DataDome recovery attempt #${datadomeRecoveryAttempts}…`,
+              );
+              try {
+                await page.goto(STDEFRANCE_TARGET_URL, {
+                  waitUntil: "domcontentloaded",
+                  timeout: 30000,
+                });
+                // Wait a moment and re-check
+                await new Promise(r => setTimeout(r, 3000));
+                const recheck = await validatePageState(page);
+                if (recheck.valid) {
+                  console.log(
+                    `[${now}] ✅ DataDome recovery SUCCESSFUL! Resuming normal operation.`,
+                  );
+                  datadomeBlockDetectedAt = null;
+                  datadomeRecoveryAttempts = 0;
+                } else {
+                  // Still blocked — reset cooldown timer for next attempt
+                  console.log(
+                    `[${now}] ❌ Recovery failed (still blocked). Waiting another ${DATADOME_RECOVERY_COOLDOWN_MS / 60000} min…`,
+                  );
+                  datadomeBlockDetectedAt = Date.now();
+                }
+              } catch (navErr) {
+                console.error(
+                  `[${now}] ❌ Recovery navigation failed: ${navErr.message}`,
+                );
+                datadomeBlockDetectedAt = Date.now();
+              }
+            }
+          } else {
+            // Not on domain and not DataDome block
+            console.log(
+              `[${now}] ⚠️ Keep-alive #${keepAliveCount}: Page left SdF domain`,
+            );
+            console.log(
+              `[${now}]    ❌ ${pageState.reason}`,
+            );
+            console.log(
+              `[${now}]    ℹ️  Lütfen tarayıcıda manuel olarak SdF sayfasına geri dönün.`,
+            );
+          }
           scheduleNext();
           return;
+        }
+
+        // If we were previously blocked but now valid, reset tracking
+        if (datadomeBlockDetectedAt) {
+          console.log(
+            `[${now}] ✅ Keep-alive #${keepAliveCount}: DataDome block cleared! Resuming normal operation.`,
+          );
+          datadomeBlockDetectedAt = null;
+          datadomeRecoveryAttempts = 0;
         }
 
         // Step 2: Simulate human activity (mouse + scroll) — EVERY tick

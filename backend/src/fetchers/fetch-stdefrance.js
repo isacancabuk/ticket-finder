@@ -9,9 +9,35 @@ let consecutive403Count = 0;
 let lastRequestTime = 0;
 
 /**
+ * Returns the cooldown duration based on consecutive 403 count.
+ * Escalates to give DataDome time to release the block.
+ */
+function getCooldownMs() {
+  if (consecutive403Count <= 3) return 0;            // İlk 3: bekleme yok
+  if (consecutive403Count <= 10) return 2 * 60000;   // 4-10: 2 dakika
+  if (consecutive403Count <= 30) return 5 * 60000;   // 11-30: 5 dakika
+  return 10 * 60000;                                 // 31+: 10 dakika
+}
+
+/**
  * Enforces minimum 15s between requests.
+ * Also enforces escalating cooldown after consecutive 403s.
  */
 async function waitForRateLimit() {
+  // Check escalating cooldown first
+  const cooldownMs = getCooldownMs();
+  if (cooldownMs > 0) {
+    const cooldownEnd = lastRequestTime + cooldownMs;
+    const remaining = cooldownEnd - Date.now();
+    if (remaining > 0) {
+      console.log(
+        `[SdF] 🧊 Cooldown: ${(remaining / 1000).toFixed(0)}s kaldı (${consecutive403Count} ardışık 403 — ${(cooldownMs / 60000).toFixed(0)} dk bekleme)`,
+      );
+      return { skip: true, skipReason: `DataDome cooldown active: ${consecutive403Count} consecutive 403s, ${(remaining / 1000).toFixed(0)}s remaining` };
+    }
+  }
+
+  // Normal rate limit
   const now = Date.now();
   const elapsed = now - lastRequestTime;
   if (elapsed < MIN_REQUEST_INTERVAL_MS) {
@@ -28,9 +54,16 @@ async function waitForRateLimit() {
 
 function activateCooldown() {
   consecutive403Count++;
-  console.warn(
-    `[SdF] ⚠️ 403 detected (${consecutive403Count} consecutive) — NO cooldown (aggressive mode)`,
-  );
+  const nextCooldown = getCooldownMs();
+  if (nextCooldown > 0) {
+    console.warn(
+      `[SdF] ⚠️ 403 detected (${consecutive403Count} consecutive) — cooldown: ${(nextCooldown / 60000).toFixed(0)} dakika`,
+    );
+  } else {
+    console.warn(
+      `[SdF] ⚠️ 403 detected (${consecutive403Count} consecutive) — no cooldown yet`,
+    );
+  }
 }
 
 function resetCooldownEscalation() {
@@ -587,7 +620,6 @@ export async function fetchStDefrance({
     };
   } catch (err) {
     if (
-      err.message.includes("SDF_PAGE_ERROR") ||
       err.message.includes("SDF_PARSE_ERROR")
     ) {
       metadataCache.delete(productId);
