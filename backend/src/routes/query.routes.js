@@ -839,6 +839,9 @@ const FR_MONTHS = {
   juillet: 6, août: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11,
   // Accented variants / common alternatives
   fevrier: 1, aout: 7, decembre: 11,
+  // Turkish month names (seanceDate is stored in tr-TR locale)
+  ocak: 0, şubat: 1, mart: 2, nisan: 3, mayıs: 4, haziran: 5,
+  temmuz: 6, ağustos: 7, eylül: 8, ekim: 9, kasım: 10, aralık: 11,
 };
 
 function parseExpireDate(dateStr) {
@@ -862,7 +865,7 @@ function parseExpireDate(dateStr) {
 
   // 3) FR séance: "Mer. 10 juin 2026 - 20h00" or "10 juin 2026"
   //    Pattern: optional day-name + DD monthName YYYY (+ optional time)
-  const frMatch = str.match(/(\d{1,2})\s+([a-zéûô]+)\s+(\d{4})/i);
+  const frMatch = str.match(/(\d{1,2})\s+([a-züéûôşığçö\u0131]+)\s+(\d{4})/i);
   if (frMatch) {
     const [, dayStr, monthName, yearStr] = frMatch;
     const monthIdx = FR_MONTHS[monthName.toLowerCase()];

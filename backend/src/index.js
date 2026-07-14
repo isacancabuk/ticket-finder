@@ -9,6 +9,9 @@ import { initFansaleSession } from "./utils/fansaleBrowserProvider.js";
 import {
   getNextUKQueryToRun,
   getNextNonUKQueryToRun,
+  getNextDEQueryToRun,
+  getNextESQueryToRun,
+  getNextNLQueryToRun,
   getNextMXQueryToRun,
   getNextFIFAQueryToRun,
   getNextFRQueryToRun,
@@ -56,6 +59,15 @@ if (mode === "all" || mode === "uk_api") {
 }
 if (mode === "all" || mode === "non_uk") {
   startScheduler("non-uk", getNextNonUKQueryToRun, 7 * 1000);
+}
+if (mode === "all" || mode === "de") {
+  startScheduler("de", getNextDEQueryToRun, 7 * 1000);
+}
+if (mode === "all" || mode === "es") {
+  startScheduler("es", getNextESQueryToRun, 7 * 1000);
+}
+if (mode === "all" || mode === "nl") {
+  startScheduler("nl", getNextNLQueryToRun, 7 * 1000);
 }
 if (mode === "all" || mode === "mx") {
   startScheduler("mx", getNextMXQueryToRun, 30 * 1000);

@@ -161,9 +161,9 @@ export async function getNextUKQueryToRun() {
 }
 
 /**
- * Returns the next non-UK query (DE, ES, NL, PL, BE, SE, CH, ANDRE, or HU) that should be checked.
+ * Returns the next non-UK query (PL, BE, SE, CH, ANDRE, or HU) that should be checked.
  * Used by the dedicated non-UK scheduler lane.
- * NOTE: IT queries are excluded — they run on a dedicated Italy lane.
+ * NOTE: DE, ES, NL now have dedicated lanes. IT queries are also excluded.
  *
  * @returns {Promise<import("@prisma/client").Query | null>}
  */
@@ -172,7 +172,7 @@ export async function getNextNonUKQueryToRun() {
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "ANDRE", "HU"] },
       site: { not: "FANSALE" },
       lastCheckedAt: null,
     },
@@ -184,7 +184,103 @@ export async function getNextNonUKQueryToRun() {
   const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "ANDRE", "HU"] },
+      site: { not: "FANSALE" },
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+
+/**
+ * Returns the next DE query that should be checked.
+ * Used by the dedicated DE scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextDEQueryToRun() {
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "DE",
+      site: { not: "FANSALE" },
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "DE",
+      site: { not: "FANSALE" },
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+
+/**
+ * Returns the next ES query that should be checked.
+ * Used by the dedicated ES scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextESQueryToRun() {
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "ES",
+      site: { not: "FANSALE" },
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "ES",
+      site: { not: "FANSALE" },
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+
+/**
+ * Returns the next NL query that should be checked.
+ * Used by the dedicated NL scheduler lane.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextNLQueryToRun() {
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "NL",
+      site: { not: "FANSALE" },
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      domain: "NL",
       site: { not: "FANSALE" },
     },
     orderBy: OLDEST_FIRST,
