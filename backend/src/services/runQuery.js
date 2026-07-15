@@ -255,18 +255,35 @@ export async function runQuery(queryId, options = {}) {
       }
 
       // ── Safety net: hasBlockOrEmpty with no fallback result ──
-      // When the API returns 403/block/empty for domains NOT in
-      // TICKET_SELECTION_DOMAINS (e.g. NL, DE, PL, SE), the staticMap
-      // fallback doesn't run and `result` stays undefined. Set a proper
-      // error so downstream code (result.success) doesn't crash.
+      // When `result` is still unset after the staticMap fallback check,
+      // we need to distinguish two cases:
+      //   a) 200 + empty groups → valid "no tickets" response (not an error)
+      //   b) 403 / explicit block → real error, retry later
       if (!result) {
-        result = {
-          success: false,
-          errorMessage: `BLOCK_OR_EMPTY: API returned ${res?.status ?? "unknown"} / block / empty groups`,
-          errorCategory: "BLOCK_OR_EMPTY",
-          httpStatus: res?.status ?? null,
-          retryable: true,
-        };
+        const isActualBlock =
+          res?.status === 403 ||
+          (data && typeof data === "object" && data.response === "block");
+
+        if (isActualBlock) {
+          result = {
+            success: false,
+            errorMessage: `BLOCK: API returned ${res?.status ?? "unknown"} / block response`,
+            errorCategory: "BLOCK",
+            httpStatus: res?.status ?? null,
+            retryable: true,
+          };
+        } else {
+          // 200 + empty groups = etkinlikte bilet yok, bu normal bir sonuç
+          result = {
+            success: true,
+            isAvailable: false,
+            foundPrice: null,
+            priceExceeded: false,
+            foundSections: [],
+            placesCount: 0,
+            eventName: data?.event?.name || null,
+          };
+        }
       }
     } else {
       // ── Non-EU/Custom domains: UK, MX, FR, FIFA, IT ──────────────────────

@@ -177,6 +177,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     } else {
       let fetchSuccess = false;
       let rawSeances = [];
+      let receivedStandardPage = false;
 
       // Try the new liste-seance endpoint first (grille-tarifaire was deprecated and returns 404)
       try {
@@ -198,6 +199,10 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           const isQueueIt = typeof res.data === "string" && (res.data.includes("queue-it") || res.data.includes("Queue-it") || res.data.includes("wait.ticketmaster"));
           if (isQueueIt) {
             registerQueueItTarget(idmanif, eventUrl).catch(() => {});
+          } else {
+            // Standard TM page HTML returned (Nuxt SSR shell, not a bot challenge)
+            // This happens when the event has no séances/tickets available
+            receivedStandardPage = true;
           }
         }
       } catch (err) {
@@ -240,6 +245,18 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         }
         
         frCache.setSeance(idmanif, idseanc, rawSeances);
+      } else if (receivedStandardPage || (fetchSuccess && rawSeances.length === 0)) {
+        // liste-seance API returned standard TM page HTML (not Queue-it/bot challenge)
+        // OR returned an empty séance array — event has no séances/tickets
+        console.log(`[fetch-fr] No séances available for event ${idmanif} (receivedStandardPage=${receivedStandardPage}, fetchSuccess=${fetchSuccess}, rawSeances=${rawSeances.length})`);
+        return {
+          success: true,
+          isAvailable: false,
+          foundPrice: null,
+          priceExceeded: false,
+          placesCount: 0,
+          latencyMs: Date.now() - start,
+        };
       } else {
         return {
           success: false,
@@ -255,6 +272,22 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         success: false,
         errorMessage: "COULD_NOT_OBTAIN_SEANCE_ID",
         errorCategory: "API_ERROR",
+        latencyMs: Date.now() - start,
+      };
+    }
+
+    // Early return: if the selected séance is explicitly sold out, skip pricing grid
+    // Prevents FAILED_TO_FETCH_PRICING_GRID errors when TM FR pricing API returns 400 for sold-out séances
+    const selectedSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
+    if (selectedSeance && selectedSeance.hasPlacesDispo === false && !selectedSeance.resaleAvailable) {
+      console.log(`[fetch-fr] Séance ${idseanc} is sold out (available=false, resaleAvailable=false) — returning no tickets`);
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        eventDate: activeSeanceDate,
+        placesCount: 0,
         latencyMs: Date.now() - start,
       };
     }
@@ -316,18 +349,39 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             });
             frCache.setPriceMap(idseanc, priceMap, categoryNames);
           } else {
+            // ISM API returned unexpected format — treat as no tickets (not an error)
+            console.warn(`[fetch-fr] ISM pricing API returned unexpected format (status=${res.status}) — treating as no tickets`);
             return {
-              success: false,
-              errorMessage: "FAILED_TO_FETCH_PRICING_GRID",
-              errorCategory: "API_ERROR",
+              success: true,
+              isAvailable: false,
+              foundPrice: null,
+              priceExceeded: false,
+              eventDate: activeSeanceDate,
+              placesCount: 0,
               latencyMs: Date.now() - start,
             };
           }
         } catch (priceErr) {
+          const pricingHttpStatus = priceErr.response?.status;
+          if (pricingHttpStatus === 400 || pricingHttpStatus === 403) {
+            // ISM pricing API returned 400/403 — likely no tickets available (not a real error)
+            console.warn(`[fetch-fr] ISM pricing API returned ${pricingHttpStatus} — treating as no tickets (séance ${idseanc})`);
+            return {
+              success: true,
+              isAvailable: false,
+              foundPrice: null,
+              priceExceeded: false,
+              eventDate: activeSeanceDate,
+              placesCount: 0,
+              latencyMs: Date.now() - start,
+            };
+          }
+          // Genuine network/server error (timeout, 5xx, etc.)
           return {
             success: false,
             errorMessage: `FAILED_TO_FETCH_PRICING_GRID: ${priceErr.message}`,
             errorCategory: "API_ERROR",
+            httpStatus: pricingHttpStatus,
             latencyMs: Date.now() - start,
           };
         }

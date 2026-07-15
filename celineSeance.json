@@ -1,0 +1,90 @@
+[
+    {
+        "idSeance": 4307782,
+        "dateSeance": "2026-09-12T19:30:00.000+02:00",
+        "labels": [
+            "Samedi 12 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307732,
+        "dateSeance": "2026-09-16T19:30:00.000+02:00",
+        "labels": [
+            "Mercredi 16 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307733,
+        "dateSeance": "2026-09-18T19:30:00.000+02:00",
+        "labels": [
+            "Vendredi 18 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307734,
+        "dateSeance": "2026-09-19T19:30:00.000+02:00",
+        "labels": [
+            "Samedi 19 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307735,
+        "dateSeance": "2026-09-23T19:30:00.000+02:00",
+        "labels": [
+            "Mercredi 23 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307736,
+        "dateSeance": "2026-09-25T19:30:00.000+02:00",
+        "labels": [
+            "Vendredi 25 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307737,
+        "dateSeance": "2026-09-26T19:30:00.000+02:00",
+        "labels": [
+            "Samedi 26 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    },
+    {
+        "idSeance": 4307738,
+        "dateSeance": "2026-09-30T19:30:00.000+02:00",
+        "labels": [
+            "Mercredi 30 septembre 2026 à 19:30"
+        ],
+        "priceMin": 89.50,
+        "seanceVisualTags": [],
+        "available": false,
+        "resaleAvailable": false
+    }
+]

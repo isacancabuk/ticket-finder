@@ -234,18 +234,26 @@ export async function runQueryGroup(queries) {
   }
 
   // ── Safety net: hasBlockOrEmpty with no fallback ──
-  // For domains NOT in TICKET_SELECTION_DOMAINS (NL, DE, PL, SE),
-  // the staticMap fallback doesn't run. Return a proper error to all
-  // queries instead of attempting to process malformed/block data.
+  // Distinguish between actual blocks and valid empty responses:
+  //   a) 403 / explicit block → error, retry later
+  //   b) 200 + empty groups → valid "no tickets", let normal evaluation proceed
   if (hasBlockOrEmpty) {
-    const errorResult = {
-      success: false,
-      errorMessage: `BLOCK_OR_EMPTY: API returned ${res?.status ?? "unknown"} / block / empty groups`,
-      errorCategory: "BLOCK_OR_EMPTY",
-      httpStatus: res?.status ?? null,
-      retryable: true,
-    };
-    return handleGroupError(queries, errorResult, start);
+    const isActualBlock =
+      res?.status === 403 ||
+      (data && typeof data === "object" && data.response === "block");
+
+    if (isActualBlock) {
+      const errorResult = {
+        success: false,
+        errorMessage: `BLOCK: API returned ${res?.status ?? "unknown"} / block response`,
+        errorCategory: "BLOCK",
+        httpStatus: res?.status ?? null,
+        retryable: true,
+      };
+      return handleGroupError(queries, errorResult, start);
+    }
+    // else: 200 + empty groups → fall through to normal evaluation
+    // data.groups is [] so calculatePlacesCount → 0, evaluateAvailability → isAvailable:false
   }
 
   // ── Shared pre-computation ────────────────────────────────────
