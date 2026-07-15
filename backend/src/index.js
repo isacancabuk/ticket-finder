@@ -102,7 +102,7 @@ if (mode === "fifa_shop_cookie") {
   import("./fetchers/fifa-shop-harvester.js").catch(console.error);
 }
 if (mode === "all" || mode === "stdefrance") {
-  startScheduler("stdefrance", getNextStDefranceQueryToRun, 30 * 1000, 15 * 1000);
+  startScheduler("stdefrance", getNextStDefranceQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "stdefrance_cookie") {
   console.log("Stade de France Cookie Harvester (Puppeteer) çalıştırılıyor...");
