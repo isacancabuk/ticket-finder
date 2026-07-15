@@ -253,6 +253,21 @@ export async function runQuery(queryId, options = {}) {
           }
         }
       }
+
+      // ── Safety net: hasBlockOrEmpty with no fallback result ──
+      // When the API returns 403/block/empty for domains NOT in
+      // TICKET_SELECTION_DOMAINS (e.g. NL, DE, PL, SE), the staticMap
+      // fallback doesn't run and `result` stays undefined. Set a proper
+      // error so downstream code (result.success) doesn't crash.
+      if (!result) {
+        result = {
+          success: false,
+          errorMessage: `BLOCK_OR_EMPTY: API returned ${res?.status ?? "unknown"} / block / empty groups`,
+          errorCategory: "BLOCK_OR_EMPTY",
+          httpStatus: res?.status ?? null,
+          retryable: true,
+        };
+      }
     } else {
       // ── Non-EU/Custom domains: UK, MX, FR, FIFA, IT ──────────────────────
       // These domains have special fetch patterns (pagination, cookies, throttling).
