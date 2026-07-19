@@ -61,7 +61,7 @@ if (mode === "all" || mode === "non_uk") {
   startScheduler("non-uk", getNextNonUKQueryToRun, 5 * 1000);
 }
 if (mode === "all" || mode === "de") {
-  startScheduler("de", getNextDEQueryToRun, 5 * 1000);
+  startScheduler("de", getNextDEQueryToRun, 5.5 * 1000);
 }
 if (mode === "all" || mode === "es") {
   startScheduler("es", getNextESQueryToRun, 5 * 1000);
