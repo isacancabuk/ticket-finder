@@ -58,16 +58,16 @@ if (mode === "all" || mode === "uk_api") {
   startScheduler("uk", getNextUKQueryToRun, 30 * 1000);
 }
 if (mode === "all" || mode === "non_uk") {
-  startScheduler("non-uk", getNextNonUKQueryToRun, 5 * 1000);
+  startScheduler("non-uk", getNextNonUKQueryToRun, 6 * 1000);
 }
 if (mode === "all" || mode === "de") {
-  startScheduler("de", getNextDEQueryToRun, 3 * 1000);
+  startScheduler("de", getNextDEQueryToRun, 6 * 1000);
 }
 if (mode === "all" || mode === "es") {
-  startScheduler("es", getNextESQueryToRun, 5 * 1000);
+  startScheduler("es", getNextESQueryToRun, 6 * 1000);
 }
 if (mode === "all" || mode === "nl") {
-  startScheduler("nl", getNextNLQueryToRun, 5 * 1000);
+  startScheduler("nl", getNextNLQueryToRun, 6 * 1000);
 }
 if (mode === "all" || mode === "mx") {
   startScheduler("mx", getNextMXQueryToRun, 30 * 1000);
