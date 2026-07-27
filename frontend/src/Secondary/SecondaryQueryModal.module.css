@@ -1,0 +1,635 @@
+/* Overlay */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Modal container */
+.modal {
+    background: var(--bg-modal);
+    border: 1px solid var(--border-modal);
+    border-radius: 12px;
+    box-shadow: 0 10px 60px rgba(0, 0, 0, 0.25);
+    width: 820px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 32px 40px;
+    animation: slideUp 0.25s ease;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Header */
+.modalHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.modalTitle {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.closeBtn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.closeBtn:hover {
+    background-color: var(--bg-tab-container);
+    color: var(--text-primary);
+}
+
+/* Info grid */
+.infoGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 24px;
+    margin-bottom: 20px;
+}
+
+.infoItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.infoLabel {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.infoValue {
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.infoValue[data-status="found"] {
+    color: var(--text-success);
+    font-weight: 700;
+}
+
+.infoValue[data-status="finding"] {
+    color: var(--text-info);
+    font-weight: 700;
+}
+
+.infoValue[data-status="stopped"] {
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.infoValue[data-status="error"] {
+    color: var(--text-danger);
+    font-weight: 700;
+}
+
+.infoValue[data-status="price_exceeded"] {
+    color: var(--text-warning);
+    font-weight: 700;
+}
+
+.infoValue[data-status="purchased"] {
+    color: #2e8b57;
+    font-weight: 700;
+}
+
+/* Profit/Loss */
+.profitGreen {
+    color: #10b981;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.profitRed {
+    color: #ef4444;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.profitNeutral {
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.link {
+    font-size: 14px;
+    color: var(--text-info);
+    text-decoration: none;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+/* Error box */
+.errorBox {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+}
+
+.errorLabel {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-danger);
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.errorText {
+    font-size: 13px;
+    color: var(--text-danger);
+    line-height: 1.4;
+    word-break: break-word;
+    opacity: 0.95;
+}
+
+/* Actions */
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.actions button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.2s ease, transform 0.1s ease;
+}
+
+.actions button:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.actions button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btnPurchase {
+    background-color: #2e8b57;
+    color: #fff;
+}
+
+.btnStop {
+    background-color: #f0ad4e;
+    color: #fff;
+}
+
+.btnResume {
+    background-color: #305bce;
+    color: #fff;
+}
+
+.btnEdit {
+    background-color: var(--text-muted);
+    color: #fff;
+}
+
+.btnDelete {
+    background-color: #d9534f;
+    color: #fff;
+}
+
+/* ═══ Logs Section ═══ */
+.logsSection {
+    border-top: 1px solid var(--border-logs);
+    padding-top: 20px;
+}
+
+/* ── Upper tier: Site Tabs ── */
+.siteTabsContainer {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--border-logs);
+    padding-bottom: 8px;
+}
+
+.siteTab {
+    background: transparent;
+    border: none;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.3px;
+    position: relative;
+}
+
+.siteTab:hover {
+    color: var(--text-primary);
+    background: var(--bg-tab-container);
+}
+
+.activeSiteTab {
+    color: var(--text-info);
+    background: var(--bg-tab-active);
+}
+
+.activeSiteTab::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--text-info);
+    border-radius: 1px;
+}
+
+/* ── Lower tier: Filter Tabs ── */
+.logsHeaderContainer {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.filterTabs {
+    display: flex;
+    background: var(--bg-tab-container);
+    border-radius: 6px;
+    padding: 3px;
+    gap: 2px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filterTab {
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.filterTab:hover {
+    color: var(--text-primary);
+}
+
+.activeTab {
+    background: var(--bg-tab-active);
+    color: var(--text-info);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.filterDivider {
+    display: inline-block;
+    width: 1px;
+    height: 18px;
+    background: var(--border-logs);
+    margin: 0 4px;
+    flex-shrink: 0;
+}
+
+/* Log content */
+.logsContent {
+    height: 250px;
+    display: flex;
+    flex-direction: column;
+}
+
+.logsPlaceholder {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--bg-logs-placeholder);
+    border: 1px dashed var(--border-logs);
+    border-radius: 8px;
+    text-align: center;
+    padding: 20px;
+}
+
+.logsTable {
+    flex: 1;
+    overflow-y: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-logs);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.logsTable table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.logsTable thead {
+    position: sticky;
+    top: 0;
+    background: var(--thead-bg);
+}
+
+.logsTable th {
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.logsTable td {
+    padding: 7px 10px;
+    border-top: 1px solid var(--border-logs);
+    color: var(--text-secondary);
+}
+
+.logsTable tbody tr:hover {
+    background: var(--tbody-hover);
+}
+
+.logRowPriceExceeded {
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.logRowPriceExceeded:hover {
+    background: rgba(245, 158, 11, 0.18) !important;
+}
+
+.logError {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-danger);
+}
+
+/* Edit form */
+.editForm {
+    margin-bottom: 20px;
+}
+
+.editGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+    margin-bottom: 16px;
+}
+
+.editField {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.editLabel {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.editInput {
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--border-input);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-input);
+    font-weight: 500;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.editInput:focus {
+    border-color: var(--text-info);
+    box-shadow: 0 0 0 3px rgba(48, 91, 206, 0.1);
+}
+
+.editActions {
+    display: flex;
+    gap: 10px;
+}
+
+.editSaveBtn {
+    flex: 1;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background-color: #305bce;
+    color: #fff;
+    transition: filter 0.2s ease, transform 0.1s ease;
+}
+
+.editSaveBtn:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.editSaveBtn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.editSaveBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.editCancelBtn {
+    flex: 1;
+    padding: 10px 20px;
+    border: 1px solid var(--border-input);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background-color: var(--bg-tab-container);
+    color: var(--text-secondary);
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.editCancelBtn:hover:not(:disabled) {
+    background-color: var(--bg-tab-active);
+}
+
+.editCancelBtn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* Trend Chart Section */
+.trendViewContainer {
+    height: 250px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-logs);
+    border-radius: 8px;
+    background: var(--bg-logs-placeholder);
+    padding: 16px 20px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.chartScrollWrapper {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.trendHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+}
+
+.chartTitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.trendRangeTabs {
+    display: flex;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.trendRangeTab {
+    background: transparent;
+    border: none;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.trendRangeTab:hover {
+    color: var(--text-primary);
+}
+
+.activeTrendRangeTab {
+    background: var(--bg-tab-active);
+    color: var(--text-info);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.chartContainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 80px;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.chartBarWrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+.chartBarValue {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 3px;
+}
+
+.chartBarContainer {
+    flex: 1;
+    width: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+}
+
+.chartBar {
+    width: 100%;
+    border-radius: 5px;
+    transition: height 0.3s ease;
+}
+
+.chartBarLabel {
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 5px;
+}

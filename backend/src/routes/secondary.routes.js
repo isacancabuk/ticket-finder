@@ -1,0 +1,536 @@
+import { Router } from "express";
+import prisma from "../prisma.js";
+import { fetchViagogoEvents } from "../secondary/search/viagogoSearch.js";
+import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
+import { fetchViagogoManifestSections } from "../secondary/manifest/fetchViagogoManifestSections.js";
+import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhubManifestSections.js";
+
+const router = Router();
+
+/* ======================================================================
+ * Fetcher registry — add new sites here
+ * ====================================================================== */
+const FETCHERS = {
+  viagogo: fetchViagogoEvents,
+  stubhub: fetchStubhubEvents,
+  // tixstock: fetchTixstockEvents,   ← future
+};
+
+/** List of available site keys for the frontend */
+const AVAILABLE_SITES = Object.keys(FETCHERS);
+
+/* ======================================================================
+ * GET /api/secondary/sites
+ *   Returns the list of available secondary ticket sites.
+ * ====================================================================== */
+router.get("/sites", (_req, res) => {
+  res.json({ sites: AVAILABLE_SITES });
+});
+
+/* ======================================================================
+ * GET /api/secondary/lookup?orderNo=...
+ *   Find a query by orderNo and return its details for auto-fill.
+ * ====================================================================== */
+router.get("/lookup", async (req, res) => {
+  const orderNo = (req.query.orderNo || "").trim();
+
+  if (!orderNo) {
+    return res.status(400).json({ error: "orderNo is required" });
+  }
+
+  try {
+    const query = await prisma.query.findFirst({
+      where: { orderNo },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    if (!query) {
+      return res.status(404).json({ error: "No query found for this order number" });
+    }
+
+    res.json({
+      orderNo: query.orderNo,
+      eventName: query.eventName || "",
+      minSeats: query.minSeats ?? 1,
+      saleSite: query.saleSite || "",
+      salePrice: query.salePrice != null ? query.salePrice / 100 : null,
+      salePriceCurrency: query.salePriceCurrency || "EUR",
+      section: query.section || "",
+      description: query.description || "",
+      maxPrice: query.maxPrice != null ? query.maxPrice / 100 : null,
+      // Extra context from the query
+      domain: query.domain,
+      site: query.site,
+      eventUrl: query.eventUrl,
+      eventDate: query.eventDate || "",
+      eventLocation: query.eventLocation || "",
+      status: query.status,
+    });
+  } catch (err) {
+    console.error("[secondary/lookup] Error:", err.message);
+    res.status(500).json({ error: "Failed to look up order" });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/prices-by-order?orderNo=...
+ *   Returns the latest secondary site prices for a given orderNo.
+ *   Used by primary cards to show Viagogo/StubHub prices.
+ * ====================================================================== */
+router.get("/prices-by-order", async (req, res) => {
+  const orderNo = (req.query.orderNo || "").trim();
+
+  if (!orderNo) {
+    return res.status(400).json({ error: "orderNo is required" });
+  }
+
+  try {
+    const sq = await prisma.secondaryQuery.findFirst({
+      where: { orderNo, isActive: true },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        viagogoPrice: true,
+        viagogoCurrency: true,
+        stubhubPrice: true,
+        stubhubCurrency: true,
+        bestSite: true,
+        foundPrice: true,
+      },
+    });
+
+    res.json(sq || {
+      viagogoPrice: null,
+      viagogoCurrency: null,
+      stubhubPrice: null,
+      stubhubCurrency: null,
+      bestSite: null,
+      foundPrice: null,
+    });
+  } catch (err) {
+    console.error("[secondary/prices-by-order] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch prices" });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/search?query=...&page=1&site=viagogo
+ *   Delegates to the appropriate site fetcher.
+ *   page is 1-indexed (default 1)
+ *   site defaults to "viagogo"
+ * ====================================================================== */
+router.get("/search", async (req, res) => {
+  const query = (req.query.query || "").trim();
+  const page = Math.max(1, parseInt(req.query.page || "1", 10));
+  const site = (req.query.site || "viagogo").toLowerCase();
+  const dateFrom = req.query.dateFrom || null;
+  const dateTo = req.query.dateTo || null;
+
+  if (!query) {
+    return res.status(400).json({ error: "Query parameter is required" });
+  }
+
+  const fetcher = FETCHERS[site];
+  if (!fetcher) {
+    return res
+      .status(400)
+      .json({ error: `Unknown site: ${site}. Available: ${AVAILABLE_SITES.join(", ")}` });
+  }
+
+  try {
+    const result = await fetcher(query, page, { dateFrom, dateTo });
+    res.json(result);
+  } catch (err) {
+    console.error(`[secondary/${site}] Error:`, err.message);
+    res
+      .status(502)
+      .json({ error: `Failed to fetch events from ${site}` });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/manifest-sections?eventUrl=...
+ *   Fetches the Viagogo event page and extracts venue sections.
+ * ====================================================================== */
+router.get("/manifest-sections", async (req, res) => {
+  const eventUrl = (req.query.eventUrl || "").trim();
+
+  if (!eventUrl) {
+    return res.status(400).json({ error: "eventUrl parameter is required" });
+  }
+
+  try {
+    let result;
+    if (eventUrl.includes("stubhub.")) {
+      result = await fetchStubhubManifestSections({ eventUrl });
+    } else {
+      result = await fetchViagogoManifestSections({ eventUrl });
+    }
+
+    if (!result.success) {
+      return res.status(502).json({ error: result.error });
+    }
+
+    res.json({ sections: result.sections });
+  } catch (err) {
+    console.error("[secondary/manifest-sections] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch sections" });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/queries
+ *   List all secondary queries.
+ * ====================================================================== */
+router.get("/queries", async (_req, res) => {
+  try {
+    const queries = await prisma.secondaryQuery.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    res.json(queries);
+  } catch (err) {
+    console.error("[secondary/queries] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch queries" });
+  }
+});
+
+/* ======================================================================
+ * POST /api/secondary/queries
+ *   Create a new secondary query.
+ *   Body: { eventUrl, eventName?, eventDate?, orderNo?, section?,
+ *           minSeats?, maxPrice?, salePrice?, saleSite?, description? }
+ * ====================================================================== */
+router.post("/queries", async (req, res) => {
+  const {
+    eventUrl,
+    eventName,
+    eventDate,
+    eventCountry,
+    orderNo,
+    section,
+    minSeats,
+    maxPrice,
+    salePrice,
+    saleCurrency,
+    saleSite,
+    description,
+  } = req.body;
+
+  if (!eventUrl) {
+    return res.status(400).json({ error: "eventUrl is required" });
+  }
+
+  // Detect which site this URL belongs to
+  const isStubHub = eventUrl.includes("stubhub.");
+  const trimmedOrderNo = (orderNo || "").trim();
+
+  try {
+    // ── If orderNo is provided, check for existing query ──
+    if (trimmedOrderNo) {
+      const existing = await prisma.secondaryQuery.findFirst({
+        where: { orderNo: trimmedOrderNo },
+        orderBy: { updatedAt: "desc" },
+      });
+
+      if (existing) {
+        // Update the existing query with the new site's URL and section
+        const updateData = {};
+
+        if (isStubHub) {
+          updateData.stubhubEventUrl = eventUrl;
+          updateData.stubhubSection = section || null;
+        } else {
+          // Viagogo (default)
+          updateData.eventUrl = eventUrl;
+          updateData.section = section || null;
+        }
+
+        // Also update shared fields if they were empty before
+        if (!existing.eventName && eventName) updateData.eventName = eventName;
+        if (!existing.eventDate && eventDate) updateData.eventDate = eventDate;
+        if (!existing.eventCountry && eventCountry) updateData.eventCountry = (eventCountry || "").toUpperCase() || null;
+
+        // Re-activate if it was stopped
+        if (!existing.isActive) {
+          updateData.isActive = true;
+          updateData.status = "FINDING";
+        }
+
+        const updated = await prisma.secondaryQuery.update({
+          where: { id: existing.id },
+          data: updateData,
+        });
+
+        const siteLabel = isStubHub ? "StubHub" : "Viagogo";
+        console.log(
+          `[secondary/queries] Updated query ${existing.id.slice(0, 8)} — added ${siteLabel} URL for orderNo=${trimmedOrderNo}`
+        );
+
+        return res.status(200).json(updated);
+      }
+    }
+
+    // ── No existing query — create new ──
+    const createData = {
+      eventName: eventName || null,
+      eventDate: eventDate || null,
+      eventCountry: eventCountry ? eventCountry.toUpperCase() : null,
+      orderNo: trimmedOrderNo,
+      minSeats: parseInt(minSeats) || 1,
+      maxPrice: maxPrice ? Math.round(parseFloat(maxPrice) * 100) : null,
+      salePrice: salePrice ? Math.round(parseFloat(salePrice) * 100) : null,
+      saleCurrency: saleCurrency || "EUR",
+      saleSite: saleSite || null,
+      description: description || null,
+    };
+
+    if (isStubHub) {
+      createData.eventUrl = "";  // Viagogo URL empty
+      createData.section = null;
+      createData.stubhubEventUrl = eventUrl;
+      createData.stubhubSection = section || null;
+    } else {
+      createData.eventUrl = eventUrl;
+      createData.section = section || null;
+    }
+
+    const query = await prisma.secondaryQuery.create({ data: createData });
+
+    const siteLabel = isStubHub ? "StubHub" : "Viagogo";
+    console.log(
+      `[secondary/queries] Created query ${query.id.slice(0, 8)} (${siteLabel}) for orderNo=${trimmedOrderNo}`
+    );
+
+    res.status(201).json(query);
+  } catch (err) {
+    console.error("[secondary/queries] Create/Update error:", err.message);
+    res.status(500).json({ error: "Failed to create/update query" });
+  }
+});
+
+/* ======================================================================
+ * PATCH /api/secondary/queries/:id/stop
+ *   Stop a secondary query.
+ * ====================================================================== */
+router.patch("/queries/:id/stop", async (req, res) => {
+  try {
+    const query = await prisma.secondaryQuery.update({
+      where: { id: req.params.id },
+      data: { status: "STOPPED", isActive: false },
+    });
+    res.json(query);
+  } catch (err) {
+    console.error("[secondary/queries] Stop error:", err.message);
+    res.status(500).json({ error: "Failed to stop query" });
+  }
+});
+
+/* ======================================================================
+ * PATCH /api/secondary/queries/:id/resume
+ *   Resume a stopped secondary query.
+ * ====================================================================== */
+router.patch("/queries/:id/resume", async (req, res) => {
+  try {
+    const query = await prisma.secondaryQuery.update({
+      where: { id: req.params.id },
+      data: { status: "FINDING", isActive: true },
+    });
+    res.json(query);
+  } catch (err) {
+    console.error("[secondary/queries] Resume error:", err.message);
+    res.status(500).json({ error: "Failed to resume query" });
+  }
+});
+
+/* ======================================================================
+ * DELETE /api/secondary/queries/:id
+ *   Delete a secondary query and its check results.
+ * ====================================================================== */
+router.delete("/queries/:id", async (req, res) => {
+  try {
+    await prisma.secondaryQuery.delete({
+      where: { id: req.params.id },
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[secondary/queries] Delete error:", err.message);
+    res.status(500).json({ error: "Failed to delete query" });
+  }
+});
+/* ======================================================================
+ * PATCH /api/secondary/queries/:id
+ *   Update a secondary query fields.
+ *   Body: { priority?, section?, minSeats?, maxPrice?, salePrice?,
+ *           saleSite?, orderNo?, description? }
+ * ====================================================================== */
+router.patch("/queries/:id", async (req, res) => {
+  const {
+    priority, section, minSeats, maxPrice, salePrice,
+    saleSite, orderNo, description,
+  } = req.body;
+
+  const updateData = {};
+
+  if (priority !== undefined) {
+    const p = parseInt(priority, 10);
+    if (!isNaN(p) && p >= 0 && p <= 10) updateData.priority = p;
+  }
+  if (section !== undefined) updateData.section = section || null;
+  if (minSeats !== undefined) {
+    const ms = parseInt(minSeats, 10);
+    if (!isNaN(ms) && ms >= 1) updateData.minSeats = ms;
+  }
+  if (maxPrice !== undefined) {
+    updateData.maxPrice = maxPrice ? Math.round(parseFloat(maxPrice) * 100) : null;
+  }
+  if (salePrice !== undefined) {
+    updateData.salePrice = salePrice ? Math.round(parseFloat(salePrice) * 100) : null;
+  }
+  if (saleSite !== undefined) updateData.saleSite = saleSite || null;
+  if (orderNo !== undefined) updateData.orderNo = orderNo || "";
+  if (description !== undefined) updateData.description = description || null;
+
+  if (Object.keys(updateData).length === 0) {
+    return res.status(400).json({ error: "No valid fields to update" });
+  }
+
+  try {
+    const query = await prisma.secondaryQuery.update({
+      where: { id: req.params.id },
+      data: updateData,
+    });
+    res.json(query);
+  } catch (err) {
+    console.error("[secondary/queries] Update error:", err.message);
+    res.status(500).json({ error: "Failed to update query" });
+  }
+});
+
+/* ======================================================================
+ * PATCH /api/secondary/queries/:id/purchase
+ *   Mark a secondary query as purchased.
+ * ====================================================================== */
+router.patch("/queries/:id/purchase", async (req, res) => {
+  try {
+    const query = await prisma.secondaryQuery.update({
+      where: { id: req.params.id },
+      data: { status: "PURCHASED", isActive: false },
+    });
+    res.json(query);
+  } catch (err) {
+    console.error("[secondary/queries] Purchase error:", err.message);
+    res.status(500).json({ error: "Failed to mark as purchased" });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/queries/:id/logs?filter=significant|found|all&site=...
+ *   Fetch check result logs for a secondary query.
+ * ====================================================================== */
+router.get("/queries/:id/logs", async (req, res) => {
+  try {
+    const filter = req.query.filter;
+    const site = req.query.site || null;
+
+    const where = { queryId: req.params.id };
+
+    if (site) where.site = site;
+
+    if (filter === "significant") {
+      where.OR = [
+        { status: "FOUND" },
+        { status: "ERROR" },
+        { priceExceeded: true },
+      ];
+    } else if (filter === "found") {
+      where.status = "FOUND";
+    }
+
+    const logs = await prisma.secondaryCheckResult.findMany({
+      where,
+      orderBy: { checkedAt: "desc" },
+      take: 150,
+    });
+    res.json(logs);
+  } catch (err) {
+    console.error("[secondary/queries] Logs error:", err.message);
+    res.status(500).json({ error: "Failed to fetch logs" });
+  }
+});
+
+/* ======================================================================
+ * GET /api/secondary/queries/:id/trend?range=24h|7d|all&type=total|section&site=...
+ *   Aggregated ticket count trends for secondary queries.
+ *   type=total  → uses totalPlacesCount
+ *   type=section → uses placesCount
+ * ====================================================================== */
+router.get("/queries/:id/trend", async (req, res) => {
+  try {
+    const queryId = req.params.id;
+    const range = req.query.range || "24h";
+    const type = req.query.type || "total";
+    const site = req.query.site || null;
+
+    // Choose which column to aggregate
+    const column = type === "section" ? "placesCount" : "totalPlacesCount";
+
+    // Build site filter
+    const siteFilter = site
+      ? `AND "site" = '${site.replace(/'/g, "''")}'`
+      : "";
+
+    let data = [];
+    if (range === "24h") {
+      data = await prisma.$queryRawUnsafe(`
+        SELECT
+          DATE_TRUNC('hour', "checkedAt") AS "bucket",
+          MAX("${column}") AS "count"
+        FROM "SecondaryCheckResult"
+        WHERE "queryId" = $1
+          AND "checkedAt" >= NOW() - INTERVAL '24 hours'
+          AND "${column}" IS NOT NULL
+          ${siteFilter}
+        GROUP BY DATE_TRUNC('hour', "checkedAt")
+        ORDER BY "bucket" ASC;
+      `, queryId);
+    } else if (range === "7d") {
+      data = await prisma.$queryRawUnsafe(`
+        SELECT
+          DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour' AS "bucket",
+          MAX("${column}") AS "count"
+        FROM "SecondaryCheckResult"
+        WHERE "queryId" = $1
+          AND "checkedAt" >= NOW() - INTERVAL '7 days'
+          AND "${column}" IS NOT NULL
+          ${siteFilter}
+        GROUP BY
+          DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour'
+        ORDER BY "bucket" ASC;
+      `, queryId);
+    } else {
+      data = await prisma.$queryRawUnsafe(`
+        SELECT
+          DATE_TRUNC('day', "checkedAt") AS "bucket",
+          MAX("${column}") AS "count"
+        FROM "SecondaryCheckResult"
+        WHERE "queryId" = $1
+          AND "${column}" IS NOT NULL
+          ${siteFilter}
+        GROUP BY DATE_TRUNC('day', "checkedAt")
+        ORDER BY "bucket" ASC;
+      `, queryId);
+    }
+
+    const formatted = data.map((row) => ({
+      bucket: row.bucket,
+      count: row.count !== null ? Number(row.count) : null,
+    }));
+
+    res.json(formatted);
+  } catch (err) {
+    console.error("[secondary/queries] Trend error:", err.message);
+    res.status(500).json({ error: "Failed to fetch trend" });
+  }
+});
+
+export default router;
+

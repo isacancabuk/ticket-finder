@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { RootLayout } from "./RootLayout";
+import { PrimaryLayout } from "./Primary/PrimaryLayout";
+import SecondaryLayout from "./Secondary/SecondaryLayout";
 import { apiFetch } from "./api";
 
 // Loader: fetch all queries from backend
@@ -85,8 +86,6 @@ async function rootAction({ request }) {
       orderNo: formData.get("orderNo"),
       saleSite: formData.get("saleSite"),
       description: formData.get("description"),
-      gogoPrice: formData.get("gogoPrice"),
-      tixPrice: formData.get("tixPrice"),
       priority: formData.get("priority"),
     };
 
@@ -117,9 +116,13 @@ async function rootAction({ request }) {
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <RootLayout />,
+    element: <PrimaryLayout />,
     loader: rootLoader,
     action: rootAction,
+  },
+  {
+    path: "/secondary",
+    element: <SecondaryLayout />,
   },
 ]);
 

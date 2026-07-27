@@ -4,8 +4,10 @@ import cors from "cors";
 
 import queryRoutes from "./routes/query.routes.js";
 import authRoutes from "./routes/auth.routes.js";
-import { startScheduler } from "./scheduler/startScheduler.js";
-import { initFansaleSession } from "./utils/fansaleBrowserProvider.js";
+import secondaryRoutes from "./routes/secondary.routes.js";
+import { startScheduler } from "./primary/scheduler/startScheduler.js";
+import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
+import { initFansaleSession } from "./primary/utils/fansaleBrowserProvider.js";
 import {
   getNextUKQueryToRun,
   getNextNonUKQueryToRun,
@@ -19,7 +21,7 @@ import {
   getNextFIFAShopQueryToRun,
   getNextStDefranceQueryToRun,
   getNextITQueryToRun,
-} from "./services/getNextQueryToRun.js";
+} from "./primary/services/getNextQueryToRun.js";
 
 const app = express();
 
@@ -41,6 +43,7 @@ app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/queries", queryRoutes);
+app.use("/api/secondary", secondaryRoutes);
 
 const PORT = process.env.PORT || 4000;
 const HOST = "0.0.0.0";
@@ -90,32 +93,38 @@ if (mode === "all" || mode === "fifa_shop") {
 }
 if (mode === "fifa_cookie") {
   console.log("FIFA Cookie Harvester (Puppeteer) çalıştırılıyor...");
-  import("./fetchers/test-puppeteer.js").catch(console.error);
+  import("./primary/fetchers/test-puppeteer.js").catch(console.error);
 }
 if (mode === "fr_cookie") {
   console.log("Ticketmaster FR Cookie Harvester (Puppeteer) çalıştırılıyor...");
-  import("./fetchers/fr-harvester.js").catch(console.error);
+  import("./primary/fetchers/fr-harvester.js").catch(console.error);
 }
 
 if (mode === "fifa_shop_cookie") {
   console.log("FIFA Shop Cookie Harvester (Puppeteer) çalıştırılıyor...");
-  import("./fetchers/fifa-shop-harvester.js").catch(console.error);
+  import("./primary/fetchers/fifa-shop-harvester.js").catch(console.error);
 }
 if (mode === "all" || mode === "stdefrance") {
   startScheduler("stdefrance", getNextStDefranceQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "stdefrance_cookie") {
   console.log("Stade de France Cookie Harvester (Puppeteer) çalıştırılıyor...");
-  import("./fetchers/stdefrance-harvester.js").catch(console.error);
+  import("./primary/fetchers/stdefrance-harvester.js").catch(console.error);
 }
 if (mode === "all" || mode === "italy") {
   startScheduler("italy", getNextITQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "ticketone_harvester") {
   console.log("TicketOne Harvester (Port 3849) çalıştırılıyor...");
-  import("./fetchers/ticketone-harvester.js").catch(console.error);
+  import("./primary/fetchers/ticketone-harvester.js").catch(console.error);
 }
 if (mode === "shop_it_harvester") {
   console.log("TM IT Shop Harvester (Port 3850) çalıştırılıyor...");
-  import("./fetchers/shop-it-harvester.js").catch(console.error);
+  import("./primary/fetchers/shop-it-harvester.js").catch(console.error);
+}
+if (mode === "all"|| mode === "viagogo") {
+  startSecondaryScheduler("viagogo", 15 * 1000);
+}
+if (mode === "all"|| mode === "stubhub") {
+  startSecondaryScheduler("stubhub", 15 * 1000);
 }

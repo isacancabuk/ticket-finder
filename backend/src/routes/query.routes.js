@@ -1,32 +1,32 @@
 import express from "express";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import prisma from "../prisma.js";
-import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
-import { fetchEventMetadata } from "../utils/fetchEventMetadata.js";
-import { runQuery } from "../services/runQuery.js";
-import { fetchBEManifestSections } from "../manifests/fetchBEManifestSections.js";
-import { fetchCHManifestSections } from "../manifests/fetchCHManifestSections.js";
-import { fetchDEManifestSections } from "../manifests/fetchDEManifestSections.js";
-import { fetchESManifestSections } from "../manifests/fetchESManifestSections.js";
-import { fetchFIFAManifestSections } from "../manifests/fetchFIFAManifestSections.js";
-import { fetchMXManifestSections } from "../manifests/fetchMXManifestSections.js";
-import { fetchNLManifestSections } from "../manifests/fetchNLManifestSections.js";
-import { fetchPLManifestSections } from "../manifests/fetchPLManifestSections.js";
-import { fetchSEManifestSections } from "../manifests/fetchSEManifestSections.js";
-import { fetchUKManifestSections } from "../manifests/fetchUKManifestSections.js";
-import { fetchFRManifestSections } from "../manifests/fetchFRManifestSections.js";
-import { fetchITManifestSections } from "../manifests/fetchITManifestSections.js";
-import { fetchTicketOneManifestSections } from "../manifests/fetchTicketOneManifestSections.js";
-import { fetchANDREManifestSections } from "../manifests/fetchANDREManifestSections.js";
-import { fetchHUManifestSections } from "../manifests/fetchHUManifestSections.js";
-import { fetchFansaleManifestSections } from "../manifests/fetchFansaleManifestSections.js";
-import { fetchStDefranceManifestSections } from "../manifests/fetchStDefranceManifestSections.js";
-import { getFrHeaders } from "../utils/frCookieHelper.js";
-import { SUPPORTED_SALE_CURRENCIES } from "../utils/currencyConfig.js";
+import { parseTicketmasterUrl } from "../primary/utils/parseTicketmasterUrl.js";
+import { fetchEventMetadata } from "../primary/utils/fetchEventMetadata.js";
+import { runQuery } from "../primary/services/runQuery.js";
+import { fetchBEManifestSections } from "../primary/manifests/fetchBEManifestSections.js";
+import { fetchCHManifestSections } from "../primary/manifests/fetchCHManifestSections.js";
+import { fetchDEManifestSections } from "../primary/manifests/fetchDEManifestSections.js";
+import { fetchESManifestSections } from "../primary/manifests/fetchESManifestSections.js";
+import { fetchFIFAManifestSections } from "../primary/manifests/fetchFIFAManifestSections.js";
+import { fetchMXManifestSections } from "../primary/manifests/fetchMXManifestSections.js";
+import { fetchNLManifestSections } from "../primary/manifests/fetchNLManifestSections.js";
+import { fetchPLManifestSections } from "../primary/manifests/fetchPLManifestSections.js";
+import { fetchSEManifestSections } from "../primary/manifests/fetchSEManifestSections.js";
+import { fetchUKManifestSections } from "../primary/manifests/fetchUKManifestSections.js";
+import { fetchFRManifestSections } from "../primary/manifests/fetchFRManifestSections.js";
+import { fetchITManifestSections } from "../primary/manifests/fetchITManifestSections.js";
+import { fetchTicketOneManifestSections } from "../primary/manifests/fetchTicketOneManifestSections.js";
+import { fetchANDREManifestSections } from "../primary/manifests/fetchANDREManifestSections.js";
+import { fetchHUManifestSections } from "../primary/manifests/fetchHUManifestSections.js";
+import { fetchFansaleManifestSections } from "../primary/manifests/fetchFansaleManifestSections.js";
+import { fetchStDefranceManifestSections } from "../primary/manifests/fetchStDefranceManifestSections.js";
+import { getFrHeaders } from "../primary/utils/frCookieHelper.js";
+import { SUPPORTED_SALE_CURRENCIES } from "../primary/utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
   calculateProfitLoss,
-} from "../utils/enrichQueryResponse.js";
+} from "../primary/utils/enrichQueryResponse.js";
 
 const router = express.Router();
 
@@ -266,8 +266,39 @@ router.get("/", async (req, res) => {
         foundPriceInEUR,
       );
 
+      // Inject viagogoPrice from matching SecondaryQuery (by orderNo)
+      let gogoPrice = q.gogoPrice;
+      let secondaryPrices = null;
+      if (q.orderNo) {
+        try {
+          const sec = await prisma.secondaryQuery.findFirst({
+            where: { orderNo: q.orderNo, isActive: true },
+            orderBy: { updatedAt: "desc" },
+            select: {
+              viagogoPrice: true,
+              viagogoCurrency: true,
+              stubhubPrice: true,
+              stubhubCurrency: true,
+              bestSite: true,
+            },
+          });
+          if (sec) {
+            if (gogoPrice == null && sec.viagogoPrice != null) {
+              gogoPrice = sec.viagogoPrice;
+            }
+            secondaryPrices = {
+              viagogoPrice: sec.viagogoPrice,
+              stubhubPrice: sec.stubhubPrice,
+              bestSite: sec.bestSite,
+            };
+          }
+        } catch { /* ignore */ }
+      }
+
       return {
         ...q,
+        gogoPrice,
+        secondaryPrices,
         salePriceInEUR,
         foundPriceInEUR,
         profitLoss,

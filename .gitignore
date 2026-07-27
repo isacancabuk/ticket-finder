@@ -23,3 +23,9 @@ backend/fansale-cookies.json
 backend/shop-it-cookies.json
 backend/stdefrance-cookies.json
 backend/fr-queueit-targets.json
+
+# Secondary cookies & sessions
+SecondaryCookies.env
+backend/SecondaryCookies.env
+backend/stubhub-session.json
+

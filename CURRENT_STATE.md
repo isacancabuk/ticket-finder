@@ -1,83 +1,109 @@
 # CURRENT STATE
 
-This document outlines the partially implemented, fully implemented, and rough edges of the current Ticket Availability Checker.
+This document outlines the partially implemented, fully implemented, and rough edges of the current Ticket Availability Checker system.
 
 > [!NOTE]
 > For a detailed catalog of external API endpoints and URL patterns mapped by region/scraped site, refer to the [API Endpoints Map](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) document.
 
+---
+
 ### Working Features (Implemented Today)
 
-- **Query Creation & Editing:** Users can create queries via the header UI. `section`, `maxPrice`, `description`, `gogoPrice`, `tixPrice`, and `priority` constraints are fully optional.
-- **Section Picker Helper:** A visual "Bölümler" button fetches the manifest for the event URL and provides a dropdown to select one or multiple sections easily, complete with a **search filter**. It shows visually which sections are currently selected in the input.
-- **Intelligent Section Sorting:** Manifest sections are intelligently sorted in the picker using `classifyManifestSection.js` to group Floor/Standing/Pista areas first, followed by Premium named zones (VIP, Box, Loge), and lastly standard numeric seating tiers in numerical order.
-- **Broad Availability & Multi-Section Mode:** If a user omits the `section`, the scraper scans all available sections blindly. For EU map-based domains, multi-section queries are evaluated in a single API call via `evaluateAvailability.js`. UK and MX require per-section API calls due to their quickpicks API design. FIFA, FR, TicketOne, Funcode (HU), Andre Rieu, and Ticketmaster IT handle multi-section matching internally.
-- **Multiple Configurations:** The system supports creating multiple identical queries (same event, same section) simultaneously without unique constraint blocking.
-- **Multi-Domain & FIFA Checks:** Reliable API/HTML based scraping for European Ticketmaster domains (DE, ES, NL, BE, SE, CH, PL), UK, MX (alphanumeric IDs), FIFA, and custom integrations for Hungary (Funcode), TicketOne, Andre Rieu, Ticketmaster IT and Shop Ticketmaster IT. FIFA integration leverages intelligent request throttling, 15-second minimum intervals, and dynamic cookie refreshes to avoid DataDome 403 Forbidden errors.
-- **Priority-weighted Scheduling:** Each query has a `priority` field (0-10, default 5). The scheduler uses quadratic scoring: `score = seconds × (1 + priority²)`. Priority 10 queries accumulate score ~3.9× faster than priority 5, resulting in dramatically more frequent checks. Anti-starvation is guaranteed — time always dominates eventually.
-- **Query Grouping (EU Domains):** When the scheduler picks an EU map-based query, it detects sibling queries sharing the same `eventId + domain`. `runQueryGroup.js` performs a **single API fetch** and evaluates each query's criteria independently in memory via `evaluateAvailability.js`, eliminating redundant API calls.
-- **Query Grouping (FR Séance):** FR queries sharing the same `eventId + seanceId` (or `eventDate` if no séance) are grouped and executed sequentially in one scheduler tick. The `frCache` reuses séance, pricing grid, and interactive seat maps (with a 30-second TTL), completely eliminating redundant heavy API fetches and setTimeout delays across the group.
-- **Inline Priority Editing:** Priority can be adjusted directly on cards via a 10-dot color-coded selector (grey 1-3, blue 4-6, amber 7-8, emerald 9-10). Clicking a dot patches the priority via API immediately.
-- **Dynamic Price Mapping:** European scrapers leverage `priceMapFetcher.js` to extract dynamic event price hierarchies directly from `__NEXT_DATA__` JSON payloads. This provides precise pricing matches for sections.
-- **Minimum Seat Logic:** `minSeats` enforces **consecutive (adjacent) seat** requirements — the system checks for N seats in the same row with sequential positions, not just total available count. See [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md) for the exact behavioral specification. Multi-seat queries correctly convert and display the single-seat price in EUR.
-- **Reseller Benchmarking (GOGO & Tix):** Users can define GOGO (`gogoPrice`) and Tix (`tixPrice`) reference values for queries. These bench prices display on Cards, in modals, and within Telegram alerts.
-- **Profit/Loss Notifications:** Fully Turkish-localized Telegram notifications that dynamically calculate and append actual profit/loss logic based on `salePrice`. Shows found section, per-ticket price breakdowns if minSeats > 1, benchmark prices (GOGO/Tix) when set, any user-provided `description` notes, and the stadium-wide available ticket count.
-- **Duplicate Notification Prevention:** Scrapes that fail with temporary errors retain the previous availability state (`isAvailable`), preventing annoying notification spam when the block lifts.
-- **Query Status Pausing & Visibility:** Users can halt queries (`STOPPED`). Tickets explicitly marked as `PURCHASED` accurately transition and remain visibly tracked with final profit details.
-- **Queue-Based Ticket Availability:** When ticket prices are missing due to queuing or missing NEXT_DATA, the system accurately flags the ticket as found (using a special `-1` price flag) to prevent ignoring valid tickets, displaying "Price information unavailable" in the UI and Telegram notifications.
-- **Dark Mode Support (Theme System):** Full-featured dark/light theme integration via React Context, synced with OS system preferences (`prefers-color-scheme`) and cached in `localStorage`. Transition-smoothed styling is applied globally via Vanilla CSS custom variables.
-- **Automated Cookie Harvesting (FR & FIFA):** Integrated dynamic background cookie refresh systems (`fr-harvester.js`, `fifa-harvester.js`, and `shop-harvester.js`) with isolated storage profiles and automated keep-alive page reloads. The backend automatically aligns its User-Agent headers to match the Puppeteer browser signature. Session and token managers (`huCookieProvider.js`, `ticketoneTokenProvider.js`, and `itShopCookieProvider.js`) keep cookies and API tokens fresh. Nodemon ignores harvester output updates to prevent backend reboot loops.
-- **Stadium-wide Ticket Availability counting (`placesCount`):** Aggregates and updates stadium-wide ticket availability on all active domains (FR, BE, CH, DE, ES, NL, PL, SE, UK, MX, FIFA, HU, IT - Ticketmaster & TicketOne, and ANDRE). The count is **completely decoupled** from user active section filters or `minSeats` constraints.
-- **Responsive Capsule Badges:** Bilet count badge next to Card logo removes fixed size constraints. For 3-4 digit counts (e.g. `1536`), it stretches into an elegant pill/capsule shape using `minWidth` and padding styles.
-- **Description Note Click-to-Copy:** Click-to-copy note/description trigger (`NOT:`) added to query cards. Copying fires clipboard commands, stops modal query logs details popup propagation (`e.stopPropagation()`), and displays a green sliding `"Kopyalandı!"` alert above the text.
-- **Form Layout:** Header creation form uses `paddingTop: 40px` for top spacing. The last row (Max Fiyat, GOGO, Tix, Öncelik, İstek Başlat) uses an internal 5-column grid within the 4-column form layout. A `marginTop: 40px` gap separates the form from the filter bar below.
-- **Seating Trend Log Charts:** Log details modals have a dedicated "Bilet Trendi" logs tab mapping historical `placesCount` data via a high-performance DB-level raw SQL aggregation endpoint (`/queries/:id/trend`). Features three zoom settings: **Son 24 Saat** (hourly), **Son 7 Gün** (hourly), and **Tüm Zamanlar** (daily). Displays an interactive CSS-only vertical bar sparkline availability chart tracing ticket counts over time with horizontal scrolling. Maps "Bilet Sayısı" in place of "Latency" in check logs tables.
-- **Faceted Count Filter Buttons:** Multi-select range groupings (`0`, `1-50 arası`, `50-100 arası`, `100-500 arası`, `500+`) added inside the dashboard filter bar. Operates under a faceted model: range filters narrow down listed cards instantly, but leave matching sibling counts in the same group unaffected, allowing intuitive multi-selection.
-
-## Current Query Definition (Fields)
-
-- `url`: The TM page url
-- `site`: The explicit provider parsed from the URL (e.g. `TICKETMASTER`)
-- `domain`: `DE`, `ES`, `UK`, `FR`, etc.
-- `section`: Target section text (Nullable — null checks all sections, space-separated for multiple).
-- `minSeats`: Count of tickets desired.
-- `maxPrice`: Ceiling cost (Nullable — null accepts any price). Evaluated strictly in the domain's native currency.
-- `salePrice`: What the user intends to sell the ticket for (Nullable).
-- `salePriceCurrency`: The explicitly tracked currency (EUR, GBP, USD, etc.) of the salePrice.
-- `salesSite`: Optional selection of the target marketplace or resale site, displayed in the UI and Telegram notifications.
-- `gogoPrice`: Optional reference price in cents (EUR) for GOGO benchmark comparisons.
-- `tixPrice`: Optional reference price in cents (EUR) for Tix benchmark comparisons.
-- `orderNo`: User operational identification text.
-- `description`: Optional free-text field for query notes visible across the UI and Telegram.
-- `priority`: Integer (0-10, default 5). Controls scheduling frequency via quadratic scoring. Higher priority = more frequent checks.
-- `placesCount`: Prisma DB field snapshotting the absolute available ticket count.
-- `fifaProductId`: Optional Prisma DB field caching the product ID mapped during FIFA scrapes.
-
-## Current UI Behavior
-
-- **Dynamic Theme Swapper:** Theme Toggle component mounted at the dashboard header allowing immediate, animated transitions between Dark and Light mode.
-- **Card Grid:** Cards automatically filter by derived status strings (Tümü, Bulundu, Fiyat Aşıldı, Aranıyor, vb.). Includes a real-time status summary counter tracking query states.
-- **Card Localization:** Sale pricing, found pricing, profit, loss, and benchmark text are completely in Turkish. Displays GOGO and Tix rates as reference pills when they are configured.
-- **Faceted Filter & Range Bar:** Robust filter bar for search tags (Order No/Event Name), Status, Platform, Country, and Sort Toggles (including profit-based sorting), accompanied by dynamic, color-coded, multi-select Ticket Count Range badges (`0`, `1-50`, `50-100`, `100-500`, `500+`) that disable automatically on 0 matches. Incorporates a single-click "Temizle" reset button.
-- **Log Table & Trend Tab:** The modal includes a detailed Logs table. It natively surfaces the `Bulunan Bölüm` (Found Section) and `Bilet Sayısı` columns, alongside price, date, and specific error messages. The **"Bilet Trendi"** tab renders the vertical bar sparkline availability chart, supporting hourly/daily zoom levels (**Son 24 Saat**, **Son 7 Gün**, **Tüm Zamanlar**).
-
-## Current Pricing & Domain Integrations
-
-The system evaluates availability and user pricing actively:
-- `foundPrice` matches are resolved locally by the scraper in that domain's native currency (DE -> EUR, ES -> EUR, UK -> GBP, HU -> HUF, etc.). 
-- `maxPrice` constraints are consistently evaluated against `foundPrice` *without* exchange rates. 
-- `salePrice` stores its own distinct currency (`salePriceCurrency`).
-- The backend actively calls **Frankfurter** (`fxService.js`) to cache ECB daily exchange rates. 
-- If `salePriceCurrency` differs from the event's native currency, `enrichQueryResponse.js` (for UI presentation) and `buildTelegramMessage.js` (for notifications) apply async conversions to calculate `Profit = salePrice - FX(foundPrice)`.
-- Scrapers utilize `priceMapFetcher` to read active price keys directly from `__NEXT_DATA__`.
-
-## Current Rough Edges / Known Limitations
-
-- **TM Cookie dependency:** There is no automated session rotation for domains that require them. When `.env` cookie strings expire, scrapers might return continuous `401 Unauthorized` or `403 Forbidden` errors.
+- **Modular Primary / Secondary / Shared Architecture:**
+  - **Frontend:** Structured into `frontend/src/Primary/` (Primary UI), `frontend/src/Secondary/` (Secondary UI), and `frontend/src/Shared/` (shared controls & styling).
+  - **Backend:** Structured into `backend/src/primary/` (Primary scrapers & services), `backend/src/secondary/` (Secondary fetchers & schedulers), `backend/src/shared/` (FX & manifest utilities), `backend/src/routes/`, and `backend/src/middleware/`.
+- **Page Navigation Toggle (`PageNavToggle`):** Interactive switcher mounted in layouts under theme controls, allowing seamless toggling between Primary (`/`) and Secondary (`/secondary`) dashboards.
+- **Secondary Market Integration (Viagogo & StubHub):**
+  - **Single Card, Multi-Site Model:** Submitting URLs for an existing `orderNo` updates the single card record, storing Viagogo (`eventUrl`, `section`) and StubHub (`stubhubEventUrl`, `stubhubSection`) data side-by-side.
+  - **Event Search & Country Extraction:** Real-time event search (`viagogoSearch.js`, `stubhubSearch.js`) extracts event details and `eventCountry` (e.g. "Switzerland", "Poland", "Türkiye") from search JSON data, saving `eventCountry` to DB records.
+  - **Total Group Price Calculations:** Both Viagogo and StubHub fetchers calculate `totalPrice = perTicketPrice × quantity` in EUR cents, ensuring `foundPrice` and `maxPrice` evaluations accurately reflect total group costs.
+  - **Best Price Selection (`computeBestPrice`):** Evaluates all active site prices for a query, setting `foundPrice` to the minimum price and recording `bestSite`.
+  - **Independent Schedulers:** Schedulers for Viagogo and StubHub tick independently (15s intervals) without blocking each other.
+- **Secondary Dashboard & Filter Bar:**
+  - **Secondary Cards (`SecondaryCard.jsx`):** Renders query status, `eventCountry` flag icons (`flag-icons`), Viagogo/StubHub per-site prices, best site highlight, profit/loss, and priority dot selector.
+  - **Faceted Secondary Filter Bar (`SecondaryFilterBar.jsx`):** Supports Order No / Event Name search, Date sort, Profit sort, Country filter (`eventCountry`), Sales site filter (`salesSite`), Ticket count range filter (`placesCount`), and Status filters. Excludes stopped/purchased items from filter counts while keeping filters selectable when 0.
+- **Interactive 3-Level CLI Launcher (`start.js`):**
+  - Prompt menu for starting `npm run dev`: Category (Tüm Sistem / Primary / Secondary) → Type (Scheduler / Harvester) → Mode selection with `↩️ Geri` navigation at every level.
+- **Primary Query Creation & Editing:** Creation grid forms in header UI. `section`, `maxPrice`, `description`, `gogoPrice`, `tixPrice`, and `priority` constraints are fully optional.
+- **Section Picker Helper:** Section Picker fetches manifests and provides a dropdown to select sections with real-time text query filtering and intelligent section classification via `classifyManifestSection.js`.
+- **Broad Availability & Multi-Section Mode:** Broad Mode scans all sections when omitted. EU map-based domains evaluate multi-section queries in a single API call via `evaluateAvailability.js`.
+- **Multi-Domain Primary Scrapes:** Scraping for European Ticketmaster domains (DE, ES, NL, BE, SE, CH, PL), UK, MX, FIFA, FIFA Shop, Funcode (HU), TicketOne, Andre Rieu, Ticketmaster IT, Shop IT, Stade de France, and Fansale IT.
+- **Priority-Weighted Scheduling (Primary):** Quadratic priority scoring formula: `score = seconds × (1 + priority²)`. Priority 10 queries accumulate score ~3.9× faster than priority 5. Anti-starvation is guaranteed.
+- **Query Grouping (EU & FR & Paylogic & FIFA):** EU map-based queries grouped by `eventId + domain` (`runQueryGroup.js`), FR queries grouped by `eventId + seanceId` (30s TTL cache), Paylogic grouped by `eventId`, FIFA grouped by `eventId`.
+- **Inline Priority Editing:** Priority editable directly on cards via a 10-dot color-coded selector (grey 1-3, blue 4-6, amber 7-8, emerald 9-10).
+- **Minimum Seat Logic (`minSeats`):** `minSeats` enforces consecutive (adjacent) seat requirements via sliding window algorithms. See [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md).
+- **Profit/Loss Notifications (Telegram):** Turkish-localized Telegram notifications calculating profit/loss from `salePrice`, displaying found section, per-ticket breakdown when minSeats > 1, GOGO/Tix benchmarks, description notes, and `placesCount`.
+- **Dark Mode Support (Theme System):** Dynamic dark/light theme integration via React Context (`ThemeContext.jsx`), synced with OS preferences and cached in `localStorage`.
+- **Automated Cookie Harvesting:** Dynamic Puppeteer background harvesters (`fr-harvester.js`, `fifa-harvester.js`, `fifa-shop-harvester.js`, `stdefrance-harvester.js`, `ticketone-harvester.js`, `shop-it-harvester.js`) with isolated browser profiles and keep-alive reloads. Session managers (`huCookieProvider.js`, `ticketoneTokenProvider.js`, `itShopCookieProvider.js`, `stubhubCookieStore.js`) refresh cookies/tokens.
+- **Stadium-Wide Ticket Counting (`placesCount`):** Aggregates available seat counts across active primary domains and secondary listings.
+- **Seating Trend Log Charts:** Log details modals have a dedicated "BKP/Bilet Trendi" tab rendering an interactive CSS vertical bar sparkline availability chart aggregated directly in PostgreSQL (`/queries/:id/trend`).
 
 ---
 
-## 🏗️ Future Implementation Goals
+### Current Query Definitions (Fields)
 
-The core Multi-Currency/FX infrastructure, priority scheduling, query grouping, and visual theme capabilities are completely implemented. What remains:
+#### Primary Query (`Query`):
+- `url`: TM or provider URL.
+- `site`: Provider identifier (`TICKETMASTER`, `TICKETONE`, `FUNCODE`, `ANDRE`).
+- `domain`: `DE`, `ES`, `UK`, `FR`, etc.
+- `section`: Target section text (Nullable).
+- `minSeats`: Desired consecutive seats count.
+- `maxPrice`: Ceiling price in native currency (Nullable).
+- `salePrice`: Intended downstream resale price.
+- `salePriceCurrency`: Currency of salePrice (EUR, GBP, USD, etc.).
+- `salesSite`: Target resale marketplace.
+- `gogoPrice`: GOGO reference price in cents (EUR).
+- `tixPrice`: Tix reference price in cents (EUR).
+- `orderNo`: Operational identifier text.
+- `description`: Notes field.
+- `priority`: Integer (0-10, default 5).
+- `placesCount`: Absolute available ticket count snapshot.
 
-- **Automated Authentication:** Expand the dynamic cookie generation and session refresh concepts (currently implemented for FIFA via Puppeteer) to other domains to prevent 401s and 403s on standard TM queues.
+#### Secondary Query (`SecondaryQuery`):
+- `orderNo`: Primary matching identifier.
+- `eventName`: Event title.
+- `eventDate`: Event start date string.
+- `eventCountry`: Country of event (e.g. "Switzerland", "Poland", "Türkiye") used for flag display and filtering.
+- `salesSite`: Resale site target.
+- `minSeats`: Required ticket quantity.
+- `maxPrice`: Maximum acceptable total group price in EUR cents.
+- `salePrice`: Target selling price in EUR cents.
+- `salePriceCurrency`: Currency of salePrice (defaults to EUR).
+- `eventUrl`: Viagogo event URL.
+- `section`: Viagogo section.
+- `stubhubEventUrl`: StubHub event URL.
+- `stubhubSection`: StubHub section.
+- `foundPrice`: Minimum total group price across all checked secondary sites in EUR cents.
+- `bestSite`: Site name offering the best price (`viagogo`, `stubhub`).
+- `viagogoPrice`: Viagogo total group price in EUR cents.
+- `viagogoCurrency`: Viagogo buyer currency.
+- `stubhubPrice`: StubHub total group price in EUR cents.
+- `stubhubCurrency`: StubHub buyer currency.
+- `status`: Query status (`FINDING`, `FOUND`, `STOPPED`, `PURCHASED`, `ERROR`).
+- `placesCount`: Available listings count.
+- `totalPlacesCount`: Total listings/tickets count.
+- `priority`: Integer (0-10, default 5).
+
+---
+
+### Current UI Behavior
+
+- **Navigation & Layout:** `PageNavToggle` seamlessly switches between Primary dashboard (`/`) and Secondary dashboard (`/secondary`).
+- **Primary Dashboard:** Card grid filtering by status, platform, country, ticket count ranges (`0`, `1-50`, `50-100`, `100-500`, `500+`), Order No search, inline priority dot selector, log modal with seating trend sparklines.
+- **Secondary Dashboard:** Card grid displaying event title, date, `eventCountry` flag icons, Viagogo/StubHub per-site prices, best site highlight, profit/loss pills, inline priority dot selector, and tailored filter bar (Order No/Event Name search, Date sort, Profit sort, Country filter, Sales Site filter, Ticket Count range filter, Status filters).
+
+---
+
+### Current Pricing & Domain Integrations
+
+- Primary `foundPrice` matches are resolved locally in native domain currencies (DE → EUR, UK → GBP, HU → HUF, etc.).
+- Secondary `foundPrice`, `viagogoPrice`, and `stubhubPrice` match calculations convert per-ticket prices to **total group prices** (`perTicketPrice × quantity`) in EUR cents.
+- `maxPrice` and `salePrice` evaluations operate on total group cost.
+- Exchange rates pulled dynamically via `fxService.js` (Frankfurter API, 24h cache).
+- `enrichQueryResponse.js` enriches primary queries with `profitLoss` and `profitLossCurrency` before frontend output.
+
+---
+
+### Current Rough Edges / Known Limitations
+
+- **Manual Cookie Refresh for Static TM Cookies:** Standard EU map domains rely on static `.env` cookies (`TM_DE_COOKIE`, etc.) which require manual refresh when expired. Harvester-backed domains (FR, FIFA, TicketOne, Shop IT, StubHub) maintain dynamic automated refresh loops.

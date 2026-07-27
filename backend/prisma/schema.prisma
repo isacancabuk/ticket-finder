@@ -115,3 +115,84 @@ model CheckResult {
 
   @@index([queryId])
 }
+
+model SecondaryQuery {
+  id                String       @id @default(uuid())
+
+  orderNo           String       @default("")      // primary ile eşleşme anahtarı
+  eventName         String?                         // Arama sonuçlarından gelen etkinlik adı
+  eventDate         String?                         // Etkinlik tarihi
+  eventCountry      String?                         // Ülke kodu (ISO 3166-1 alpha-2: CH, DE, US vb.)
+  minSeats          Int          @default(1)
+  maxPrice          Int?                            // per-ticket ceiling in EUR cents, null = no limit
+  salePrice         Int?                            // Satış fiyatı (orijinal para birimi cinsinden cents)
+  saleCurrency      String?      @default("EUR")    // Satış fiyatı para birimi (EUR, GBP, CHF vb.)
+  saleSite          String?                         // Satış sitesi (ViaGogo, TixStock vb.)
+  description       String?                         // Açıklama/Not
+
+  // ── Site-specific URL & Section alanları ──────────────────────────
+  // Her site kendi eventUrl ve section alanına sahiptir.
+  // eventUrl + section → Viagogo (varsayılan/ilk site)
+  // Yeni site eklenirken: <site>EventUrl + <site>Section alanları eklenir.
+  // Scheduler her sitenin kendi URL alanına bakarak sorgu seçer.
+  eventUrl          String       @default("")       // Viagogo event URL
+  section           String?                         // Viagogo section (ör. STEHPLÄTZE)
+  stubhubEventUrl   String?                         // StubHub event URL
+  stubhubSection    String?                         // StubHub section (ör. Standing Floor)
+
+  isActive          Boolean      @default(true)
+  status            QueryStatus  @default(FINDING)
+
+  // Son kontrol sonucu (cross-site minimum)
+  lastCheckedAt     DateTime?
+  isAvailable       Boolean      @default(false)
+  foundPrice        Int?                            // Tüm sitelerin en ucuz eşleşen fiyatı (EUR cents)
+  priceExceeded     Boolean      @default(false)
+  lastErrorMessage  String?
+  foundSection      String?                         // Eşleşen section(lar)
+  placesCount       Int?                            // Section-specific listing sayısı
+  totalPlacesCount  Int?                            // Tüm section'lar dahil toplam listing sayısı
+  foundQuantity     Int?                            // Bulunan bilet quantity'si (ör. 2'li ararken 4'lü bulundu)
+  bestSite          String?                         // foundPrice'ın geldiği site (viagogo, stubhub vb.)
+
+  // ── Site-specific fiyat verileri ──────────────────────────────────
+  // Her site kendi price + currency alanına sahiptir.
+  // Yeni site eklenirken: <site>Price + <site>Currency alanları eklenir.
+  viagogoPrice      Int?                            // Viagogo en ucuz fiyat (EUR cents)
+  viagogoCurrency   String?                         // Orijinal para birimi (TRY, CHF vb.)
+  stubhubPrice      Int?                            // StubHub en ucuz fiyat (EUR cents)
+  stubhubCurrency   String?                         // Her zaman "EUR"
+
+  priority          Int          @default(5)        // 0-10, higher = checked more frequently
+
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  results           SecondaryCheckResult[]
+
+  @@index([orderNo])
+  @@index([status, isActive, lastCheckedAt])
+}
+
+model SecondaryCheckResult {
+  id            String           @id @default(uuid())
+
+  queryId       String
+  query         SecondaryQuery   @relation(fields: [queryId], references: [id], onDelete: Cascade)
+
+  checkedAt     DateTime         @default(now())
+  status        QueryStatus
+  isAvailable   Boolean
+  foundPrice    Int?                               // EUR cents
+  priceExceeded Boolean          @default(false)
+  foundSection  String?
+  placesCount       Int?                            // Section-spesifik bilet sayısı
+  totalPlacesCount  Int?                            // Tüm etkinlik toplam bilet sayısı
+  foundQuantity     Int?                            // Hangi quantity'de bulundu
+
+  site          String?                            // Hangi site'dan geldi (viagogo vb.)
+  errorMessage  String?
+  latencyMs     Int?
+
+  @@index([queryId])
+}

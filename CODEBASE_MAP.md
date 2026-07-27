@@ -3,7 +3,7 @@
 This document maps the Ticket Availability Checker repository to quickly point you to the responsible code for any given feature.
 
 See also:
-- [ARCHITECTURE.md](file:///Users/isacancabuk/ticketmasteruk/ARCHITECTURE.md) - System architecture details and dynamic logic flows.
+- [ARCHITECTURE.md](file:///Users/isacancabuk/ticketmasteruk/ARCHITECTURE.md) - System architecture details, secondary integration, and dynamic logic flows.
 - [API_ENDPOINTS.md](file:///Users/isacancabuk/ticketmasteruk/API_ENDPOINTS.md) - Detailed map of external & regional API endpoints queried by scrapers.
 - [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md) - Mandatory behavioral contract for all fetchers: parameter definitions, return types, and evaluation rules.
 - [CURRENT_STATE.md](file:///Users/isacancabuk/ticketmasteruk/CURRENT_STATE.md) - Feature implementation checklist and parameters reference.
@@ -17,90 +17,126 @@ See also:
 ├── frontend/   # React + Vite frontend
 ```
 
+---
+
 ## Backend Map (`/backend`)
 
-The backend is a Node.js Express server structured around Prisma ORM.
+The backend is a Node.js Express server structured around Prisma ORM, split cleanly into `primary/`, `secondary/`, `shared/`, `routes/`, and `middleware/`.
 
 ### Entry & Core
 - `package.json` / `package-lock.json` - Node dependencies.
-- `src/index.js` - Main entry point. Initializes Express server, configures CORS, mounts routes, and starts the background scheduler.
+- `start.js` - Interactive 3-level CLI menu launcher (Category: All / Primary / Secondary → Type: Scheduler / Harvester → Specific Mode).
+- `src/index.js` - Main entry point. Initializes Express server, configures CORS, mounts routes (`/api/auth`, `/api/queries`, `/api/secondary`), and starts selected background schedulers.
 - `src/prisma.js` - Initializes the Prisma database client adapter.
 
 ### Database (`/backend/prisma`)
-- `prisma/schema.prisma` - Defines `Query` and `CheckResult` models, enums (`QueryStatus`), fields (`description`, `gogoPrice`, `tixPrice`, `salesSite`, `placesCount`, `priority`), and indexing configurations. Composite index on `[domain, status, priority, lastCheckedAt]` for scheduler performance. Unique constraints have been removed to support identical query overlaps.
+- `prisma/schema.prisma` - Defines Prisma models:
+  - **Primary:** `Query` and `CheckResult` models, enums (`QueryStatus`), fields (`orderNo`, `description`, `gogoPrice`, `tixPrice`, `salesSite`, `placesCount`, `priority`).
+  - **Secondary:** `SecondaryQuery`, `SecondaryCheckResult`, `SecondaryEvent` models, fields for multi-site tracking (`eventUrl`, `section`, `stubhubEventUrl`, `stubhubSection`, `foundPrice`, `bestSite`, `viagogoPrice`, `stubhubPrice`, `eventCountry`, etc.).
 
 ### API Routes (`/backend/src/routes`)
-- `query.routes.js` - Defines all REST endpoints (`GET /`, `POST /`, `PATCH /:id`, `DELETE /:id`, etc.) including high-performance dynamic DB-aggregated logs `/queries/:id/trend`. Handles query payload validations (such as converting GOGO, Tix, and Max prices between decimals and cents), DB mutations, logs querying, and section manifest hooks.
+- `query.routes.js` - Primary REST endpoints (`GET /`, `POST /`, `PATCH /:id`, `DELETE /:id`, `/queries/:id/trend`, etc.) handling primary query mutations, trend analytics, and section manifest fetching.
+- `secondary.routes.js` - Secondary REST endpoints (`GET /`, `POST /queries`, `POST /search-events`, `GET /manifest-sections`, `PATCH /:id`, `DELETE /:id`, etc.) managing multi-site secondary ticket queries, search, and manifests.
+- `auth.routes.js` - Authentication endpoints (`/login`, `/me`).
 
-### Manifests (`/backend/src/manifests`)
-- Centralized helper scripts fetching section layouts across countries.
-- `fetchFRManifestSections.js`, `fetchBEManifestSections.js`, `fetchCHManifestSections.js`, `fetchDEManifestSections.js`, `fetchESManifestSections.js`, `fetchMXManifestSections.js`, `fetchNLManifestSections.js`, `fetchPLManifestSections.js`, `fetchSEManifestSections.js`, `fetchUKManifestSections.js` - Dynamic scripters executing cross-domain section scrapes, sorted via `classifyManifestSection.js`.
-- `fetchHUManifestSections.js`, `fetchTicketOneManifestSections.js`, `fetchITManifestSections.js`, `fetchANDREManifestSections.js` - Dedicated layout fetchers for Hungary (Funcode), TicketOne, Ticketmaster IT, and Andre Rieu.
-- `fetchFIFAManifestSections.js` - Specialized helper that returns static FIFA seating category options.
+### Middleware (`/backend/src/middleware`)
+- `authMiddleware.js` - Admin token authorization middleware (`requireAuth`).
 
-### Services (`/backend/src/services`)
-Centralized business logic for processing queries.
-- `runQuery.js` - Executes scraper cycles. For EU map-based domains (DE, ES, NL, PL, BE, SE, CH), makes a single direct HTTP call to the availability API and evaluates via `evaluateAvailability.js`. For other domains (UK, MX, FR, FIFA, IT, HU, ANDRE) and custom site integrations (TicketOne, Funcode, Andre Rieu, Ticketmaster IT/Shop IT), calls per-domain fetchers. Processes pricing validations, retains previous availability during failures, and records outcomes (including `placesCount`) to `CheckResult`.
-- `runQueryGroup.js` - Grouped execution service for EU map-based domains. Performs a **single API fetch** per event, then evaluates each sibling query’s criteria independently in memory via `evaluateAvailability.js`. Eliminates redundant API calls for queries sharing the same eventId + domain.
-- `evaluateAvailability.js` - Shared in-memory evaluation module. Processes raw availability API response `groups` and `offers` against query criteria (section, minSeats, maxPrice). Provides `evaluateAvailability()`, `calculatePlacesCount()`, and `buildOffersMap()` functions.
-- `getNextQueryToRun.js` - Priority-weighted database queue selection using quadratic scoring: `score = seconds × (1 + priority²)`. Contains per-lane selector functions (UK, non-UK, FR, MX, FIFA) each using a candidate pool of 50 queries.
-- `priceMapFetcher.js` - Dynamic scraper helper that parses Ticketmaster `__NEXT_DATA__` JSON block structure to construct event `priceType -> priceLevel -> price` cents-level mappings. Caches results in-memory.
-- `frCookieHelper.js` - Dynamic helper reading harvested French cookies and mapping corresponding User-Agents.
-- `fxService.js` - Exchange rate provider using the **Frankfurter API**. Incorporates a 24-hour cache.
-- `sendTelegramMessage.js` - Low-level Telegram Bot client.
-- `buildNotificationDecision.js` - Rules for determining whether a query check state transition warrants a Telegram alert.
-- `buildTelegramMessage.js` - Constructs Turkish-formatted notifications. Integrates dynamic currency calculations, per-seat pricing details, GOGO/Tix reference benchmarks, description notes, found section markers, and absolute ticket numbers (`placesCount`).
+### Shared (`/backend/src/shared`)
+- `fxService.js` - Exchange rate provider using the Frankfurter API with 24-hour in-memory caching. Shared across Primary and Secondary modules.
+- `classifyManifestSection.js` - Helper utility for classifying and sorting manifest sections (Floor/Standing, Premium Named, Numeric Tiers).
 
-### Scheduler (`/backend/src/scheduler`)
-- `startScheduler.js` - The check loop implementation using sequential non-overlapping checking. Contains query grouping detection: EU domains are grouped by `eventId + domain` and routed to `runQueryGroup.js`; FR queries are grouped by `eventId + seanceId` and executed sequentially with `frCache` reuse (séance data, pricing grids, and interactive seat maps). UK, MX, FIFA use individual execution. Supports interactive CLI selection (`start.js`) to choose specific scheduler and harvester modules.
+---
 
-### Scraping / Verification (`/backend/src/fetchers`)
-- Scrapers performing exact site API checks.
-- `fetch-fr.js`, `fetch-de.js`, `fetch-es.js`, `fetch-nl.js`, `fetch-be.js`, `fetch-se.js`, `fetch-ch.js`, `fetch-pl.js` - Scrapers for European regions. Integrate with `priceMapFetcher` to map dynamic seat prices, and parse stadium-wide availability counts.
-- `fetch-uk.js` - Ticketmaster UK scraper wrapping quickpicks API, reading top-level `"total"` ticket count numbers.
-- `fetch-mx.js` - Ticketmaster Mexico scraper supporting alphanumeric IDs, reading top-level `"total"` ticket count numbers.
-- `fetch-fifa.js` - Resilient specialized scraper for FIFA using puppeteer, intelligent request throttling (15s minimum), and active session-cookie refreshes.
-- `fetch-hu.js` - Dedicated scraper for Funcode Hungary (`HU`) parsing stadium layout structures and ticket categories.
-- `fetch-ticketone.js` - Scraper for TicketOne IT leveraging session tokens to check seating availability.
-- `fetch-andre.js` - Scraper for Andre Rieu events via Paylogic protected API. Uses UUID-based section/product mapping, consecutive seat detection, and supports grouped execution via `_sharedData`. See [FETCHER_CONTRACT.md](file:///Users/isacancabuk/ticketmasteruk/FETCHER_CONTRACT.md).
-- `fetch-it.js` & `fetch-it-shop.js` - Scrapers for Ticketmaster Italy and Shop Ticketmaster Italy, which leverage localized token/cookie provider managers.
-- `fr-harvester.js` & `fifa-harvester.js` - Automated browser cookie harvesting & Akamai/DataDome keep-alive engines running Puppeteer.
-- `shop-harvester.js` - Background cookie harvesting daemon running Puppeteer for Shop Ticketmaster IT.
+### Primary Architecture (`/backend/src/primary`)
 
-### Utilities (`/backend/src/utils`)
-- `enrichQueryResponse.js` - Calculates cross-currency profit/loss (`salePrice - FX(foundPrice)`) before sending query records to the frontend.
-- `classifyManifestSection.js` - Groups and prioritizes event section codes (Floor/Standing, Premium Named, seating tiers) for elegant listing inside the Section Picker dropdown.
-- `fetchEventMetadata.js` - Extracts date/location schema details using LD+JSON markup.
-- `parseTicketmasterUrl.js` - Extracts ID, site, domain, and slugs from urls (now supporting TicketOne, Funcode, Andre Rieu, Ticketmaster IT).
+Contains all logic, services, and scrapers specific to primary ticket source checking (Ticketmaster, FIFA, TicketOne, Funcode, etc.).
+
+#### Primary Manifests (`/backend/src/primary/manifests`)
+- Centralized manifest fetcher scripts: `fetchUKManifestSections.js`, `fetchDEManifestSections.js`, `fetchFRManifestSections.js`, `fetchESManifestSections.js`, `fetchNLManifestSections.js`, `fetchBEManifestSections.js`, `fetchPLManifestSections.js`, `fetchSEManifestSections.js`, `fetchCHManifestSections.js`, `fetchMXManifestSections.js`, `fetchHUManifestSections.js`, `fetchITManifestSections.js`, `fetchTicketOneManifestSections.js`, `fetchANDREManifestSections.js`, `fetchFIFAManifestSections.js`, `fetchStDefranceManifestSections.js`, `fetchFansaleManifestSections.js`.
+
+#### Primary Services (`/backend/src/primary/services`)
+- `runQuery.js` - Single query execution pipeline. Handles single direct HTTP calls for EU map-based domains or delegates to domain fetchers for non-EU domains. Updates `CheckResult` records.
+- `runQueryGroup.js` - Grouped execution service for EU map-based domains. Performs a single API fetch per event, evaluating sibling queries in memory via `evaluateAvailability.js`.
+- `evaluateAvailability.js` - Shared in-memory evaluation engine processing raw availability responses against query criteria.
+- `getNextQueryToRun.js` - Priority-weighted queue selector using quadratic scoring: `score = seconds × (1 + priority²)`.
+- `priceMapFetcher.js` - Parses `__NEXT_DATA__` JSON payloads to build dynamic price maps.
+- `buildNotificationDecision.js` - Rules determining state transitions for Telegram notifications.
+- `buildTelegramMessage.js` - Formats Turkish Telegram notifications with FX conversions, per-seat details, and stadium ticket counts.
+- `sendTelegramMessage.js` - Low-level Telegram Bot HTTP client.
+
+#### Primary Scheduler (`/backend/src/primary/scheduler`)
+- `startScheduler.js` - Sequential check loop supporting EU domain grouping, FR séance grouping, and per-lane interval ticks.
+
+#### Primary Fetchers & Harvesters (`/backend/src/primary/fetchers`)
+- Scrapers: `fetch-uk.js`, `fetch-fr.js`, `fetch-de.js`, `fetch-es.js`, `fetch-nl.js`, `fetch-be.js`, `fetch-se.js`, `fetch-ch.js`, `fetch-pl.js`, `fetch-mx.js`, `fetch-fifa.js`, `fetch-fifa-shop.js`, `fetch-hu.js`, `fetch-ticketone.js`, `fetch-andre.js`, `fetch-it.js`, `fetch-it-shop.js`, `fetch-stdefrance.js`, `fetch-fansale.js`.
+- Harvester Daemons: `fr-harvester.js`, `fifa-harvester.js`, `fifa-shop-harvester.js`, `stdefrance-harvester.js`, `ticketone-harvester.js`, `shop-it-harvester.js`.
+
+#### Primary Utilities (`/backend/src/primary/utils`)
+- `enrichQueryResponse.js` - Calculates cross-currency profit/loss before sending query records to frontend.
+- `fetchEventMetadata.js` - Extracts event metadata from URLs and structured LD+JSON markup.
+- `parseTicketmasterUrl.js` - URL parser mapping event ID, domain, and platform type.
 - `normalizeError.js` - Parses connection issues into human-readable logs.
-- `currencyConfig.js` - Mappings for regional native currencies and supported sale selections (includes HUF and IT mappings).
-- `huCookieProvider.js` - Dedicated cookie supplier for Hungarian Funcode endpoints.
-- `itShopCookieProvider.js` - Multi-profile cookie harvester and store client for Shop Ticketmaster IT.
-- `ticketoneTokenProvider.js` - Retrieves and maintains TicketOne API tokens.
-- `venueSectionCache.js` - In-memory/filesystem mapping cache for seating codes.
+- `currencyConfig.js` - Maps regional native currencies and supported sale currencies.
+- Provider helpers: `huCookieProvider.js`, `itShopCookieProvider.js`, `ticketoneTokenProvider.js`, `fansaleBrowserProvider.js`, `frCookieHelper.js`, `venueSectionCache.js`, `ukSectionMapper.js`, `mxSectionMapper.js`, `resolvePageExperience.js`, `fetchTicketSelection.js`.
+
+---
+
+### Secondary Architecture (`/backend/src/secondary`)
+
+Contains all modules for secondary reseller marketplace checking (Viagogo & StubHub).
+
+- **`secondary/fetch/`**:
+  - `fetchViagogoAvailability.js` - Viagogo page scraper parsing `index-data` script tags across quantities (`minSeats` to `minSeats+3`). Multiplies per-ticket price by quantity to return total group price in EUR cents.
+  - `fetchStubhubAvailability.js` - StubHub Inventory API scraper querying bundled pricing and splitVectors. Multiplies per-ticket price by `minSeats` to return total group price in EUR cents.
+- **`secondary/search/`**:
+  - `viagogoSearch.js` - Viagogo event search scraper extracting event details, IDs, and `countryName`/`eventCountry`.
+  - `stubhubSearch.js` - StubHub search API client resolving event IDs and `eventCountry`.
+- **`secondary/manifest/`**:
+  - `fetchViagogoManifestSections.js` - Fetches and classifies Viagogo section maps.
+  - `fetchStubhubManifestSections.js` - Fetches and classifies StubHub section maps.
+- **`secondary/scheduler/`**:
+  - `getNextSecondaryQuery.js` - Selects eligible secondary queries for a target site using `SITE_FIELDS` registry.
+  - `runSecondaryQuery.js` - Runs site fetchers, computes best price across all sites (`computeBestPrice`), and updates `SecondaryQuery` & `SecondaryCheckResult`.
+  - `startSecondaryScheduler.js` - Periodically ticks the secondary check loops for Viagogo and StubHub.
+- **`secondary/shared/`**:
+  - `stubhubCookieStore.js` - Manages StubHub Hawk authorization headers and persistent session cookies.
 
 ---
 
 ## Frontend Map (`/frontend`)
 
-The frontend is a Vite + React SPA styled via Vanilla CSS and dynamic CSS Modules.
+The frontend is a Vite + React SPA styled via Vanilla CSS and dynamic CSS Modules, structured into `Primary/`, `Secondary/`, and `Shared/`.
 
-### Entry & Core
-- `src/main.jsx` - Renders React root element wrapped in `ThemeProvider`.
-- `src/App.jsx` - Route paths config. Manages loader queries fetches and actions (create, stop, edit, delete, purchase, resume).
-- `src/ThemeContext.jsx` - React Context governing dark/light themes, localStorage caching, and system media query sync.
-- `src/api.js` - Centralized fetch wrapper resolving backend API paths.
-- `src/RootLayout.jsx` - Lays out visual structure of Header and Main, incorporating the ThemeToggle.
-- `src/index.css` - Declares standard light and dark mode CSS variables (`[data-theme="dark"]`), fonts, cards status styles, and global appearance transitions.
+### Core & Layout
+- `src/main.jsx` - Renders React root element wrapped in `ThemeProvider` and `AuthContext`.
+- `src/App.jsx` - Configures Router paths (`/` for Primary, `/secondary` for Secondary).
+- `src/ThemeContext.jsx` - React Context governing dark/light themes and localStorage caching.
+- `src/AuthContext.jsx` - React Context governing admin login state and authorization headers.
+- `src/api.js` - Centralized fetch wrapper handling API communication.
+- `src/index.css` - Declares global CSS variables, fonts, card status styling, and theme tokens.
 
-### Components - Header (`/frontend/src/Header`)
-- `HeaderSection.jsx` - Renders creation grid form (4-column layout, last row uses internal 5-column grid), validating fields (Url, Sections, Min Seats, Max Price, GOGO Price, Tix Price, Sale Price, Priority, description, salesSite). Submit button is inline with the last row.
-- `SectionPicker.jsx` & `SectionPicker.module.css` - Overlay picker presenting visual section codes, complete with real-time text query filtering.
-- `Input.jsx` & `Button.jsx` - Primitive reusable form controls.
+### Shared UI Components (`/frontend/src/Shared`)
+- `Button.jsx` & `Button.module.css` - Primitive button controls.
+- `Input.jsx` & `Input.module.css` - Primitive input controls.
+- `SectionPicker.jsx` & `SectionPicker.module.css` - Section picker overlay with search filtering.
+- `ThemeToggle.jsx` & `ThemeToggle.module.css` - Light/dark mode SVG switcher.
+- `AdminToggle.jsx` & `AdminToggle.module.css` - Admin login/logout dialog trigger.
+- `PageNavToggle.jsx` & `PageNavToggle.module.css` - Switcher toggling between Primary and Secondary pages.
+- `Card.module.css` & `FilterBar.module.css` - Core reusable styling for query cards and filter bars.
 
-### Components - Main UI (`/frontend/src/Main`)
-- `MainSection.jsx` - Renders Dashboard panels, organizing queries by active status.
-- `FilterBar.jsx` & `FilterBar.module.css` - Custom widgets (text searches, sort lists, status filters, platform dropdowns, and filters reset).
-- `ThemeToggle.jsx` & `ThemeToggle.module.css` - SVG-rendered light/dark toggle switcher.
-- `Card.jsx` & `Card.module.css` - Cards displaying active check information, calculating visual profits/losses, showing benchmark rates (GOGO/Tix), presenting found section values, and an inline-editable **priority dot selector** (10 colored dots, click-to-adjust via API PATCH).
-- `QueryModal.jsx` & `QueryModal.module.css` - Dialog presenting metrics, details log tables, visual query editing controls, and the range-aware DB-aggregated seating availability trend sparkline charts.
+### Primary UI (`/frontend/src/Primary`)
+- `PrimaryLayout.jsx` - Layout wrapper for Primary view (Header, Main, Nav Toggles).
+- `PrimaryHeader.jsx` & `PrimaryHeader.module.css` - Creation form grid for Primary queries.
+- `PrimaryMain.jsx` - Primary dashboard managing query lists by active status.
+- `PrimaryCard.jsx` - Cards displaying primary check metrics, GOGO/Tix reference rates, profit/loss, placesCount badge, and inline priority dots.
+- `PrimaryFilterBar.jsx` - Filter bar for Order No/Event Name search, Status, Platform, Country, Sort, and Ticket Count range badges.
+- `PrimaryQueryModal.jsx` & `PrimaryQueryModal.module.css` - Log details dialog and seating availability trend sparkline chart ("BKP/Bilet Trendi").
+
+### Secondary UI (`/frontend/src/Secondary`)
+- `SecondaryLayout.jsx` - Layout wrapper for Secondary view.
+- `SecondaryHeader.jsx` & `SecondaryHeader.module.css` - Header form searching Viagogo/StubHub events, section picking, orderNo matching, and creating secondary queries.
+- `SecondaryMain.jsx` - Secondary dashboard panel rendering secondary query cards.
+- `SecondaryCard.jsx` - Cards displaying secondary query status, `eventCountry` flag icons, Viagogo/StubHub per-site prices, best site highlight, profit/loss, and priority dots.
+- `SecondaryFilterBar.jsx` - Filter bar tailored for Secondary queries: Order No / Event Name search, Date sort, Profit sort, Country filter (`eventCountry`), Sales site filter (`salesSite`), Ticket count range filter (`placesCount`), and Status filters.
+- `SecondaryQueryModal.jsx` & `SecondaryQueryModal.module.css` - Details modal showing check logs and site-specific price history.
