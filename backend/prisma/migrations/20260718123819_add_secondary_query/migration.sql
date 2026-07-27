@@ -6,20 +6,20 @@
 -- the enum.
 
 
-ALTER TYPE "Domain" ADD VALUE 'ES';
-ALTER TYPE "Domain" ADD VALUE 'NL';
-ALTER TYPE "Domain" ADD VALUE 'PL';
-ALTER TYPE "Domain" ADD VALUE 'BE';
-ALTER TYPE "Domain" ADD VALUE 'SE';
-ALTER TYPE "Domain" ADD VALUE 'CH';
-ALTER TYPE "Domain" ADD VALUE 'MX';
-ALTER TYPE "Domain" ADD VALUE 'FR';
-ALTER TYPE "Domain" ADD VALUE 'FIFA';
-ALTER TYPE "Domain" ADD VALUE 'FIFA_SHOP';
-ALTER TYPE "Domain" ADD VALUE 'IT';
-ALTER TYPE "Domain" ADD VALUE 'ANDRE';
-ALTER TYPE "Domain" ADD VALUE 'HU';
-ALTER TYPE "Domain" ADD VALUE 'STDEFRANCE';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'ES';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'NL';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'PL';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'BE';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'SE';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'CH';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'MX';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'FR';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'FIFA';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'FIFA_SHOP';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'IT';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'ANDRE';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'HU';
+ALTER TYPE "Domain" ADD VALUE IF NOT EXISTS 'STDEFRANCE';
 
 -- AlterEnum
 -- This migration adds more than one value to an enum.
@@ -29,38 +29,38 @@ ALTER TYPE "Domain" ADD VALUE 'STDEFRANCE';
 -- the enum.
 
 
-ALTER TYPE "Site" ADD VALUE 'FIFA';
-ALTER TYPE "Site" ADD VALUE 'ANDRE';
-ALTER TYPE "Site" ADD VALUE 'TICKETONE';
-ALTER TYPE "Site" ADD VALUE 'FUNCODE';
-ALTER TYPE "Site" ADD VALUE 'FANSALE';
-ALTER TYPE "Site" ADD VALUE 'STDEFRANCE';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'FIFA';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'ANDRE';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'TICKETONE';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'FUNCODE';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'FANSALE';
+ALTER TYPE "Site" ADD VALUE IF NOT EXISTS 'STDEFRANCE';
 
 -- DropIndex
-DROP INDEX "Query_site_domain_eventId_section_key";
+DROP INDEX IF EXISTS "Query_site_domain_eventId_section_key";
 
 -- AlterTable
-ALTER TABLE "CheckResult" ADD COLUMN     "foundSection" TEXT,
-ADD COLUMN     "placesCount" INTEGER;
+ALTER TABLE "CheckResult" ADD COLUMN IF NOT EXISTS "foundSection" TEXT,
+ADD COLUMN IF NOT EXISTS "placesCount" INTEGER;
 
 -- AlterTable
-ALTER TABLE "Query" ADD COLUMN     "description" TEXT,
-ADD COLUMN     "fifaProductId" TEXT,
-ADD COLUMN     "foundSection" TEXT,
-ADD COLUMN     "gogoPrice" INTEGER,
-ADD COLUMN     "placesCount" INTEGER,
-ADD COLUMN     "priority" INTEGER NOT NULL DEFAULT 5,
-ADD COLUMN     "salePriceCurrency" TEXT NOT NULL DEFAULT 'EUR',
-ADD COLUMN     "saleSite" TEXT,
-ADD COLUMN     "seanceDate" TEXT,
-ADD COLUMN     "seanceId" TEXT,
-ADD COLUMN     "tixPrice" INTEGER,
+ALTER TABLE "Query" ADD COLUMN IF NOT EXISTS "description" TEXT,
+ADD COLUMN IF NOT EXISTS "fifaProductId" TEXT,
+ADD COLUMN IF NOT EXISTS "foundSection" TEXT,
+ADD COLUMN IF NOT EXISTS "gogoPrice" INTEGER,
+ADD COLUMN IF NOT EXISTS "placesCount" INTEGER,
+ADD COLUMN IF NOT EXISTS "priority" INTEGER NOT NULL DEFAULT 5,
+ADD COLUMN IF NOT EXISTS "salePriceCurrency" TEXT NOT NULL DEFAULT 'EUR',
+ADD COLUMN IF NOT EXISTS "saleSite" TEXT,
+ADD COLUMN IF NOT EXISTS "seanceDate" TEXT,
+ADD COLUMN IF NOT EXISTS "seanceId" TEXT,
+ADD COLUMN IF NOT EXISTS "tixPrice" INTEGER,
 ALTER COLUMN "section" DROP NOT NULL,
 ALTER COLUMN "maxPrice" DROP NOT NULL,
 ALTER COLUMN "maxPrice" DROP DEFAULT;
 
 -- CreateTable
-CREATE TABLE "SecondaryQuery" (
+CREATE TABLE IF NOT EXISTS "SecondaryQuery" (
     "id" TEXT NOT NULL,
     "orderNo" TEXT NOT NULL DEFAULT '',
     "eventUrl" TEXT NOT NULL,
@@ -92,7 +92,7 @@ CREATE TABLE "SecondaryQuery" (
 );
 
 -- CreateTable
-CREATE TABLE "SecondaryCheckResult" (
+CREATE TABLE IF NOT EXISTS "SecondaryCheckResult" (
     "id" TEXT NOT NULL,
     "queryId" TEXT NOT NULL,
     "checkedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -111,16 +111,19 @@ CREATE TABLE "SecondaryCheckResult" (
 );
 
 -- CreateIndex
-CREATE INDEX "SecondaryQuery_orderNo_idx" ON "SecondaryQuery"("orderNo");
+CREATE INDEX IF NOT EXISTS "SecondaryQuery_orderNo_idx" ON "SecondaryQuery"("orderNo");
 
 -- CreateIndex
-CREATE INDEX "SecondaryQuery_status_isActive_lastCheckedAt_idx" ON "SecondaryQuery"("status", "isActive", "lastCheckedAt");
+CREATE INDEX IF NOT EXISTS "SecondaryQuery_status_isActive_lastCheckedAt_idx" ON "SecondaryQuery"("status", "isActive", "lastCheckedAt");
 
 -- CreateIndex
-CREATE INDEX "SecondaryCheckResult_queryId_idx" ON "SecondaryCheckResult"("queryId");
+CREATE INDEX IF NOT EXISTS "SecondaryCheckResult_queryId_idx" ON "SecondaryCheckResult"("queryId");
 
 -- CreateIndex
-CREATE INDEX "Query_domain_status_priority_lastCheckedAt_idx" ON "Query"("domain", "status", "priority", "lastCheckedAt");
+CREATE INDEX IF NOT EXISTS "Query_domain_status_priority_lastCheckedAt_idx" ON "Query"("domain", "status", "priority", "lastCheckedAt");
 
--- AddForeignKey
-ALTER TABLE "SecondaryCheckResult" ADD CONSTRAINT "SecondaryCheckResult_queryId_fkey" FOREIGN KEY ("queryId") REFERENCES "SecondaryQuery"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- AddForeignKey (safe: will error harmlessly if already exists, wrapped below)
+DO $$ BEGIN
+  ALTER TABLE "SecondaryCheckResult" ADD CONSTRAINT "SecondaryCheckResult_queryId_fkey" FOREIGN KEY ("queryId") REFERENCES "SecondaryQuery"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

@@ -1,2 +1,2 @@
 -- AlterTable
-ALTER TABLE "SecondaryQuery" ADD COLUMN     "totalPlacesCount" INTEGER;
+ALTER TABLE "SecondaryQuery" ADD COLUMN IF NOT EXISTS "totalPlacesCount" INTEGER;
