@@ -8,7 +8,7 @@ import styles from "./SecondaryHeader.module.css";
 const SITES = [
   { value: "viagogo", label: "Viagogo" },
   { value: "stubhub", label: "StubHub" },
-  // { value: "tixstock", label: "TixStock" },
+  { value: "gigsberg", label: "Gigsberg" },
 ];
 
 const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo"];

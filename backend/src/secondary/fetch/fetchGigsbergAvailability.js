@@ -1,0 +1,326 @@
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
+
+/* ======================================================================
+ * Cookie Loading — SecondaryCookies.env (gigsbergEventsCookie)
+ * ====================================================================== */
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
+
+let EVENTS_COOKIE = "";
+
+try {
+  const raw = readFileSync(cookieFilePath, "utf-8");
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
+    if (key === "gigsbergEventsCookie") EVENTS_COOKIE = val;
+  }
+} catch {
+  // Cookies will be empty — fetches may fail
+}
+
+const GIGSBERG_API_BASE = "https://server.gigsberg.com";
+
+const API_HEADERS = {
+  "Content-Type": "application/json",
+  Accept: "application/json",
+  "User-Agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
+  "Cache-Control": "no-cache",
+  Pragma: "no-cache",
+  Origin: "https://www.gigsberg.com",
+  Referer: "https://www.gigsberg.com/",
+  "X-Website-Domain": "www.gigsberg.com",
+  "sec-ch-ua": '"Not;A=Brand";v="99", "Google Chrome";v="151", "Chromium";v="151"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"macOS"',
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "same-site",
+};
+
+/**
+ * Extract numeric Gigsberg event ID from a Gigsberg event URL.
+ * e.g. "https://www.gigsberg.com/.../show-251478" → 251478
+ */
+function extractEventId(eventUrl) {
+  const match = eventUrl.match(/show-(\d+)/);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+/**
+ * Section matching for Gigsberg listings.
+ *
+ * Gigsberg returns:
+ *   item.category_name  — e.g. "Upper Tier", "Lower Tier", "Floor"
+ *   item.block          — e.g. "C2", "A1", null
+ *   item.category.blocks — e.g. ["C2","D2","E2",...]
+ *
+ * User can select:
+ *   - A category: "Upper Tier" → match all listings in that category
+ *   - A block: "C2" → match only listings with that block
+ *
+ * @param {object} item - Listing object from Gigsberg API
+ * @param {string[]} targetSections - Array of uppercased target section codes
+ * @returns {boolean}
+ */
+function matchesSection(item, targetSections) {
+  if (!targetSections || targetSections.length === 0) return true;
+
+  const categoryName = (item.category_name || "").toUpperCase().trim();
+  const block = (item.block || "").toUpperCase().trim();
+
+  for (const target of targetSections) {
+    // Direct category match: "UPPER TIER"
+    if (categoryName === target) return true;
+
+    // Direct block match: "C2"
+    if (block && block === target) return true;
+
+    // Block is within target category's blocks array
+    if (
+      Array.isArray(item.category?.blocks) &&
+      item.category.blocks.some((b) => b.toUpperCase() === target)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Fetch Gigsberg ticket listings for a specific event and quantity.
+ *
+ * Uses POST https://server.gigsberg.com/listings/external-search
+ * with number_of_tickets = minSeats (server-side consecutive seat filter).
+ *
+ * @param {number} eventId - Gigsberg numeric event ID
+ * @param {number} minSeats - Required consecutive seats (maps to number_of_tickets)
+ * @returns {Promise<{items: Array, totalTickets: number}>}
+ */
+async function fetchListings(eventId, minSeats) {
+  const payload = {
+    event_id: eventId,
+    page: 1,
+    per_page: 32,
+    currency_code: "EUR",
+    number_of_tickets: minSeats,
+  };
+
+  const res = await fetch(`${GIGSBERG_API_BASE}/listings/external-search`, {
+    method: "POST",
+    headers: {
+      ...API_HEADERS,
+      Cookie: EVENTS_COOKIE,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Gigsberg listings API returned ${res.status}: ${text.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+
+  const items = data?.listings?.items || [];
+  const totalTickets = data?.totalTickets ?? items.length;
+
+  return { items, totalTickets };
+}
+
+/**
+ * Fetch Gigsberg availability for an event.
+ *
+ * Key behaviors:
+ * - number_of_tickets = minSeats → Gigsberg filters server-side (only returns
+ *   listings that can provide minSeats consecutive seats).
+ * - proceeds = per-ticket price in EUR → foundPrice = proceeds × minSeats (EUR cents)
+ * - section = null → evaluate all listings (best price across entire event)
+ * - section = "Upper Tier" → only listings where category_name matches
+ * - section = "C2" → only listings where block matches
+ *
+ * @param {object} opts
+ * @param {string} opts.eventUrl - Full Gigsberg event URL (https://www.gigsberg.com/.../show-251478)
+ * @param {string|null} opts.section - Target section code(s), comma-separated. null = all.
+ * @param {number} opts.minSeats - Minimum consecutive seats needed
+ * @param {number|null} opts.maxPrice - Max total price in EUR cents. null = no limit.
+ * @returns {Promise<object>} FETCHER_CONTRACT-compatible result
+ */
+export async function fetchGigsbergAvailability({
+  eventUrl,
+  section = null,
+  minSeats = 1,
+  maxPrice = null,
+}) {
+  const start = Date.now();
+
+  if (!eventUrl) {
+    return {
+      success: false,
+      errorMessage: "eventUrl is required",
+      errorCategory: "CONFIG_ERROR",
+      retryable: false,
+      latencyMs: Date.now() - start,
+    };
+  }
+
+  const eventId = extractEventId(eventUrl);
+  if (!eventId) {
+    return {
+      success: false,
+      errorMessage: `Could not extract event ID from URL: ${eventUrl}`,
+      errorCategory: "CONFIG_ERROR",
+      retryable: false,
+      latencyMs: Date.now() - start,
+    };
+  }
+
+  // Parse target sections (comma/space separated)
+  const targetSections = section
+    ? section
+        .split(/[\s,]+/)
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean)
+    : null;
+
+  const TAG = `[gigsberg:${eventId}]`;
+  console.log(
+    `${TAG} 🚀 Kontrol başlıyor — section=${section || "ALL"} minSeats=${minSeats} maxPrice=${
+      maxPrice != null ? (maxPrice / 100).toFixed(2) + " EUR" : "∞"
+    }`
+  );
+
+  try {
+    const { items, totalTickets } = await fetchListings(eventId, minSeats);
+
+    console.log(`${TAG}    ✓ ${items.length} listing döndü — toplam bilet: ${totalTickets}`);
+
+    let bestMatch = null; // { totalPrice (EUR cents), perTicketPrice, block, categoryName, quantity }
+    let sectionListings = 0;
+    let hasAnyMatchingSection = false;
+    const allMatchedSections = new Set();
+
+    for (const item of items) {
+      // Section filtering
+      if (targetSections && !matchesSection(item, targetSections)) {
+        continue;
+      }
+
+      sectionListings++;
+      hasAnyMatchingSection = true;
+
+      // Track matched section name for display
+      const matchedSection = item.block || item.category_name || "Unknown";
+      allMatchedSections.add(matchedSection);
+
+      // proceeds = per-ticket price in EUR (Gigsberg always returns EUR)
+      const perTicketEUR = item.proceeds;
+      if (perTicketEUR == null || perTicketEUR <= 0) continue;
+
+      // ── CRITICAL: foundPrice = per-ticket × minSeats (EUR cents) ──
+      // FETCHER_CONTRACT: foundPrice must be total price for minSeats tickets.
+      const totalPriceEURCents = Math.round(perTicketEUR * minSeats * 100);
+
+      if (!bestMatch || totalPriceEURCents < bestMatch.totalPrice) {
+        bestMatch = {
+          totalPrice: totalPriceEURCents,
+          perTicketPrice: Math.round(perTicketEUR * 100),
+          block: item.block || null,
+          categoryName: item.category_name || null,
+          quantity: item.quantity || minSeats,
+        };
+      }
+    }
+
+    const latencyMs = Date.now() - start;
+    const elapsed = (latencyMs / 1000).toFixed(1);
+
+    // No matching section found
+    if (!hasAnyMatchingSection) {
+      console.log(
+        `${TAG} 🔍 Sonuç: Section eşleşmesi yok — toplam=${totalTickets} bilet (${elapsed}s)`
+      );
+      return {
+        success: true,
+        isAvailable: false,
+        foundPrice: null,
+        priceExceeded: false,
+        placesCount: targetSections ? 0 : items.length,
+        totalPlacesCount: totalTickets,
+        foundSection: null,
+        foundQuantity: null,
+        gigsbergPrice: null,
+        gigsbergCurrency: "EUR",
+        latencyMs,
+      };
+    }
+
+    // Sections matched — check price
+    if (bestMatch) {
+      const priceExceeded = maxPrice != null && bestMatch.totalPrice > maxPrice;
+      const totalStr = `${(bestMatch.totalPrice / 100).toFixed(2)} EUR`;
+      const perTicketStr = `${(bestMatch.perTicketPrice / 100).toFixed(2)} EUR`;
+      const emoji = priceExceeded ? "💰" : "✅";
+      const statusWord = priceExceeded ? "FİYAT AŞILDI" : "BULUNDU";
+
+      console.log(
+        `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} ` +
+        `(bilet başı=${perTicketStr} × ${minSeats}) ` +
+        `section=${[...allMatchedSections].join(", ")} listings=${sectionListings} toplam=${totalTickets} (${elapsed}s)`
+      );
+
+      return {
+        success: true,
+        isAvailable: !priceExceeded,
+        foundPrice: bestMatch.totalPrice,
+        priceExceeded,
+        placesCount: sectionListings,
+        totalPlacesCount: totalTickets,
+        foundSection: [...allMatchedSections].join(", "),
+        foundQuantity: bestMatch.quantity,
+        gigsbergPrice: bestMatch.totalPrice,
+        gigsbergCurrency: "EUR",
+        latencyMs,
+      };
+    }
+
+    // Sections matched but no usable price
+    console.log(
+      `${TAG} 🔍 Sonuç: Section bulundu ama fiyat yok — listings=${sectionListings} toplam=${totalTickets} (${elapsed}s)`
+    );
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      placesCount: sectionListings,
+      totalPlacesCount: totalTickets,
+      foundSection: [...allMatchedSections].join(", "),
+      foundQuantity: null,
+      gigsbergPrice: null,
+      gigsbergCurrency: "EUR",
+      latencyMs,
+    };
+  } catch (err) {
+    const latencyMs = Date.now() - start;
+    console.error(`${TAG} ❌ Hata: ${err.message} (${(latencyMs / 1000).toFixed(1)}s)`);
+    return {
+      success: false,
+      errorMessage: err.message,
+      errorCategory: "HTTP_ERROR",
+      retryable: true,
+      latencyMs,
+    };
+  }
+}

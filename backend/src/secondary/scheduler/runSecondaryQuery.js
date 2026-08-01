@@ -2,13 +2,15 @@ import prisma from "../../prisma.js";
 import { SITE_FIELDS } from "./getNextSecondaryQuery.js";
 import { fetchViagogoAvailability } from "../fetch/fetchViagogoAvailability.js";
 import { fetchStubhubAvailability } from "../fetch/fetchStubhubAvailability.js";
+import { fetchGigsbergAvailability } from "../fetch/fetchGigsbergAvailability.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
  * ====================================================================== */
 const SITE_FETCHERS = {
-  viagogo: fetchViagogoAvailability,
-  stubhub: fetchStubhubAvailability,
+  viagogo:  fetchViagogoAvailability,
+  stubhub:  fetchStubhubAvailability,
+  gigsberg: fetchGigsbergAvailability,
   // tixstock: fetchTixStockAvailability,   ← future
 };
 
@@ -16,8 +18,9 @@ const SITE_FETCHERS = {
  * Maps site names to the price fields on SecondaryQuery that they update.
  */
 const SITE_PRICE_FIELDS = {
-  viagogo: { price: "viagogoPrice", currency: "viagogoCurrency" },
-  stubhub: { price: "stubhubPrice", currency: "stubhubCurrency" },
+  viagogo:  { price: "viagogoPrice",  currency: "viagogoCurrency" },
+  stubhub:  { price: "stubhubPrice",  currency: "stubhubCurrency" },
+  gigsberg: { price: "gigsbergPrice", currency: "gigsbergCurrency" },
 };
 
 /**

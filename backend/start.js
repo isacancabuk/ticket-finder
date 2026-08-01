@@ -125,6 +125,11 @@ const SECONDARY_SCHEDULERS = [
     value: 'stubhub',
     description: 'StubHub ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
   },
+  {
+    name: '🟣 Gigsberg Scheduler',
+    value: 'gigsberg',
+    description: 'Gigsberg ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
+  },
 ];
 
 /* ======================================================================

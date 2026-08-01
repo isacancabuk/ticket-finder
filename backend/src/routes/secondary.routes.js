@@ -2,8 +2,10 @@ import { Router } from "express";
 import prisma from "../prisma.js";
 import { fetchViagogoEvents } from "../secondary/search/viagogoSearch.js";
 import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
+import { fetchGigsbergEvents } from "../secondary/search/gigsbergSearch.js";
 import { fetchViagogoManifestSections } from "../secondary/manifest/fetchViagogoManifestSections.js";
 import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhubManifestSections.js";
+import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbergManifestSections.js";
 
 const router = Router();
 
@@ -13,7 +15,7 @@ const router = Router();
 const FETCHERS = {
   viagogo: fetchViagogoEvents,
   stubhub: fetchStubhubEvents,
-  // tixstock: fetchTixstockEvents,   ← future
+  gigsberg: fetchGigsbergEvents,
 };
 
 /** List of available site keys for the frontend */
@@ -162,6 +164,8 @@ router.get("/manifest-sections", async (req, res) => {
     let result;
     if (eventUrl.includes("stubhub.")) {
       result = await fetchStubhubManifestSections({ eventUrl });
+    } else if (eventUrl.includes("gigsberg.")) {
+      result = await fetchGigsbergManifestSections({ eventUrl });
     } else {
       result = await fetchViagogoManifestSections({ eventUrl });
     }
@@ -221,7 +225,15 @@ router.post("/queries", async (req, res) => {
 
   // Detect which site this URL belongs to
   const isStubHub = eventUrl.includes("stubhub.");
+  const isGigsberg = eventUrl.includes("gigsberg.");
   const trimmedOrderNo = (orderNo || "").trim();
+
+  // Extract Gigsberg event ID from URL (show-251478 → 251478)
+  let gigsbergEventId = null;
+  if (isGigsberg) {
+    const idMatch = eventUrl.match(/show-(\d+)/);
+    gigsbergEventId = idMatch ? parseInt(idMatch[1], 10) : null;
+  }
 
   try {
     // ── If orderNo is provided, check for existing query ──
@@ -235,7 +247,11 @@ router.post("/queries", async (req, res) => {
         // Update the existing query with the new site's URL and section
         const updateData = {};
 
-        if (isStubHub) {
+        if (isGigsberg) {
+          updateData.gigsbergEventUrl = eventUrl;
+          updateData.gigsbergSection = section || null;
+          if (gigsbergEventId) updateData.gigsbergEventId = gigsbergEventId;
+        } else if (isStubHub) {
           updateData.stubhubEventUrl = eventUrl;
           updateData.stubhubSection = section || null;
         } else {
@@ -260,7 +276,7 @@ router.post("/queries", async (req, res) => {
           data: updateData,
         });
 
-        const siteLabel = isStubHub ? "StubHub" : "Viagogo";
+        const siteLabel = isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo");
         console.log(
           `[secondary/queries] Updated query ${existing.id.slice(0, 8)} — added ${siteLabel} URL for orderNo=${trimmedOrderNo}`
         );
@@ -283,7 +299,13 @@ router.post("/queries", async (req, res) => {
       description: description || null,
     };
 
-    if (isStubHub) {
+    if (isGigsberg) {
+      createData.eventUrl = "";  // Viagogo URL empty
+      createData.section = null;
+      createData.gigsbergEventUrl = eventUrl;
+      createData.gigsbergSection = section || null;
+      if (gigsbergEventId) createData.gigsbergEventId = gigsbergEventId;
+    } else if (isStubHub) {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
       createData.stubhubEventUrl = eventUrl;
@@ -295,7 +317,7 @@ router.post("/queries", async (req, res) => {
 
     const query = await prisma.secondaryQuery.create({ data: createData });
 
-    const siteLabel = isStubHub ? "StubHub" : "Viagogo";
+    const siteLabel = isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo");
     console.log(
       `[secondary/queries] Created query ${query.id.slice(0, 8)} (${siteLabel}) for orderNo=${trimmedOrderNo}`
     );

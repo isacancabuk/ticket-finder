@@ -128,3 +128,6 @@ if (mode === "all"|| mode === "viagogo") {
 if (mode === "all"|| mode === "stubhub") {
   startSecondaryScheduler("stubhub", 15 * 1000);
 }
+if (mode === "all"|| mode === "gigsberg") {
+  startSecondaryScheduler("gigsberg", 15 * 1000);
+}

@@ -30,9 +30,9 @@ const STATUS_LABELS = {
 
 // Available secondary sites — will be extended later
 const SITE_TABS = [
-  { key: "viagogo", label: "ViaGogo" },
-  { key: "stubhub", label: "StubHub" },
-  // { key: "tixstock", label: "TixStock" },
+  { key: "viagogo",  label: "ViaGogo" },
+  { key: "stubhub",  label: "StubHub" },
+  { key: "gigsberg", label: "Gigsberg" },
 ];
 
 export default function SecondaryQueryModal({ query, onClose, onRefresh }) {

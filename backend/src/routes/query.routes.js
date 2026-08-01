@@ -279,6 +279,8 @@ router.get("/", async (req, res) => {
               viagogoCurrency: true,
               stubhubPrice: true,
               stubhubCurrency: true,
+              gigsbergPrice: true,
+              gigsbergCurrency: true,
               bestSite: true,
             },
           });
@@ -289,6 +291,7 @@ router.get("/", async (req, res) => {
             secondaryPrices = {
               viagogoPrice: sec.viagogoPrice,
               stubhubPrice: sec.stubhubPrice,
+              gigsbergPrice: sec.gigsbergPrice,
               bestSite: sec.bestSite,
             };
           }

@@ -19,8 +19,9 @@ const CANDIDATE_POOL_SIZE = 50;
  * Yeni site eklerken buraya bir satır eklemek yeterli.
  */
 export const SITE_FIELDS = {
-  viagogo:  { urlField: "eventUrl",        sectionField: "section" },
-  stubhub:  { urlField: "stubhubEventUrl", sectionField: "stubhubSection" },
+  viagogo:  { urlField: "eventUrl",         sectionField: "section" },
+  stubhub:  { urlField: "stubhubEventUrl",  sectionField: "stubhubSection" },
+  gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection" },
   // tixstock: { urlField: "tixstockEventUrl", sectionField: "tixstockSection" },
 };
 
@@ -132,6 +133,10 @@ export async function getNextViagogoQuery() {
 
 export async function getNextStubHubQuery() {
   return getNextSecondaryQueryForSite("stubhub");
+}
+
+export async function getNextGigsbergQuery() {
+  return getNextSecondaryQueryForSite("gigsberg");
 }
 
 // Legacy: backwards compatible — defaults to viagogo

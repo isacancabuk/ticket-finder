@@ -474,7 +474,7 @@ export default function Card({ query, onClick }) {
       </div>
 
       {/* ═══ Footer: site prices ═══ */}
-      {(gogoPrice != null || tixPrice != null || secondaryPrices?.stubhubPrice != null) && (
+      {(gogoPrice != null || tixPrice != null || secondaryPrices?.stubhubPrice != null || secondaryPrices?.gigsbergPrice != null) && (
         <div className={styles.cardFooter}>
           {gogoPrice != null && (
             <div className={styles.footerSite}>
@@ -488,6 +488,13 @@ export default function Card({ query, onClick }) {
               <img src={SALE_SITE_LOGOS["StubHub"]} alt="StubHub" className={styles.footerSiteLogo} />
               <span className={styles.footerSiteLabel}>StubHub:</span>
               <span className={styles.footerSitePrice}>{formatPrice(secondaryPrices.stubhubPrice, "EUR")}</span>
+            </div>
+          )}
+          {secondaryPrices?.gigsbergPrice != null && (
+            <div className={styles.footerSite}>
+              <img src={SALE_SITE_LOGOS["Gigsberg"]} alt="Gigsberg" className={styles.footerSiteLogo} />
+              <span className={styles.footerSiteLabel}>Gigsberg:</span>
+              <span className={styles.footerSitePrice}>{formatPrice(secondaryPrices.gigsbergPrice, "EUR")}</span>
             </div>
           )}
           {tixPrice != null && (

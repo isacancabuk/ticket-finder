@@ -139,6 +139,9 @@ model SecondaryQuery {
   section           String?                         // Viagogo section (ör. STEHPLÄTZE)
   stubhubEventUrl   String?                         // StubHub event URL
   stubhubSection    String?                         // StubHub section (ör. Standing Floor)
+  gigsbergEventUrl  String?                         // Gigsberg event URL (ör. https://www.gigsberg.com/...show-251478)
+  gigsbergEventId   Int?                            // Gigsberg numeric event ID (ör. 251478)
+  gigsbergSection   String?                         // Gigsberg section (ör. "Upper Tier" veya "C2")
 
   isActive          Boolean      @default(true)
   status            QueryStatus  @default(FINDING)
@@ -162,6 +165,8 @@ model SecondaryQuery {
   viagogoCurrency   String?                         // Orijinal para birimi (TRY, CHF vb.)
   stubhubPrice      Int?                            // StubHub en ucuz fiyat (EUR cents)
   stubhubCurrency   String?                         // Her zaman "EUR"
+  gigsbergPrice     Int?                            // Gigsberg en ucuz fiyat (EUR cents, minSeats × per-ticket)
+  gigsbergCurrency  String?                         // Her zaman "EUR"
 
   priority          Int          @default(5)        // 0-10, higher = checked more frequently
 
