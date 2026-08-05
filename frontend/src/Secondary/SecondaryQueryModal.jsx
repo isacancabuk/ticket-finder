@@ -33,6 +33,7 @@ const SITE_TABS = [
   { key: "viagogo",  label: "ViaGogo" },
   { key: "stubhub",  label: "StubHub" },
   { key: "gigsberg", label: "Gigsberg" },
+  { key: "vivid",    label: "Vivid" },
 ];
 
 export default function SecondaryQueryModal({ query, onClose, onRefresh }) {

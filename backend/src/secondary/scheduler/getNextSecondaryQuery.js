@@ -22,6 +22,7 @@ export const SITE_FIELDS = {
   viagogo:  { urlField: "eventUrl",         sectionField: "section" },
   stubhub:  { urlField: "stubhubEventUrl",  sectionField: "stubhubSection" },
   gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection" },
+  vivid:    { urlField: "vividEventUrl",    sectionField: "vividSection" },
   // tixstock: { urlField: "tixstockEventUrl", sectionField: "tixstockSection" },
 };
 

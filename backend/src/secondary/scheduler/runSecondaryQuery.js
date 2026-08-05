@@ -3,6 +3,7 @@ import { SITE_FIELDS } from "./getNextSecondaryQuery.js";
 import { fetchViagogoAvailability } from "../fetch/fetchViagogoAvailability.js";
 import { fetchStubhubAvailability } from "../fetch/fetchStubhubAvailability.js";
 import { fetchGigsbergAvailability } from "../fetch/fetchGigsbergAvailability.js";
+import { fetchVividAvailability } from "../fetch/fetchVividAvailability.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
@@ -11,6 +12,7 @@ const SITE_FETCHERS = {
   viagogo:  fetchViagogoAvailability,
   stubhub:  fetchStubhubAvailability,
   gigsberg: fetchGigsbergAvailability,
+  vivid:    fetchVividAvailability,
   // tixstock: fetchTixStockAvailability,   ← future
 };
 
@@ -21,6 +23,7 @@ const SITE_PRICE_FIELDS = {
   viagogo:  { price: "viagogoPrice",  currency: "viagogoCurrency" },
   stubhub:  { price: "stubhubPrice",  currency: "stubhubCurrency" },
   gigsberg: { price: "gigsbergPrice", currency: "gigsbergCurrency" },
+  vivid:    { price: "vividPrice",    currency: "vividCurrency" },
 };
 
 /**

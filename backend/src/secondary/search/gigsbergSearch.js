@@ -23,7 +23,6 @@ try {
     if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
     if (key === "gigsbergEventsCookie") EVENTS_COOKIE = val;
   }
-  console.log("[gigsberg] Cookies loaded from SecondaryCookies.env");
 } catch (err) {
   console.error(
     "[gigsberg] Failed to load SecondaryCookies.env:",

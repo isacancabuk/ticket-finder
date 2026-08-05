@@ -7,6 +7,7 @@ import SecondaryLogo from "../assets/secondaryLogo.png";
 import ViagogoLogo from "../assets/ViaGogo.png";
 import StubHubLogo from "../assets/StubHub.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
+import VividLogo from "../assets/Vivid.png";
 // Future site logos...
 
 /** Site key → logo asset mapping */
@@ -14,6 +15,7 @@ const SITE_LOGOS = {
   viagogo: ViagogoLogo,
   stubhub: StubHubLogo,
   gigsberg: GigsbergLogo,
+  vivid: VividLogo,
 };
 
 /** Site key → display name mapping */
@@ -21,6 +23,7 @@ const SITE_LABELS = {
   viagogo: "Viagogo",
   stubhub: "StubHub",
   gigsberg: "Gigsberg",
+  vivid: "Vivid",
 };
 
 function formatPrice(cents, currencyCode = "EUR") {
@@ -93,6 +96,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     stubhubPrice,
     gigsbergPrice,
     gigsbergEventUrl,
+    vividPrice,
+    vividEventUrl,
     bestSite,
     foundQuantity,
     placesCount,
@@ -105,9 +110,10 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
 
   // Best link: prefer the site with the best price, fallback to any available
-  const bestLink = bestSite === "gigsberg" ? (gigsbergEventUrl || stubhubEventUrl || eventUrl)
+  const bestLink = bestSite === "vivid" ? (vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "gigsberg" ? (gigsbergEventUrl || stubhubEventUrl || eventUrl)
     : bestSite === "stubhub"  ? (stubhubEventUrl  || eventUrl)
-    : (eventUrl || stubhubEventUrl || gigsbergEventUrl);
+    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl);
 
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
@@ -400,6 +406,15 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           <span className={styles.footerSiteLabel}>Gigsberg:</span>
           <span className={styles.footerSitePrice}>
             {gigsbergPrice != null ? formatPrice(gigsbergPrice, "EUR") : "–"}
+          </span>
+        </div>
+
+        {/* Vivid price */}
+        <div className={styles.footerSite}>
+          <img src={VividLogo} alt="Vivid" className={styles.footerSiteLogo} />
+          <span className={styles.footerSiteLabel}>Vivid:</span>
+          <span className={styles.footerSitePrice}>
+            {vividPrice != null ? formatPrice(vividPrice, "EUR") : "–"}
           </span>
         </div>
       </div>

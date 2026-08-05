@@ -131,3 +131,6 @@ if (mode === "all"|| mode === "stubhub") {
 if (mode === "all"|| mode === "gigsberg") {
   startSecondaryScheduler("gigsberg", 15 * 1000);
 }
+if (mode === "all"|| mode === "vivid") {
+  startSecondaryScheduler("vivid", 15 * 1000);
+}

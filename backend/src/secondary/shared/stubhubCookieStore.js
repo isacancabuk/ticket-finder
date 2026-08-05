@@ -29,7 +29,6 @@ function initCookieStore() {
       const data = JSON.parse(readFileSync(sessionFilePath, "utf-8"));
       if (data.cookies) {
         rawCookie = data.cookies;
-        console.log("[stubhub-store] Loaded live session cookies from stubhub-session.json");
       }
     } catch (e) {
       console.warn("[stubhub-store] Failed to parse stubhub-session.json, falling back to env");

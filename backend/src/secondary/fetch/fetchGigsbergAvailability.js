@@ -186,10 +186,10 @@ export async function fetchGigsbergAvailability({
     };
   }
 
-  // Parse target sections (comma/space separated)
+  // Parse target sections (comma or semicolon separated)
   const targetSections = section
     ? section
-        .split(/[\s,]+/)
+        .split(/[,;]+/)
         .map((s) => s.trim().toUpperCase())
         .filter(Boolean)
     : null;

@@ -26,7 +26,6 @@ try {
     if (key === "searchCookie") SEARCH_COOKIE = val;
     if (key === "searchResultCookie") RESULT_COOKIE = val;
   }
-  console.log("[viagogo] Cookies loaded from SecondaryCookies.env");
 } catch (err) {
   console.error(
     "[viagogo] Failed to load SecondaryCookies.env:",

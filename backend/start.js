@@ -130,6 +130,11 @@ const SECONDARY_SCHEDULERS = [
     value: 'gigsberg',
     description: 'Gigsberg ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
   },
+  {
+    name: '🔴 Vivid Seats Scheduler',
+    value: 'vivid',
+    description: 'Vivid Seats ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
+  },
 ];
 
 /* ======================================================================

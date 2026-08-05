@@ -3,9 +3,11 @@ import prisma from "../prisma.js";
 import { fetchViagogoEvents } from "../secondary/search/viagogoSearch.js";
 import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
 import { fetchGigsbergEvents } from "../secondary/search/gigsbergSearch.js";
+import { fetchVividEvents } from "../secondary/search/vividSearch.js";
 import { fetchViagogoManifestSections } from "../secondary/manifest/fetchViagogoManifestSections.js";
 import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhubManifestSections.js";
 import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbergManifestSections.js";
+import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
 
 const router = Router();
 
@@ -16,6 +18,7 @@ const FETCHERS = {
   viagogo: fetchViagogoEvents,
   stubhub: fetchStubhubEvents,
   gigsberg: fetchGigsbergEvents,
+  vivid: fetchVividEvents,
 };
 
 /** List of available site keys for the frontend */
@@ -41,33 +44,57 @@ router.get("/lookup", async (req, res) => {
   }
 
   try {
-    const query = await prisma.query.findFirst({
+    // 1. Try Primary Query first
+    const primaryQuery = await prisma.query.findFirst({
       where: { orderNo },
       orderBy: { updatedAt: "desc" },
     });
 
-    if (!query) {
-      return res.status(404).json({ error: "No query found for this order number" });
+    if (primaryQuery) {
+      return res.json({
+        orderNo: primaryQuery.orderNo,
+        eventName: primaryQuery.eventName || "",
+        minSeats: primaryQuery.minSeats ?? 1,
+        saleSite: primaryQuery.saleSite || "",
+        salePrice: primaryQuery.salePrice != null ? primaryQuery.salePrice / 100 : null,
+        salePriceCurrency: primaryQuery.salePriceCurrency || "EUR",
+        section: primaryQuery.section || "",
+        description: primaryQuery.description || "",
+        maxPrice: primaryQuery.maxPrice != null ? primaryQuery.maxPrice / 100 : null,
+        domain: primaryQuery.domain,
+        site: primaryQuery.site,
+        eventUrl: primaryQuery.eventUrl,
+        eventDate: primaryQuery.eventDate || "",
+        eventLocation: primaryQuery.eventLocation || "",
+        status: primaryQuery.status,
+      });
     }
 
-    res.json({
-      orderNo: query.orderNo,
-      eventName: query.eventName || "",
-      minSeats: query.minSeats ?? 1,
-      saleSite: query.saleSite || "",
-      salePrice: query.salePrice != null ? query.salePrice / 100 : null,
-      salePriceCurrency: query.salePriceCurrency || "EUR",
-      section: query.section || "",
-      description: query.description || "",
-      maxPrice: query.maxPrice != null ? query.maxPrice / 100 : null,
-      // Extra context from the query
-      domain: query.domain,
-      site: query.site,
-      eventUrl: query.eventUrl,
-      eventDate: query.eventDate || "",
-      eventLocation: query.eventLocation || "",
-      status: query.status,
+    // 2. Fallback to Secondary Query if no primary query exists for this orderNo
+    const secondaryQuery = await prisma.secondaryQuery.findFirst({
+      where: { orderNo },
+      orderBy: { updatedAt: "desc" },
     });
+
+    if (secondaryQuery) {
+      return res.json({
+        orderNo: secondaryQuery.orderNo,
+        eventName: secondaryQuery.eventName || "",
+        minSeats: secondaryQuery.minSeats ?? 1,
+        saleSite: secondaryQuery.saleSite || "",
+        salePrice: secondaryQuery.salePrice != null ? secondaryQuery.salePrice / 100 : null,
+        salePriceCurrency: secondaryQuery.saleCurrency || "EUR",
+        section: secondaryQuery.section || secondaryQuery.stubhubSection || secondaryQuery.gigsbergSection || secondaryQuery.vividSection || "",
+        description: secondaryQuery.description || "",
+        maxPrice: secondaryQuery.maxPrice != null ? secondaryQuery.maxPrice / 100 : null,
+        eventUrl: secondaryQuery.eventUrl || secondaryQuery.stubhubEventUrl || secondaryQuery.gigsbergEventUrl || secondaryQuery.vividEventUrl || "",
+        eventDate: secondaryQuery.eventDate || "",
+        eventCountry: secondaryQuery.eventCountry || "",
+        status: secondaryQuery.status,
+      });
+    }
+
+    return res.status(404).json({ error: "No query found for this order number" });
   } catch (err) {
     console.error("[secondary/lookup] Error:", err.message);
     res.status(500).json({ error: "Failed to look up order" });
@@ -95,6 +122,10 @@ router.get("/prices-by-order", async (req, res) => {
         viagogoCurrency: true,
         stubhubPrice: true,
         stubhubCurrency: true,
+        gigsbergPrice: true,
+        gigsbergCurrency: true,
+        vividPrice: true,
+        vividCurrency: true,
         bestSite: true,
         foundPrice: true,
       },
@@ -105,6 +136,10 @@ router.get("/prices-by-order", async (req, res) => {
       viagogoCurrency: null,
       stubhubPrice: null,
       stubhubCurrency: null,
+      gigsbergPrice: null,
+      gigsbergCurrency: null,
+      vividPrice: null,
+      vividCurrency: null,
       bestSite: null,
       foundPrice: null,
     });
@@ -166,6 +201,8 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchStubhubManifestSections({ eventUrl });
     } else if (eventUrl.includes("gigsberg.")) {
       result = await fetchGigsbergManifestSections({ eventUrl });
+    } else if (eventUrl.includes("vividseats.")) {
+      result = await fetchVividManifestSections({ eventUrl });
     } else {
       result = await fetchViagogoManifestSections({ eventUrl });
     }
@@ -226,6 +263,7 @@ router.post("/queries", async (req, res) => {
   // Detect which site this URL belongs to
   const isStubHub = eventUrl.includes("stubhub.");
   const isGigsberg = eventUrl.includes("gigsberg.");
+  const isVivid = eventUrl.includes("vividseats.");
   const trimmedOrderNo = (orderNo || "").trim();
 
   // Extract Gigsberg event ID from URL (show-251478 → 251478)
@@ -247,7 +285,10 @@ router.post("/queries", async (req, res) => {
         // Update the existing query with the new site's URL and section
         const updateData = {};
 
-        if (isGigsberg) {
+        if (isVivid) {
+          updateData.vividEventUrl = eventUrl;
+          updateData.vividSection = section || null;
+        } else if (isGigsberg) {
           updateData.gigsbergEventUrl = eventUrl;
           updateData.gigsbergSection = section || null;
           if (gigsbergEventId) updateData.gigsbergEventId = gigsbergEventId;
@@ -276,7 +317,7 @@ router.post("/queries", async (req, res) => {
           data: updateData,
         });
 
-        const siteLabel = isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo");
+        const siteLabel = isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo"));
         console.log(
           `[secondary/queries] Updated query ${existing.id.slice(0, 8)} — added ${siteLabel} URL for orderNo=${trimmedOrderNo}`
         );
@@ -299,7 +340,12 @@ router.post("/queries", async (req, res) => {
       description: description || null,
     };
 
-    if (isGigsberg) {
+    if (isVivid) {
+      createData.eventUrl = "";  // Viagogo URL empty
+      createData.section = null;
+      createData.vividEventUrl = eventUrl;
+      createData.vividSection = section || null;
+    } else if (isGigsberg) {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
       createData.gigsbergEventUrl = eventUrl;
@@ -317,7 +363,7 @@ router.post("/queries", async (req, res) => {
 
     const query = await prisma.secondaryQuery.create({ data: createData });
 
-    const siteLabel = isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo");
+    const siteLabel = isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo"));
     console.log(
       `[secondary/queries] Created query ${query.id.slice(0, 8)} (${siteLabel}) for orderNo=${trimmedOrderNo}`
     );
