@@ -1,0 +1,224 @@
+import {
+  getTicomboHeaders,
+  updateTicomboCookiesFromResponse,
+  TICOMBO_BASE,
+} from "../shared/ticomboCookieStore.js";
+import { extractTicomboEventId } from "../manifest/fetchTicomboManifestSections.js";
+
+/**
+ * Section matching logic for Ticombo ticket listings.
+ * Compares requested section/category string against Ticombo listing fields.
+ */
+function matchesSection(item, targetSections) {
+  if (!targetSections || targetSections.length === 0) return true;
+
+  const ticket = item.ticket || {};
+  const listingSec = (ticket.section || "").toUpperCase().trim();
+  const listingCat = (ticket.category || "").toUpperCase().trim();
+
+  const seatingSecs = (ticket.seating || []).map((s) => (s.section || "").toUpperCase().trim()).filter(Boolean);
+  const seatingCats = (ticket.seating || []).map((s) => (s.category || "").toUpperCase().trim()).filter(Boolean);
+
+  for (const target of targetSections) {
+    if (!target) continue;
+
+    // 1. Direct match
+    if (listingSec === target || listingCat === target) return true;
+    if (seatingSecs.includes(target) || seatingCats.includes(target)) return true;
+
+    // 2. Contains match
+    if (listingSec && listingSec.includes(target)) return true;
+    if (listingCat && listingCat.includes(target)) return true;
+    if (seatingSecs.some((s) => s.includes(target)) || seatingCats.some((c) => c.includes(target))) return true;
+
+    // 3. Clean leading prefixes like "SECTION ", "SECTOR ", "BLOCK ", "VAK "
+    const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
+    if (targetClean && targetClean !== "SECTION") {
+      if (listingSec === targetClean || listingSec.includes(targetClean)) return true;
+      if (seatingSecs.some((s) => s === targetClean || s.includes(targetClean))) return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Parses user section parameter into clean search tokens.
+ */
+function parseTargetSections(sectionStr) {
+  if (!sectionStr) return [];
+  const parts = String(sectionStr).includes(",")
+    ? String(sectionStr).split(",")
+    : [String(sectionStr)];
+
+  return parts
+    .map((s) => s.toUpperCase().trim())
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Main Ticombo Availability Fetcher
+ *
+ * @param {object} params
+ * @param {string} params.eventId — Ticombo UUID event ID or full event URL
+ * @param {string|null} [params.section] — Target section(s), e.g. "227" or "Upper Tier"
+ * @param {number} [params.minSeats=1] — Minimum consecutive seats required
+ * @param {number|null} [params.maxPrice=null] — Per-ticket max price limit in EUR cents
+ * @param {object|null} [params._sharedData=null] — Shared data payload
+ * @returns {Promise<object>} Standard fetcher result contract
+ */
+export async function fetchTicomboAvailability({
+  eventUrl = null,
+  eventId = null,
+  section = null,
+  minSeats = 1,
+  maxPrice = null,
+  _sharedData = null,
+}) {
+  const startTime = Date.now();
+  const inputTarget = eventId || eventUrl;
+
+  if (!inputTarget) {
+    return {
+      success: false,
+      errorMessage: "eventId or eventUrl is required",
+      errorCategory: "CONFIG_ERROR",
+      retryable: false,
+      latencyMs: Date.now() - startTime,
+    };
+  }
+
+  const cleanEventId = extractTicomboEventId(inputTarget);
+  if (!cleanEventId) {
+    return {
+      success: false,
+      errorMessage: "Could not parse event ID from provided input",
+      errorCategory: "CONFIG_ERROR",
+      retryable: false,
+      latencyMs: Date.now() - startTime,
+    };
+  }
+
+  let data = _sharedData;
+
+  // Step 1 — Fetch raw listings API if not supplied in _sharedData
+  if (!data) {
+    const url = `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`;
+
+    try {
+      const headers = getTicomboHeaders();
+      const res = await fetch(url, { method: "GET", headers });
+      updateTicomboCookiesFromResponse(res);
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        return {
+          success: false,
+          errorMessage: `Ticombo availability API returned status ${res.status}: ${text.slice(0, 100)}`,
+          errorCategory: "HTTP_ERROR",
+          httpStatus: res.status,
+          retryable: res.status >= 500 || res.status === 429,
+          latencyMs: Date.now() - startTime,
+        };
+      }
+
+      data = await res.json();
+    } catch (err) {
+      return {
+        success: false,
+        errorMessage: `Ticombo fetch network error: ${err.message}`,
+        errorCategory: "NETWORK_ERROR",
+        retryable: true,
+        latencyMs: Date.now() - startTime,
+      };
+    }
+  }
+
+  const rawListings = data.payload || [];
+  const targetSections = parseTargetSections(section);
+
+  let totalPlacesCount = 0;
+  let sectionPlacesCount = 0;
+
+  let minFoundTotalPriceCent = null;
+  let matchedListingsCount = 0;
+  let foundSectionName = null;
+  let foundQuantityVal = null;
+
+  for (const item of rawListings) {
+    if (item.status && item.status !== "ACTIVE") continue;
+
+    const ticket = item.ticket || {};
+    const listingAmount = ticket.amount || 1;
+
+    // Track total event ticket count
+    totalPlacesCount += listingAmount;
+
+    // Filter by minSeats availability
+    if (listingAmount < minSeats) continue;
+
+    // Filter by section match
+    if (!matchesSection(item, targetSections)) continue;
+
+    // Section-specific listing ticket count
+    sectionPlacesCount += listingAmount;
+    matchedListingsCount++;
+
+    // Calculate buyer all-in per-ticket price in EUR
+    const sellingEur = Number(item.price?.sellingEur || item.price?.selling?.value || 0);
+    const commissionRate = Number(item.price?.commissionRate || 30);
+    const perTicketBuyerPrice = sellingEur * (1 + commissionRate / 100);
+
+    // Calculate total group price in EUR cents for minSeats
+    const groupPriceEur = perTicketBuyerPrice * minSeats;
+    const groupPriceCent = Math.round(groupPriceEur * 100);
+
+    if (minFoundTotalPriceCent === null || groupPriceCent < minFoundTotalPriceCent) {
+      minFoundTotalPriceCent = groupPriceCent;
+      foundQuantityVal = listingAmount;
+
+      const secName = (ticket.section || "").trim();
+      const catName = (ticket.category || "").trim();
+      if (secName && catName && secName.toLowerCase() !== catName.toLowerCase()) {
+        foundSectionName = `${catName} › Section ${secName}`;
+      } else {
+        foundSectionName = secName || catName || "General Admission";
+      }
+    }
+  }
+
+  // Evaluate maxPrice limit in EUR cents
+  const placesCount = targetSections.length > 0 ? sectionPlacesCount : totalPlacesCount;
+
+  if (matchedListingsCount === 0 || minFoundTotalPriceCent === null) {
+    return {
+      success: true,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      placesCount,
+      totalPlacesCount,
+      foundSection: null,
+      foundQuantity: null,
+      latencyMs: Date.now() - startTime,
+      _sharedPayload: data,
+    };
+  }
+
+  // Convert per-ticket maxPrice ceiling into group maxPrice limit
+  const groupMaxPriceCent = maxPrice != null ? maxPrice * minSeats : null;
+  const isOverPrice = groupMaxPriceCent != null && minFoundTotalPriceCent > groupMaxPriceCent;
+
+  return {
+    success: true,
+    isAvailable: !isOverPrice,
+    foundPrice: minFoundTotalPriceCent,
+    priceExceeded: isOverPrice,
+    placesCount,
+    totalPlacesCount,
+    foundSection: foundSectionName,
+    foundQuantity: foundQuantityVal,
+    latencyMs: Date.now() - startTime,
+    _sharedPayload: data,
+  };
+}

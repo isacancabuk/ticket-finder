@@ -135,6 +135,11 @@ const SECONDARY_SCHEDULERS = [
     value: 'vivid',
     description: 'Vivid Seats ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
   },
+  {
+    name: '🟡 Ticombo Scheduler',
+    value: 'ticombo',
+    description: 'Ticombo ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
+  },
 ];
 
 /* ======================================================================

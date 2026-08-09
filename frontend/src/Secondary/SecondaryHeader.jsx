@@ -10,6 +10,7 @@ const SITES = [
   { value: "stubhub", label: "StubHub" },
   { value: "gigsberg", label: "Gigsberg" },
   { value: "vivid", label: "Vivid" },
+  { value: "ticombo", label: "Ticombo" },
 ];
 
 const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo"];

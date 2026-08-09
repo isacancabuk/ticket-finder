@@ -144,6 +144,8 @@ model SecondaryQuery {
   gigsbergSection   String?                         // Gigsberg section (ör. "Upper Tier" veya "C2")
   vividEventUrl     String?                         // Vivid Seats event URL (ör. https://www.vividseats.com/.../production/7154934)
   vividSection      String?                         // Vivid Seats section (ör. Section 216 veya 200 Level)
+  ticomboEventUrl   String?                         // Ticombo event URL (ör. https://www.ticombo.com/en/.../e87949fb-1a7f-43a0-a74b-4279500e7f1e)
+  ticomboSection    String?                         // Ticombo section (ör. "227" veya "Upper Tier")
 
   isActive          Boolean      @default(true)
   status            QueryStatus  @default(FINDING)
@@ -171,6 +173,8 @@ model SecondaryQuery {
   gigsbergCurrency  String?                         // Her zaman "EUR"
   vividPrice        Int?                            // Vivid Seats en ucuz fiyat (EUR cents, minSeats × per-ticket)
   vividCurrency     String?                         // Her zaman "EUR"
+  ticomboPrice      Int?                            // Ticombo en ucuz fiyat (EUR cents, minSeats × per-ticket)
+  ticomboCurrency   String?                         // Her zaman "EUR"
 
   priority          Int          @default(5)        // 0-10, higher = checked more frequently
 

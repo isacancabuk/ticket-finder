@@ -4,10 +4,12 @@ import { fetchViagogoEvents } from "../secondary/search/viagogoSearch.js";
 import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
 import { fetchGigsbergEvents } from "../secondary/search/gigsbergSearch.js";
 import { fetchVividEvents } from "../secondary/search/vividSearch.js";
+import { fetchTicomboEvents } from "../secondary/search/ticomboSearch.js";
 import { fetchViagogoManifestSections } from "../secondary/manifest/fetchViagogoManifestSections.js";
 import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhubManifestSections.js";
 import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbergManifestSections.js";
 import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
+import { fetchTicomboManifestSections } from "../secondary/manifest/fetchTicomboManifestSections.js";
 
 const router = Router();
 
@@ -19,6 +21,7 @@ const FETCHERS = {
   stubhub: fetchStubhubEvents,
   gigsberg: fetchGigsbergEvents,
   vivid: fetchVividEvents,
+  ticombo: fetchTicomboEvents,
 };
 
 /** List of available site keys for the frontend */
@@ -84,10 +87,10 @@ router.get("/lookup", async (req, res) => {
         saleSite: secondaryQuery.saleSite || "",
         salePrice: secondaryQuery.salePrice != null ? secondaryQuery.salePrice / 100 : null,
         salePriceCurrency: secondaryQuery.saleCurrency || "EUR",
-        section: secondaryQuery.section || secondaryQuery.stubhubSection || secondaryQuery.gigsbergSection || secondaryQuery.vividSection || "",
+        section: secondaryQuery.section || secondaryQuery.stubhubSection || secondaryQuery.gigsbergSection || secondaryQuery.vividSection || secondaryQuery.ticomboSection || "",
         description: secondaryQuery.description || "",
         maxPrice: secondaryQuery.maxPrice != null ? secondaryQuery.maxPrice / 100 : null,
-        eventUrl: secondaryQuery.eventUrl || secondaryQuery.stubhubEventUrl || secondaryQuery.gigsbergEventUrl || secondaryQuery.vividEventUrl || "",
+        eventUrl: secondaryQuery.eventUrl || secondaryQuery.stubhubEventUrl || secondaryQuery.gigsbergEventUrl || secondaryQuery.vividEventUrl || secondaryQuery.ticomboEventUrl || "",
         eventDate: secondaryQuery.eventDate || "",
         eventCountry: secondaryQuery.eventCountry || "",
         status: secondaryQuery.status,
@@ -104,7 +107,7 @@ router.get("/lookup", async (req, res) => {
 /* ======================================================================
  * GET /api/secondary/prices-by-order?orderNo=...
  *   Returns the latest secondary site prices for a given orderNo.
- *   Used by primary cards to show Viagogo/StubHub prices.
+ *   Used by primary cards to show Viagogo/StubHub/Gigsberg/Vivid/Ticombo prices.
  * ====================================================================== */
 router.get("/prices-by-order", async (req, res) => {
   const orderNo = (req.query.orderNo || "").trim();
@@ -126,6 +129,8 @@ router.get("/prices-by-order", async (req, res) => {
         gigsbergCurrency: true,
         vividPrice: true,
         vividCurrency: true,
+        ticomboPrice: true,
+        ticomboCurrency: true,
         bestSite: true,
         foundPrice: true,
       },
@@ -140,6 +145,8 @@ router.get("/prices-by-order", async (req, res) => {
       gigsbergCurrency: null,
       vividPrice: null,
       vividCurrency: null,
+      ticomboPrice: null,
+      ticomboCurrency: null,
       bestSite: null,
       foundPrice: null,
     });
@@ -186,7 +193,7 @@ router.get("/search", async (req, res) => {
 
 /* ======================================================================
  * GET /api/secondary/manifest-sections?eventUrl=...
- *   Fetches the Viagogo event page and extracts venue sections.
+ *   Fetches event section manifest.
  * ====================================================================== */
 router.get("/manifest-sections", async (req, res) => {
   const eventUrl = (req.query.eventUrl || "").trim();
@@ -203,6 +210,8 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchGigsbergManifestSections({ eventUrl });
     } else if (eventUrl.includes("vividseats.")) {
       result = await fetchVividManifestSections({ eventUrl });
+    } else if (eventUrl.includes("ticombo.")) {
+      result = await fetchTicomboManifestSections({ eventUrl });
     } else {
       result = await fetchViagogoManifestSections({ eventUrl });
     }
@@ -264,6 +273,7 @@ router.post("/queries", async (req, res) => {
   const isStubHub = eventUrl.includes("stubhub.");
   const isGigsberg = eventUrl.includes("gigsberg.");
   const isVivid = eventUrl.includes("vividseats.");
+  const isTicombo = eventUrl.includes("ticombo.");
   const trimmedOrderNo = (orderNo || "").trim();
 
   // Extract Gigsberg event ID from URL (show-251478 → 251478)
@@ -285,7 +295,10 @@ router.post("/queries", async (req, res) => {
         // Update the existing query with the new site's URL and section
         const updateData = {};
 
-        if (isVivid) {
+        if (isTicombo) {
+          updateData.ticomboEventUrl = eventUrl;
+          updateData.ticomboSection = section || null;
+        } else if (isVivid) {
           updateData.vividEventUrl = eventUrl;
           updateData.vividSection = section || null;
         } else if (isGigsberg) {
@@ -317,7 +330,7 @@ router.post("/queries", async (req, res) => {
           data: updateData,
         });
 
-        const siteLabel = isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo"));
+        const siteLabel = isTicombo ? "Ticombo" : (isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo")));
         console.log(
           `[secondary/queries] Updated query ${existing.id.slice(0, 8)} — added ${siteLabel} URL for orderNo=${trimmedOrderNo}`
         );
@@ -340,7 +353,12 @@ router.post("/queries", async (req, res) => {
       description: description || null,
     };
 
-    if (isVivid) {
+    if (isTicombo) {
+      createData.eventUrl = "";  // Viagogo URL empty
+      createData.section = null;
+      createData.ticomboEventUrl = eventUrl;
+      createData.ticomboSection = section || null;
+    } else if (isVivid) {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
       createData.vividEventUrl = eventUrl;
@@ -363,7 +381,7 @@ router.post("/queries", async (req, res) => {
 
     const query = await prisma.secondaryQuery.create({ data: createData });
 
-    const siteLabel = isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo"));
+    const siteLabel = isTicombo ? "Ticombo" : (isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo")));
     console.log(
       `[secondary/queries] Created query ${query.id.slice(0, 8)} (${siteLabel}) for orderNo=${trimmedOrderNo}`
     );
@@ -434,6 +452,10 @@ router.patch("/queries/:id", async (req, res) => {
   const {
     priority, section, minSeats, maxPrice, salePrice,
     saleSite, orderNo, description,
+    stubhubSection, stubhubEventUrl,
+    gigsbergSection, gigsbergEventUrl,
+    vividSection, vividEventUrl,
+    ticomboSection, ticomboEventUrl,
   } = req.body;
 
   const updateData = {};
@@ -443,6 +465,14 @@ router.patch("/queries/:id", async (req, res) => {
     if (!isNaN(p) && p >= 0 && p <= 10) updateData.priority = p;
   }
   if (section !== undefined) updateData.section = section || null;
+  if (stubhubSection !== undefined) updateData.stubhubSection = stubhubSection || null;
+  if (stubhubEventUrl !== undefined) updateData.stubhubEventUrl = stubhubEventUrl || "";
+  if (gigsbergSection !== undefined) updateData.gigsbergSection = gigsbergSection || null;
+  if (gigsbergEventUrl !== undefined) updateData.gigsbergEventUrl = gigsbergEventUrl || "";
+  if (vividSection !== undefined) updateData.vividSection = vividSection || null;
+  if (vividEventUrl !== undefined) updateData.vividEventUrl = vividEventUrl || "";
+  if (ticomboSection !== undefined) updateData.ticomboSection = ticomboSection || null;
+  if (ticomboEventUrl !== undefined) updateData.ticomboEventUrl = ticomboEventUrl || "";
   if (minSeats !== undefined) {
     const ms = parseInt(minSeats, 10);
     if (!isNaN(ms) && ms >= 1) updateData.minSeats = ms;

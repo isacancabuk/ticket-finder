@@ -283,6 +283,8 @@ router.get("/", async (req, res) => {
               gigsbergCurrency: true,
               vividPrice: true,
               vividCurrency: true,
+              ticomboPrice: true,
+              ticomboCurrency: true,
               bestSite: true,
             },
           });
@@ -295,6 +297,7 @@ router.get("/", async (req, res) => {
               stubhubPrice: sec.stubhubPrice,
               gigsbergPrice: sec.gigsbergPrice,
               vividPrice: sec.vividPrice,
+              ticomboPrice: sec.ticomboPrice,
               bestSite: sec.bestSite,
             };
           }

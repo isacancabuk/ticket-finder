@@ -1,48 +1,8 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-
-/* ======================================================================
- * Cookie Loading — reads vividCookies from SecondaryCookies.env
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-let VIVID_COOKIE = "";
-
-try {
-  const raw = readFileSync(cookieFilePath, "utf-8");
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let val = trimmed.slice(eqIdx + 1).trim();
-    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-    if (key === "vividCookies") VIVID_COOKIE = val;
-  }
-} catch (err) {
-  console.error("[vivid] Failed to load SecondaryCookies.env:", err.message);
-}
-
-/* ======================================================================
- * Constants & Helpers
- * ====================================================================== */
-const VIVID_BASE = "https://www.vividseats.com";
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
-  Accept: "application/json",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-  "Accept-Encoding": "gzip, deflate, br, zstd",
-  "Brand-Name": "vs",
-  "Cache-Control": "no-cache",
-  Pragma: "no-cache",
-  Referer: "https://www.vividseats.com/",
-};
+import {
+  getVividHeaders,
+  updateVividCookiesFromResponse,
+  VIVID_BASE,
+} from "../shared/vividCookieStore.js";
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
 function countryCodeToFlag(cc) {
@@ -65,12 +25,9 @@ async function vividSuggestSearch(query) {
     query
   )}&includeIpAddress=false&radius=8045000`;
 
-  const headers = { ...BROWSER_HEADERS };
-  if (VIVID_COOKIE) {
-    headers["Cookie"] = VIVID_COOKIE;
-  }
-
+  const headers = getVividHeaders();
   const res = await fetch(url, { method: "GET", headers });
+  updateVividCookiesFromResponse(res);
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
@@ -103,12 +60,9 @@ async function vividEvents(performerId, dateFrom = null, dateTo = null) {
     url += `&startDate=${startDate}&endDate=${endDate}`;
   }
 
-  const headers = { ...BROWSER_HEADERS };
-  if (VIVID_COOKIE) {
-    headers["Cookie"] = VIVID_COOKIE;
-  }
-
+  const headers = getVividHeaders();
   const res = await fetch(url, { method: "GET", headers });
+  updateVividCookiesFromResponse(res);
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");

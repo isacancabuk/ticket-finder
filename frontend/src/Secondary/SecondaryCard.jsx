@@ -8,6 +8,7 @@ import ViagogoLogo from "../assets/ViaGogo.png";
 import StubHubLogo from "../assets/StubHub.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
 import VividLogo from "../assets/Vivid.png";
+import TicomboLogo from "../assets/Ticombo.png";
 // Future site logos...
 
 /** Site key → logo asset mapping */
@@ -16,6 +17,7 @@ const SITE_LOGOS = {
   stubhub: StubHubLogo,
   gigsberg: GigsbergLogo,
   vivid: VividLogo,
+  ticombo: TicomboLogo,
 };
 
 /** Site key → display name mapping */
@@ -24,6 +26,7 @@ const SITE_LABELS = {
   stubhub: "StubHub",
   gigsberg: "Gigsberg",
   vivid: "Vivid",
+  ticombo: "Ticombo",
 };
 
 function formatPrice(cents, currencyCode = "EUR") {
@@ -98,6 +101,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     gigsbergEventUrl,
     vividPrice,
     vividEventUrl,
+    ticomboPrice,
+    ticomboEventUrl,
     bestSite,
     foundQuantity,
     placesCount,
@@ -110,10 +115,11 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
 
   // Best link: prefer the site with the best price, fallback to any available
-  const bestLink = bestSite === "vivid" ? (vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "gigsberg" ? (gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "stubhub"  ? (stubhubEventUrl  || eventUrl)
-    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl);
+  const bestLink = bestSite === "ticombo" ? (ticomboEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "vivid"    ? (vividEventUrl    || ticomboEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "gigsberg" ? (gigsbergEventUrl || ticomboEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "stubhub"  ? (stubhubEventUrl  || ticomboEventUrl || eventUrl)
+    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || ticomboEventUrl);
 
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
@@ -415,6 +421,15 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           <span className={styles.footerSiteLabel}>Vivid:</span>
           <span className={styles.footerSitePrice}>
             {vividPrice != null ? formatPrice(vividPrice, "EUR") : "–"}
+          </span>
+        </div>
+
+        {/* Ticombo price */}
+        <div className={styles.footerSite}>
+          <img src={TicomboLogo} alt="Ticombo" className={styles.footerSiteLogo} />
+          <span className={styles.footerSiteLabel}>Ticombo:</span>
+          <span className={styles.footerSitePrice}>
+            {ticomboPrice != null ? formatPrice(ticomboPrice, "EUR") : "–"}
           </span>
         </div>
       </div>

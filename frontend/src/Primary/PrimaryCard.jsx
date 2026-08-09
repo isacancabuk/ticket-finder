@@ -474,7 +474,7 @@ export default function Card({ query, onClick }) {
       </div>
 
       {/* ═══ Footer: site prices ═══ */}
-      {(gogoPrice != null || tixPrice != null || secondaryPrices?.stubhubPrice != null || secondaryPrices?.gigsbergPrice != null || secondaryPrices?.vividPrice != null) && (
+      {(gogoPrice != null || tixPrice != null || secondaryPrices?.stubhubPrice != null || secondaryPrices?.gigsbergPrice != null || secondaryPrices?.vividPrice != null || secondaryPrices?.ticomboPrice != null) && (
         <div className={styles.cardFooter}>
           {gogoPrice != null && (
             <div className={styles.footerSite}>
@@ -502,6 +502,13 @@ export default function Card({ query, onClick }) {
               <img src={SALE_SITE_LOGOS["Vivid"]} alt="Vivid" className={styles.footerSiteLogo} />
               <span className={styles.footerSiteLabel}>Vivid:</span>
               <span className={styles.footerSitePrice}>{formatPrice(secondaryPrices.vividPrice, "EUR")}</span>
+            </div>
+          )}
+          {secondaryPrices?.ticomboPrice != null && (
+            <div className={styles.footerSite}>
+              <img src={SALE_SITE_LOGOS["Ticombo"]} alt="Ticombo" className={styles.footerSiteLogo} />
+              <span className={styles.footerSiteLabel}>Ticombo:</span>
+              <span className={styles.footerSitePrice}>{formatPrice(secondaryPrices.ticomboPrice, "EUR")}</span>
             </div>
           )}
           {tixPrice != null && (

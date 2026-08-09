@@ -28,4 +28,6 @@ backend/fr-queueit-targets.json
 SecondaryCookies.env
 backend/SecondaryCookies.env
 backend/stubhub-session.json
+backend/vivid-session.json
+backend/ticombo-session.json
 

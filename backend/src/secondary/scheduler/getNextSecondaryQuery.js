@@ -23,6 +23,7 @@ export const SITE_FIELDS = {
   stubhub:  { urlField: "stubhubEventUrl",  sectionField: "stubhubSection" },
   gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection" },
   vivid:    { urlField: "vividEventUrl",    sectionField: "vividSection" },
+  ticombo:  { urlField: "ticomboEventUrl",  sectionField: "ticomboSection" },
   // tixstock: { urlField: "tixstockEventUrl", sectionField: "tixstockSection" },
 };
 

@@ -134,3 +134,6 @@ if (mode === "all"|| mode === "gigsberg") {
 if (mode === "all"|| mode === "vivid") {
   startSecondaryScheduler("vivid", 15 * 1000);
 }
+if (mode === "all"|| mode === "ticombo") {
+  startSecondaryScheduler("ticombo", 15 * 1000);
+}

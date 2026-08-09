@@ -1,49 +1,10 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 import { convert } from "../../shared/fxService.js";
-
-/* ======================================================================
- * Cookie Loading — SecondaryCookies.env (vividCookies)
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-let VIVID_COOKIE = "";
-
-try {
-  const raw = readFileSync(cookieFilePath, "utf-8");
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let val = trimmed.slice(eqIdx + 1).trim();
-    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-    if (key === "vividCookies") VIVID_COOKIE = val;
-  }
-} catch {
-  // Cookies will be empty — fetches may fail if required
-}
-
-const VIVID_BASE = "https://www.vividseats.com";
-
-// Vivid Seats checkout tax multiplier (~4.05% US Sales Tax added at checkout step)
-const VIVID_TAX_MULTIPLIER = 1.0405;
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
-  Accept: "application/json",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-  "Accept-Encoding": "gzip, deflate, br, zstd",
-  "Brand-Name": "vs",
-  "Cache-Control": "no-cache",
-  Pragma: "no-cache",
-  Referer: "https://www.vividseats.com/",
-};
+import {
+  getVividHeaders,
+  updateVividCookiesFromResponse,
+  VIVID_BASE,
+  VIVID_TAX_MULTIPLIER,
+} from "../shared/vividCookieStore.js";
 
 /**
  * Extract production ID from a Vivid Seats event URL.
@@ -139,12 +100,9 @@ export async function fetchVividAvailability({
   const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=USD`;
 
   try {
-    const headers = { ...BROWSER_HEADERS, Referer: eventUrl };
-    if (VIVID_COOKIE) {
-      headers["Cookie"] = VIVID_COOKIE;
-    }
-
+    const headers = getVividHeaders({ Referer: eventUrl });
     const res = await fetch(listingsUrl, { method: "GET", headers });
+    updateVividCookiesFromResponse(res);
 
     if (!res.ok) {
       const text = await res.text().catch(() => "");

@@ -4,6 +4,7 @@ import { fetchViagogoAvailability } from "../fetch/fetchViagogoAvailability.js";
 import { fetchStubhubAvailability } from "../fetch/fetchStubhubAvailability.js";
 import { fetchGigsbergAvailability } from "../fetch/fetchGigsbergAvailability.js";
 import { fetchVividAvailability } from "../fetch/fetchVividAvailability.js";
+import { fetchTicomboAvailability } from "../fetch/fetchTicomboAvailability.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
@@ -13,6 +14,7 @@ const SITE_FETCHERS = {
   stubhub:  fetchStubhubAvailability,
   gigsberg: fetchGigsbergAvailability,
   vivid:    fetchVividAvailability,
+  ticombo:  fetchTicomboAvailability,
   // tixstock: fetchTixStockAvailability,   ← future
 };
 
@@ -24,6 +26,7 @@ const SITE_PRICE_FIELDS = {
   stubhub:  { price: "stubhubPrice",  currency: "stubhubCurrency" },
   gigsberg: { price: "gigsbergPrice", currency: "gigsbergCurrency" },
   vivid:    { price: "vividPrice",    currency: "vividCurrency" },
+  ticombo:  { price: "ticomboPrice",  currency: "ticomboCurrency" },
 };
 
 /**
@@ -88,6 +91,10 @@ export async function runSecondaryQuery(query, site = "viagogo") {
   const eventUrl = query[siteConfig.urlField];
   const section = query[siteConfig.sectionField];
 
+  if (!eventUrl || !String(eventUrl).trim()) {
+    return { success: false, errorMessage: `No URL configured for ${site}` };
+  }
+
   const shortId = id.slice(0, 8);
   const eventName = query.eventName ? query.eventName.slice(0, 30) : "?";
   console.log(
@@ -147,9 +154,8 @@ export async function runSecondaryQuery(query, site = "viagogo") {
     updateData.priceExceeded = priceExceededOverall;
     updateData.status = isAvailableOverall ? "FOUND" : "FINDING";
 
-    // Card-level display fields (placesCount, foundSection, etc.) come ONLY from Viagogo (standard site)
-    // Other sites only update their own price fields — they don't touch the card badges/section display.
-    if (site === "viagogo") {
+    // Card-level display fields (placesCount, foundSection, etc.) come from Viagogo or active site if Viagogo URL is missing
+    if (site === "viagogo" || !query.eventUrl) {
       if (result.foundSection) updateData.foundSection = result.foundSection;
       updateData.placesCount = result.placesCount;
       updateData.totalPlacesCount = result.totalPlacesCount;
