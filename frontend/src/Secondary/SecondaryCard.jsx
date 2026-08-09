@@ -118,6 +118,11 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     foundQuantity,
     placesCount,
     totalPlacesCount,
+    viagogoError,
+    stubhubError,
+    gigsbergError,
+    vividError,
+    ticomboError,
   } = query;
 
   // Flag code: ISO 3166-1 alpha-2 → lowercase, UK → gb
