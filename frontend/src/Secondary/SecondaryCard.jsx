@@ -218,7 +218,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     if (bestSite === "gigsberg") return query.gigsbergSection || section;
     if (bestSite === "vivid") return query.vividSection || section;
     if (bestSite === "ticombo") return query.ticomboSection || section;
-    return section;
+    return section || query.gigsbergSection || query.stubhubSection || query.vividSection || query.ticomboSection;
   })();
 
   const displayFoundSection = (() => {

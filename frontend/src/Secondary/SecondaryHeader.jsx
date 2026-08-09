@@ -3,6 +3,7 @@ import { apiFetch } from "../api";
 import Input from "../Shared/Input";
 import Button from "../Shared/Button";
 import SectionPicker from "../Shared/SectionPicker";
+import DatePickerPopover from "./DatePickerPopover";
 import styles from "./SecondaryHeader.module.css";
 
 const SITES = [
@@ -45,6 +46,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
   /* ── Filter state ───────────────────────────────────────────── */
   const [eventDate, setEventDate] = useState("");
   const [dateFilterActive, setDateFilterActive] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   /* ── Search state ───────────────────────────────────────────── */
   const [site, setSite] = useState("viagogo");
@@ -253,19 +255,46 @@ export default function SecondaryHeader({ onQueryCreated }) {
     setPickerOpen(false);
   }, [selectedEventId, section, validateSections]);
 
+  const handleClear = useCallback(() => {
+    setOrderNo("");
+    setSaleSite("");
+    setNote("");
+    setMinSeats("");
+    setSalePrice("");
+    setSaleCurrency("EUR");
+    setSection("");
+    setMaxPrice("");
+    setEventDate("");
+    setDateFilterActive(false);
+    setSelectedEventUrl(null);
+    setSelectedEventId(null);
+    setSectionWarning(false);
+    setInvalidSections([]);
+    setEvents([]);
+    setSearchQuery("");
+    setActiveQuery("");
+    setHasSearched(false);
+    setCurrentPage(1);
+    setTotalPages(0);
+    setTotalCount(0);
+    setTitle(null);
+    setPickerSections([]);
+    setPickerSelectedCodes([]);
+  }, []);
+
   /* ── Submit — create secondary query ──────────────────────────── */
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = useCallback(async () => {
-    if (!selectedEventUrl) return;
-
-    const selectedEvent = events.find((e) => e.id === selectedEventId);
-    const evName = selectedEvent?.name || "";
-    // Build a date string from event fields: "DD Mon" → simple display
-    const evDate = eventDate || "";
+    if (!selectedEventUrl || submitting) return;
 
     setSubmitting(true);
     try {
+      const selectedEvent = events.find((e) => e.id === selectedEventId);
+      const evName = selectedEvent?.name || "";
+      // Build a date string from event fields: "DD Mon" → simple display
+      const evDate = eventDate || "";
+
       const res = await apiFetch("/secondary/queries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -286,26 +315,6 @@ export default function SecondaryHeader({ onQueryCreated }) {
       });
 
       if (res.ok) {
-        // Reset form fields
-        setOrderNo("");
-        setSaleSite("");
-        setNote("");
-        setMinSeats("");
-        setSalePrice("");
-        setSection("");
-        setMaxPrice("");
-        setSelectedEventUrl(null);
-        setSelectedEventId(null);
-        setSectionWarning(false);
-        setInvalidSections([]);
-        // Reset search state
-        setEvents([]);
-        setSearchQuery("");
-        setActiveQuery("");
-        setHasSearched(false);
-        setCurrentPage(1);
-        setTotalPages(0);
-        setTotalCount(0);
         setTitle(null);
         setPickerSections([]);
         setPickerSelectedCodes([]);
@@ -562,10 +571,18 @@ export default function SecondaryHeader({ onQueryCreated }) {
               onKeyDown={handleKeyDown}
             />
           </div>
-          <div className="col-span-1 flex">
+          <div className="col-span-1 flex gap-2">
             <Button disabled={!selectedEventUrl || submitting} onClick={handleSubmit}>
               {submitting ? "Gönderiliyor..." : "İstek Başlat"}
             </Button>
+            <button
+              type="button"
+              className={styles.clearBtn}
+              onClick={handleClear}
+              title="Tüm form alanlarını ve aramayı temizle"
+            >
+              Temizle
+            </button>
           </div>
         </div>
       </div>
@@ -573,46 +590,55 @@ export default function SecondaryHeader({ onQueryCreated }) {
       {/* ══════════ Filter Bar ══════════ */}
       <div className={styles.filterBar}>
         <div className={styles.filterLabel}>Filtreler:</div>
-        {eventDate ? (
+        <div style={{ position: "relative", display: "inline-block" }}>
           <button
             type="button"
-            className={`${styles.filterPill} ${dateFilterActive ? styles.filterPillActive : ""}`}
-            onClick={() => {
-              setDateFilterActive((prev) => {
-                const next = !prev;
-                if (activeQuery) {
-                  const d = new Date(eventDate + "T00:00:00Z");
-                  const from = new Date(d);
-                  from.setUTCDate(from.getUTCDate() - 1);
-                  from.setUTCHours(21, 0, 0, 0);
-                  const to = new Date(d);
-                  to.setUTCDate(to.getUTCDate() + 1);
-                  to.setUTCHours(20, 59, 59, 999);
-                  fetchEvents(
-                    activeQuery, 1, site,
-                    next ? from.toISOString() : null,
-                    next ? to.toISOString() : null
-                  );
-                }
-                return next;
-              });
-            }}
+            className={`${styles.filterPill} ${eventDate && dateFilterActive ? styles.filterPillActive : ""}`}
+            onClick={() => setShowDatePicker((prev) => !prev)}
+            title="Tarih filtresini seç / değiştir"
           >
-            📅 {formatDateTR(eventDate)}
-          </button>
-        ) : (
-          <div className={styles.filterDatePicker}>
-            <span className={styles.filterDateLabel}>📅 Tarih:</span>
-            <input
-              type="date"
-              className={styles.filterDateInput}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val) {
-                  setEventDate(val);
-                  setDateFilterActive(true);
+            <span>📅 {eventDate ? formatDateTR(eventDate) : "Tarih Seç"}</span>
+            {eventDate && (
+              <span
+                style={{
+                  marginLeft: "8px",
+                  padding: "1px 6px",
+                  borderRadius: "50%",
+                  fontSize: "11px",
+                  fontWeight: "800",
+                  background: "rgba(255, 255, 255, 0.25)",
+                  color: "#ffffff",
+                  lineHeight: 1,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEventDate("");
+                  setDateFilterActive(false);
+                  setShowDatePicker(false);
                   if (activeQuery) {
-                    const d = new Date(val + "T00:00:00Z");
+                    fetchEvents(activeQuery, 1, site, null, null);
+                  }
+                }}
+                title="Tarih filtresini kaldır"
+              >
+                ✕
+              </span>
+            )}
+          </button>
+
+          {showDatePicker && (
+            <DatePickerPopover
+              value={eventDate}
+              onChange={(selectedDate) => {
+                setEventDate(selectedDate);
+                const active = Boolean(selectedDate);
+                setDateFilterActive(active);
+                if (activeQuery) {
+                  if (selectedDate) {
+                    const d = new Date(selectedDate + "T00:00:00Z");
                     const from = new Date(d);
                     from.setUTCDate(from.getUTCDate() - 1);
                     from.setUTCHours(21, 0, 0, 0);
@@ -620,12 +646,15 @@ export default function SecondaryHeader({ onQueryCreated }) {
                     to.setUTCDate(to.getUTCDate() + 1);
                     to.setUTCHours(20, 59, 59, 999);
                     fetchEvents(activeQuery, 1, site, from.toISOString(), to.toISOString());
+                  } else {
+                    fetchEvents(activeQuery, 1, site, null, null);
                   }
                 }
               }}
+              onClose={() => setShowDatePicker(false)}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* ══════════ Empty state — no search performed yet ══════════ */}
