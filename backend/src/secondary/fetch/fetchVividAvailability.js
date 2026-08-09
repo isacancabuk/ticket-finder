@@ -210,7 +210,7 @@ export async function fetchVividAvailability({
       priceExceeded,
       placesCount: targetSections.length > 0 ? matchedListingsCount : totalTickets,
       totalPlacesCount: totalTickets,
-      foundSection: [...matchedSectionNames].join(", "),
+      foundSection: bestMatch.sectionName || [...matchedSectionNames].join(", "),
       vividPrice: bestMatch.totalPriceEurCents,
       vividCurrency: "EUR",
       latencyMs,

@@ -260,21 +260,35 @@ Aynı `orderNo` için farklı sitelerden arama yapıldığında **yeni bir sorgu
 Yeni site eklerken şu konvansiyona uyulmalıdır:
 
 ```
-// Mevcut (Viagogo — varsayılan site)
-eventUrl          String       // Viagogo event URL
-section           String?      // Viagogo section adı
+// Viagogo (varsayılan site)
+eventUrl                String       // Viagogo event URL
+section                 String?      // Viagogo aranan section adı
+viagogoPrice            Int?         // Viagogo en ucuz fiyat (EUR cents)
+viagogoCurrency         String?      // Viagogo orijinal para birimi
+viagogoFoundSection     String?      // Viagogo bulunan spesifik bölüm adı
+viagogoPlacesCount      Int?         // Viagogo section bilet sayısı
+viagogoTotalPlacesCount Int?         // Viagogo toplam bilet sayısı
+viagogoError            String?      // Viagogo hata mesajı (varsa)
 
 // StubHub
-stubhubEventUrl   String?      // StubHub event URL
-stubhubSection    String?      // StubHub section adı
+stubhubEventUrl         String?      // StubHub event URL
+stubhubSection          String?      // StubHub aranan section adı
+stubhubPrice            Int?         // StubHub en ucuz fiyat (EUR cents)
+stubhubCurrency         String?      // StubHub para birimi ("EUR")
+stubhubFoundSection     String?      // StubHub bulunan spesifik bölüm adı
+stubhubPlacesCount      Int?         // StubHub section bilet sayısı
+stubhubTotalPlacesCount Int?         // StubHub toplam bilet sayısı
+stubhubError            String?      // StubHub hata mesajı (varsa)
 
-// TixStock (gelecek)
-tixstockEventUrl  String?      // TixStock event URL
-tixstockSection   String?      // TixStock section adı
-
-// Fiyat alanları (her site için)
-<site>Price        Int?         // En ucuz fiyat (EUR cents)
-<site>Currency     String?      // Orijinal para birimi
+// Diğer Siteler (Gigsberg, Vivid, Ticombo, vb.)
+<site>EventUrl          String?      // Event URL
+<site>Section           String?      // Aranan section adı
+<site>Price             Int?         // En ucuz fiyat (EUR cents)
+<site>Currency          String?      // Para birimi
+<site>FoundSection      String?      // Bulunan spesifik bölüm adı
+<site>PlacesCount       Int?         // Section bilet sayısı
+<site>TotalPlacesCount  Int?         // Toplam bilet sayısı
+<site>Error             String?      // Hata mesajı (varsa)
 ```
 
 ### Yeni Secondary Site Ekleme Adımları
@@ -283,33 +297,23 @@ Yeni bir ikinci el site eklerken aşağıdaki dosyalar güncellenir:
 
 | # | Dosya | Değişiklik |
 |---|-------|-----------|
-| 1 | `prisma/schema.prisma` | `<site>EventUrl`, `<site>Section`, `<site>Price`, `<site>Currency` alanları ekle |
-| 2 | `getNextSecondaryQuery.js` → `SITE_FIELDS` | `{ urlField, sectionField }` kaydı ekle |
-| 3 | `runSecondaryQuery.js` → `SITE_FETCHERS` | Fetcher fonksiyonu kaydet |
-| 4 | `runSecondaryQuery.js` → `SITE_PRICE_FIELDS` | `{ price, currency }` kaydı ekle |
-| 5 | `secondary.routes.js` → POST `/queries` | URL tespiti ve create/update mantığına site ekle |
-| 6 | `start.js` | Terminal menüsüne scheduler seçeneği ekle |
-| 7 | `index.js` | `startSecondaryScheduler("<site>", 15000)` ekle |
-| 8 | `SecondaryCard.jsx` | Footer'da site fiyatı + ARANAN satırında section gösterimi |
+| 1 | `prisma/schema.prisma` | `<site>EventUrl`, `<site>Section`, `<site>Price`, `<site>Currency`, `<site>FoundSection` alanları ekle |
+| 2 | `getNextSecondaryQuery.js` → `SITE_FIELDS` | `{ urlField, sectionField, priceField, currencyField, foundSectionField }` kaydı ekle |
+| 3 | `runSecondaryQuery.js` | `siteConfig.foundSectionField` kaydet ve `bestSite` kazandığında `foundSection` güncelle |
+| 4 | `secondary.routes.js` → POST `/queries` | URL tespiti ve create/update mantığına site ekle |
+| 5 | `start.js` | Terminal menüsüne scheduler seçeneği ekle |
+| 6 | `index.js` | `startSecondaryScheduler("<site>", 15000)` ekle |
+| 7 | `SecondaryCard.jsx` | Logo, Label, Link, `requestedSection` ve `displayFoundSection` mantığına site ekle |
 
-### Scheduler Davranışı
+### Multisection ve `foundSection` Davranış Kuralları
 
-Her sitenin scheduler'ı bağımsız çalışır:
-- **Viagogo scheduler**: `eventUrl` (Viagogo URL) alanı dolu olan sorguları seçer
-- **StubHub scheduler**: `stubhubEventUrl` alanı dolu olan sorguları seçer
-- **Yeni site scheduler**: `<site>EventUrl` alanı dolu olan sorguları seçer
-
-Bir sorgunun Viagogo URL'i olup StubHub URL'i olmayabilir — bu durumda sadece Viagogo scheduler o sorguyu kontrol eder. Kullanıcı aynı orderNo ile StubHub araması yapıp event seçtiğinde mevcut kayıt güncellenir ve artık StubHub scheduler da o sorguyu kontrol etmeye başlar.
-
-### Fiyat Hesaplama ve Birleştirme
-
-- **Toplam Grup Fiyatı İlkesi:** Viagogo ve StubHub gibi ikincil pazar fetcher'ları API yanıtından bilet başı (per-ticket) fiyat alsa bile, `foundPrice` ve site spesifik fiyat alanlarına (`viagogoPrice`, `stubhubPrice`) **toplam grup fiyatını** (`perTicketPrice × minSeats`) EUR cent cinsinden yazar. Böylece `maxPrice` limiti ve kar/zarar hesabı doğru grup maliyeti üzerinden değerlendirilir.
-- **En Ucuz Fiyat Seçimi:** `computeBestPrice()` fonksiyonu tüm aktif sitelerin toplam fiyatlarını karşılaştırır ve minimum olanı `foundPrice` + `bestSite` olarak kaydeder. Her sitenin kendi fiyatı (`viagogoPrice`, `stubhubPrice` vb.) ayrı ayrı korunur.
+- **En Ucuz İlanın Bölümü (Cheapest Listing Section):** Kullanıcı çoklu bölüm araması yapsa bile (`"104, 105, 106"`), secondary fetcher'lar `foundSection` alanına stadyumdaki tüm eşleşen bölüm isimlerini DEĞİL, **en ucuz biletin bulunduğu spesifik bölümün adını (`bestMatch.section`)** yazmalıdır.
+- **Dinamik Kart Gösterimi:** `SecondaryCard.jsx` bileşeni minimum fiyat hangi siteden geldiyse (`bestSite`), kart üzerindeki **ARANAN** alanında o sitenin `requestedSection` bilgisini, **BULUNAN** alanında ise o sitenin `displayFoundSection` bilgisini gösterir.
 
 ### İlgili Dosyalar
 - [fetchViagogoAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchViagogoAvailability.js): Viagogo kullanılabilirlik ve toplam fiyat hesaplama
 - [fetchStubhubAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchStubhubAvailability.js): StubHub kullanılabilirlik ve toplam fiyat hesaplama
 - [getNextSecondaryQuery.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/scheduler/getNextSecondaryQuery.js): `SITE_FIELDS` registry
-- [runSecondaryQuery.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/scheduler/runSecondaryQuery.js): Fetcher registry + fiyat birleştirme
+- [runSecondaryQuery.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/scheduler/runSecondaryQuery.js): Fetcher registry + fiyat birleştirme + siteFoundSection güncelleme
 - [secondary.routes.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/routes/secondary.routes.js): POST `/queries` upsert mantığı
 

@@ -352,7 +352,7 @@ export async function fetchStubhubAvailability({
         priceExceeded,
         placesCount: effectivePlacesCount,
         totalPlacesCount: totalTickets,
-        foundSection: [...matchedSectionNames].join(", "),
+        foundSection: bestMatch.section || [...matchedSectionNames].join(", "),
         stubhubPrice: bestMatch.totalPrice, // Total for all tickets in EUR cents
         stubhubCurrency: "EUR",
         latencyMs,

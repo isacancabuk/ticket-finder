@@ -37,20 +37,102 @@ const SITE_TABS = [
   { key: "ticombo",  label: "Ticombo" },
 ];
 
+function PriceLineChart({ trendData }) {
+  if (!trendData || trendData.length === 0) {
+    return (
+      <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
+        <p>Seçilen zaman diliminde fiyat verisi bulunamadı veya henüz kontrol yapılmadı.</p>
+      </div>
+    );
+  }
+
+  const prices = trendData.map((d) => (d.price != null ? d.price : d.count || 0)).filter((p) => p > 0);
+  if (prices.length === 0) {
+    return (
+      <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
+        <p>Seçilen zaman diliminde fiyat verisi bulunamadı.</p>
+      </div>
+    );
+  }
+
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const priceRange = maxPrice === minPrice ? Math.max(minPrice * 0.2, 10) : maxPrice - minPrice;
+  const paddingY = 32;
+  const paddingX = 40;
+
+  const pointWidth = Math.max(70, 700 / Math.max(trendData.length - 1, 1));
+  const svgWidth = Math.max(700, (trendData.length - 1) * pointWidth + paddingX * 2);
+  const svgHeight = 160;
+
+  const points = trendData.map((d, i) => {
+    const val = d.price != null ? d.price : d.count || 0;
+    const x = paddingX + i * pointWidth;
+    const rawY = svgHeight - paddingY - ((val - (minPrice - priceRange * 0.1)) / (priceRange * 1.2)) * (svgHeight - paddingY * 2);
+    const y = isNaN(rawY) ? svgHeight / 2 : rawY;
+    return { x, y, val, label: d.label, fullLabel: d.fullLabel };
+  });
+
+  const pathD = points.reduce((acc, pt, i) => {
+    return i === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
+  }, "");
+
+  const areaD = `${pathD} L ${points[points.length - 1].x} ${svgHeight - 18} L ${points[0].x} ${svgHeight - 18} Z`;
+
+  return (
+    <div className={styles.chartScrollWrapper}>
+      <div style={{ padding: "12px 10px 5px 10px", minWidth: `${svgWidth}px` }}>
+        <svg width={svgWidth} height={svgHeight} style={{ display: "block", overflow: "visible" }}>
+          <defs>
+            <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+
+          {/* Grid line */}
+          <line x1={paddingX} y1={svgHeight - 18} x2={svgWidth - paddingX} y2={svgHeight - 18} stroke="rgba(255,255,255,0.12)" />
+
+          {/* Area fill */}
+          <path d={areaD} fill="url(#priceGradient)" />
+
+          {/* Trend line */}
+          <path d={pathD} fill="none" stroke="#c084fc" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Data Points */}
+          {points.map((pt, idx) => (
+            <g key={idx} title={`${pt.fullLabel}\nEn Ucuz Fiyat: ${pt.val.toFixed(2)} EUR`}>
+              <circle cx={pt.x} cy={pt.y} r="5" fill="#a855f7" stroke="#ffffff" strokeWidth="2" />
+              {/* Price text tag */}
+              <text x={pt.x} y={pt.y - 10} textAnchor="middle" fill="#e9d5ff" fontSize="10.5" fontWeight="bold">
+                {pt.val.toFixed(2)} €
+              </text>
+              {/* X-axis time label */}
+              <text x={pt.x} y={svgHeight - 4} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize="9.5" fontWeight="600">
+                {pt.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [logFilter, setLogFilter] = useState("significant");
   const [activeSite, setActiveSite] = useState("viagogo");
   const [trendRange, setTrendRange] = useState("24h");
-  const [trendType, setTrendType] = useState("total"); // "total" or "section"
+  const [trendType, setTrendType] = useState("total"); // "total", "section", or "price"
   const [isEditing, setIsEditing] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const chartScrollRef = useRef(null);
 
   // Scroll trend chart to the right
   useEffect(() => {
-    if ((logFilter === "trend_total" || logFilter === "trend_section") && chartScrollRef.current) {
+    if ((logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price") && chartScrollRef.current) {
       const timer = setTimeout(() => {
         if (chartScrollRef.current) {
           chartScrollRef.current.scrollLeft = chartScrollRef.current.scrollWidth;
@@ -68,8 +150,10 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
       setLogsLoading(true);
       try {
         let logUrl;
-        if (logFilter === "trend_total" || logFilter === "trend_section") {
-          const type = logFilter === "trend_total" ? "total" : "section";
+        if (logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price") {
+          let type = "total";
+          if (logFilter === "trend_section") type = "section";
+          if (logFilter === "trend_price") type = "price";
           logUrl = `/secondary/queries/${query.id}/trend?range=${trendRange}&type=${type}&site=${activeSite}`;
         } else {
           logUrl = `/secondary/queries/${query.id}/logs?site=${activeSite}`;
@@ -155,7 +239,7 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const displayStatus = getDisplayStatus(query);
   const canStop = query.status === "FINDING" || query.status === "FOUND" || query.status === "ERROR";
   const canResume = query.status === "STOPPED";
-  const isTrend = logFilter === "trend_total" || logFilter === "trend_section";
+  const isTrend = logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price";
 
   return createPortal(
     <div className={styles.overlay} onClick={handleOverlayClick}>
@@ -289,7 +373,7 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
             <div className={styles.infoItem}>
               <span className={styles.infoLabel}>Satış Fiyatı</span>
               <span className={styles.infoValue}>
-                {formatPrice(query.salePrice, "EUR")}
+                {formatPrice(query.salePrice, query.saleCurrency || "EUR")}
               </span>
             </div>
             <div className={styles.infoItem}>
@@ -304,9 +388,10 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
                     query.foundPrice != null && query.salePrice != null
                   ) {
                     const pl = query.salePrice - query.foundPrice;
-                    if (pl > 0) return <span className={styles.profitGreen}> ({formatPrice(pl, "EUR")} kâr)</span>;
-                    if (pl < 0) return <span className={styles.profitRed}> ({formatPrice(Math.abs(pl), "EUR")} zarar)</span>;
-                    return <span className={styles.profitNeutral}> (0 kâr)</span>;
+                    const curr = query.saleCurrency || "EUR";
+                    if (pl > 0) return <span className={styles.profitGreen}> ({formatPrice(pl, curr)} kâr)</span>;
+                    if (pl < 0) return <span className={styles.profitRed}> ({formatPrice(Math.abs(pl), curr)} zarar)</span>;
+                    return <span className={styles.profitNeutral}> (0 {curr} kâr)</span>;
                   }
                   return null;
                 })()}
@@ -446,6 +531,12 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
               >
                 Bilet Trendi Section
               </button>
+              <button
+                className={`${styles.filterTab} ${logFilter === "trend_price" ? styles.activeTab : ""}`}
+                onClick={() => setLogFilter("trend_price")}
+              >
+                📈 Fiyat Grafiği
+              </button>
             </div>
           </div>
 
@@ -454,7 +545,11 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
             <div className={styles.trendViewContainer}>
               <div className={styles.trendHeader}>
                 <h4 className={styles.chartTitle} style={{ margin: 0 }}>
-                  {logFilter === "trend_total" ? "Toplam Bilet Trendi" : "Section Bilet Trendi"}
+                  {logFilter === "trend_price"
+                    ? "En Ucuz Fiyat Trendi"
+                    : logFilter === "trend_total"
+                    ? "Toplam Bilet Trendi"
+                    : "Section Bilet Trendi"}
                   {trendRange === "24h" && " (Son 24 Saat)"}
                   {trendRange === "7d" && " (Son 7 Gün)"}
                   {trendRange === "all" && " (Tüm Zamanlar)"}
@@ -506,15 +601,19 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
                     label = dayStr;
                     fullLabel = `${dayStr}/${date.getFullYear()}`;
                   }
-                  return { label, fullLabel, count: item.count || 0, time: date.getTime() };
+                  return { label, fullLabel, count: item.count || 0, price: item.price != null ? item.price : item.count, time: date.getTime() };
                 }).filter(Boolean);
 
                 if (trendData.length === 0) {
                   return (
                     <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
-                      <p>Seçilen zaman diliminde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
+                      <p>Seçilen zaman diliminde veri bulunamadı veya henüz kontrol yapılmadı.</p>
                     </div>
                   );
+                }
+
+                if (logFilter === "trend_price") {
+                  return <PriceLineChart trendData={trendData} />;
                 }
 
                 const maxCount = Math.max(...trendData.map(h => h.count), 1);

@@ -93,9 +93,12 @@ export default function SecondaryHeader({ onQueryCreated }) {
         );
         setSaleSite(matchedSite || data.saleSite || "");
         setSalePrice(data.salePrice != null ? String(data.salePrice) : "");
+        if (data.salePriceCurrency || data.saleCurrency) {
+          setSaleCurrency(data.salePriceCurrency || data.saleCurrency);
+        }
         setSection(data.section || "");
         setNote(data.description || "");
-        setMaxPrice(data.maxPrice != null ? String(data.maxPrice) : "");
+        setMaxPrice("");
         // Auto-fill date filter
         if (data.eventDate) {
           setEventDate(data.eventDate);
@@ -318,7 +321,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
     }
   }, [
     selectedEventUrl, selectedEventId, events, eventDate,
-    orderNo, section, minSeats, maxPrice, salePrice, saleSite, note,
+    orderNo, section, minSeats, maxPrice, salePrice, saleCurrency, saleSite, note,
     onQueryCreated,
   ]);
 

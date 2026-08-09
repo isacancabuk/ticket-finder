@@ -117,18 +117,33 @@ export async function runSecondaryQuery(query, site = "viagogo") {
   if (result.success) {
     const updateData = {
       lastCheckedAt: now,
-      lastErrorMessage: null,
     };
 
-    // Determine site-specific price from result
     let sitePrice = null;
-    if (priceField) {
-      sitePrice = result[priceField.price] ?? result.foundPrice ?? null;
-      updateData[priceField.price] = sitePrice;
 
-      const siteCurrency = result[priceField.currency] ?? null;
-      if (siteCurrency) {
-        updateData[priceField.currency] = siteCurrency;
+    // Save site-specific price and foundSection
+    if (siteConfig) {
+      if (siteConfig.priceField) {
+        sitePrice = result[siteConfig.priceField] ?? result.foundPrice ?? null;
+        updateData[siteConfig.priceField] = sitePrice;
+      }
+      if (siteConfig.currencyField) {
+        const siteCurrency = result[siteConfig.currencyField] ?? null;
+        if (siteCurrency) {
+          updateData[siteConfig.currencyField] = siteCurrency;
+        }
+      }
+      if (siteConfig.foundSectionField) {
+        updateData[siteConfig.foundSectionField] = result.foundSection || null;
+      }
+      if (siteConfig.placesCountField) {
+        updateData[siteConfig.placesCountField] = result.placesCount ?? null;
+      }
+      if (siteConfig.totalPlacesCountField) {
+        updateData[siteConfig.totalPlacesCountField] = result.totalPlacesCount ?? null;
+      }
+      if (siteConfig.errorField) {
+        updateData[siteConfig.errorField] = null; // Clear site error on success
       }
     }
 
@@ -154,9 +169,9 @@ export async function runSecondaryQuery(query, site = "viagogo") {
     updateData.priceExceeded = priceExceededOverall;
     updateData.status = isAvailableOverall ? "FOUND" : "FINDING";
 
-    // Card-level display fields (placesCount, foundSection, etc.) come from Viagogo or active site if Viagogo URL is missing
-    if (site === "viagogo" || !query.eventUrl) {
-      if (result.foundSection) updateData.foundSection = result.foundSection;
+    // Card-level display fields (placesCount, foundSection, etc.) update when this site is the bestSite or viagogo fallback
+    if (bestSite === site || (!bestSite && site === "viagogo")) {
+      updateData.foundSection = result.foundSection || null;
       updateData.placesCount = result.placesCount;
       updateData.totalPlacesCount = result.totalPlacesCount;
       if (result.foundQuantity !== undefined) updateData.foundQuantity = result.foundQuantity;
@@ -193,22 +208,48 @@ export async function runSecondaryQuery(query, site = "viagogo") {
     );
     console.log(`═══ [/${shortId}] ═══\n`);
   } else {
-    // Error — keep previous results
+    // Single site error — do NOT drop overall query status to ERROR unless no other site is working!
+    const updateData = {
+      lastCheckedAt: now,
+    };
+
+    if (siteConfig) {
+      if (siteConfig.priceField) updateData[siteConfig.priceField] = null;
+      if (siteConfig.foundSectionField) updateData[siteConfig.foundSectionField] = null;
+      if (siteConfig.placesCountField) updateData[siteConfig.placesCountField] = null;
+      if (siteConfig.totalPlacesCountField) updateData[siteConfig.totalPlacesCountField] = null;
+      if (siteConfig.errorField) updateData[siteConfig.errorField] = result.errorMessage || "Hata";
+    }
+
+    // Re-compute best price among remaining active sites
+    const { bestPrice, bestSite } = computeBestPrice(query, site, null);
+
+    updateData.foundPrice = bestPrice;
+    updateData.bestSite = bestSite;
+
+    if (bestPrice != null) {
+      const isExceeded = maxPrice != null && bestPrice > maxPrice;
+      updateData.isAvailable = !isExceeded;
+      updateData.priceExceeded = isExceeded;
+      updateData.status = "FINDING";
+    } else {
+      // Keep FINDING unless user manually stopped
+      updateData.isAvailable = false;
+      updateData.priceExceeded = false;
+      updateData.status = query.status === "STOPPED" ? "STOPPED" : "FINDING";
+    }
+
     await prisma.secondaryQuery.update({
       where: { id },
-      data: {
-        lastCheckedAt: now,
-        status: "ERROR",
-        lastErrorMessage: result.errorMessage,
-      },
+      data: updateData,
     });
 
     await prisma.secondaryCheckResult.create({
       data: {
         queryId: id,
         status: "ERROR",
-        isAvailable: query.isAvailable,
-        foundPrice: query.foundPrice,
+        isAvailable: false,
+        foundPrice: null,
         site,
         errorMessage: result.errorMessage,
         latencyMs: result.latencyMs,
@@ -216,7 +257,7 @@ export async function runSecondaryQuery(query, site = "viagogo") {
     });
 
     console.error(
-      `    ❌ HATA: ${result.errorMessage} (${result.latencyMs}ms)`
+      `    ❌ HATA [${site}]: ${result.errorMessage} (${result.latencyMs}ms)`
     );
     console.log(`═══ [/${shortId}] ═══\n`);
   }

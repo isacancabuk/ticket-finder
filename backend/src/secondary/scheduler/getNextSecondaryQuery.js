@@ -19,12 +19,11 @@ const CANDIDATE_POOL_SIZE = 50;
  * Yeni site eklerken buraya bir satır eklemek yeterli.
  */
 export const SITE_FIELDS = {
-  viagogo:  { urlField: "eventUrl",         sectionField: "section" },
-  stubhub:  { urlField: "stubhubEventUrl",  sectionField: "stubhubSection" },
-  gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection" },
-  vivid:    { urlField: "vividEventUrl",    sectionField: "vividSection" },
-  ticombo:  { urlField: "ticomboEventUrl",  sectionField: "ticomboSection" },
-  // tixstock: { urlField: "tixstockEventUrl", sectionField: "tixstockSection" },
+  viagogo:  { urlField: "eventUrl",         sectionField: "section",        priceField: "viagogoPrice",  currencyField: "viagogoCurrency",  foundSectionField: "viagogoFoundSection",  placesCountField: "viagogoPlacesCount",  totalPlacesCountField: "viagogoTotalPlacesCount",  errorField: "viagogoError" },
+  stubhub:  { urlField: "stubhubEventUrl",  sectionField: "stubhubSection", priceField: "stubhubPrice",  currencyField: "stubhubCurrency",  foundSectionField: "stubhubFoundSection",  placesCountField: "stubhubPlacesCount",  totalPlacesCountField: "stubhubTotalPlacesCount",  errorField: "stubhubError" },
+  gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection",priceField: "gigsbergPrice", currencyField: "gigsbergCurrency", foundSectionField: "gigsbergFoundSection", placesCountField: "gigsbergPlacesCount", totalPlacesCountField: "gigsbergTotalPlacesCount", errorField: "gigsbergError" },
+  vivid:    { urlField: "vividEventUrl",    sectionField: "vividSection",   priceField: "vividPrice",    currencyField: "vividCurrency",    foundSectionField: "vividFoundSection",    placesCountField: "vividPlacesCount",    totalPlacesCountField: "vividTotalPlacesCount",    errorField: "vividError" },
+  ticombo:  { urlField: "ticomboEventUrl",  sectionField: "ticomboSection", priceField: "ticomboPrice",  currencyField: "ticomboCurrency",  foundSectionField: "ticomboFoundSection",  placesCountField: "ticomboPlacesCount",  totalPlacesCountField: "ticomboTotalPlacesCount",  errorField: "ticomboError" },
 };
 
 /**

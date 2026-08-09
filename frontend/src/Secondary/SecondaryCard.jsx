@@ -94,6 +94,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     eventDate,
     foundPrice,
     salePrice,
+    saleCurrency,
     maxPrice,
     viagogoPrice,
     stubhubPrice,
@@ -103,6 +104,16 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     vividEventUrl,
     ticomboPrice,
     ticomboEventUrl,
+    viagogoPlacesCount,
+    viagogoTotalPlacesCount,
+    stubhubPlacesCount,
+    stubhubTotalPlacesCount,
+    gigsbergPlacesCount,
+    gigsbergTotalPlacesCount,
+    vividPlacesCount,
+    vividTotalPlacesCount,
+    ticomboPlacesCount,
+    ticomboTotalPlacesCount,
     bestSite,
     foundQuantity,
     placesCount,
@@ -145,9 +156,9 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     foundPrice != null && salePrice != null
   ) {
     const pl = salePrice - foundPrice;
-    if (pl > 0) { isProfit = true; profitLossLine = formatPrice(pl, "EUR"); }
-    else if (pl < 0) { isProfit = false; profitLossLine = formatPrice(Math.abs(pl), "EUR"); }
-    else { isProfit = true; profitLossLine = `0\u00A0EUR`; }
+    if (pl > 0) { isProfit = true; profitLossLine = formatPrice(pl, saleCurrency || "EUR"); }
+    else if (pl < 0) { isProfit = false; profitLossLine = formatPrice(Math.abs(pl), saleCurrency || "EUR"); }
+    else { isProfit = true; profitLossLine = `0\u00A0${saleCurrency || "EUR"}`; }
   }
 
   // Best site logo for found price
@@ -195,6 +206,23 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   };
 
   const handleLinkClick = (e) => e.stopPropagation();
+
+  // Site-specific section display matching bestSite
+  const requestedSection = (() => {
+    if (bestSite === "stubhub") return query.stubhubSection || section;
+    if (bestSite === "gigsberg") return query.gigsbergSection || section;
+    if (bestSite === "vivid") return query.vividSection || section;
+    if (bestSite === "ticombo") return query.ticomboSection || section;
+    return section;
+  })();
+
+  const displayFoundSection = (() => {
+    if (bestSite === "stubhub") return query.stubhubFoundSection || query.foundSection;
+    if (bestSite === "gigsberg") return query.gigsbergFoundSection || query.foundSection;
+    if (bestSite === "vivid") return query.vividFoundSection || query.foundSection;
+    if (bestSite === "ticombo") return query.ticomboFoundSection || query.foundSection;
+    return query.viagogoFoundSection || query.foundSection;
+  })();
 
   return (
     <div className={styles.cardDiv} data-status={displayStatus} onClick={onClick} style={{ cursor: "pointer" }}>
@@ -300,16 +328,16 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             {eventName || "Unnamed Event"}
           </p>
           <p className={`text-lg font-bold ${styles.textMuted}`}>
-            ARANAN: {section || "Tümü"}
+            ARANAN: {requestedSection || "Tümü"}
             {minSeats && minSeats > 1 ? ` x ${minSeats}` : ""}
           </p>
-          {query.foundSection &&
+          {displayFoundSection &&
             (displayStatus === "found" || displayStatus === "purchased" || displayStatus === "price_exceeded") && (
               <p
                 className="text-md font-bold"
                 style={{ color: displayStatus === "price_exceeded" ? "var(--text-warning)" : "var(--text-success)" }}
               >
-                BULUNAN: {query.foundSection}
+                BULUNAN: {displayFoundSection}
               </p>
             )}
         </div>
@@ -318,7 +346,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         <div className="flex flex-col items-start justify-center w-full pl-6">
           <div className={`text-xs font-bold flex flex-col gap-0.5 items-start ${styles.textSecondary}`}>
             {salePrice != null && (
-              <p><span style={{ color: "var(--text-info)" }}>SATIŞ:</span> {formatPrice(salePrice, "EUR")}</p>
+              <p><span style={{ color: "var(--text-info)" }}>SATIŞ:</span> {formatPrice(salePrice, saleCurrency || "EUR")}</p>
             )}
             {maxPrice != null && (
               <p><span style={{ color: "var(--text-warning)" }}>MAX:</span> {formatPrice(maxPrice, "EUR")}</p>
@@ -386,51 +414,136 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         <span className={styles.priorityLabel}>{localPriority}/10</span>
       </div>
 
-      {/* ═══ Footer: site prices ═══ */}
+      {/* ═══ Footer: site prices & ticket counts ═══ */}
       <div className={styles.cardFooter}>
-        {/* Viagogo price */}
-        <div className={styles.footerSite}>
-          <img src={ViagogoLogo} alt="Viagogo" className={styles.footerSiteLogo} />
-          <span className={styles.footerSiteLabel}>Viagogo:</span>
-          <span className={styles.footerSitePrice}>
-            {viagogoPrice != null ? formatPrice(viagogoPrice, "EUR") : "–"}
-          </span>
+        {/* Viagogo */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={ViagogoLogo} alt="Viagogo" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>Viagogo:</span>
+            <span className={styles.footerSitePrice}>
+              {viagogoPrice != null ? (
+                formatPrice(viagogoPrice, "EUR")
+              ) : viagogoError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={viagogoError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: viagogoPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: viagogoPrice != null ? "#10b981" : "inherit" }} title="Viagogo Section bilet sayısı">
+              Sec: {viagogoPlacesCount ?? (eventUrl ? placesCount : null) ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: viagogoPrice != null ? "#60a5fa" : "inherit" }} title="Viagogo Toplam bilet sayısı">
+              Top: {viagogoTotalPlacesCount ?? (eventUrl ? totalPlacesCount : null) ?? 0}
+            </span>
+          </div>
         </div>
 
-        {/* StubHub price */}
-        <div className={styles.footerSite}>
-          <img src={StubHubLogo} alt="StubHub" className={styles.footerSiteLogo} />
-          <span className={styles.footerSiteLabel}>StubHub:</span>
-          <span className={styles.footerSitePrice}>
-            {stubhubPrice != null ? formatPrice(stubhubPrice, "EUR") : "–"}
-          </span>
+        {/* StubHub */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={StubHubLogo} alt="StubHub" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>StubHub:</span>
+            <span className={styles.footerSitePrice}>
+              {stubhubPrice != null ? (
+                formatPrice(stubhubPrice, "EUR")
+              ) : stubhubError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={stubhubError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: stubhubPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: stubhubPrice != null ? "#10b981" : "inherit" }} title="StubHub Section bilet sayısı">
+              Sec: {stubhubPlacesCount ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: stubhubPrice != null ? "#60a5fa" : "inherit" }} title="StubHub Toplam bilet sayısı">
+              Top: {stubhubTotalPlacesCount ?? 0}
+            </span>
+          </div>
         </div>
 
-        {/* Gigsberg price */}
-        <div className={styles.footerSite}>
-          <img src={GigsbergLogo} alt="Gigsberg" className={styles.footerSiteLogo} />
-          <span className={styles.footerSiteLabel}>Gigsberg:</span>
-          <span className={styles.footerSitePrice}>
-            {gigsbergPrice != null ? formatPrice(gigsbergPrice, "EUR") : "–"}
-          </span>
+        {/* Gigsberg */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={GigsbergLogo} alt="Gigsberg" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>Gigsberg:</span>
+            <span className={styles.footerSitePrice}>
+              {gigsbergPrice != null ? (
+                formatPrice(gigsbergPrice, "EUR")
+              ) : gigsbergError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={gigsbergError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: gigsbergPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: gigsbergPrice != null ? "#10b981" : "inherit" }} title="Gigsberg Section bilet sayısı">
+              Sec: {gigsbergPlacesCount ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: gigsbergPrice != null ? "#60a5fa" : "inherit" }} title="Gigsberg Toplam bilet sayısı">
+              Top: {gigsbergTotalPlacesCount ?? 0}
+            </span>
+          </div>
         </div>
 
-        {/* Vivid price */}
-        <div className={styles.footerSite}>
-          <img src={VividLogo} alt="Vivid" className={styles.footerSiteLogo} />
-          <span className={styles.footerSiteLabel}>Vivid:</span>
-          <span className={styles.footerSitePrice}>
-            {vividPrice != null ? formatPrice(vividPrice, "EUR") : "–"}
-          </span>
+        {/* Vivid */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={VividLogo} alt="Vivid" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>Vivid:</span>
+            <span className={styles.footerSitePrice}>
+              {vividPrice != null ? (
+                formatPrice(vividPrice, "EUR")
+              ) : vividError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={vividError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: vividPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: vividPrice != null ? "#10b981" : "inherit" }} title="Vivid Section bilet sayısı">
+              Sec: {vividPlacesCount ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: vividPrice != null ? "#60a5fa" : "inherit" }} title="Vivid Toplam bilet sayısı">
+              Top: {vividTotalPlacesCount ?? 0}
+            </span>
+          </div>
         </div>
 
-        {/* Ticombo price */}
-        <div className={styles.footerSite}>
-          <img src={TicomboLogo} alt="Ticombo" className={styles.footerSiteLogo} />
-          <span className={styles.footerSiteLabel}>Ticombo:</span>
-          <span className={styles.footerSitePrice}>
-            {ticomboPrice != null ? formatPrice(ticomboPrice, "EUR") : "–"}
-          </span>
+        {/* Ticombo */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={TicomboLogo} alt="Ticombo" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>Ticombo:</span>
+            <span className={styles.footerSitePrice}>
+              {ticomboPrice != null ? (
+                formatPrice(ticomboPrice, "EUR")
+              ) : ticomboError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={ticomboError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: ticomboPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: ticomboPrice != null ? "#10b981" : "inherit" }} title="Ticombo Section bilet sayısı">
+              Sec: {ticomboPlacesCount ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: ticomboPrice != null ? "#60a5fa" : "inherit" }} title="Ticombo Toplam bilet sayısı">
+              Top: {ticomboTotalPlacesCount ?? 0}
+            </span>
+          </div>
         </div>
       </div>
     </div>

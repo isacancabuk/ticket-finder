@@ -10,6 +10,7 @@ import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhub
 import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbergManifestSections.js";
 import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
 import { fetchTicomboManifestSections } from "../secondary/manifest/fetchTicomboManifestSections.js";
+import { runSecondaryQuery } from "../secondary/scheduler/runSecondaryQuery.js";
 
 const router = Router();
 
@@ -87,6 +88,7 @@ router.get("/lookup", async (req, res) => {
         saleSite: secondaryQuery.saleSite || "",
         salePrice: secondaryQuery.salePrice != null ? secondaryQuery.salePrice / 100 : null,
         salePriceCurrency: secondaryQuery.saleCurrency || "EUR",
+        saleCurrency: secondaryQuery.saleCurrency || "EUR",
         section: secondaryQuery.section || secondaryQuery.stubhubSection || secondaryQuery.gigsbergSection || secondaryQuery.vividSection || secondaryQuery.ticomboSection || "",
         description: secondaryQuery.description || "",
         maxPrice: secondaryQuery.maxPrice != null ? secondaryQuery.maxPrice / 100 : null,
@@ -292,37 +294,68 @@ router.post("/queries", async (req, res) => {
       });
 
       if (existing) {
-        // Update the existing query with the new site's URL and section
-        const updateData = {};
+        // Update the existing query with the new site's URL and section, resetting old site state
+        const updateData = {
+          eventName: eventName || existing.eventName,
+          eventDate: eventDate || existing.eventDate,
+          eventCountry: eventCountry ? (eventCountry || "").toUpperCase() : existing.eventCountry,
+          minSeats: minSeats ? (parseInt(minSeats, 10) || 1) : existing.minSeats,
+          maxPrice: maxPrice ? Math.round(parseFloat(maxPrice) * 100) : null,
+          salePrice: salePrice ? Math.round(parseFloat(salePrice) * 100) : null,
+          saleCurrency: saleCurrency || existing.saleCurrency || "EUR",
+          saleSite: saleSite || existing.saleSite,
+          description: description !== undefined ? (description || null) : existing.description,
+          isActive: true,
+          status: "FINDING",
+        };
 
         if (isTicombo) {
           updateData.ticomboEventUrl = eventUrl;
           updateData.ticomboSection = section || null;
+          updateData.ticomboPrice = null;
+          updateData.ticomboCurrency = null;
+          updateData.ticomboFoundSection = null;
+          updateData.ticomboPlacesCount = null;
+          updateData.ticomboTotalPlacesCount = null;
+          updateData.ticomboError = null;
         } else if (isVivid) {
           updateData.vividEventUrl = eventUrl;
           updateData.vividSection = section || null;
+          updateData.vividPrice = null;
+          updateData.vividCurrency = null;
+          updateData.vividFoundSection = null;
+          updateData.vividPlacesCount = null;
+          updateData.vividTotalPlacesCount = null;
+          updateData.vividError = null;
         } else if (isGigsberg) {
           updateData.gigsbergEventUrl = eventUrl;
           updateData.gigsbergSection = section || null;
           if (gigsbergEventId) updateData.gigsbergEventId = gigsbergEventId;
+          updateData.gigsbergPrice = null;
+          updateData.gigsbergCurrency = null;
+          updateData.gigsbergFoundSection = null;
+          updateData.gigsbergPlacesCount = null;
+          updateData.gigsbergTotalPlacesCount = null;
+          updateData.gigsbergError = null;
         } else if (isStubHub) {
           updateData.stubhubEventUrl = eventUrl;
           updateData.stubhubSection = section || null;
+          updateData.stubhubPrice = null;
+          updateData.stubhubCurrency = null;
+          updateData.stubhubFoundSection = null;
+          updateData.stubhubPlacesCount = null;
+          updateData.stubhubTotalPlacesCount = null;
+          updateData.stubhubError = null;
         } else {
           // Viagogo (default)
           updateData.eventUrl = eventUrl;
           updateData.section = section || null;
-        }
-
-        // Also update shared fields if they were empty before
-        if (!existing.eventName && eventName) updateData.eventName = eventName;
-        if (!existing.eventDate && eventDate) updateData.eventDate = eventDate;
-        if (!existing.eventCountry && eventCountry) updateData.eventCountry = (eventCountry || "").toUpperCase() || null;
-
-        // Re-activate if it was stopped
-        if (!existing.isActive) {
-          updateData.isActive = true;
-          updateData.status = "FINDING";
+          updateData.viagogoPrice = null;
+          updateData.viagogoCurrency = null;
+          updateData.viagogoFoundSection = null;
+          updateData.viagogoPlacesCount = null;
+          updateData.viagogoTotalPlacesCount = null;
+          updateData.viagogoError = null;
         }
 
         const updated = await prisma.secondaryQuery.update({
@@ -330,9 +363,14 @@ router.post("/queries", async (req, res) => {
           data: updateData,
         });
 
-        const siteLabel = isTicombo ? "Ticombo" : (isVivid ? "Vivid" : (isGigsberg ? "Gigsberg" : (isStubHub ? "StubHub" : "Viagogo")));
+        const siteKey = isTicombo ? "ticombo" : (isVivid ? "vivid" : (isGigsberg ? "gigsberg" : (isStubHub ? "stubhub" : "viagogo")));
         console.log(
-          `[secondary/queries] Updated query ${existing.id.slice(0, 8)} — added ${siteLabel} URL for orderNo=${trimmedOrderNo}`
+          `[secondary/queries] Overwrote query ${existing.id.slice(0, 8)} — updated ${siteKey} URL/section for orderNo=${trimmedOrderNo}`
+        );
+
+        // Run check asynchronously
+        runSecondaryQuery(updated, siteKey).catch((err) =>
+          console.error(`[secondary/queries] Auto-run error for ${siteKey}:`, err.message)
         );
 
         return res.status(200).json(updated);
@@ -450,7 +488,7 @@ router.delete("/queries/:id", async (req, res) => {
  * ====================================================================== */
 router.patch("/queries/:id", async (req, res) => {
   const {
-    priority, section, minSeats, maxPrice, salePrice,
+    priority, section, minSeats, maxPrice, salePrice, saleCurrency,
     saleSite, orderNo, description,
     stubhubSection, stubhubEventUrl,
     gigsbergSection, gigsbergEventUrl,
@@ -483,6 +521,7 @@ router.patch("/queries/:id", async (req, res) => {
   if (salePrice !== undefined) {
     updateData.salePrice = salePrice ? Math.round(parseFloat(salePrice) * 100) : null;
   }
+  if (saleCurrency !== undefined) updateData.saleCurrency = saleCurrency || "EUR";
   if (saleSite !== undefined) updateData.saleSite = saleSite || null;
   if (orderNo !== undefined) updateData.orderNo = orderNo || "";
   if (description !== undefined) updateData.description = description || null;
@@ -577,6 +616,60 @@ router.get("/queries/:id/trend", async (req, res) => {
       : "";
 
     let data = [];
+    if (type === "price") {
+      if (range === "24h") {
+        data = await prisma.$queryRawUnsafe(`
+          SELECT
+            DATE_TRUNC('hour', "checkedAt") AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "SecondaryCheckResult"
+          WHERE "queryId" = $1
+            AND "checkedAt" >= NOW() - INTERVAL '24 hours'
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+            ${siteFilter}
+          GROUP BY DATE_TRUNC('hour', "checkedAt")
+          ORDER BY "bucket" ASC;
+        `, queryId);
+      } else if (range === "7d") {
+        data = await prisma.$queryRawUnsafe(`
+          SELECT
+            DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour' AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "SecondaryCheckResult"
+          WHERE "queryId" = $1
+            AND "checkedAt" >= NOW() - INTERVAL '7 days'
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+            ${siteFilter}
+          GROUP BY
+            DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour'
+          ORDER BY "bucket" ASC;
+        `, queryId);
+      } else {
+        data = await prisma.$queryRawUnsafe(`
+          SELECT
+            DATE_TRUNC('day', "checkedAt") AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "SecondaryCheckResult"
+          WHERE "queryId" = $1
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+            ${siteFilter}
+          GROUP BY DATE_TRUNC('day', "checkedAt")
+          ORDER BY "bucket" ASC;
+        `, queryId);
+      }
+
+      const formatted = data.map((row) => ({
+        bucket: row.bucket,
+        price: row.price !== null ? Number(row.price) / 100 : null,
+        count: row.price !== null ? Number(row.price) / 100 : null,
+      }));
+
+      return res.json(formatted);
+    }
+
     if (range === "24h") {
       data = await prisma.$queryRawUnsafe(`
         SELECT

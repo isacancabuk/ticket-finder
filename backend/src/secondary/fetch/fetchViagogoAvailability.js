@@ -361,7 +361,7 @@ export async function fetchViagogoAvailability({
         priceExceeded,
         placesCount: sectionListings,
         totalPlacesCount: totalListings,
-        foundSection: [...allMatchedSections].join(", "),
+        foundSection: bestMatch.section || [...allMatchedSections].join(", "),
         foundQuantity: bestMatch.quantity,
         viagogoPrice: bestMatch.totalPrice,
         viagogoCurrency: bestMatch.currency,

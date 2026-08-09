@@ -167,14 +167,36 @@ model SecondaryQuery {
   // Yeni site eklenirken: <site>Price + <site>Currency alanları eklenir.
   viagogoPrice      Int?                            // Viagogo en ucuz fiyat (EUR cents)
   viagogoCurrency   String?                         // Orijinal para birimi (TRY, CHF vb.)
+  viagogoFoundSection String?                       // Viagogo bulunan bölüm
+  viagogoPlacesCount  Int?                          // Viagogo section bilet sayısı
+  viagogoTotalPlacesCount Int?                     // Viagogo toplam bilet sayısı
   stubhubPrice      Int?                            // StubHub en ucuz fiyat (EUR cents)
   stubhubCurrency   String?                         // Her zaman "EUR"
+  stubhubFoundSection String?                       // StubHub bulunan bölüm
+  stubhubPlacesCount  Int?                          // StubHub section bilet sayısı
+  stubhubTotalPlacesCount Int?                     // StubHub toplam bilet sayısı
   gigsbergPrice     Int?                            // Gigsberg en ucuz fiyat (EUR cents, minSeats × per-ticket)
   gigsbergCurrency  String?                         // Her zaman "EUR"
+  gigsbergFoundSection String?                      // Gigsberg bulunan bölüm
+  gigsbergPlacesCount Int?                          // Gigsberg section bilet sayısı
+  gigsbergTotalPlacesCount Int?                    // Gigsberg toplam bilet sayısı
   vividPrice        Int?                            // Vivid Seats en ucuz fiyat (EUR cents, minSeats × per-ticket)
   vividCurrency     String?                         // Her zaman "EUR"
+  vividFoundSection String?                         // Vivid Seats bulunan bölüm
+  vividPlacesCount  Int?                          // Vivid Seats section bilet sayısı
+  vividTotalPlacesCount Int?                     // Vivid Seats toplam bilet sayısı
   ticomboPrice      Int?                            // Ticombo en ucuz fiyat (EUR cents, minSeats × per-ticket)
   ticomboCurrency   String?                         // Her zaman "EUR"
+  ticomboFoundSection String?                       // Ticombo bulunan bölüm
+  ticomboPlacesCount  Int?                          // Ticombo section bilet sayısı
+  ticomboTotalPlacesCount Int?                     // Ticombo toplam bilet sayısı
+
+  // Site-specific error messages
+  viagogoError        String?
+  stubhubError        String?
+  gigsbergError       String?
+  vividError          String?
+  ticomboError        String?
 
   priority          Int          @default(5)        // 0-10, higher = checked more frequently
 

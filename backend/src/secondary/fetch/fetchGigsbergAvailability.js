@@ -287,7 +287,7 @@ export async function fetchGigsbergAvailability({
         priceExceeded,
         placesCount: sectionListings,
         totalPlacesCount: totalTickets,
-        foundSection: [...allMatchedSections].join(", "),
+        foundSection: (bestMatch.block ? `${bestMatch.categoryName ? bestMatch.categoryName + " - " : ""}${bestMatch.block}` : bestMatch.categoryName) || [...allMatchedSections].join(", "),
         foundQuantity: bestMatch.quantity,
         gigsbergPrice: bestMatch.totalPrice,
         gigsbergCurrency: "EUR",
