@@ -4,7 +4,14 @@ import Input from "../Shared/Input";
 import Button from "../Shared/Button";
 import SectionPicker from "../Shared/SectionPicker";
 import DatePickerPopover from "./DatePickerPopover";
+import GeneralSearchPanel from "./GeneralSearchPanel";
 import styles from "./SecondaryHeader.module.css";
+
+import ViagogoLogo from "../assets/ViaGogo.png";
+import StubHubLogo from "../assets/StubHub.png";
+import GigsbergLogo from "../assets/Gigsberg.jpg";
+import VividLogo from "../assets/Vivid.png";
+import TicomboLogo from "../assets/Ticombo.png";
 
 const SITES = [
   { value: "viagogo", label: "Viagogo" },
@@ -73,6 +80,9 @@ export default function SecondaryHeader({ onQueryCreated }) {
   const [sectionWarning, setSectionWarning] = useState(false);
   const [invalidSections, setInvalidSections] = useState([]);
   const sectionInputRef = useRef(null);
+
+  /* ── General Search state ─────────────────────────────── */
+  const [generalSearchSite, setGeneralSearchSite] = useState(null);
 
   const lookupTimer = useRef(null);
 
@@ -280,7 +290,48 @@ export default function SecondaryHeader({ onQueryCreated }) {
     setTitle(null);
     setPickerSections([]);
     setPickerSelectedCodes([]);
+    setGeneralSearchSite(null);
   }, []);
+
+  /* ── General Search — event selected from explore panel ────── */
+  const handleGeneralSearchEventSelect = useCallback((event) => {
+    // Fill search query with event name
+    setSearchQuery(event.name || "");
+    setActiveQuery(event.name || "");
+
+    // Set event URL for section picker / form
+    const url = event.eventUrl || null;
+    setSelectedEventUrl(url);
+    setSelectedEventId(event.id);
+
+    // Mark as searched so the event appears selected visually
+    setHasSearched(true);
+
+    // Populate events list with this single event so it shows in results
+    setEvents([{
+      id: event.id,
+      name: event.name,
+      eventUrl: event.eventUrl,
+      venue: event.venue || "",
+      city: event.city || "",
+      time: event.time || "",
+      month: event.date ? event.date.split(" ").pop() : "",
+      day: event.date ? event.date.split(" ")[0] : "",
+      dayOfWeek: event.dayOfWeek || "",
+      countryFlag: "",
+      country: "",
+      countdown: null,
+      ticketMessage: null,
+    }]);
+
+    // Close the general search panel
+    setGeneralSearchSite(null);
+
+    // Auto-validate sections if section field has content
+    if (section.trim() && url) {
+      validateSections(url, section);
+    }
+  }, [section, validateSections]);
 
   /* ── Submit — create secondary query ──────────────────────────── */
   const [submitting, setSubmitting] = useState(false);
@@ -658,12 +709,45 @@ export default function SecondaryHeader({ onQueryCreated }) {
       </div>
 
       {/* ══════════ Empty state — no search performed yet ══════════ */}
-      {!loading && !hasSearched && events.length === 0 && (
-        <div style={{ padding: "16px 0", textAlign: "center" }}>
+      {!loading && !hasSearched && events.length === 0 && !generalSearchSite && (
+        <div className={styles.emptyStateContainer}>
           <p className={styles.emptyStateText}>
-            Etkinlik ismi girin ve Enter ile arayın.
+            Etkinlik ismi girip Enter ile arayın ya da genel arama için site seçiniz.
           </p>
+          <div className={styles.generalSearchSites}>
+            {[
+              { key: "viagogo",  label: "Viagogo",  logo: ViagogoLogo  },
+              { key: "stubhub",  label: "StubHub",  logo: StubHubLogo  },
+              { key: "gigsberg", label: "Gigsberg", logo: GigsbergLogo },
+              { key: "vivid",    label: "Vivid",    logo: VividLogo    },
+              { key: "ticombo",  label: "Ticombo",  logo: TicomboLogo  },
+            ].map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={styles.generalSearchSiteBtn}
+                onClick={() => {
+                  if (s.key === "viagogo" || s.key === "vivid") {
+                    setGeneralSearchSite(s.key);
+                  }
+                }}
+                title={`${s.label} üzerinden genel arama yap`}
+              >
+                <img src={s.logo} alt={s.label} className={styles.generalSearchSiteLogo} />
+                <span>{s.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
+      )}
+
+      {/* ══════════ General Search Panel ══════════ */}
+      {generalSearchSite && !hasSearched && (
+        <GeneralSearchPanel
+          site={generalSearchSite}
+          onSelectEvent={handleGeneralSearchEventSelect}
+          onClose={() => setGeneralSearchSite(null)}
+        />
       )}
 
       {/* ══════════ Main Section (results) ══════════ */}

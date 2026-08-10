@@ -11,6 +11,11 @@ import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbe
 import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
 import { fetchTicomboManifestSections } from "../secondary/manifest/fetchTicomboManifestSections.js";
 import { runSecondaryQuery } from "../secondary/scheduler/runSecondaryQuery.js";
+import {
+  geocodeCity,
+  fetchViagogoExploreEvents,
+} from "../secondary/generalSearch/viagogoGeneralSearch.js";
+import { fetchVividExploreEvents } from "../secondary/generalSearch/vividGeneralSearch.js";
 
 const router = Router();
 
@@ -723,5 +728,90 @@ router.get("/queries/:id/trend", async (req, res) => {
   }
 });
 
-export default router;
+/* ======================================================================
+ * GENERAL SEARCH — City Geocoding (Nominatim)
+ * GET /api/secondary/general-search/geocode?q=munich
+ * ====================================================================== */
+router.get("/general-search/geocode", async (req, res) => {
+  const q = (req.query.q || "").trim();
 
+  if (!q || q.length < 3) {
+    return res.status(400).json({
+      error: "Query must be at least 3 characters",
+    });
+  }
+
+  try {
+    const cities = await geocodeCity(q, 5);
+    res.json({ cities });
+  } catch (err) {
+    console.error("[general-search/geocode] Error:", err.message);
+    res.status(500).json({ error: "Geocoding failed" });
+  }
+});
+
+/* ======================================================================
+ * GENERAL SEARCH — Viagogo Explore Events
+ * GET /api/secondary/general-search/viagogo/explore?lat=48.13&lon=11.58&page=0&from=...&to=...
+ * ====================================================================== */
+router.get("/general-search/viagogo/explore", async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  const page = parseInt(req.query.page || "0", 10);
+  const from = req.query.from ? parseInt(req.query.from, 10) : null;
+  const to = req.query.to ? parseInt(req.query.to, 10) : null;
+
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({
+      error: "lat and lon are required numeric parameters",
+    });
+  }
+
+  if (page < 0 || page > 2) {
+    return res.status(400).json({
+      error: "page must be between 0 and 2",
+    });
+  }
+
+  try {
+    const result = await fetchViagogoExploreEvents(lat, lon, page, from, to);
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/viagogo/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch explore events" });
+  }
+});
+
+/* ======================================================================
+ * GENERAL SEARCH — Vivid Seats Explore Events
+ * GET /api/secondary/general-search/vivid/explore?lat=48.14&lon=11.58&page=1&startDate=...&endDate=...
+ * ====================================================================== */
+router.get("/general-search/vivid/explore", async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  const page = parseInt(req.query.page || "1", 10);
+  const startDate = req.query.startDate || null;
+  const endDate = req.query.endDate || null;
+
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({
+      error: "lat and lon are required numeric parameters",
+    });
+  }
+
+  if (page < 1 || page > 3) {
+    return res.status(400).json({
+      error: "page must be between 1 and 3",
+    });
+  }
+
+  try {
+    const result = await fetchVividExploreEvents(lat, lon, page, startDate, endDate);
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/vivid/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch Vivid explore events" });
+  }
+});
+
+export default router;

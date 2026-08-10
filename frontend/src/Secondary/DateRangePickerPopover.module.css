@@ -1,0 +1,260 @@
+/* ═══════════════════════════════════════════════════
+   DateRangePickerPopover — From/To date range picker
+   ═══════════════════════════════════════════════════ */
+
+.overlay {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1000;
+  margin-top: 6px;
+  padding: 16px;
+  min-width: 300px;
+  background: rgba(30, 32, 38, 0.97);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  color: #e0e0e0;
+  font-size: 13px;
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.closeBtn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ─── From / To Display ─── */
+.rangeDisplay {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rangeItem {
+  flex: 1;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.rangeItemActive {
+  border-color: #7c6aef;
+  background: rgba(124, 106, 239, 0.1);
+}
+
+.rangeLabel {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #888;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.rangeValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* ─── Quick Presets ─── */
+.presets {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.presetBtn {
+  flex: 1;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #ccc;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.presetBtn:hover {
+  background: rgba(124, 106, 239, 0.15);
+  border-color: rgba(124, 106, 239, 0.3);
+  color: #fff;
+}
+
+/* ─── Month Navigation ─── */
+.monthNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.monthYearSelectors {
+  display: flex;
+  gap: 6px;
+}
+
+.monthSelect,
+.yearSelect {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 8px;
+  cursor: pointer;
+  outline: none;
+}
+.monthSelect option,
+.yearSelect option {
+  background: #1e2026;
+  color: #fff;
+}
+
+.navBtn {
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  line-height: 1;
+}
+.navBtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* ─── Day Names ─── */
+.dayNames {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.dayNameCell {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #777;
+  padding: 4px 0;
+}
+
+/* ─── Calendar Grid ─── */
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.emptyCell {
+  aspect-ratio: 1;
+}
+
+.dayCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #ddd;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.dayCell:hover {
+  background: rgba(124, 106, 239, 0.2);
+  color: #fff;
+}
+
+.dayCellToday {
+  border: 1px solid rgba(124, 106, 239, 0.5);
+  color: #b0a4f7;
+}
+
+.dayCellInRange {
+  background: rgba(124, 106, 239, 0.12);
+  border-radius: 0;
+  color: #d0c8ff;
+}
+
+.dayCellFrom {
+  background: #7c6aef !important;
+  color: #fff !important;
+  border-radius: 8px 0 0 8px;
+  font-weight: 700;
+}
+
+.dayCellTo {
+  background: #7c6aef !important;
+  color: #fff !important;
+  border-radius: 0 8px 8px 0;
+  font-weight: 700;
+}
+
+/* If from and to are the same day */
+.dayCellFrom.dayCellTo {
+  border-radius: 8px;
+}
+
+/* ─── Clear Button ─── */
+.clearBtn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #ccc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clearBtn:hover {
+  background: rgba(255, 70, 70, 0.12);
+  border-color: rgba(255, 70, 70, 0.3);
+  color: #ff6b6b;
+}

@@ -66,11 +66,20 @@ export async function fetchVividManifestSections({ eventUrl }) {
 }
 
 /**
- * Builds the sections array from Vivid Seats listings JSON payload (`groups` and `sections`).
+ * Builds the sections array from Vivid Seats listings JSON payload.
+ *
+ * Source hierarchy:
+ *   1. `groups[]` → Category / Zone level entries (e.g. "Category 1", "VIP")
+ *   2. `sections[]` → Venue map sections (often same as groups for some venues)
+ *   3. `tickets[]` → Actual listing sections with real section numbers
+ *      (e.g. "301", "KAT. 1 328", "LONGSIDE BLOCK 305-306")
+ *
+ * The combined list covers ALL sections visible to users.
  */
 function buildSectionsFromVividListings(data) {
   const groups = data.groups || [];
   const sections = data.sections || [];
+  const tickets = data.tickets || [];
 
   // Group ID -> Group Name map
   const groupMap = new Map();
@@ -95,13 +104,27 @@ function buildSectionsFromVividListings(data) {
     }
   });
 
-  // 2. Add Specific Section entries
+  // 2. Add Specific Section entries from sections array
   sections.forEach((s) => {
     const sName = (s.n || "").trim();
     if (!sName || sName === "(Block)") return;
 
-    const groupName = groupMap.get(String(s.g)) || "";
-    const fullName = groupName ? `${groupName} › ${sName}` : sName;
+    const codeKey = sName.toUpperCase();
+    if (!seenCodes.has(codeKey)) {
+      seenCodes.add(codeKey);
+      sectionList.push({
+        code: sName,
+        name: sName,
+      });
+    }
+  });
+
+  // 3. Add section names from actual ticket listings
+  //    This catches real section numbers (301, 302, KAT. 1 328, etc.)
+  //    that the venue-map sections[] array often omits.
+  tickets.forEach((t) => {
+    const sName = (t.sectionName || t.s || "").trim();
+    if (!sName) return;
 
     const codeKey = sName.toUpperCase();
     if (!seenCodes.has(codeKey)) {
