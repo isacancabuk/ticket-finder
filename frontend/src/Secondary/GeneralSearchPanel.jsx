@@ -6,14 +6,20 @@ import styles from "./GeneralSearchPanel.module.css";
 /**
  * GeneralSearchPanel — City-based general event search for a given site.
  *
- * Currently supports: Viagogo
+ * Supports: Viagogo, Vivid, StubHub, Ticombo, Gigsberg
  *
  * Props:
- *   site            - "viagogo" (which site to search)
- *   onSelectEvent   - (event: {name, eventUrl, ...}) => void — called when user selects an event
- *   onClose         - () => void — close the panel
+ *   site              - "viagogo" | "vivid" | "stubhub" | "ticombo" | "gigsberg"
+ *   onSelectEvent     - (event) => void — called when user selects a specific event
+ *   onSearchPerformer - (performerName, dateFrom, dateTo) => void — StubHub: search performer by name
+ *   onClose           - () => void — close the panel
  */
-export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
+export default function GeneralSearchPanel({
+  site,
+  onSelectEvent,
+  onSearchPerformer,
+  onClose,
+}) {
   /* ── City autocomplete ─────────────────────────────────── */
   const [cityQuery, setCityQuery] = useState("");
   const [citySuggestions, setCitySuggestions] = useState([]);
@@ -30,13 +36,27 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const datePickerAnchorRef = useRef(null);
 
-  /* ── Events ────────────────────────────────────────────── */
+  /* ── Events / Groups ───────────────────────────────────── */
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState(null);
+
+  const isStubhub = site === "stubhub";
+  const isVivid = site === "vivid";
+  const isTicombo = site === "ticombo";
+  const isGigsberg = site === "gigsberg";
+
+  /* ── Gigsberg: Country → City dropdowns ─────────────────── */
+  const [gigsbergCountries, setGigsbergCountries] = useState([]);
+  const [gigsbergCities, setGigsbergCities] = useState([]);
+  const [selectedCountry, setSelectedCountry] = useState(null);
+  const [selectedGigsbergCity, setSelectedGigsbergCity] = useState(null);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [citySearch, setCitySearch] = useState("");
 
   // Close city suggestions on outside click
   useEffect(() => {
@@ -53,6 +73,46 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  /* ── Gigsberg: fetch countries on mount ─────────────────── */
+  useEffect(() => {
+    if (!isGigsberg) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch("/secondary/general-search/gigsberg/countries");
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setGigsbergCountries(data.countries || []);
+        }
+      } catch { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [isGigsberg]);
+
+  /* ── Gigsberg: fetch cities when country changes ────────── */
+  useEffect(() => {
+    if (!isGigsberg || !selectedCountry) {
+      setGigsbergCities([]);
+      setSelectedGigsbergCity(null);
+      return;
+    }
+    let cancelled = false;
+    setCitiesLoading(true);
+    (async () => {
+      try {
+        const res = await apiFetch(
+          `/secondary/general-search/gigsberg/cities?countryId=${selectedCountry.id}`
+        );
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setGigsbergCities(data.cities || []);
+        }
+      } catch { /* ignore */ }
+      finally { if (!cancelled) setCitiesLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [isGigsberg, selectedCountry]);
 
   /* ── City search (debounced) ───────────────────────────── */
   const handleCityInput = useCallback((e) => {
@@ -115,23 +175,40 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
   /* ── Fetch explore events ──────────────────────────────── */
   // Viagogo: page 0-indexed, from/to as Unix ms
   // Vivid:   page 1-indexed, startDate/endDate as YYYY-MM-DD
-  const isVivid = site === "vivid";
-  const initialPage = isVivid ? 1 : 0;
+  // StubHub: startIndex-based (0, 12, 24), eventStartDate/eventEndDate as YYYY-MM-DD
+  // Gigsberg: page 1-indexed, countryId/cityId + fromDate/toDate
+  const initialPage = (isVivid || isGigsberg) ? 1 : 0;
 
   const fetchExploreEvents = useCallback(
     async (page) => {
-      if (!selectedCity) return;
+      // Gigsberg uses countryId+cityId; others use selectedCity (lat/lon)
+      if (!isGigsberg && !selectedCity) return;
+      if (isGigsberg && !selectedCountry) return;
       setLoading(true);
 
       try {
-        let url = `/secondary/general-search/${site}/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
+        let url;
 
-        if (isVivid) {
-          // Vivid: startDate/endDate as YYYY-MM-DD
+        if (isStubhub) {
+          // StubHub: uses startIndex instead of page
+          const startIndex = page * 12; // PAGE_SIZE = 12
+          url = `/secondary/general-search/stubhub/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&startIndex=${startIndex}`;
+          if (dateFrom) url += `&eventStartDate=${dateFrom}`;
+          if (dateTo) url += `&eventEndDate=${dateTo}`;
+        } else if (isGigsberg) {
+          // Gigsberg: countryId + cityId + fromDate/toDate (page is 1-indexed)
+          url = `/secondary/general-search/gigsberg/explore?countryId=${selectedCountry.id}&page=${page}`;
+          if (selectedGigsbergCity) url += `&cityId=${selectedGigsbergCity.id}`;
+          if (dateFrom) url += `&fromDate=${dateFrom}`;
+          if (dateTo) url += `&toDate=${dateTo}`;
+        } else if (isVivid || isTicombo) {
+          // Vivid & Ticombo: startDate/endDate as YYYY-MM-DD
+          url = `/secondary/general-search/${site}/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
           if (dateFrom) url += `&startDate=${dateFrom}`;
           if (dateTo) url += `&endDate=${dateTo}`;
         } else {
           // Viagogo: from/to as Unix ms timestamps
+          url = `/secondary/general-search/${site}/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
           if (dateFrom) {
             const fromMs = new Date(dateFrom + "T00:00:00").getTime();
             url += `&from=${fromMs}`;
@@ -160,23 +237,24 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
         setHasSearched(true);
       }
     },
-    [selectedCity, site, dateFrom, dateTo, isVivid, initialPage]
+    [selectedCity, selectedCountry, selectedGigsbergCity, site, dateFrom, dateTo, isVivid, isStubhub, isTicombo, isGigsberg, initialPage]
   );
 
   const handleSearch = useCallback(() => {
-    if (!selectedCity) return;
+    if (!isGigsberg && !selectedCity) return;
+    if (isGigsberg && !selectedCountry) return;
     setEvents([]);
     setCurrentPage(initialPage);
     setSelectedEventId(null);
-    fetchExploreEvents(initialPage);
-  }, [selectedCity, fetchExploreEvents, initialPage]);
+    fetchExploreEvents(isGigsberg ? 1 : initialPage);
+  }, [selectedCity, selectedCountry, isGigsberg, fetchExploreEvents, initialPage]);
 
   const handleLoadMore = useCallback(() => {
     if (!hasMore || loading) return;
     fetchExploreEvents(currentPage + 1);
   }, [hasMore, loading, currentPage, fetchExploreEvents]);
 
-  /* ── Event selection ───────────────────────────────────── */
+  /* ── Event selection (Viagogo / Vivid) ─────────────────── */
   const handleEventSelect = useCallback(
     (event) => {
       if (selectedEventId === event.eventId) {
@@ -184,7 +262,6 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
         return;
       }
       setSelectedEventId(event.eventId);
-      // Notify parent — provide event in the format expected by SecondaryHeader
       onSelectEvent?.({
         id: event.eventId,
         name: event.name,
@@ -200,7 +277,34 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
     [selectedEventId, onSelectEvent]
   );
 
-  const siteLabel = site === "viagogo" ? "Viagogo" : site;
+  /* ── StubHub: Performer card click ─────────────────────── */
+  const handlePerformerClick = useCallback(
+    (group) => {
+      if (group.eventCount === 1 && group.events?.length === 1) {
+        // Single event — select it directly
+        const e = group.events[0];
+        setSelectedEventId(e.eventId);
+        onSelectEvent?.({
+          id: e.eventId,
+          name: e.name,
+          eventUrl: e.url,
+          venue: e.venueName,
+          city: e.venueLocation,
+          time: e.formattedTime,
+          date: e.formattedDate,
+          dayOfWeek: e.dayOfWeek,
+          imageUrl: group.imageUrl,
+        });
+      } else {
+        // Multiple events — trigger performer search
+        onSearchPerformer?.(group.performerName, dateFrom, dateTo);
+      }
+    },
+    [onSelectEvent, onSearchPerformer, dateFrom, dateTo]
+  );
+
+  const siteLabels = { viagogo: "Viagogo", vivid: "Vivid", stubhub: "StubHub", ticombo: "Ticombo", gigsberg: "Gigsberg" };
+  const siteLabel = siteLabels[site] || site;
 
   return (
     <div className={styles.panel}>
@@ -216,44 +320,131 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
 
       {/* ── Filters Row ── */}
       <div className={styles.filtersRow}>
-        {/* City input */}
-        <div className={styles.cityInputWrapper}>
-          <span className={styles.cityIcon}>📍</span>
-          <input
-            ref={cityInputRef}
-            type="text"
-            className={styles.cityInput}
-            placeholder="Şehir adı girin..."
-            value={cityQuery}
-            onChange={handleCityInput}
-            onFocus={() => {
-              if (citySuggestions.length > 0) setShowCitySuggestions(true);
-            }}
-          />
-          {cityLoading && <span className={styles.citySpinner}>⟳</span>}
-          {selectedCity && (
-            <span className={styles.cityCheck}>✓</span>
-          )}
-
-          {/* City suggestions dropdown */}
-          {showCitySuggestions && citySuggestions.length > 0 && (
-            <div className={styles.cityDropdown} ref={suggestionsRef}>
-              {citySuggestions.map((city, idx) => (
-                <button
-                  key={`${city.lat}-${city.lon}-${idx}`}
-                  type="button"
-                  className={styles.cityOption}
-                  onClick={() => handleSelectCity(city)}
-                >
-                  <span className={styles.cityOptionName}>{city.name}</span>
-                  <span className={styles.cityOptionCountry}>
-                    {city.country}
-                  </span>
-                </button>
-              ))}
+        {/* Gigsberg: Country → City dropdowns */}
+        {isGigsberg ? (
+          <>
+            {/* Country dropdown */}
+            <div className={styles.cityInputWrapper}>
+              <span className={styles.cityIcon}>🌍</span>
+              <input
+                type="text"
+                className={styles.cityInput}
+                placeholder="Ülke ara..."
+                value={countrySearch}
+                onChange={(e) => setCountrySearch(e.target.value)}
+                onFocus={() => setShowCitySuggestions(true)}
+              />
+              {selectedCountry && (
+                <span className={styles.cityCheck}>✓ {selectedCountry.name}</span>
+              )}
+              {showCitySuggestions && countrySearch.length > 0 && (
+                <div className={styles.cityDropdown} ref={suggestionsRef}>
+                  {gigsbergCountries
+                    .filter((c) =>
+                      c.name.toLowerCase().includes(countrySearch.toLowerCase())
+                    )
+                    .slice(0, 15)
+                    .map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={styles.cityOption}
+                        onClick={() => {
+                          setSelectedCountry(c);
+                          setCountrySearch(c.name);
+                          setSelectedGigsbergCity(null);
+                          setCitySearch("");
+                          setShowCitySuggestions(false);
+                        }}
+                      >
+                        <span className={styles.cityOptionName}>{c.name}</span>
+                        <span className={styles.cityOptionCountry}>{c.code}</span>
+                      </button>
+                    ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+
+            {/* City dropdown (appears after country selected) */}
+            {selectedCountry && (
+              <div className={styles.cityInputWrapper}>
+                <span className={styles.cityIcon}>🏙️</span>
+                <input
+                  type="text"
+                  className={styles.cityInput}
+                  placeholder={citiesLoading ? "Şehirler yükleniyor..." : "Şehir ara (opsiyonel)..."}
+                  value={citySearch}
+                  onChange={(e) => { setCitySearch(e.target.value); setSelectedGigsbergCity(null); }}
+                  disabled={citiesLoading}
+                />
+                {selectedGigsbergCity && (
+                  <span className={styles.cityCheck}>✓</span>
+                )}
+                {citySearch.length > 0 && !selectedGigsbergCity && gigsbergCities.length > 0 && (
+                  <div className={styles.cityDropdown}>
+                    {gigsbergCities
+                      .filter((c) =>
+                        c.name.toLowerCase().includes(citySearch.toLowerCase())
+                      )
+                      .slice(0, 15)
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className={styles.cityOption}
+                          onClick={() => {
+                            setSelectedGigsbergCity(c);
+                            setCitySearch(c.name);
+                          }}
+                        >
+                          <span className={styles.cityOptionName}>{c.name}</span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          /* Standard city input (geocode) — non-Gigsberg sites */
+          <div className={styles.cityInputWrapper}>
+            <span className={styles.cityIcon}>📍</span>
+            <input
+              ref={cityInputRef}
+              type="text"
+              className={styles.cityInput}
+              placeholder="Şehir adı girin..."
+              value={cityQuery}
+              onChange={handleCityInput}
+              onFocus={() => {
+                if (citySuggestions.length > 0) setShowCitySuggestions(true);
+              }}
+            />
+            {cityLoading && <span className={styles.citySpinner}>⟳</span>}
+            {selectedCity && (
+              <span className={styles.cityCheck}>✓</span>
+            )}
+
+            {/* City suggestions dropdown */}
+            {showCitySuggestions && citySuggestions.length > 0 && (
+              <div className={styles.cityDropdown} ref={suggestionsRef}>
+                {citySuggestions.map((city, idx) => (
+                  <button
+                    key={`${city.lat}-${city.lon}-${idx}`}
+                    type="button"
+                    className={styles.cityOption}
+                    onClick={() => handleSelectCity(city)}
+                  >
+                    <span className={styles.cityOptionName}>{city.name}</span>
+                    <span className={styles.cityOptionCountry}>
+                      {city.country}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Date filter button */}
         <div className={styles.dateFilterWrapper} ref={datePickerAnchorRef}>
@@ -280,7 +471,7 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
         <button
           type="button"
           className={styles.searchBtn}
-          disabled={!selectedCity || loading}
+          disabled={isGigsberg ? (!selectedCountry || loading) : (!selectedCity || loading)}
           onClick={handleSearch}
         >
           {loading ? "Aranıyor..." : "🔍 Ara"}
@@ -296,53 +487,119 @@ export default function GeneralSearchPanel({ site, onSelectEvent, onClose }) {
         <>
           <div className={styles.resultsInfo}>
             <span>
-              📍 <strong>{selectedCity?.name}</strong> yakınında{" "}
-              {dateFrom ? `(${getDateLabel()})` : ""} — {events.length} etkinlik
+              📍 <strong>{isGigsberg ? (selectedGigsbergCity?.name || selectedCountry?.name) : selectedCity?.name}</strong> yakınında{" "}
+              {dateFrom ? `(${getDateLabel()})` : ""} — {events.length}{" "}
+              {isStubhub ? "sanatçı/takım" : "etkinlik"}
             </span>
           </div>
 
           <div className={styles.eventsGrid}>
-            {events.map((event) => {
-              const isSelected = selectedEventId === event.eventId;
-              return (
-                <div
-                  key={event.eventId}
-                  className={`${styles.eventCard} ${isSelected ? styles.eventCardSelected : ""}`}
-                  onClick={() => handleEventSelect(event)}
-                >
-                  {event.imageUrl && (
-                    <div className={styles.eventImageWrapper}>
-                      <img
-                        src={event.imageUrl}
-                        alt={event.name}
-                        className={styles.eventImage}
-                        loading="lazy"
-                        onError={(e) => {
-                          e.target.style.display = "none";
-                        }}
-                      />
-                      {isSelected && (
-                        <div className={styles.selectedOverlay}>✓</div>
+            {isStubhub
+              ? /* ── StubHub: Performer/Grouping Cards ────────── */
+                events.map((group) => {
+                  const firstEvent = group.events?.[0];
+                  const isSelected =
+                    selectedEventId === firstEvent?.eventId &&
+                    group.eventCount === 1;
+                  return (
+                    <div
+                      key={`${group.performerId}-${group.type}`}
+                      className={`${styles.eventCard} ${isSelected ? styles.eventCardSelected : ""}`}
+                      onClick={() => handlePerformerClick(group)}
+                    >
+                      {group.imageUrl && (
+                        <div className={styles.eventImageWrapper}>
+                          <img
+                            src={group.imageUrl}
+                            alt={group.performerName}
+                            className={styles.eventImage}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.target.style.display = "none";
+                            }}
+                          />
+                          {isSelected && (
+                            <div className={styles.selectedOverlay}>✓</div>
+                          )}
+                          {group.eventCount > 1 && (
+                            <div className={styles.eventCountBadge}>
+                              {group.eventCount} etkinlik
+                            </div>
+                          )}
+                        </div>
                       )}
+                      <div className={styles.eventContent}>
+                        <span className={styles.eventName}>
+                          {group.performerName}
+                        </span>
+                        {firstEvent && (
+                          <>
+                            <span className={styles.eventDetails}>
+                              {firstEvent.dayOfWeek}, {firstEvent.formattedDate}{" "}
+                              • {firstEvent.formattedTime}
+                            </span>
+                            <span className={styles.eventVenue}>
+                              {firstEvent.venueName}
+                            </span>
+                            {firstEvent.venueLocation && (
+                              <span className={styles.eventLocation}>
+                                📍 {firstEvent.venueLocation}
+                              </span>
+                            )}
+                          </>
+                        )}
+                        {group.eventCount > 1 && (
+                          <span className={styles.eventCountLabel}>
+                            🔍 Tüm etkinlikleri gör →
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  <div className={styles.eventContent}>
-                    <span className={styles.eventName}>{event.name}</span>
-                    <span className={styles.eventDetails}>
-                      {event.dayOfWeek}, {event.formattedDate} • {event.formattedTime}
-                    </span>
-                    <span className={styles.eventVenue}>
-                      {event.venueName}
-                    </span>
-                    {event.venueLocation && (
-                      <span className={styles.eventLocation}>
-                        📍 {event.venueLocation}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })
+              : /* ── Viagogo / Vivid: Direct Event Cards ──────── */
+                events.map((event) => {
+                  const isSelected = selectedEventId === event.eventId;
+                  return (
+                    <div
+                      key={event.eventId}
+                      className={`${styles.eventCard} ${isSelected ? styles.eventCardSelected : ""}`}
+                      onClick={() => handleEventSelect(event)}
+                    >
+                      {event.imageUrl && (
+                        <div className={styles.eventImageWrapper}>
+                          <img
+                            src={event.imageUrl}
+                            alt={event.name}
+                            className={styles.eventImage}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.target.style.display = "none";
+                            }}
+                          />
+                          {isSelected && (
+                            <div className={styles.selectedOverlay}>✓</div>
+                          )}
+                        </div>
+                      )}
+                      <div className={styles.eventContent}>
+                        <span className={styles.eventName}>{event.name}</span>
+                        <span className={styles.eventDetails}>
+                          {event.dayOfWeek}, {event.formattedDate} •{" "}
+                          {event.formattedTime}
+                        </span>
+                        <span className={styles.eventVenue}>
+                          {event.venueName}
+                        </span>
+                        {event.venueLocation && (
+                          <span className={styles.eventLocation}>
+                            📍 {event.venueLocation}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
           </div>
 
           {/* Load More / Pagination */}

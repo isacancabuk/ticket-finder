@@ -153,3 +153,13 @@ export function getVividHeaders(extraHeaders = {}) {
 
 // Initialize cookie store on module load
 initCookieStore();
+
+/**
+ * Re-read cookies from disk (session file + SecondaryCookies.env).
+ * Call this when a request fails due to expired / invalid cookies.
+ */
+export function reloadVividCookiesFromDisk() {
+  cookieMap.clear();
+  initCookieStore();
+  console.log(`[vivid-store] Reloaded cookies from disk (${cookieMap.size} entries)`);
+}

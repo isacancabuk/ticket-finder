@@ -392,6 +392,32 @@
   40% { opacity: 1; }
 }
 
+/* ─── StubHub: Event Count Badge ─── */
+.eventCountBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(99, 102, 241, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+}
+
+.eventCountLabel {
+  display: block;
+  font-size: 12px;
+  color: #818cf8;
+  margin-top: 4px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.eventCard:hover .eventCountLabel {
+  color: #a5b4fc;
+}
+
 /* ─── Responsive ─── */
 @media (max-width: 1060px) {
   .panel {

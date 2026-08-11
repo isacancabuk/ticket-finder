@@ -14,6 +14,7 @@
 import {
   getVividHeaders,
   updateVividCookiesFromResponse,
+  reloadVividCookiesFromDisk,
   VIVID_BASE,
 } from "../shared/vividCookieStore.js";
 
@@ -47,7 +48,8 @@ export async function fetchVividExploreEvents(
   lon,
   page = 1,
   startDate = null,
-  endDate = null
+  endDate = null,
+  _retryCount = 0
 ) {
   // Clamp page to valid range (1-indexed, max 3)
   const safePage = Math.min(Math.max(1, page), MAX_PAGES);
@@ -80,7 +82,8 @@ export async function fetchVividExploreEvents(
   console.log(
     `[vivid-general] Fetching explore events: lat=${lat}, lon=${lon}, page=${safePage}` +
       (startDate ? `, from=${startDate}` : "") +
-      (endDate ? `, to=${endDate}` : "")
+      (endDate ? `, to=${endDate}` : "") +
+      (_retryCount > 0 ? ` (retry ${_retryCount})` : "")
   );
 
   const headers = getVividHeaders();
@@ -93,6 +96,15 @@ export async function fetchVividExploreEvents(
       `[vivid-general] Explore API error (${res.status}):`,
       preview
     );
+
+    // On auth/cookie errors, reload cookies from disk and retry once
+    if (_retryCount < 1 && [400, 401, 403].includes(res.status)) {
+      console.log("[vivid-general] Reloading cookies from disk and retrying...");
+      reloadVividCookiesFromDisk();
+      await new Promise((r) => setTimeout(r, 1000));
+      return fetchVividExploreEvents(lat, lon, page, startDate, endDate, _retryCount + 1);
+    }
+
     throw new Error(
       `Vivid explore API error: ${res.status} ${res.statusText}`
     );
@@ -105,6 +117,15 @@ export async function fetchVividExploreEvents(
       `[vivid-general] Explore API returned non-JSON (${ct}):`,
       preview.slice(0, 100)
     );
+
+    // Non-JSON = likely HTML challenge page due to expired cookies
+    if (_retryCount < 1) {
+      console.log("[vivid-general] Non-JSON response — reloading cookies from disk and retrying...");
+      reloadVividCookiesFromDisk();
+      await new Promise((r) => setTimeout(r, 1000));
+      return fetchVividExploreEvents(lat, lon, page, startDate, endDate, _retryCount + 1);
+    }
+
     throw new Error(
       "Vivid explore API returned non-JSON response — cookies may be expired"
     );

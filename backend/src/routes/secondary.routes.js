@@ -16,6 +16,13 @@ import {
   fetchViagogoExploreEvents,
 } from "../secondary/generalSearch/viagogoGeneralSearch.js";
 import { fetchVividExploreEvents } from "../secondary/generalSearch/vividGeneralSearch.js";
+import { fetchStubhubExploreEvents } from "../secondary/generalSearch/stubhubGeneralSearch.js";
+import { fetchTicomboExploreEvents } from "../secondary/generalSearch/ticomboGeneralSearch.js";
+import {
+  fetchGigsbergCountries,
+  fetchGigsbergCities,
+  fetchGigsbergExploreEvents,
+} from "../secondary/generalSearch/gigsbergGeneralSearch.js";
 
 const router = Router();
 
@@ -811,6 +818,128 @@ router.get("/general-search/vivid/explore", async (req, res) => {
   } catch (err) {
     console.error("[general-search/vivid/explore] Error:", err.message);
     res.status(500).json({ error: "Failed to fetch Vivid explore events" });
+  }
+});
+
+/* ======================================================================
+ * GENERAL SEARCH — StubHub Explore Event Groupings
+ * GET /api/secondary/general-search/stubhub/explore?lat=48.14&lon=11.58&startIndex=0&eventStartDate=...&eventEndDate=...
+ * ====================================================================== */
+router.get("/general-search/stubhub/explore", async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  const startIndex = parseInt(req.query.startIndex || "0", 10);
+  const eventStartDate = req.query.eventStartDate || null;
+  const eventEndDate = req.query.eventEndDate || null;
+
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({
+      error: "lat and lon are required numeric parameters",
+    });
+  }
+
+  try {
+    const result = await fetchStubhubExploreEvents(
+      lat,
+      lon,
+      startIndex,
+      eventStartDate,
+      eventEndDate
+    );
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/stubhub/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch StubHub explore events" });
+  }
+});
+
+/* ======================================================================
+ * GENERAL SEARCH — Ticombo Nearby Events
+ * GET /api/secondary/general-search/ticombo/explore?lat=48.14&lon=11.58&startDate=...&endDate=...
+ * ====================================================================== */
+router.get("/general-search/ticombo/explore", async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  const startDate = req.query.startDate || null;
+  const endDate = req.query.endDate || null;
+
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({
+      error: "lat and lon are required numeric parameters",
+    });
+  }
+
+  try {
+    const result = await fetchTicomboExploreEvents(lat, lon, startDate, endDate);
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/ticombo/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch Ticombo nearby events" });
+  }
+});
+
+/* ──────────────────────────────────────────────────────────
+ *  Gigsberg General Search  (Country → City → Events)
+ * ────────────────────────────────────────────────────────── */
+
+/**
+ * GET /api/secondary/general-search/gigsberg/countries
+ * Returns list of all Gigsberg countries (cached 1h)
+ */
+router.get("/general-search/gigsberg/countries", async (_req, res) => {
+  try {
+    const countries = await fetchGigsbergCountries();
+    res.json({ countries });
+  } catch (err) {
+    console.error("[general-search/gigsberg/countries] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch Gigsberg countries" });
+  }
+});
+
+/**
+ * GET /api/secondary/general-search/gigsberg/cities?countryId=637
+ * Returns list of cities for a country
+ */
+router.get("/general-search/gigsberg/cities", async (req, res) => {
+  try {
+    const countryId = parseInt(req.query.countryId, 10);
+    if (!countryId) {
+      return res.status(400).json({ error: "countryId is required" });
+    }
+    const cities = await fetchGigsbergCities(countryId);
+    res.json({ cities });
+  } catch (err) {
+    console.error("[general-search/gigsberg/cities] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch Gigsberg cities" });
+  }
+});
+
+/**
+ * GET /api/secondary/general-search/gigsberg/explore?countryId=637&cityId=25064&fromDate=YYYY-MM-DD&toDate=YYYY-MM-DD&page=1
+ * Searches events by country/city/date
+ */
+router.get("/general-search/gigsberg/explore", async (req, res) => {
+  try {
+    const countryId = parseInt(req.query.countryId, 10);
+    if (!countryId) {
+      return res.status(400).json({ error: "countryId is required" });
+    }
+    const cityId = req.query.cityId ? parseInt(req.query.cityId, 10) : null;
+    const fromDate = req.query.fromDate || null;
+    const toDate = req.query.toDate || null;
+    const page = parseInt(req.query.page, 10) || 1;
+
+    const result = await fetchGigsbergExploreEvents(
+      countryId,
+      cityId,
+      fromDate,
+      toDate,
+      page
+    );
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/gigsberg/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch Gigsberg events" });
   }
 });
 

@@ -149,3 +149,13 @@ export function getTicomboHeaders(extraHeaders = {}) {
 
 // Initialize cookie store on module load
 initCookieStore();
+
+/**
+ * Re-read cookies from disk (session file + SecondaryCookies.env).
+ * Call this when a request fails due to expired / invalid cookies.
+ */
+export function reloadTicomboCookiesFromDisk() {
+  cookieMap.clear();
+  initCookieStore();
+  console.log(`[ticombo-store] Reloaded cookies from disk (${cookieMap.size} entries)`);
+}

@@ -333,6 +333,34 @@ export default function SecondaryHeader({ onQueryCreated }) {
     }
   }, [section, validateSections]);
 
+  /* ── General Search — StubHub performer search (multi-event) ──── */
+  const handleGeneralSearchPerformer = useCallback(
+    (performerName, searchDateFrom, searchDateTo) => {
+      // Close general search panel
+      setGeneralSearchSite(null);
+
+      // Set search query to performer name
+      setSearchQuery(performerName);
+      setActiveQuery(performerName);
+      setHasSearched(true);
+
+      // Change site to stubhub and trigger search
+      setSite("stubhub");
+
+      // If date filter was applied in general search, apply it to main search
+      let dateFrom = null;
+      let dateTo = null;
+      if (searchDateFrom && searchDateTo) {
+        // Convert YYYY-MM-DD to ISO date range for StubHub search
+        dateFrom = searchDateFrom + "T00:00:00";
+        dateTo = searchDateTo + "T23:59:59";
+      }
+
+      fetchEvents(performerName, 1, "stubhub", dateFrom, dateTo);
+    },
+    [fetchEvents]
+  );
+
   /* ── Submit — create secondary query ──────────────────────────── */
   const [submitting, setSubmitting] = useState(false);
 
@@ -727,7 +755,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
                 type="button"
                 className={styles.generalSearchSiteBtn}
                 onClick={() => {
-                  if (s.key === "viagogo" || s.key === "vivid") {
+                  if (s.key === "viagogo" || s.key === "vivid" || s.key === "stubhub" || s.key === "ticombo" || s.key === "gigsberg") {
                     setGeneralSearchSite(s.key);
                   }
                 }}
@@ -746,6 +774,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
         <GeneralSearchPanel
           site={generalSearchSite}
           onSelectEvent={handleGeneralSearchEventSelect}
+          onSearchPerformer={handleGeneralSearchPerformer}
           onClose={() => setGeneralSearchSite(null)}
         />
       )}

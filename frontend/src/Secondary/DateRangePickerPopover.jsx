@@ -93,6 +93,8 @@ export default function DateRangePickerPopover({
         onChange(fromDate, clicked);
       }
       setSelectingWhat("from");
+      // Auto-close after both dates selected
+      onClose?.();
     }
   };
 

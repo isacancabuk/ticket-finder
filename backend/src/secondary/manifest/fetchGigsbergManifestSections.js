@@ -71,36 +71,45 @@ export async function fetchGigsbergManifestSections({ eventUrl }) {
     return { success: false, error: "Invalid eventUrl" };
   }
 
-  const rscUrl = `${GIGSBERG_BASE}${path}?_rsc=1p5pl`;
+  // Fetch the full HTML page (NOT the RSC endpoint).
+  // The RSC endpoint (_rsc=...) only returns translation strings;
+  // actual event data (seatingPlanCategories) is embedded in the HTML as escaped JSON.
+  const pageUrl = `${GIGSBERG_BASE}${path}`;
 
   try {
-    const res = await fetch(rscUrl, {
+    const res = await fetch(pageUrl, {
       method: "GET",
       headers: {
-        ...BROWSER_HEADERS,
+        "User-Agent": BROWSER_HEADERS["User-Agent"],
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": BROWSER_HEADERS["Accept-Language"],
         Cookie: EVENTS_COOKIE,
-        Referer: eventUrl,
+        Referer: `${GIGSBERG_BASE}/`,
       },
     });
 
     if (!res.ok) {
       return {
         success: false,
-        error: `Gigsberg RSC returned ${res.status}`,
+        error: `Gigsberg HTML page returned ${res.status}`,
       };
     }
 
     const body = await res.text();
 
-    // ── Strategy 1: extract seatingPlanCategories from eventDetails ──
-    // This gives the COMPLETE venue layout (all blocks, active or not).
-    // It's embedded in the RSC payload as part of a large JSON object.
-    const eventDetailsMatch = body.match(/"seatingPlanCategories"\s*:\s*(\[[\s\S]*?\])\s*,\s*"performerImage"/);
+    // ── Strategy 1: extract seatingPlanCategories from HTML (escaped JSON) ──
+    // In the HTML, JSON is double-escaped: \" becomes \\\"
+    // Pattern: \\\"seatingPlanCategories\\\":[{...}],\\\"performerImage
+    const escapedMatch = body.match(
+      /\\"seatingPlanCategories\\":\s*(\[.*?\])\s*,\s*\\"performerImage/
+    );
 
-    if (eventDetailsMatch) {
+    if (escapedMatch) {
       let categories;
       try {
-        categories = JSON.parse(eventDetailsMatch[1]);
+        // Unescape: \\\" → "
+        const unescaped = escapedMatch[1].replace(/\\"/g, '"');
+        categories = JSON.parse(unescaped);
       } catch {
         categories = null;
       }
@@ -110,9 +119,28 @@ export async function fetchGigsbergManifestSections({ eventUrl }) {
       }
     }
 
-    // ── Strategy 2: extract metadata.categories block ──
-    // Fallback: parse the metadata block which also contains categories.
-    const metaMatch = body.match(/"categories"\s*:\s*(\[[\s\S]*?\])\s*,\s*"total_tickets"/);
+    // ── Strategy 2: try non-escaped format (RSC/direct JSON) ──
+    const directMatch = body.match(
+      /"seatingPlanCategories"\s*:\s*(\[[\s\S]*?\])\s*,\s*"performerImage"/
+    );
+
+    if (directMatch) {
+      let categories;
+      try {
+        categories = JSON.parse(directMatch[1]);
+      } catch {
+        categories = null;
+      }
+
+      if (Array.isArray(categories) && categories.length > 0) {
+        return buildSectionsFromCategories(categories);
+      }
+    }
+
+    // ── Strategy 3: extract metadata.categories block ──
+    const metaMatch = body.match(
+      /"categories"\s*:\s*(\[[\s\S]*?\])\s*,\s*"total_tickets"/
+    );
 
     if (metaMatch) {
       let metaCategories;
@@ -129,7 +157,7 @@ export async function fetchGigsbergManifestSections({ eventUrl }) {
 
     return {
       success: false,
-      error: "Could not find category data in Gigsberg RSC response. Cookie may be expired.",
+      error: "Could not find category data in Gigsberg HTML response. Cookie may be expired.",
     };
   } catch (err) {
     return {
