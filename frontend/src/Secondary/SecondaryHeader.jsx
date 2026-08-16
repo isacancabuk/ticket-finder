@@ -3,7 +3,7 @@ import { apiFetch } from "../api";
 import Input from "../Shared/Input";
 import Button from "../Shared/Button";
 import SectionPicker from "../Shared/SectionPicker";
-import DatePickerPopover from "./DatePickerPopover";
+import DateRangePickerPopover from "./DateRangePickerPopover";
 import GeneralSearchPanel from "./GeneralSearchPanel";
 import styles from "./SecondaryHeader.module.css";
 
@@ -12,6 +12,7 @@ import StubHubLogo from "../assets/StubHub.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
 import VividLogo from "../assets/Vivid.png";
 import TicomboLogo from "../assets/Ticombo.png";
+import TixStockLogo from "../assets/TixStock.png";
 
 const SITES = [
   { value: "viagogo", label: "Viagogo" },
@@ -19,6 +20,7 @@ const SITES = [
   { value: "gigsberg", label: "Gigsberg" },
   { value: "vivid", label: "Vivid" },
   { value: "ticombo", label: "Ticombo" },
+  { value: "tixstock", label: "TixStock" },
 ];
 
 const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo"];
@@ -51,8 +53,8 @@ export default function SecondaryHeader({ onQueryCreated }) {
   const [maxPrice, setMaxPrice] = useState("");
 
   /* ── Filter state ───────────────────────────────────────────── */
-  const [eventDate, setEventDate] = useState("");
-  const [dateFilterActive, setDateFilterActive] = useState(false);
+  const [searchDateFrom, setSearchDateFrom] = useState("");
+  const [searchDateTo, setSearchDateTo] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   /* ── Search state ───────────────────────────────────────────── */
@@ -72,6 +74,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
   /* ── Event selection & section picker ──────────────────────── */
   const [selectedEventUrl, setSelectedEventUrl] = useState(null);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [selectedEventMapUrl, setSelectedEventMapUrl] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState(null);
@@ -111,10 +114,29 @@ export default function SecondaryHeader({ onQueryCreated }) {
         setSection(data.section || "");
         setNote(data.description || "");
         setMaxPrice("");
-        // Auto-fill date filter
+        // Auto-fill date filter with ±1 day margin for timezone / local date accuracy
         if (data.eventDate) {
-          setEventDate(data.eventDate);
-          setDateFilterActive(true);
+          const cleanDate = data.eventDate.slice(0, 10);
+          const targetDate = new Date(`${cleanDate}T00:00:00`);
+          if (!isNaN(targetDate.getTime())) {
+            const prev = new Date(targetDate);
+            prev.setDate(prev.getDate() - 1);
+            const next = new Date(targetDate);
+            next.setDate(next.getDate() + 1);
+
+            const fmt = (d) => {
+              const y = d.getFullYear();
+              const m = String(d.getMonth() + 1).padStart(2, "0");
+              const day = String(d.getDate()).padStart(2, "0");
+              return `${y}-${m}-${day}`;
+            };
+
+            setSearchDateFrom(fmt(prev));
+            setSearchDateTo(fmt(next));
+          } else {
+            setSearchDateFrom(cleanDate);
+            setSearchDateTo(cleanDate);
+          }
         }
       }
     } catch {
@@ -162,24 +184,52 @@ export default function SecondaryHeader({ onQueryCreated }) {
     }
   }, []);
 
-  /** Build from/to ISO strings for Viagogo date filter */
+  /** Build from/to ISO strings for date range filter */
   const getDateRange = useCallback(() => {
-    if (!dateFilterActive || !eventDate) return { dateFrom: null, dateTo: null };
-    // eventDate is "YYYY-MM-DD"
-    // from = 1 day before at 21:00 UTC (= midnight UTC+3)
-    // to   = 1 day after  at 20:59:59.999 UTC (= 23:59:59 UTC+3)
-    const d = new Date(eventDate + "T00:00:00Z");
-    const from = new Date(d);
-    from.setUTCDate(from.getUTCDate() - 1);
-    from.setUTCHours(21, 0, 0, 0);
-    const to = new Date(d);
-    to.setUTCDate(to.getUTCDate() + 1);
-    to.setUTCHours(20, 59, 59, 999);
-    return {
-      dateFrom: from.toISOString(),
-      dateTo: to.toISOString(),
+    if (!searchDateFrom && !searchDateTo) return { dateFrom: null, dateTo: null };
+    let dateFrom = null;
+    let dateTo = null;
+    if (searchDateFrom) dateFrom = `${searchDateFrom}T00:00:00.000Z`;
+    if (searchDateTo) dateTo = `${searchDateTo}T23:59:59.999Z`;
+    return { dateFrom, dateTo };
+  }, [searchDateFrom, searchDateTo]);
+
+  /** Label display for date filter pill */
+  const getDateLabel = () => {
+    if (!searchDateFrom && !searchDateTo) return "Tarih Seç";
+    const fmtShort = (dStr) => {
+      const d = new Date(dStr + "T00:00:00");
+      const month = d.toLocaleString("tr", { month: "short" });
+      return `${d.getDate()} ${month}`;
     };
-  }, [dateFilterActive, eventDate]);
+    if (searchDateFrom && searchDateTo) {
+      return `${fmtShort(searchDateFrom)} - ${fmtShort(searchDateTo)}`;
+    }
+    if (searchDateFrom) {
+      return `${fmtShort(searchDateFrom)}'den itibaren`;
+    }
+    return "Tarih Seç";
+  };
+
+  /** Handle date range selection from DateRangePickerPopover */
+  const handleDateRangeChange = useCallback(
+    (from, to) => {
+      const f = from || "";
+      const t = to || "";
+      setSearchDateFrom(f);
+      setSearchDateTo(t);
+
+      let dateFrom = null;
+      let dateTo = null;
+      if (f) dateFrom = `${f}T00:00:00.000Z`;
+      if (t) dateTo = `${t}T23:59:59.999Z`;
+
+      if (activeQuery) {
+        fetchEvents(activeQuery, 1, site, dateFrom, dateTo);
+      }
+    },
+    [activeQuery, site, fetchEvents]
+  );
 
   const handleSearch = useCallback(() => {
     const q = searchQuery.trim();
@@ -205,22 +255,24 @@ export default function SecondaryHeader({ onQueryCreated }) {
   );
 
   /* ── Auto-validate sections against manifest ─────────────────── */
-  const validateSections = useCallback(async (eventUrl, sectionText) => {
+  const validateSections = useCallback(async (eventUrl, sectionText, eventId = null, mapUrl = null) => {
     const codes = sectionText
       .split(/,+/)
       .map((c) => c.trim().toUpperCase())
       .filter(Boolean);
 
-    if (!codes.length || !eventUrl) {
+    if (!codes.length || (!eventUrl && !eventId)) {
       setSectionWarning(false);
       setInvalidSections([]);
       return;
     }
 
     try {
-      const res = await apiFetch(
-        `/secondary/manifest-sections?eventUrl=${encodeURIComponent(eventUrl)}`
-      );
+      let reqUrl = `/secondary/manifest-sections?eventUrl=${encodeURIComponent(eventUrl || "")}`;
+      if (eventId) reqUrl += `&eventId=${encodeURIComponent(eventId)}`;
+      if (mapUrl) reqUrl += `&mapUrl=${encodeURIComponent(mapUrl)}`;
+
+      const res = await apiFetch(reqUrl);
       if (!res.ok) return;
 
       const data = await res.json();
@@ -247,16 +299,18 @@ export default function SecondaryHeader({ onQueryCreated }) {
       // Deselect
       setSelectedEventUrl(null);
       setSelectedEventId(null);
+      setSelectedEventMapUrl(null);
       setSectionWarning(false);
       setInvalidSections([]);
     } else {
       const url = event.eventUrl || null;
       setSelectedEventUrl(url);
       setSelectedEventId(event.id);
+      setSelectedEventMapUrl(event.mapUrl || null);
 
-      // Auto-validate sections if section field has content and URL exists
-      if (section.trim() && url) {
-        validateSections(url, section);
+      // Auto-validate sections if section field has content and URL/ID exists
+      if (section.trim() && (url || event.id)) {
+        validateSections(url, section, event.id, event.mapUrl);
       } else {
         setSectionWarning(false);
         setInvalidSections([]);
@@ -274,8 +328,9 @@ export default function SecondaryHeader({ onQueryCreated }) {
     setSaleCurrency("EUR");
     setSection("");
     setMaxPrice("");
-    setEventDate("");
-    setDateFilterActive(false);
+    setSearchDateFrom("");
+    setSearchDateTo("");
+    setShowDatePicker(false);
     setSelectedEventUrl(null);
     setSelectedEventId(null);
     setSectionWarning(false);
@@ -371,8 +426,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
     try {
       const selectedEvent = events.find((e) => e.id === selectedEventId);
       const evName = selectedEvent?.name || "";
-      // Build a date string from event fields: "DD Mon" → simple display
-      const evDate = eventDate || "";
+      const evDate = selectedEvent?.eventDate || selectedEvent?.formattedDate || searchDateFrom || "";
 
       const res = await apiFetch("/secondary/queries", {
         method: "POST",
@@ -408,7 +462,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
       setSubmitting(false);
     }
   }, [
-    selectedEventUrl, selectedEventId, events, eventDate,
+    selectedEventUrl, selectedEventId, events, searchDateFrom,
     orderNo, section, minSeats, maxPrice, salePrice, saleCurrency, saleSite, note,
     onQueryCreated,
   ]);
@@ -429,9 +483,11 @@ export default function SecondaryHeader({ onQueryCreated }) {
     setPickerSections([]);
 
     try {
-      const res = await apiFetch(
-        `/secondary/manifest-sections?eventUrl=${encodeURIComponent(selectedEventUrl)}`
-      );
+      let reqUrl = `/secondary/manifest-sections?eventUrl=${encodeURIComponent(selectedEventUrl || "")}`;
+      if (selectedEventId) reqUrl += `&eventId=${encodeURIComponent(selectedEventId)}`;
+      if (selectedEventMapUrl) reqUrl += `&mapUrl=${encodeURIComponent(selectedEventMapUrl)}`;
+
+      const res = await apiFetch(reqUrl);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -672,12 +728,12 @@ export default function SecondaryHeader({ onQueryCreated }) {
         <div style={{ position: "relative", display: "inline-block" }}>
           <button
             type="button"
-            className={`${styles.filterPill} ${eventDate && dateFilterActive ? styles.filterPillActive : ""}`}
+            className={`${styles.filterPill} ${(searchDateFrom || searchDateTo) ? styles.filterPillActive : ""}`}
             onClick={() => setShowDatePicker((prev) => !prev)}
             title="Tarih filtresini seç / değiştir"
           >
-            <span>📅 {eventDate ? formatDateTR(eventDate) : "Tarih Seç"}</span>
-            {eventDate && (
+            <span>📅 {getDateLabel()}</span>
+            {(searchDateFrom || searchDateTo) && (
               <span
                 style={{
                   marginLeft: "8px",
@@ -694,8 +750,8 @@ export default function SecondaryHeader({ onQueryCreated }) {
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setEventDate("");
-                  setDateFilterActive(false);
+                  setSearchDateFrom("");
+                  setSearchDateTo("");
                   setShowDatePicker(false);
                   if (activeQuery) {
                     fetchEvents(activeQuery, 1, site, null, null);
@@ -709,27 +765,10 @@ export default function SecondaryHeader({ onQueryCreated }) {
           </button>
 
           {showDatePicker && (
-            <DatePickerPopover
-              value={eventDate}
-              onChange={(selectedDate) => {
-                setEventDate(selectedDate);
-                const active = Boolean(selectedDate);
-                setDateFilterActive(active);
-                if (activeQuery) {
-                  if (selectedDate) {
-                    const d = new Date(selectedDate + "T00:00:00Z");
-                    const from = new Date(d);
-                    from.setUTCDate(from.getUTCDate() - 1);
-                    from.setUTCHours(21, 0, 0, 0);
-                    const to = new Date(d);
-                    to.setUTCDate(to.getUTCDate() + 1);
-                    to.setUTCHours(20, 59, 59, 999);
-                    fetchEvents(activeQuery, 1, site, from.toISOString(), to.toISOString());
-                  } else {
-                    fetchEvents(activeQuery, 1, site, null, null);
-                  }
-                }
-              }}
+            <DateRangePickerPopover
+              fromDate={searchDateFrom}
+              toDate={searchDateTo}
+              onChange={handleDateRangeChange}
               onClose={() => setShowDatePicker(false)}
             />
           )}
@@ -749,16 +788,13 @@ export default function SecondaryHeader({ onQueryCreated }) {
               { key: "gigsberg", label: "Gigsberg", logo: GigsbergLogo },
               { key: "vivid",    label: "Vivid",    logo: VividLogo    },
               { key: "ticombo",  label: "Ticombo",  logo: TicomboLogo  },
+              { key: "tixstock", label: "TixStock", logo: TixStockLogo },
             ].map((s) => (
               <button
                 key={s.key}
                 type="button"
                 className={styles.generalSearchSiteBtn}
-                onClick={() => {
-                  if (s.key === "viagogo" || s.key === "vivid" || s.key === "stubhub" || s.key === "ticombo" || s.key === "gigsberg") {
-                    setGeneralSearchSite(s.key);
-                  }
-                }}
+                onClick={() => setGeneralSearchSite(s.key)}
                 title={`${s.label} üzerinden genel arama yap`}
               >
                 <img src={s.logo} alt={s.label} className={styles.generalSearchSiteLogo} />

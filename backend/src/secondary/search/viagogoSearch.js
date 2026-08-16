@@ -1,46 +1,32 @@
 import { readFileSync } from "fs";
-import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
 /* ======================================================================
- * Cookie Loading — reads SecondaryCookies.env once at startup
+ * Cookie Loading (Optional fallback)
  * ====================================================================== */
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
 
-let SEARCH_COOKIE = "";
-let RESULT_COOKIE = "";
+function getViagogoCookies() {
+  let searchCookie = "";
+  try {
+    const raw = readFileSync(cookieFilePath, "utf-8");
+    for (const line of raw.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eqIdx = trimmed.indexOf("=");
+      if (eqIdx === -1) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
+      if (key === "searchCookie") searchCookie = val;
+    }
+  } catch {}
 
-try {
-  const raw = readFileSync(cookieFilePath, "utf-8");
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let val = trimmed.slice(eqIdx + 1).trim();
-    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-    if (key === "searchCookie") SEARCH_COOKIE = val;
-    if (key === "searchResultCookie") RESULT_COOKIE = val;
-  }
-} catch (err) {
-  console.error(
-    "[viagogo] Failed to load SecondaryCookies.env:",
-    err.message
-  );
+  return searchCookie;
 }
-
-/** Extract _rvt token from a cookie string for X-Csrf-Token header */
-function extractRvt(cookieStr) {
-  const m = cookieStr.match(/(?:^|;\s*)_rvt=([^;]+)/);
-  return m ? m[1] : "";
-}
-
-const SEARCH_RVT = extractRvt(SEARCH_COOKIE);
-const RESULT_RVT = extractRvt(RESULT_COOKIE);
 
 /* ======================================================================
  * Constants & Helpers
@@ -50,41 +36,15 @@ const VIAGOGO_BASE = "https://www.viagogo.nl";
 const BROWSER_HEADERS = {
   "User-Agent":
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-  Accept: "*/*",
+  Accept:
+    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
   "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
   "Cache-Control": "no-cache",
   Pragma: "no-cache",
-  "Priority": "u=1, i",
   "sec-ch-ua": '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"',
   "sec-ch-ua-mobile": "?0",
   "sec-ch-ua-platform": '"macOS"',
-  "sec-fetch-dest": "empty",
-  "sec-fetch-mode": "cors",
-  "sec-fetch-site": "same-origin",
 };
-
-/**
- * Safely parse a fetch response as JSON.
- * If Viagogo returns HTML (bot challenge, expired cookies, etc.),
- * log a diagnostic and throw a clear error.
- */
-async function safeJsonParse(res, label) {
-  const ct = res.headers.get("content-type") || "";
-
-  if (!ct.includes("json")) {
-    const preview = (await res.text()).slice(0, 300);
-    console.error(
-      `[viagogo] ${label} returned non-JSON (${res.status}, content-type: ${ct}):`,
-      preview
-    );
-    throw new Error(
-      `${label}: expected JSON but got ${ct || "unknown"} (status ${res.status}). ` +
-        "Cookies may be expired — refresh SecondaryCookies.env."
-    );
-  }
-
-  return res.json();
-}
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
 function countryCodeToFlag(cc) {
@@ -104,159 +64,89 @@ function parseTicketPercentage(msg) {
   return m ? parseInt(m[1], 10) : null;
 }
 
-/* ======================================================================
- * Simple in-memory search cache (avoids re-hitting step-1 on pagination)
- * ====================================================================== */
-const searchCache = new Map();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+/** Parse Viagogo formatted date string (e.g. "18 Aug", "07 dec.", "6 Dec") into ISO date "YYYY-MM-DD" */
+function parseViagogoDate(formattedDate) {
+  if (!formattedDate) return null;
 
-function getCachedSearch(query) {
-  const key = query.toLowerCase();
-  const entry = searchCache.get(key);
-  if (entry && Date.now() - entry.ts < CACHE_TTL) return entry.data;
-  searchCache.delete(key);
-  return null;
+  const monthMap = {
+    jan: 0, feb: 1, mar: 2, mrt: 2, apr: 3, may: 4, mei: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11
+  };
+
+  const parts = formattedDate.replace(/\./g, "").trim().split(/\s+/);
+  if (parts.length < 2) return null;
+
+  let day, monthStr;
+  if (!isNaN(parts[0])) {
+    day = parseInt(parts[0], 10);
+    monthStr = parts[1].toLowerCase().slice(0, 3);
+  } else {
+    monthStr = parts[0].toLowerCase().slice(0, 3);
+    day = parseInt(parts[1], 10);
+  }
+
+  const month = monthMap[monthStr];
+  if (month == null || isNaN(day)) return null;
+
+  const now = new Date();
+  let year = now.getFullYear();
+
+  // If month is earlier than current month, assume next year
+  if (month < now.getMonth()) {
+    year += 1;
+  }
+
+  const mm = String(month + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
 }
 
-function setCachedSearch(query, data) {
-  searchCache.set(query.toLowerCase(), { data, ts: Date.now() });
-}
-
 /* ======================================================================
- * Step 1 — Grouped Search (POST)
+ * Fetch Search Events via Direct HTML Search Page (GET)
  * ====================================================================== */
-async function viagogoSearch(query) {
-  const cached = getCachedSearch(query);
-  if (cached) return cached;
+async function viagogoSearchGet(query) {
+  const searchCookie = getViagogoCookies();
+  const searchUrl = `${VIAGOGO_BASE}/search?q=${encodeURIComponent(query)}`;
 
-  const searchGuid = randomUUID().toUpperCase();
+  const headers = { ...BROWSER_HEADERS };
+  if (searchCookie) headers.Cookie = searchCookie;
 
-  const body = new URLSearchParams({
-    text: query,
-    searchGuid,
-    searchType: "2",
-    appName: "viagogo-home.js",
-  });
-
-  const res = await fetch(
-    `${VIAGOGO_BASE}/search/groupedsearch?FormatDate=true`,
-    {
-      method: "POST",
-      headers: {
-        ...BROWSER_HEADERS,
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        Cookie: SEARCH_COOKIE,
-        Origin: VIAGOGO_BASE,
-        Referer: `${VIAGOGO_BASE}/`,
-        "X-Csrf-Token": SEARCH_RVT,
-      },
-      body: body.toString(),
-    }
-  );
+  const res = await fetch(searchUrl, { headers });
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    console.error(`[viagogo] Search returned ${res.status}:`, text.slice(0, 300));
+    console.error(`[viagogo] Search GET returned ${res.status}:`, text.slice(0, 300));
     throw new Error(`Viagogo search returned ${res.status}`);
   }
 
-  const data = await safeJsonParse(res, "Viagogo search");
-
-  // First group with entity=5 holds category results
-  const categoryGroup = data.resultsWithMetadata?.find(
-    (r) => r.results?.entity === 5
+  const html = await res.text();
+  const scriptMatch = html.match(
+    /<script\s+id=["']index-data["'][^>]*>([\s\S]*?)<\/script>/i
   );
 
-  if (!categoryGroup?.results?.results?.length) {
-    return null;
+  if (!scriptMatch || !scriptMatch[1]) {
+    console.warn("[viagogo] Could not find index-data script in search page HTML.");
+    return [];
   }
 
-  const first = categoryGroup.results.results[0];
-  const pathOnly = (first.url || "").split("?")[0];
+  try {
+    const data = JSON.parse(scriptMatch[1]);
 
-  const result = {
-    categoryPath: pathOnly,
-    categoryId: first.id,
-    title: first.title,
-    totalEvents: first.numberRelationships,
-  };
+    // 1. Check primary eventGrids ("0")
+    const gridItems = data.eventGrids?.["0"]?.items || [];
+    if (gridItems.length > 0) {
+      return gridItems;
+    }
 
-  setCachedSearch(query, result);
-  return result;
-}
-
-/* ======================================================================
- * Step 2 — Event Listing (POST with empty body, params in URL)
- * ====================================================================== */
-async function viagogoEvents(categoryPath, categoryId, pageIndex = 0, dateFrom = null, dateTo = null) {
-  // If date filter is active, use dates=4 with from/to; otherwise dates=0 with null
-  const datesParam = dateFrom && dateTo
-    ? `4,${dateFrom},${dateTo}`
-    : "0,null,null";
-  const fromParam = dateFrom || "null";
-  const toParam = dateTo || "null";
-
-  const params = new URLSearchParams({
-    gridFilterType: "0",
-    homeAwayFilterType: "0",
-    sortBy: "0",
-    dates: datesParam,
-    location: "38.963745,35.243322",
-    nearbyGridRadius: "50",
-    venueIdFilterType: "0",
-    eventViewType: "0",
-    round: "0",
-    opponentCategoryId: "0",
-    passLengthType: "0",
-    timeOfDayType: "0",
-    eventBooleanFilters: JSON.stringify({
-      "0": 0,
-      "1": 0,
-      "2": 0,
-      "4": 0,
-      "5": 0,
-    }),
-    pageIndex: String(pageIndex),
-    primaryPage: String(pageIndex),
-    restPage: String(pageIndex + 1),
-    method: "GetListEvents",
-    categoryId: String(categoryId),
-    searchGuid: "null",
-    auth: "null",
-    paidSearchLocation: "null",
-    from: fromParam,
-    to: toParam,
-    lat: "38.963745",
-    lon: "35.243322",
-    cc: "TR",
-    genreId: "undefined",
-    radiusFrom: "80467",
-    radiusTo: "null",
-    eventCountryType: "0",
-  });
-
-  const url = `${VIAGOGO_BASE}${categoryPath}?${params.toString()}`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      ...BROWSER_HEADERS,
-      "Content-Type": "application/json",
-      Cookie: RESULT_COOKIE,
-      Origin: VIAGOGO_BASE,
-      Referer: `${VIAGOGO_BASE}${categoryPath}`,
-      "X-Csrf-Token": RESULT_RVT,
-    },
-    body: "",
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.error(`[viagogo] Events returned ${res.status}:`, text.slice(0, 300));
-    throw new Error(`Viagogo events returned ${res.status}`);
+    // 2. Fallback to performerGridSurface items
+    const pg = data.performerGridSurface || {};
+    const primaryItems = pg.primaryCountryGrid?.items || [];
+    const restItems = pg.restGrid?.items || [];
+    return [...primaryItems, ...restItems];
+  } catch (err) {
+    console.error("[viagogo] Failed to parse index-data JSON:", err.message);
+    return [];
   }
-
-  return safeJsonParse(res, "Viagogo events");
 }
 
 /* ======================================================================
@@ -294,44 +184,41 @@ function normalizeEvent(item) {
 }
 
 /* ======================================================================
- * Public API — fetchViagogoEvents(query, page)
- *   page is 1-indexed (default 1)
- *   Returns: { events, total, pageSize, currentPage, totalPages, title }
+ * Public API — fetchViagogoEvents(query, page, options)
  * ====================================================================== */
+const PAGE_SIZE = 30;
+
 export async function fetchViagogoEvents(query, page = 1, options = {}) {
   const { dateFrom = null, dateTo = null } = options;
 
-  // Step 1: search for category
-  const searchResult = await viagogoSearch(query);
+  let rawItems = await viagogoSearchGet(query);
 
-  if (!searchResult) {
-    return {
-      events: [],
-      total: 0,
-      pageSize: 6,
-      currentPage: page,
-      totalPages: 0,
-      title: null,
-    };
+  // Filter by Date Range if specified
+  if (dateFrom || dateTo) {
+    const fromStr = dateFrom ? dateFrom.slice(0, 10) : "0000-00-00";
+    const toStr = dateTo ? dateTo.slice(0, 10) : "9999-99-99";
+
+    rawItems = rawItems.filter((item) => {
+      const parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
+      if (!parsedDate) return true; // keep if date parsing fails
+      return parsedDate >= fromStr && parsedDate <= toStr;
+    });
   }
 
-  const { categoryPath, categoryId, title } = searchResult;
+  const totalCount = rawItems.length;
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE) || 1;
 
-  // Step 2: fetch events (convert 1-indexed page to 0-indexed pageIndex)
-  const eventsData = await viagogoEvents(categoryPath, categoryId, page - 1, dateFrom, dateTo);
+  const startIdx = (page - 1) * PAGE_SIZE;
+  const pageRows = rawItems.slice(startIdx, startIdx + PAGE_SIZE);
 
-  const grid = eventsData.restGrid || {};
-  const items = grid.items || [];
-  const totalCount = grid.totalCount || 0;
-  const pageSize = grid.pageSize || 6;
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const events = pageRows.map(normalizeEvent);
 
-  const events = items.map(normalizeEvent);
+  const title = events[0]?.name || query;
 
   return {
     events,
     total: totalCount,
-    pageSize,
+    pageSize: PAGE_SIZE,
     currentPage: page,
     totalPages,
     title,

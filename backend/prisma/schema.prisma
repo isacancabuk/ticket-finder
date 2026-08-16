@@ -146,6 +146,9 @@ model SecondaryQuery {
   vividSection      String?                         // Vivid Seats section (ör. Section 216 veya 200 Level)
   ticomboEventUrl   String?                         // Ticombo event URL (ör. https://www.ticombo.com/en/.../e87949fb-1a7f-43a0-a74b-4279500e7f1e)
   ticomboSection    String?                         // Ticombo section (ör. "227" veya "Upper Tier")
+  tixstockEventUrl  String?                         // TixStock event URL
+  tixstockEventId   String?                         // TixStock numeric/UUID event ID (ör. 01k4d9qgsvedsjssejqtsqvtg6)
+  tixstockSection   String?                         // TixStock section (ör. "104" veya "Pista")
 
   isActive          Boolean      @default(true)
   status            QueryStatus  @default(FINDING)
@@ -190,6 +193,11 @@ model SecondaryQuery {
   ticomboFoundSection String?                       // Ticombo bulunan bölüm
   ticomboPlacesCount  Int?                          // Ticombo section bilet sayısı
   ticomboTotalPlacesCount Int?                     // Ticombo toplam bilet sayısı
+  tixstockPrice     Int?                            // TixStock en ucuz fiyat (EUR cents, minSeats × per-ticket)
+  tixstockCurrency  String?                         // Her zaman "EUR"
+  tixstockFoundSection String?                      // TixStock bulunan bölüm
+  tixstockPlacesCount Int?                         // TixStock section bilet sayısı
+  tixstockTotalPlacesCount Int?                    // TixStock toplam bilet sayısı
 
   // Site-specific error messages
   viagogoError        String?
@@ -197,6 +205,7 @@ model SecondaryQuery {
   gigsbergError       String?
   vividError          String?
   ticomboError        String?
+  tixstockError       String?
 
   priority          Int          @default(5)        // 0-10, higher = checked more frequently
 

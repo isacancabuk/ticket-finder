@@ -9,6 +9,7 @@ import StubHubLogo from "../assets/StubHub.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
 import VividLogo from "../assets/Vivid.png";
 import TicomboLogo from "../assets/Ticombo.png";
+import TixStockLogo from "../assets/TixStock.png";
 // Future site logos...
 
 /** Site key → logo asset mapping */
@@ -18,6 +19,7 @@ const SITE_LOGOS = {
   gigsberg: GigsbergLogo,
   vivid: VividLogo,
   ticombo: TicomboLogo,
+  tixstock: TixStockLogo,
 };
 
 /** Site key → display name mapping */
@@ -27,10 +29,14 @@ const SITE_LABELS = {
   gigsberg: "Gigsberg",
   vivid: "Vivid",
   ticombo: "Ticombo",
+  tixstock: "TixStock",
 };
 
-function formatPrice(cents, currencyCode = "EUR") {
+function formatPrice(cents, currencyCode = "EUR", compact = false) {
   if (cents == null) return "–";
+  if (compact) {
+    return `${Math.round(cents / 100)}\u00A0${currencyCode}`;
+  }
   return `${(cents / 100).toFixed(2)}\u00A0${currencyCode}`;
 }
 
@@ -104,6 +110,9 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     vividEventUrl,
     ticomboPrice,
     ticomboEventUrl,
+    tixstockPrice,
+    tixstockEventUrl,
+    tixstockSection,
     viagogoPlacesCount,
     viagogoTotalPlacesCount,
     stubhubPlacesCount,
@@ -114,6 +123,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     vividTotalPlacesCount,
     ticomboPlacesCount,
     ticomboTotalPlacesCount,
+    tixstockPlacesCount,
+    tixstockTotalPlacesCount,
     bestSite,
     foundQuantity,
     placesCount,
@@ -123,6 +134,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     gigsbergError,
     vividError,
     ticomboError,
+    tixstockError,
   } = query;
 
   // Flag code: ISO 3166-1 alpha-2 → lowercase, UK → gb
@@ -131,11 +143,12 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
 
   // Best link: prefer the site with the best price, fallback to any available
-  const bestLink = bestSite === "ticombo" ? (ticomboEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "vivid"    ? (vividEventUrl    || ticomboEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "gigsberg" ? (gigsbergEventUrl || ticomboEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "stubhub"  ? (stubhubEventUrl  || ticomboEventUrl || eventUrl)
-    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || ticomboEventUrl);
+  const bestLink = bestSite === "tixstock" ? (tixstockEventUrl || ticomboEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "ticombo"  ? (ticomboEventUrl  || tixstockEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "vivid"    ? (vividEventUrl    || tixstockEventUrl || ticomboEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "gigsberg" ? (gigsbergEventUrl || tixstockEventUrl || ticomboEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "stubhub"  ? (stubhubEventUrl  || tixstockEventUrl || ticomboEventUrl || eventUrl)
+    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || ticomboEventUrl || tixstockEventUrl);
 
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
@@ -218,7 +231,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     if (bestSite === "gigsberg") return query.gigsbergSection || section;
     if (bestSite === "vivid") return query.vividSection || section;
     if (bestSite === "ticombo") return query.ticomboSection || section;
-    return section || query.gigsbergSection || query.stubhubSection || query.vividSection || query.ticomboSection;
+    if (bestSite === "tixstock") return query.tixstockSection || section;
+    return section || query.gigsbergSection || query.stubhubSection || query.vividSection || query.ticomboSection || query.tixstockSection;
   })();
 
   const displayFoundSection = (() => {
@@ -226,6 +240,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     if (bestSite === "gigsberg") return query.gigsbergFoundSection || query.foundSection;
     if (bestSite === "vivid") return query.vividFoundSection || query.foundSection;
     if (bestSite === "ticombo") return query.ticomboFoundSection || query.foundSection;
+    if (bestSite === "tixstock") return query.tixstockFoundSection || query.foundSection;
     return query.viagogoFoundSection || query.foundSection;
   })();
 
@@ -428,7 +443,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span className={styles.footerSiteLabel}>Viagogo:</span>
             <span className={styles.footerSitePrice}>
               {viagogoPrice != null ? (
-                formatPrice(viagogoPrice, "EUR")
+                formatPrice(viagogoPrice, "EUR", true)
               ) : viagogoError ? (
                 <span style={{ color: "#ef4444", fontWeight: 800 }} title={viagogoError}>Hata</span>
               ) : (
@@ -454,7 +469,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span className={styles.footerSiteLabel}>StubHub:</span>
             <span className={styles.footerSitePrice}>
               {stubhubPrice != null ? (
-                formatPrice(stubhubPrice, "EUR")
+                formatPrice(stubhubPrice, "EUR", true)
               ) : stubhubError ? (
                 <span style={{ color: "#ef4444", fontWeight: 800 }} title={stubhubError}>Hata</span>
               ) : (
@@ -480,7 +495,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span className={styles.footerSiteLabel}>Gigsberg:</span>
             <span className={styles.footerSitePrice}>
               {gigsbergPrice != null ? (
-                formatPrice(gigsbergPrice, "EUR")
+                formatPrice(gigsbergPrice, "EUR", true)
               ) : gigsbergError ? (
                 <span style={{ color: "#ef4444", fontWeight: 800 }} title={gigsbergError}>Hata</span>
               ) : (
@@ -506,7 +521,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span className={styles.footerSiteLabel}>Vivid:</span>
             <span className={styles.footerSitePrice}>
               {vividPrice != null ? (
-                formatPrice(vividPrice, "EUR")
+                formatPrice(vividPrice, "EUR", true)
               ) : vividError ? (
                 <span style={{ color: "#ef4444", fontWeight: 800 }} title={vividError}>Hata</span>
               ) : (
@@ -532,7 +547,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span className={styles.footerSiteLabel}>Ticombo:</span>
             <span className={styles.footerSitePrice}>
               {ticomboPrice != null ? (
-                formatPrice(ticomboPrice, "EUR")
+                formatPrice(ticomboPrice, "EUR", true)
               ) : ticomboError ? (
                 <span style={{ color: "#ef4444", fontWeight: 800 }} title={ticomboError}>Hata</span>
               ) : (
@@ -547,6 +562,32 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
             <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
             <span style={{ color: ticomboPrice != null ? "#60a5fa" : "inherit" }} title="Ticombo Toplam bilet sayısı">
               Top: {ticomboTotalPlacesCount ?? 0}
+            </span>
+          </div>
+        </div>
+
+        {/* TixStock */}
+        <div className="flex flex-col items-center justify-center gap-0.5">
+          <div className={styles.footerSite}>
+            <img src={TixStockLogo} alt="TixStock" className={styles.footerSiteLogo} />
+            <span className={styles.footerSiteLabel}>TixStock:</span>
+            <span className={styles.footerSitePrice}>
+              {tixstockPrice != null ? (
+                formatPrice(tixstockPrice, "EUR", true)
+              ) : tixstockError ? (
+                <span style={{ color: "#ef4444", fontWeight: 800 }} title={tixstockError}>Hata</span>
+              ) : (
+                "–"
+              )}
+            </span>
+          </div>
+          <div style={{ fontSize: "0.68rem", opacity: tixstockPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
+            <span style={{ color: tixstockPrice != null ? "#10b981" : "inherit" }} title="TixStock Section bilet sayısı">
+              Sec: {tixstockPlacesCount ?? 0}
+            </span>
+            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
+            <span style={{ color: tixstockPrice != null ? "#60a5fa" : "inherit" }} title="TixStock Toplam bilet sayısı">
+              Top: {tixstockTotalPlacesCount ?? 0}
             </span>
           </div>
         </div>

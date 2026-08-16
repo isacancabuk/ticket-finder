@@ -137,3 +137,6 @@ if (mode === "all"|| mode === "vivid") {
 if (mode === "all"|| mode === "ticombo") {
   startSecondaryScheduler("ticombo", 15 * 1000);
 }
+if (mode === "all"|| mode === "tixstock") {
+  startSecondaryScheduler("tixstock", 15 * 1000);
+}

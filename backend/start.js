@@ -140,6 +140,11 @@ const SECONDARY_SCHEDULERS = [
     value: 'ticombo',
     description: 'Ticombo ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
   },
+  {
+    name: '🟠 TixStock Scheduler',
+    value: 'tixstock',
+    description: 'TixStock ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
+  },
 ];
 
 /* ======================================================================

@@ -24,6 +24,7 @@ export const SITE_FIELDS = {
   gigsberg: { urlField: "gigsbergEventUrl", sectionField: "gigsbergSection",priceField: "gigsbergPrice", currencyField: "gigsbergCurrency", foundSectionField: "gigsbergFoundSection", placesCountField: "gigsbergPlacesCount", totalPlacesCountField: "gigsbergTotalPlacesCount", errorField: "gigsbergError" },
   vivid:    { urlField: "vividEventUrl",    sectionField: "vividSection",   priceField: "vividPrice",    currencyField: "vividCurrency",    foundSectionField: "vividFoundSection",    placesCountField: "vividPlacesCount",    totalPlacesCountField: "vividTotalPlacesCount",    errorField: "vividError" },
   ticombo:  { urlField: "ticomboEventUrl",  sectionField: "ticomboSection", priceField: "ticomboPrice",  currencyField: "ticomboCurrency",  foundSectionField: "ticomboFoundSection",  placesCountField: "ticomboPlacesCount",  totalPlacesCountField: "ticomboTotalPlacesCount",  errorField: "ticomboError" },
+  tixstock: { urlField: "tixstockEventUrl", sectionField: "tixstockSection", priceField: "tixstockPrice",  currencyField: "tixstockCurrency",  foundSectionField: "tixstockFoundSection",  placesCountField: "tixstockPlacesCount",  totalPlacesCountField: "tixstockTotalPlacesCount",  errorField: "tixstockError" },
 };
 
 /**

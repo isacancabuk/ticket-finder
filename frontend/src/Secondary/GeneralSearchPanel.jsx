@@ -48,6 +48,7 @@ export default function GeneralSearchPanel({
   const isVivid = site === "vivid";
   const isTicombo = site === "ticombo";
   const isGigsberg = site === "gigsberg";
+  const isTixstock = site === "tixstock";
 
   /* ── Gigsberg: Country → City dropdowns ─────────────────── */
   const [gigsbergCountries, setGigsbergCountries] = useState([]);
@@ -206,6 +207,11 @@ export default function GeneralSearchPanel({
           url = `/secondary/general-search/${site}/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
           if (dateFrom) url += `&startDate=${dateFrom}`;
           if (dateTo) url += `&endDate=${dateTo}`;
+        } else if (isTixstock) {
+          // TixStock: cityName + lat/lon + startDate/endDate
+          url = `/secondary/general-search/tixstock/explore?cityName=${encodeURIComponent(selectedCity.name)}&lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
+          if (dateFrom) url += `&startDate=${dateFrom}`;
+          if (dateTo) url += `&endDate=${dateTo}`;
         } else {
           // Viagogo: from/to as Unix ms timestamps
           url = `/secondary/general-search/${site}/explore?lat=${selectedCity.lat}&lon=${selectedCity.lon}&page=${page}`;
@@ -263,13 +269,14 @@ export default function GeneralSearchPanel({
       }
       setSelectedEventId(event.eventId);
       onSelectEvent?.({
-        id: event.eventId,
+        id: event.eventId || event.id,
         name: event.name,
-        eventUrl: event.url,
-        venue: event.venueName,
-        city: event.venueLocation,
-        time: event.formattedTime,
-        date: event.formattedDate,
+        eventUrl: event.eventUrl || event.url,
+        mapUrl: event.mapUrl || null,
+        venue: event.venueName || event.venue,
+        city: event.venueLocation || event.city,
+        time: event.formattedTime || event.time,
+        date: event.formattedDate || event.date,
         dayOfWeek: event.dayOfWeek,
         imageUrl: event.imageUrl,
       });
@@ -303,7 +310,7 @@ export default function GeneralSearchPanel({
     [onSelectEvent, onSearchPerformer, dateFrom, dateTo]
   );
 
-  const siteLabels = { viagogo: "Viagogo", vivid: "Vivid", stubhub: "StubHub", ticombo: "Ticombo", gigsberg: "Gigsberg" };
+  const siteLabels = { viagogo: "Viagogo", vivid: "Vivid", stubhub: "StubHub", ticombo: "Ticombo", gigsberg: "Gigsberg", tixstock: "TixStock" };
   const siteLabel = siteLabels[site] || site;
 
   return (

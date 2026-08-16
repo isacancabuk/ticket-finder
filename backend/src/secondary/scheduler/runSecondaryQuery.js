@@ -5,6 +5,7 @@ import { fetchStubhubAvailability } from "../fetch/fetchStubhubAvailability.js";
 import { fetchGigsbergAvailability } from "../fetch/fetchGigsbergAvailability.js";
 import { fetchVividAvailability } from "../fetch/fetchVividAvailability.js";
 import { fetchTicomboAvailability } from "../fetch/fetchTicomboAvailability.js";
+import { fetchTixstockAvailability } from "../fetch/fetchTixstockAvailability.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
@@ -15,7 +16,7 @@ const SITE_FETCHERS = {
   gigsberg: fetchGigsbergAvailability,
   vivid:    fetchVividAvailability,
   ticombo:  fetchTicomboAvailability,
-  // tixstock: fetchTixStockAvailability,   ← future
+  tixstock: fetchTixstockAvailability,
 };
 
 /**
@@ -27,6 +28,7 @@ const SITE_PRICE_FIELDS = {
   gigsberg: { price: "gigsbergPrice", currency: "gigsbergCurrency" },
   vivid:    { price: "vividPrice",    currency: "vividCurrency" },
   ticombo:  { price: "ticomboPrice",  currency: "ticomboCurrency" },
+  tixstock: { price: "tixstockPrice", currency: "tixstockCurrency" },
 };
 
 /**

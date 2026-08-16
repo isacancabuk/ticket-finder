@@ -35,6 +35,7 @@ const SITE_TABS = [
   { key: "gigsberg", label: "Gigsberg" },
   { key: "vivid",    label: "Vivid" },
   { key: "ticombo",  label: "Ticombo" },
+  { key: "tixstock", label: "TixStock" },
 ];
 
 function PriceLineChart({ trendData }) {

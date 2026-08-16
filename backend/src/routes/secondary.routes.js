@@ -5,11 +5,13 @@ import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
 import { fetchGigsbergEvents } from "../secondary/search/gigsbergSearch.js";
 import { fetchVividEvents } from "../secondary/search/vividSearch.js";
 import { fetchTicomboEvents } from "../secondary/search/ticomboSearch.js";
+import { fetchTixstockEvents } from "../secondary/search/tixstockSearch.js";
 import { fetchViagogoManifestSections } from "../secondary/manifest/fetchViagogoManifestSections.js";
 import { fetchStubhubManifestSections } from "../secondary/manifest/fetchStubhubManifestSections.js";
 import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbergManifestSections.js";
 import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
 import { fetchTicomboManifestSections } from "../secondary/manifest/fetchTicomboManifestSections.js";
+import { fetchTixstockManifestSections } from "../secondary/manifest/fetchTixstockManifestSections.js";
 import { runSecondaryQuery } from "../secondary/scheduler/runSecondaryQuery.js";
 import {
   geocodeCity,
@@ -18,6 +20,7 @@ import {
 import { fetchVividExploreEvents } from "../secondary/generalSearch/vividGeneralSearch.js";
 import { fetchStubhubExploreEvents } from "../secondary/generalSearch/stubhubGeneralSearch.js";
 import { fetchTicomboExploreEvents } from "../secondary/generalSearch/ticomboGeneralSearch.js";
+import { fetchTixstockExploreEvents } from "../secondary/generalSearch/tixstockGeneralSearch.js";
 import {
   fetchGigsbergCountries,
   fetchGigsbergCities,
@@ -35,6 +38,7 @@ const FETCHERS = {
   gigsberg: fetchGigsbergEvents,
   vivid: fetchVividEvents,
   ticombo: fetchTicomboEvents,
+  tixstock: fetchTixstockEvents,
 };
 
 /** List of available site keys for the frontend */
@@ -211,14 +215,18 @@ router.get("/search", async (req, res) => {
  * ====================================================================== */
 router.get("/manifest-sections", async (req, res) => {
   const eventUrl = (req.query.eventUrl || "").trim();
+  const eventId = (req.query.eventId || "").trim();
+  const mapUrl = (req.query.mapUrl || "").trim();
 
-  if (!eventUrl) {
-    return res.status(400).json({ error: "eventUrl parameter is required" });
+  if (!eventUrl && !eventId) {
+    return res.status(400).json({ error: "eventUrl or eventId parameter is required" });
   }
 
   try {
     let result;
-    if (eventUrl.includes("stubhub.")) {
+    if (eventUrl.includes("tixstock") || eventId) {
+      result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
+    } else if (eventUrl.includes("stubhub.")) {
       result = await fetchStubhubManifestSections({ eventUrl });
     } else if (eventUrl.includes("gigsberg.")) {
       result = await fetchGigsbergManifestSections({ eventUrl });
@@ -288,6 +296,7 @@ router.post("/queries", async (req, res) => {
   const isGigsberg = eventUrl.includes("gigsberg.");
   const isVivid = eventUrl.includes("vividseats.");
   const isTicombo = eventUrl.includes("ticombo.");
+  const isTixstock = eventUrl.includes("tixstock") || eventUrl.includes("tx-trade") || (req.body.site === "tixstock");
   const trimmedOrderNo = (orderNo || "").trim();
 
   // Extract Gigsberg event ID from URL (show-251478 → 251478)
@@ -321,7 +330,16 @@ router.post("/queries", async (req, res) => {
           status: "FINDING",
         };
 
-        if (isTicombo) {
+        if (isTixstock) {
+          updateData.tixstockEventUrl = eventUrl;
+          updateData.tixstockSection = section || null;
+          updateData.tixstockPrice = null;
+          updateData.tixstockCurrency = null;
+          updateData.tixstockFoundSection = null;
+          updateData.tixstockPlacesCount = null;
+          updateData.tixstockTotalPlacesCount = null;
+          updateData.tixstockError = null;
+        } else if (isTicombo) {
           updateData.ticomboEventUrl = eventUrl;
           updateData.ticomboSection = section || null;
           updateData.ticomboPrice = null;
@@ -375,7 +393,7 @@ router.post("/queries", async (req, res) => {
           data: updateData,
         });
 
-        const siteKey = isTicombo ? "ticombo" : (isVivid ? "vivid" : (isGigsberg ? "gigsberg" : (isStubHub ? "stubhub" : "viagogo")));
+        const siteKey = isTixstock ? "tixstock" : (isTicombo ? "ticombo" : (isVivid ? "vivid" : (isGigsberg ? "gigsberg" : (isStubHub ? "stubhub" : "viagogo"))));
         console.log(
           `[secondary/queries] Overwrote query ${existing.id.slice(0, 8)} — updated ${siteKey} URL/section for orderNo=${trimmedOrderNo}`
         );
@@ -403,7 +421,12 @@ router.post("/queries", async (req, res) => {
       description: description || null,
     };
 
-    if (isTicombo) {
+    if (isTixstock) {
+      createData.eventUrl = "";  // Viagogo URL empty
+      createData.section = null;
+      createData.tixstockEventUrl = eventUrl;
+      createData.tixstockSection = section || null;
+    } else if (isTicombo) {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
       createData.ticomboEventUrl = eventUrl;
@@ -875,6 +898,27 @@ router.get("/general-search/ticombo/explore", async (req, res) => {
   } catch (err) {
     console.error("[general-search/ticombo/explore] Error:", err.message);
     res.status(500).json({ error: "Failed to fetch Ticombo nearby events" });
+  }
+});
+
+/* ======================================================================
+ * GENERAL SEARCH — TixStock Explore Events
+ * GET /api/secondary/general-search/tixstock/explore?cityName=...&lat=...&lon=...&startDate=...&endDate=...&page=...
+ * ====================================================================== */
+router.get("/general-search/tixstock/explore", async (req, res) => {
+  const cityName = req.query.cityName || req.query.city || null;
+  const lat = req.query.lat ? parseFloat(req.query.lat) : null;
+  const lon = req.query.lon ? parseFloat(req.query.lon) : null;
+  const page = parseInt(req.query.page || "1", 10);
+  const startDate = req.query.startDate || req.query.from || null;
+  const endDate = req.query.endDate || req.query.to || null;
+
+  try {
+    const result = await fetchTixstockExploreEvents({ cityName, lat, lon, page, startDate, endDate });
+    res.json(result);
+  } catch (err) {
+    console.error("[general-search/tixstock/explore] Error:", err.message);
+    res.status(500).json({ error: "Failed to fetch TixStock explore events" });
   }
 });
 
