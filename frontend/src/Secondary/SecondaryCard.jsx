@@ -135,6 +135,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     vividError,
     ticomboError,
     tixstockError,
+    telegramNotify,
   } = query;
 
   // Flag code: ISO 3166-1 alpha-2 → lowercase, UK → gb
@@ -156,6 +157,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const currentPriority = query.priority ?? 5;
   const [localPriority, setLocalPriority] = useState(currentPriority);
   const [actionLoading, setActionLoading] = useState(false);
+  const [localTelegramNotify, setLocalTelegramNotify] = useState(telegramNotify ?? false);
   const [copied, setCopied] = useState(false);
 
   // Date formatting
@@ -224,6 +226,23 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   };
 
   const handleLinkClick = (e) => e.stopPropagation();
+
+  const handleTelegramNotifyToggle = useCallback(async (e) => {
+    e.stopPropagation();
+    const newValue = !localTelegramNotify;
+    setLocalTelegramNotify(newValue);
+    try {
+      await apiFetch(`/secondary/queries/${query.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ telegramNotify: newValue }),
+      });
+      onRefresh?.();
+    } catch (err) {
+      console.error("Failed to update telegramNotify:", err);
+      setLocalTelegramNotify(!newValue);
+    }
+  }, [query.id, localTelegramNotify, onRefresh]);
 
   // Site-specific section display matching bestSite
   const requestedSection = (() => {
@@ -392,19 +411,43 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           )}
         </div>
 
-        {/* Col 4: Link */}
-        {bestLink && (
-          <a
-            href={bestLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.eventLink}
-            onClick={handleLinkClick}
-            title="Bilete git"
+        {/* Col 4: Notify toggle + Link */}
+        <div className="flex flex-col items-center justify-center gap-1">
+          {/* Notification toggle (on top) */}
+          <button
+            onClick={handleTelegramNotifyToggle}
+            title={localTelegramNotify ? "Bildirim: AÇIK" : "Bildirim: KAPALI"}
+            style={{
+              fontSize: "18px",
+              padding: "5px 8px",
+              borderRadius: "8px",
+              border: "1px solid",
+              borderColor: localTelegramNotify ? "rgba(16, 185, 129, 0.5)" : "rgba(255,255,255,0.15)",
+              backgroundColor: localTelegramNotify ? "rgba(16, 185, 129, 0.15)" : "rgba(255,255,255,0.05)",
+              boxShadow: localTelegramNotify ? "0 0 12px rgba(16, 185, 129, 0.4)" : "none",
+              color: localTelegramNotify ? "#10b981" : "rgba(255,255,255,0.3)",
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              lineHeight: 1,
+            }}
           >
-            ↗
-          </a>
-        )}
+            {localTelegramNotify ? "🔔" : "🔕"}
+          </button>
+
+          {/* Redirect button (below) */}
+          {bestLink && (
+            <a
+              href={bestLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.eventLink}
+              onClick={handleLinkClick}
+              title="Bilete git"
+            >
+              ↗
+            </a>
+          )}
+        </div>
       </div>
 
       {/* ═══ Priority dots — above footer ═══ */}

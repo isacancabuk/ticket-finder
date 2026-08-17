@@ -601,6 +601,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
       seanceId,
       seanceDate,
       priority,
+      telegramNotify,
     } = req.body;
 
     const updateData = {};
@@ -739,6 +740,11 @@ router.patch("/:id", requireAuth, async (req, res) => {
         }
         updateData.priority = parsedPriority;
       }
+    }
+
+    // ── Accept telegramNotify (boolean toggle) ────
+    if (telegramNotify !== undefined) {
+      updateData.telegramNotify = !!telegramNotify;
     }
 
     // ── Update database ────

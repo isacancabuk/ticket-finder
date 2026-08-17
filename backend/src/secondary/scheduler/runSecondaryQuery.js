@@ -6,6 +6,8 @@ import { fetchGigsbergAvailability } from "../fetch/fetchGigsbergAvailability.js
 import { fetchVividAvailability } from "../fetch/fetchVividAvailability.js";
 import { fetchTicomboAvailability } from "../fetch/fetchTicomboAvailability.js";
 import { fetchTixstockAvailability } from "../fetch/fetchTixstockAvailability.js";
+import { sendSecondaryTelegramMessage } from "../services/sendSecondaryTelegramMessage.js";
+import { buildSecondaryTelegramMessage } from "../services/buildSecondaryTelegramMessage.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
@@ -179,10 +181,24 @@ export async function runSecondaryQuery(query, site = "viagogo") {
       if (result.foundQuantity !== undefined) updateData.foundQuantity = result.foundQuantity;
     }
 
-    await prisma.secondaryQuery.update({
+    const updatedQuery = await prisma.secondaryQuery.update({
       where: { id },
       data: updateData,
     });
+
+    // ── Telegram notification for secondary queries ──────────────
+    // Notify only when:
+    //   1. telegramNotify is enabled for this query
+    //   2. Previous state was NOT available, now it IS available
+    if (query.telegramNotify && !query.isAvailable && isAvailableOverall) {
+      try {
+        const message = buildSecondaryTelegramMessage(updatedQuery);
+        await sendSecondaryTelegramMessage(message);
+        console.log(`    📩 Telegram bildirimi gönderildi (secondary)`);
+      } catch (notifyErr) {
+        console.error(`    ⚠️ Telegram bildirim hatası:`, notifyErr.message);
+      }
+    }
 
     // Log the check result
     await prisma.secondaryCheckResult.create({

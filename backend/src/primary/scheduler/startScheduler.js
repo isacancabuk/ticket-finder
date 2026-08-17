@@ -426,6 +426,10 @@ export function startScheduler(
       // ── Per-query notification decisions ────────────────────
       for (const result of results) {
         try {
+          // Skip if notifications are disabled for this query
+          if (result.updatedQuery && result.updatedQuery.telegramNotify === false) {
+            continue;
+          }
           const decision = buildNotificationDecision(result);
           if (decision.shouldNotify) {
             const message = await buildTelegramMessage(result.updatedQuery);

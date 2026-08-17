@@ -65,6 +65,7 @@ model Query {
   description       String?                     // optional free-text note / description
   fifaProductId     String?                     // cached FIFA product ID to avoid repeated HTML parsing
   priority          Int          @default(5)    // 0-10, higher = checked more frequently
+  telegramNotify    Boolean      @default(true) // Telegram notification toggle (default ON for primary)
 
   isActive          Boolean      @default(true)
 
@@ -207,6 +208,7 @@ model SecondaryQuery {
   ticomboError        String?
   tixstockError       String?
 
+  telegramNotify    Boolean      @default(false)    // Telegram bildirim açık/kapalı (secondary default: kapalı)
   priority          Int          @default(5)        // 0-10, higher = checked more frequently
 
   createdAt         DateTime     @default(now())

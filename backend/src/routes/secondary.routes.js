@@ -524,7 +524,7 @@ router.delete("/queries/:id", async (req, res) => {
 router.patch("/queries/:id", async (req, res) => {
   const {
     priority, section, minSeats, maxPrice, salePrice, saleCurrency,
-    saleSite, orderNo, description,
+    saleSite, orderNo, description, telegramNotify,
     stubhubSection, stubhubEventUrl,
     gigsbergSection, gigsbergEventUrl,
     vividSection, vividEventUrl,
@@ -537,6 +537,7 @@ router.patch("/queries/:id", async (req, res) => {
     const p = parseInt(priority, 10);
     if (!isNaN(p) && p >= 0 && p <= 10) updateData.priority = p;
   }
+  if (telegramNotify !== undefined) updateData.telegramNotify = !!telegramNotify;
   if (section !== undefined) updateData.section = section || null;
   if (stubhubSection !== undefined) updateData.stubhubSection = stubhubSection || null;
   if (stubhubEventUrl !== undefined) updateData.stubhubEventUrl = stubhubEventUrl || "";
