@@ -113,7 +113,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
         }
         setSection(data.section || "");
         setNote(data.description || "");
-        setMaxPrice("");
+        setMaxPrice(data.maxPrice != null ? String(data.maxPrice) : "");
         // Auto-fill date filter with ±1 day margin for timezone / local date accuracy
         if (data.eventDate) {
           const cleanDate = data.eventDate.slice(0, 10);
