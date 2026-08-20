@@ -100,25 +100,69 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
     const venueConfig =
       indexData?.grid?.venueMapData?.venueConfiguration ||
       indexData?.venueMapData?.venueConfiguration ||
+      indexData?.venueMapConfiguration ||
       indexData?.venueConfiguration ||
       null;
 
-    if (!venueConfig || typeof venueConfig !== "object") {
-      return {
-        success: false,
-        error: "venueConfiguration not found in index-data",
-      };
-    }
-
-    // Collect unique section names
     const seen = new Set();
     const sections = [];
 
-    for (const entry of Object.values(venueConfig)) {
-      const name = entry.sectionName;
-      if (!name || seen.has(name)) continue;
-      seen.add(name);
+    const addSection = (rawName) => {
+      if (!rawName || typeof rawName !== "string") return;
+      const name = rawName.trim();
+      if (!name) return;
+      const key = name.toUpperCase();
+      if (seen.has(key)) return;
+      seen.add(key);
       sections.push({ code: name, name });
+    };
+
+    // 1. Extract from venueConfiguration (stadium map)
+    if (venueConfig && typeof venueConfig === "object") {
+      for (const entry of Object.values(venueConfig)) {
+        addSection(entry.sectionName);
+      }
+    }
+
+    // 2. Extract from active listing items in grid
+    const items = indexData?.grid?.items || indexData?.items || [];
+    if (Array.isArray(items)) {
+      for (const item of items) {
+        addSection(item.section);
+        addSection(item.rawSectionName);
+        addSection(item.sectionName);
+        addSection(item.ticketClassName);
+      }
+    }
+
+    // 3. Extract from ticketTypeGroups
+    const groups = indexData?.ticketTypeGroups || [];
+    if (Array.isArray(groups)) {
+      for (const group of groups) {
+        addSection(group.name);
+        addSection(group.description);
+      }
+    }
+
+    // 4. Extract from GA section descriptions
+    const gaDescs = indexData?.gaSectionDescriptions;
+    if (gaDescs && typeof gaDescs === "object") {
+      for (const val of Object.values(gaDescs)) {
+        if (typeof val === "string") addSection(val);
+      }
+    }
+
+    // 5. Fallback for General Admission only events
+    if (sections.length === 0 && indexData?.isGeneralAdmissionOnly) {
+      addSection("General Admission");
+      addSection("Standing");
+    }
+
+    if (sections.length === 0) {
+      return {
+        success: false,
+        error: "Bölüm bilgisi bulunamadı (Harita veya liste boş)",
+      };
     }
 
     // Sort using semantic classification helper

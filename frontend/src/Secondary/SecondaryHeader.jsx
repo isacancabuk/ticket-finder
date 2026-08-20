@@ -268,7 +268,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
     }
 
     try {
-      let reqUrl = `/secondary/manifest-sections?eventUrl=${encodeURIComponent(eventUrl || "")}`;
+      let reqUrl = `/secondary/manifest-sections?site=${encodeURIComponent(site)}&eventUrl=${encodeURIComponent(eventUrl || "")}`;
       if (eventId) reqUrl += `&eventId=${encodeURIComponent(eventId)}`;
       if (mapUrl) reqUrl += `&mapUrl=${encodeURIComponent(mapUrl)}`;
 
@@ -483,7 +483,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
     setPickerSections([]);
 
     try {
-      let reqUrl = `/secondary/manifest-sections?eventUrl=${encodeURIComponent(selectedEventUrl || "")}`;
+      let reqUrl = `/secondary/manifest-sections?site=${encodeURIComponent(site)}&eventUrl=${encodeURIComponent(selectedEventUrl || "")}`;
       if (selectedEventId) reqUrl += `&eventId=${encodeURIComponent(selectedEventId)}`;
       if (selectedEventMapUrl) reqUrl += `&mapUrl=${encodeURIComponent(selectedEventMapUrl)}`;
 

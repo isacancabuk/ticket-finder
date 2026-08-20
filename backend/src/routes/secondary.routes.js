@@ -217,6 +217,7 @@ router.get("/manifest-sections", async (req, res) => {
   const eventUrl = (req.query.eventUrl || "").trim();
   const eventId = (req.query.eventId || "").trim();
   const mapUrl = (req.query.mapUrl || "").trim();
+  const site = (req.query.site || "").toLowerCase().trim();
 
   if (!eventUrl && !eventId) {
     return res.status(400).json({ error: "eventUrl or eventId parameter is required" });
@@ -224,16 +225,21 @@ router.get("/manifest-sections", async (req, res) => {
 
   try {
     let result;
-    if (eventUrl.includes("tixstock") || eventId) {
+    if (site === "tixstock" || eventUrl.includes("tixstock") || eventUrl.includes("tx-trade")) {
       result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
-    } else if (eventUrl.includes("stubhub.")) {
+    } else if (site === "stubhub" || eventUrl.includes("stubhub.")) {
       result = await fetchStubhubManifestSections({ eventUrl });
-    } else if (eventUrl.includes("gigsberg.")) {
+    } else if (site === "gigsberg" || eventUrl.includes("gigsberg.")) {
       result = await fetchGigsbergManifestSections({ eventUrl });
-    } else if (eventUrl.includes("vividseats.")) {
+    } else if (site === "vivid" || eventUrl.includes("vividseats.")) {
       result = await fetchVividManifestSections({ eventUrl });
-    } else if (eventUrl.includes("ticombo.")) {
+    } else if (site === "ticombo" || eventUrl.includes("ticombo.")) {
       result = await fetchTicomboManifestSections({ eventUrl });
+    } else if (site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("/E-") || eventUrl.includes("E-")) {
+      result = await fetchViagogoManifestSections({ eventUrl });
+    } else if (eventId && !eventUrl) {
+      // Fallback: if only eventId is given without URL, assume TixStock
+      result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
     } else {
       result = await fetchViagogoManifestSections({ eventUrl });
     }

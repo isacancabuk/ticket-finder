@@ -144,6 +144,28 @@ async function viagogoSearchGet(query) {
   }
 }
 
+function getEventTimestamp(item) {
+  // 1. Check exact timestamp if provided by Viagogo common metadata
+  const ts = item.eventMetadata?.common?.eventStartDateTime;
+  if (typeof ts === "number" && ts > 0) return ts;
+  if (typeof ts === "string" && !isNaN(Number(ts))) return Number(ts);
+
+  // 2. Parse formatted date strings
+  const isoDate = parseViagogoDate(
+    item.formattedDate || item.formattedDateWithoutYear || item.formattedDateWithDayOfWeek
+  );
+  if (isoDate) {
+    const time =
+      item.formattedTime && item.formattedTime.includes(":")
+        ? item.formattedTime
+        : "00:00";
+    const d = new Date(`${isoDate}T${time}:00Z`);
+    if (!isNaN(d.getTime())) return d.getTime();
+  }
+
+  return Infinity;
+}
+
 /* ======================================================================
  * Normalize a Viagogo event item to the common frontend format
  * ====================================================================== */
@@ -157,6 +179,7 @@ function normalizeEvent(item) {
   const locParts = (item.formattedVenueLocation || "").split(", ");
   const city = locParts[0] || item.venueCity || "";
   const country = locParts.slice(1).join(", ") || item.countryName || "";
+  const parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
 
   return {
     id: item.eventId,
@@ -175,6 +198,7 @@ function normalizeEvent(item) {
     eventUrl: item.url || null,
     isTbd: item.isTbd || false,
     countdown: item.eventCountdownMessage || null,
+    eventDate: parsedDate || "",
   };
 }
 
@@ -187,6 +211,9 @@ export async function fetchViagogoEvents(query, page = 1, options = {}) {
   const { dateFrom = null, dateTo = null } = options;
 
   let rawItems = await viagogoSearchGet(query);
+
+  // Sort chronologically by date & time
+  rawItems.sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
 
   // Filter by Date Range if specified
   if (dateFrom || dateTo) {
