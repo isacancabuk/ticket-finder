@@ -4,35 +4,46 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 50;
+  z-index: 999;
 }
 
 .pickerDropdown {
   position: absolute;
-  top: 0;
-  left: 100%;
-  margin-left: 8px;
+  top: calc(100% + 8px);
+  right: 0;
   width: 320px;
   max-height: 380px;
-  background: var(--bg-modal);
+  background: var(--bg-modal, #181920);
   border: 1px solid var(--border-modal);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  border-radius: 12px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  z-index: 60;
-  animation: pickerSlideIn 0.18s ease;
+  z-index: 1000;
+  animation: pickerSlideIn 0.15s ease-out;
   overflow: hidden;
+}
+
+:root[data-theme="light"] .pickerDropdown {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+:root[data-theme="dark"] .pickerDropdown {
+  background: #1c1d24;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 @keyframes pickerSlideIn {
   from {
     opacity: 0;
-    transform: translateX(-6px);
+    transform: translateY(-6px);
   }
+
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 

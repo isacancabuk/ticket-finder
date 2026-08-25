@@ -4,9 +4,6 @@ import { apiFetch } from "../api";
 import PrimaryHeader from "./PrimaryHeader";
 import PrimaryMain from "./PrimaryMain";
 import PrimaryQueryModal from "./PrimaryQueryModal";
-import ThemeToggle from "../Shared/ThemeToggle";
-import AdminToggle from "../Shared/AdminToggle";
-import PageNavToggle from "../Shared/PageNavToggle";
 
 export function PrimaryLayout() {
   const queries = useLoaderData();
@@ -77,15 +74,12 @@ export function PrimaryLayout() {
   }, []);
 
   return (
-    <main className="min-h-screen w-full flex flex-col items-center bg-[var(--bg-app)] text-[var(--text-app)]">
-      <ThemeToggle />
-      <AdminToggle />
-      <PageNavToggle />
+    <div className="w-full flex flex-col items-center py-6 px-4 md:px-8">
       <PrimaryHeader />
       <PrimaryMain queries={queries} onCardClick={handleCardClick} />
       {selectedQuery && (
         <PrimaryQueryModal query={selectedQuery} onClose={handleCloseModal} />
       )}
-    </main>
+    </div>
   );
 }

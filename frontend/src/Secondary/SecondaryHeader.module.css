@@ -17,12 +17,134 @@
   flex-direction: column;
   align-items: center;
   justify-content: start;
-  padding: 40px 20px 24px;
+  padding: 20px 0 0;
+  position: relative;
+  z-index: 25;
+}
+
+/* ===== Form Panel (Collapsible Card Frame) ===== */
+.inputPanel {
+  width: 1000px;
+  max-width: 100%;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: visible;
+  transition: all 0.25s ease;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+
+.panelHeader:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+:root[data-theme="light"] .panelHeader:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.panelTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panelLogo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.panelHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panelTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.2px;
+}
+
+.panelSubtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.toggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.toggleBtn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="light"] .toggleBtn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.toggleIcon {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  display: block;
+}
+
+.toggleIconOpen {
+  transform: rotate(180deg);
+}
+
+.panelBody {
+  padding: 20px;
+  border-top: 1px solid var(--border-card);
+  animation: expandPanel 0.25s ease-out forwards;
+}
+
+@keyframes expandPanel {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 4-column grid exactly like the main page */
 .formGrid {
-  width: 1000px;
+  width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr;
   gap: 20px;
@@ -100,181 +222,234 @@
   padding: 10px;
 }
 
-/* ===== Filter Bar ===== */
-.filterBar {
+/* ═══════════════════════════════════════════════════
+   Discovery & General Search Framed Panel
+   ═══════════════════════════════════════════════════ */
+.discoveryPanel {
   width: 1000px;
+  max-width: 100%;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: visible;
+  margin-bottom: 20px;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+  position: relative;
+  z-index: 30;
+}
+
+.discoveryHeader {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0 16px;
-  margin: 0 auto;
+  justify-content: space-between;
+  padding: 14px 20px;
   flex-wrap: wrap;
+  gap: 12px;
 }
 
-.filterLabel {
+.discoveryTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.discoveryLogo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.discoveryHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.discoveryTitle {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.2px;
+}
+
+.discoverySubtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* ─── Edge-to-Edge Segmented Site Selection Bar ─── */
+.discoverySitesRow {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: 100%;
+  border-top: 1px solid var(--border-card);
+  background: rgba(0, 0, 0, 0.12);
+  box-sizing: border-box;
+}
+
+/* When no site is open, clip the bottom hover corners to match the card frame */
+.discoverySitesRow:last-child {
+  border-bottom-left-radius: 13px;
+  border-bottom-right-radius: 13px;
+  overflow: hidden;
+}
+
+:root[data-theme="light"] .discoverySitesRow {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.siteSegmentBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border: none;
+  border-right: 1px solid var(--border-card);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-muted);
-  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  position: relative;
+  box-sizing: border-box;
 }
 
+.siteSegmentBtn:last-child {
+  border-right: none;
+}
+
+.siteSegmentLogo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+:root[data-theme="light"] .siteSegmentLogo {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.siteSegmentLabel {
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.1px;
+}
+
+.siteSegmentBtn:hover {
+  background: var(--pill-bg, rgba(255, 255, 255, 0.06));
+  color: var(--pill-color, var(--text-primary));
+  box-shadow: inset 0 0 16px var(--pill-glow, rgba(0, 0, 0, 0.1));
+}
+
+.siteSegmentBtn:hover .siteSegmentLogo {
+  transform: scale(1.1);
+}
+
+/* Active / Selected Segment */
+.siteSegmentBtnActive {
+  background: var(--pill-bg, rgba(255, 255, 255, 0.12)) !important;
+  color: var(--pill-color, var(--text-primary)) !important;
+  box-shadow: inset 0 -3px 0 var(--pill-color), inset 0 0 20px var(--pill-glow) !important;
+  font-weight: 700;
+}
+
+.siteSegmentBtnActive .siteSegmentLogo {
+  transform: scale(1.12);
+}
+
+/* Date Filter Button */
 .filterPill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  border: 1.5px solid var(--border-input);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
+  box-sizing: border-box;
+}
+
+:root[data-theme="light"] .filterPill {
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  color: var(--text-secondary);
+}
+
+.filterPillIcon {
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  margin-right: 2px;
+}
+
+.filterPillText {
+  letter-spacing: 0.1px;
 }
 
 .filterPill:hover {
-  border-color: var(--text-secondary);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"] .filterPill:hover {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.12);
   color: var(--text-primary);
 }
 
 .filterPillActive {
-  border-color: #305bce;
-  background: rgba(48, 91, 206, 0.1);
-  color: #305bce;
+  border-color: var(--text-info) !important;
+  background: rgba(48, 91, 206, 0.12) !important;
+  color: var(--text-info) !important;
+  box-shadow: 0 2px 8px rgba(48, 91, 206, 0.15);
 }
 
-.filterPillActive:hover {
-  background: rgba(48, 91, 206, 0.15);
-}
-
-.filterPillX {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
+.filterPillClear {
+  margin-left: 6px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: rgba(48, 91, 206, 0.2);
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.filterDatePicker {
+  color: var(--text-info);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  border: 1.5px solid var(--border-input);
-  background: transparent;
-  transition: border-color 0.2s ease;
-}
-
-.filterDatePicker:hover,
-.filterDatePicker:focus-within {
-  border-color: #305bce;
-}
-
-.filterDateLabel {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.filterDateInput {
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text-primary);
-  font-size: 13px;
-  font-family: 'Segoe UI', sans-serif;
-  cursor: pointer;
-  width: 130px;
-}
-
-.filterDateInput::-webkit-calendar-picker-indicator {
-  filter: invert(0.6);
-  cursor: pointer;
-}
-
-/* ===== Empty State ===== */
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 32px 20px;
-  width: 100%;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.emptyStateContainer {
-  padding: 24px 0;
-  text-align: center;
+:root[data-theme="light"] .filterPillClear {
+  background: rgba(48, 91, 206, 0.15);
+  color: var(--text-info);
 }
 
-.emptyStateText {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-/* ─── General Search Site Buttons ─── */
-.generalSearchSites {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.generalSearchSiteBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 20px;
-  min-width: 110px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  color: var(--text-secondary, #aab2bd);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.generalSearchSiteBtn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-
-.generalSearchSiteBtn:active {
-  transform: translateY(-1px);
-}
-
-.generalSearchSiteLogo {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  padding: 4px;
-  transition: transform 0.25s ease;
-}
-
-.generalSearchSiteBtn:hover .generalSearchSiteLogo {
-  transform: scale(1.08);
+.filterPillClear:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: var(--text-danger);
+  transform: scale(1.1);
 }
 
 /* ═══════════════════════════════════════════════════
@@ -282,33 +457,44 @@
    ═══════════════════════════════════════════════════ */
 .mainSection {
   width: 1000px;
+  max-width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 20px;
-  border: 2px solid var(--border-input);
-  border-radius: 10px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  margin-bottom: 24px;
   position: relative;
 }
 
 .closeResultsBtn {
   position: absolute;
-  top: 8px;
-  right: 10px;
-  background: none;
-  border: none;
+  top: 12px;
+  right: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   color: var(--text-muted);
-  font-size: 18px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  line-height: 1;
   transition: all 0.2s ease;
-  z-index: 1;
 }
+
 .closeResultsBtn:hover {
   color: var(--text-danger);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(239, 68, 68, 0.15);
+  border-color: var(--text-danger);
 }
 
 /* ===== Results Header ===== */
@@ -769,8 +955,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ===== Responsive ===== */

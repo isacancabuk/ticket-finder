@@ -432,6 +432,12 @@ export function startScheduler(
           }
           const decision = buildNotificationDecision(result);
           if (decision.shouldNotify) {
+            const queryName = result.updatedQuery?.eventName || result.eventName || "Query";
+            const queryIdShort = (result.id || result.queryId || "").slice(0, 8);
+            const foundSec = result.updatedQuery?.foundSection || result.currentFoundSection || "—";
+            console.log(
+              `[scheduler-${lane}] 📢 Notification triggered (${decision.reason}) for "${queryName}" (${queryIdShort}) → Section: ${foundSec}`,
+            );
             const message = await buildTelegramMessage(result.updatedQuery);
             await sendTelegramMessage(message);
           }

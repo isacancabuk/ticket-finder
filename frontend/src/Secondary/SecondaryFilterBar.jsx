@@ -1,3 +1,4 @@
+import { useState, useCallback, useMemo } from "react";
 import styles from "../Shared/FilterBar.module.css";
 
 const STATUS_COUNTER_CONFIG = [
@@ -33,11 +34,6 @@ const TICKET_COUNT_CONFIG = [
   { key: "500+", label: "500+", color: "#f59e0b" },
 ];
 
-const PROFIT_SORTS = [
-  { label: "↓ En Yüksek", value: "HIGH" },
-  { label: "↑ En Düşük", value: "LOW" },
-];
-
 // Helper to toggle a value in a Set (immutable)
 function toggleInSet(set, value) {
   const next = new Set(set);
@@ -52,6 +48,8 @@ function toggleInSet(set, value) {
 export default function SecondaryFilterBar({
   filterState,
   onFilterChange,
+  matchCount = 0,
+  totalCount = 0,
   statusCounts = {},
   countryCounts = {},
   saleSiteCounts = {},
@@ -70,6 +68,25 @@ export default function SecondaryFilterBar({
     sortByProfit,
     primarySort,
   } = filterState;
+
+  // Collapsible state persisted in localStorage (closed by default)
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return localStorage.getItem("secondary_filters_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleOpen = useCallback(() => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("secondary_filters_open", String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const handleChange = (changes) => {
     onFilterChange((prev) => ({ ...prev, ...changes }));
@@ -92,8 +109,8 @@ export default function SecondaryFilterBar({
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data
-  const sortedCountryKeys = [...new Set([...ALL_COUNTRIES, ...Object.keys(countryCounts)])]
-    .sort((a, b) => {
+  const sortedCountryKeys = useMemo(() => {
+    return [...new Set([...ALL_COUNTRIES, ...Object.keys(countryCounts)])].sort((a, b) => {
       const iA = ALL_COUNTRIES.indexOf(a);
       const iB = ALL_COUNTRIES.indexOf(b);
       if (iA !== -1 && iB !== -1) return iA - iB;
@@ -101,9 +118,10 @@ export default function SecondaryFilterBar({
       if (iB !== -1) return 1;
       return a.localeCompare(b);
     });
+  }, [countryCounts]);
 
-  const sortedSaleSiteKeys = [...new Set([...ALL_SALE_SITES, ...Object.keys(saleSiteCounts)])]
-    .sort((a, b) => {
+  const sortedSaleSiteKeys = useMemo(() => {
+    return [...new Set([...ALL_SALE_SITES, ...Object.keys(saleSiteCounts)])].sort((a, b) => {
       const iA = ALL_SALE_SITES.indexOf(a);
       const iB = ALL_SALE_SITES.indexOf(b);
       if (iA !== -1 && iB !== -1) return iA - iB;
@@ -111,164 +129,317 @@ export default function SecondaryFilterBar({
       if (iB !== -1) return 1;
       return a.localeCompare(b);
     });
+  }, [saleSiteCounts]);
+
+  // Compute active filters list for the "GÖSTERİLİYOR" summary bar
+  const activeFilters = useMemo(() => {
+    const list = [];
+
+    if (searchQuery.trim()) {
+      list.push({
+        id: "search",
+        label: `"${searchQuery.trim()}"`,
+        color: "#38bdf8",
+        onRemove: () => handleChange({ searchQuery: "" }),
+      });
+    }
+
+    selectedCountries.forEach((cKey) => {
+      list.push({
+        id: `country-${cKey}`,
+        label: COUNTRY_LABELS[cKey] || cKey,
+        color: "#f59e0b",
+        onRemove: () => handleChange({ selectedCountries: toggleInSet(selectedCountries, cKey) }),
+      });
+    });
+
+    selectedSaleSites.forEach((sKey) => {
+      list.push({
+        id: `salesite-${sKey}`,
+        label: sKey,
+        color: "#a855f7",
+        onRemove: () => handleChange({ selectedSaleSites: toggleInSet(selectedSaleSites, sKey) }),
+      });
+    });
+
+    selectedTicketCounts.forEach((tKey) => {
+      const found = TICKET_COUNT_CONFIG.find((c) => c.key === tKey);
+      list.push({
+        id: `ticket-${tKey}`,
+        label: found ? found.label : `${tKey} Bilet`,
+        color: found ? found.color : "#3b82f6",
+        onRemove: () => handleChange({ selectedTicketCounts: toggleInSet(selectedTicketCounts, tKey) }),
+      });
+    });
+
+    selectedStatuses.forEach((stKey) => {
+      const found = STATUS_COUNTER_CONFIG.find((c) => c.key === stKey);
+      list.push({
+        id: `status-${stKey}`,
+        label: found ? found.label : stKey,
+        color: found ? found.color : "#10b981",
+        onRemove: () => handleChange({ selectedStatuses: toggleInSet(selectedStatuses, stKey) }),
+      });
+    });
+
+    return list;
+  }, [
+    searchQuery,
+    selectedCountries,
+    selectedSaleSites,
+    selectedTicketCounts,
+    selectedStatuses,
+  ]);
+
+  const activeFilterCount = activeFilters.length;
 
   return (
     <div className={styles.filterContainer}>
-      {/* Row 1: Search + Sort Toggles + Clear */}
-      <div className={styles.topRow}>
-        <input
-          type="text"
-          className={styles.searchInput}
-          placeholder="Order No. veya Etkinlik Adı ile ara..."
-          value={searchQuery}
-          onChange={(e) => handleChange({ searchQuery: e.target.value })}
-        />
-        <button
-          type="button"
-          className={`${styles.sortToggle} ${primarySort === "date" ? styles.sortToggleActive : ""}`}
-          onClick={() => {
-            if (primarySort === "date") {
-              handleChange({ sortDateAsc: !sortDateAsc });
-            } else {
-              handleChange({ primarySort: "date" });
-            }
-          }}
-          title="Tarihe göre sırala"
-        >
-          <span className={styles.sortToggleIcon}>{sortDateAsc ? "↑" : "↓"}</span>
-          <span className={styles.sortToggleLabel}>
-            {sortDateAsc ? "Eski" : "Yeni"}
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`${styles.sortToggle} ${primarySort === "profit" ? styles.sortTogglePrimary : ""}`}
-          onClick={() => {
-            if (primarySort === "profit") {
-              handleChange({ sortByProfit: sortByProfit === "HIGH" ? "LOW" : "HIGH" });
-            } else {
-              handleChange({ primarySort: "profit" });
-            }
-          }}
-          title="Kâra göre sırala"
-        >
-          <span className={styles.sortToggleIcon}>
-            {sortByProfit === "HIGH" ? "↓" : "↑"}
-          </span>
-          <span className={styles.sortToggleLabel}>
-            {sortByProfit === "HIGH" ? "En Yüksek" : "En Düşük"}
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.clearButton}
-          onClick={handleClearFilters}
-          title="Filtreleri Temizle"
-        >
-          Temizle
-        </button>
-      </div>
+      {/* Top Section: Search, Sorts, Clear & Showing Bar */}
+      <div className={styles.filterTopSection}>
+        {/* Row 1: Search + Sort Toggles + Clear + Toggle Button */}
+        <div className={styles.topRow}>
+          <input
+            type="text"
+            className={styles.searchInput}
+            placeholder="Order No. veya Etkinlik Adı ile ara..."
+            value={searchQuery}
+            onChange={(e) => handleChange({ searchQuery: e.target.value })}
+          />
 
-      {/* Row 2: Badge Filter Groups */}
-      <div className={styles.badgeSection}>
-        {/* Country Badges */}
-        <div className={styles.badgeRow}>
-          {sortedCountryKeys.map((key) => {
-            const count = countryCounts[key] || 0;
-            const isActive = selectedCountries.has(key);
-            const isDisabled = countryExistence ? !countryExistence.has(key) : count === 0;
-            return (
-              <button
-                key={key}
-                className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
-                style={{ "--badge-color": "#d97706" }}
-                onClick={() => {
-                  if (isDisabled) return;
-                  handleChange({ selectedCountries: toggleInSet(selectedCountries, key) });
-                }}
-              >
-                <span className={styles.filterBadgeDot} style={{ background: "#d97706" }} />
-                <span className={styles.filterBadgeCount}>{count}</span>
-                <span className={styles.filterBadgeLabel}>
-                  {COUNTRY_LABELS[key] || key}
+          <button
+            type="button"
+            className={`${styles.sortToggle} ${primarySort === "date" ? styles.sortToggleActive : ""}`}
+            onClick={() => {
+              if (primarySort === "date") {
+                handleChange({ sortDateAsc: !sortDateAsc });
+              } else {
+                handleChange({ primarySort: "date" });
+              }
+            }}
+            title="Tarihe göre sırala"
+          >
+            <span className={styles.sortToggleIcon}>{sortDateAsc ? "↑" : "↓"}</span>
+            <span className={styles.sortToggleLabel}>
+              {sortDateAsc ? "Eski" : "Yeni"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.sortToggle} ${primarySort === "profit" ? styles.sortTogglePrimary : ""}`}
+            onClick={() => {
+              if (primarySort === "profit") {
+                handleChange({ sortByProfit: sortByProfit === "HIGH" ? "LOW" : "HIGH" });
+              } else {
+                handleChange({ primarySort: "profit" });
+              }
+            }}
+            title="Kâra göre sırala"
+          >
+            <span className={styles.sortToggleIcon}>
+              {sortByProfit === "HIGH" ? "↓" : "↑"}
+            </span>
+            <span className={styles.sortToggleLabel}>
+              {sortByProfit === "HIGH" ? "En Yüksek" : "En Düşük"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.clearButton}
+            onClick={handleClearFilters}
+            title="Filtreleri Temizle"
+          >
+            Temizle
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.filterToggleBtn} ${isOpen ? styles.filterToggleBtnActive : ""}`}
+            onClick={toggleOpen}
+            title={isOpen ? "Filtreleri Gizle" : "Filtreleri Göster"}
+            aria-label={isOpen ? "Filtreleri Gizle" : "Filtreleri Göster"}
+          >
+            <span>Filtreler</span>
+            {activeFilterCount > 0 && !isOpen && (
+              <span className={styles.activeBadgeCount}>({activeFilterCount})</span>
+            )}
+            <svg
+              className={`${styles.toggleIcon} ${isOpen ? styles.toggleIconOpen : ""}`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Showing / Active Filters Bar */}
+        <div className={styles.showingBar}>
+          <div className={styles.showingLeft}>
+            <span className={styles.showingTitle}>GÖSTERİLİYOR</span>
+            {activeFilters.length === 0 ? (
+              <span className={styles.showingEmptyText}>Tüm sorgular listeleniyor</span>
+            ) : (
+              activeFilters.map((filter, index) => (
+                <span key={filter.id} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                  {index > 0 && <span className={styles.plusSeparator}>+</span>}
+                  <button
+                    type="button"
+                    className={styles.activeTag}
+                    onClick={filter.onRemove}
+                    title="Filtreyi kaldır"
+                  >
+                    <span className={styles.activeTagDot} style={{ background: filter.color }} />
+                    <span>{filter.label}</span>
+                    <span className={styles.activeTagRemove}>✕</span>
+                  </button>
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              ))
+            )}
+          </div>
 
-        {/* Sale Site Badges */}
-        <div className={styles.badgeRow}>
-          {sortedSaleSiteKeys.map((key) => {
-            const count = saleSiteCounts[key] || 0;
-            const isActive = selectedSaleSites.has(key);
-            const isDisabled = saleSiteExistence ? !saleSiteExistence.has(key) : count === 0;
-            return (
-              <button
-                key={key}
-                className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
-                style={{ "--badge-color": "#8b5cf6" }}
-                onClick={() => {
-                  if (isDisabled) return;
-                  handleChange({ selectedSaleSites: toggleInSet(selectedSaleSites, key) });
-                }}
-              >
-                <span className={styles.filterBadgeDot} style={{ background: "#8b5cf6" }} />
-                <span className={styles.filterBadgeCount}>{count}</span>
-                <span className={styles.filterBadgeLabel}>{key}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Ticket Count Badges */}
-        <div className={styles.badgeRow}>
-          {TICKET_COUNT_CONFIG.map(({ key, label, color }) => {
-            const count = ticketCountCounts[key] || 0;
-            const isActive = selectedTicketCounts?.has(key) || false;
-            const isDisabled = ticketCountExistence ? !ticketCountExistence.has(key) : count === 0;
-            return (
-              <button
-                key={key}
-                className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
-                style={{ "--badge-color": color }}
-                onClick={() => {
-                  if (isDisabled) return;
-                  handleChange({ selectedTicketCounts: toggleInSet(selectedTicketCounts, key) });
-                }}
-              >
-                <span className={styles.filterBadgeDot} style={{ background: color }} />
-                <span className={styles.filterBadgeCount}>{count}</span>
-                <span className={styles.filterBadgeLabel}>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Status Badges */}
-        <div className={styles.badgeRow}>
-          {STATUS_COUNTER_CONFIG.map(({ key, label, color }) => {
-            const count = statusCounts[key] || 0;
-            const isActive = selectedStatuses.has(key);
-            const isDisabled = count === 0;
-            return (
-              <button
-                key={key}
-                className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
-                style={{ "--badge-color": color }}
-                onClick={() => {
-                  if (isDisabled) return;
-                  handleChange({ selectedStatuses: toggleInSet(selectedStatuses, key) });
-                }}
-              >
-                <span className={styles.filterBadgeDot} style={{ background: color }} />
-                <span className={styles.filterBadgeCount}>{count}</span>
-                <span className={styles.filterBadgeLabel}>{label}</span>
-              </button>
-            );
-          })}
+          <div className={styles.showingRight}>
+            <span>{matchCount} sonuç eşleşti</span>
+          </div>
         </div>
       </div>
+
+      {/* Collapsible Category Cards Breakdown */}
+      {isOpen && (
+        <div className={styles.categorySection}>
+          {/* 1. Ülkeler */}
+          <div className={styles.categoryCard}>
+            <div className={styles.categoryHeader}>
+              <span className={styles.categoryDot} style={{ background: "#f59e0b" }} />
+              <span className={styles.categoryTitle}>Ülkeler</span>
+              <span className={styles.categoryTag}>BÖLGE</span>
+            </div>
+            <div className={styles.categoryBadges}>
+              {sortedCountryKeys.map((key) => {
+                const count = countryCounts[key] || 0;
+                const isActive = selectedCountries.has(key);
+                const isDisabled = countryExistence ? !countryExistence.has(key) : count === 0;
+                return (
+                  <button
+                    key={key}
+                    className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
+                    style={{ "--badge-color": "#f59e0b" }}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleChange({ selectedCountries: toggleInSet(selectedCountries, key) });
+                    }}
+                  >
+                    <span className={styles.filterBadgeDot} style={{ background: "#f59e0b" }} />
+                    <span className={styles.filterBadgeCount}>{count}</span>
+                    <span className={styles.filterBadgeLabel}>
+                      {COUNTRY_LABELS[key] || key}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. Satış Sitesi */}
+          <div className={styles.categoryCard}>
+            <div className={styles.categoryHeader}>
+              <span className={styles.categoryDot} style={{ background: "#a855f7" }} />
+              <span className={styles.categoryTitle}>Satış sitesi</span>
+              <span className={styles.categoryTag}>PLATFORM</span>
+            </div>
+            <div className={styles.categoryBadges}>
+              {sortedSaleSiteKeys.map((key) => {
+                const count = saleSiteCounts[key] || 0;
+                const isActive = selectedSaleSites.has(key);
+                const isDisabled = saleSiteExistence ? !saleSiteExistence.has(key) : count === 0;
+                return (
+                  <button
+                    key={key}
+                    className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
+                    style={{ "--badge-color": "#a855f7" }}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleChange({ selectedSaleSites: toggleInSet(selectedSaleSites, key) });
+                    }}
+                  >
+                    <span className={styles.filterBadgeDot} style={{ background: "#a855f7" }} />
+                    <span className={styles.filterBadgeCount}>{count}</span>
+                    <span className={styles.filterBadgeLabel}>{key}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Bilet Sayısı */}
+          <div className={styles.categoryCard}>
+            <div className={styles.categoryHeader}>
+              <span className={styles.categoryDot} style={{ background: "#3b82f6" }} />
+              <span className={styles.categoryTitle}>Bilet sayısı</span>
+              <span className={styles.categoryTag}>ADET</span>
+            </div>
+            <div className={styles.categoryBadges}>
+              {TICKET_COUNT_CONFIG.map(({ key, label, color }) => {
+                const count = ticketCountCounts[key] || 0;
+                const isActive = selectedTicketCounts?.has(key) || false;
+                const isDisabled = ticketCountExistence ? !ticketCountExistence.has(key) : count === 0;
+                return (
+                  <button
+                    key={key}
+                    className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
+                    style={{ "--badge-color": color }}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleChange({ selectedTicketCounts: toggleInSet(selectedTicketCounts, key) });
+                    }}
+                  >
+                    <span className={styles.filterBadgeDot} style={{ background: color }} />
+                    <span className={styles.filterBadgeCount}>{count}</span>
+                    <span className={styles.filterBadgeLabel}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4. Bilet Durumu */}
+          <div className={styles.categoryCard}>
+            <div className={styles.categoryHeader}>
+              <span className={styles.categoryDot} style={{ background: "#10b981" }} />
+              <span className={styles.categoryTitle}>Bilet durumu</span>
+              <span className={styles.categoryTag}>DURUM</span>
+            </div>
+            <div className={styles.categoryBadges}>
+              {STATUS_COUNTER_CONFIG.map(({ key, label, color }) => {
+                const count = statusCounts[key] || 0;
+                const isActive = selectedStatuses.has(key);
+                const isDisabled = count === 0;
+                return (
+                  <button
+                    key={key}
+                    className={`${styles.filterBadge} ${isActive ? styles.filterBadgeActive : ""} ${isDisabled ? styles.filterBadgeDisabled : ""}`}
+                    style={{ "--badge-color": color }}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleChange({ selectedStatuses: toggleInSet(selectedStatuses, key) });
+                    }}
+                  >
+                    <span className={styles.filterBadgeDot} style={{ background: color }} />
+                    <span className={styles.filterBadgeCount}>{count}</span>
+                    <span className={styles.filterBadgeLabel}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

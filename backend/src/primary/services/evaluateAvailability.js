@@ -239,6 +239,13 @@ export function evaluateAvailability({
           section: singleSection,
           price: sectionResult.foundPrice,
         });
+      } else if (Array.isArray(sectionResult.matchedSections) && sectionResult.matchedSections.length > 0) {
+        for (const sec of sectionResult.matchedSections) {
+          availableSectionsWithPrice.push({
+            section: sec,
+            price: sectionResult.foundPrice,
+          });
+        }
       }
       if (sectionResult.foundPrice != null) {
         if (
@@ -254,6 +261,13 @@ export function evaluateAvailability({
           section: singleSection,
           price: sectionResult.foundPrice,
         });
+      } else if (Array.isArray(sectionResult.matchedSections) && sectionResult.matchedSections.length > 0) {
+        for (const sec of sectionResult.matchedSections) {
+          exceededSectionsWithPrice.push({
+            section: sec,
+            price: sectionResult.foundPrice,
+          });
+        }
       }
       if (
         lowestPriceExceededPrice == null ||
@@ -272,16 +286,20 @@ export function evaluateAvailability({
     foundPrice = lowestAvailablePrice;
     priceExceeded = false;
     // Sadece en ucuz fiyata sahip available section'ları göster
-    foundSections = availableSectionsWithPrice
-      .filter((e) => e.price === lowestAvailablePrice)
-      .map((e) => e.section);
+    foundSections = [...new Set(
+      availableSectionsWithPrice
+        .filter((e) => e.price === lowestAvailablePrice)
+        .map((e) => e.section)
+    )];
   } else if (lowestPriceExceededPrice != null) {
     foundPrice = lowestPriceExceededPrice;
     priceExceeded = true;
     // Sadece en ucuz fiyata sahip exceeded section'ları göster
-    foundSections = exceededSectionsWithPrice
-      .filter((e) => e.price === lowestPriceExceededPrice)
-      .map((e) => e.section);
+    foundSections = [...new Set(
+      exceededSectionsWithPrice
+        .filter((e) => e.price === lowestPriceExceededPrice)
+        .map((e) => e.section)
+    )];
   }
 
   return {
@@ -320,20 +338,18 @@ export function evaluateAvailability({
 function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false }) {
   const isBroadMode = !section;
 
-  // ── Ayrıştırılmış fiyat takip state'leri ────────────────────────
-  // Fiyatlı ve fiyatsız offer'ların karışmasını önler
+  // ── Ayrıştırılmış fiyat ve bölüm takip state'leri ────────────────────────
   let bestAvailablePrice = null;      // maxPrice altında en ucuz fiyat
   let hasAvailableNullPrice = false;   // Fiyatı olmayan ama uygun offer var mı?
   let bestPriceExceededPrice = null;   // maxPrice'ı aşan en ucuz fiyat
   let hasAnyOfferlessMatch = false;    // offerIds boş olan group eşleşmesi var mı?
 
+  const availableSectionsByPrice = new Map(); // price -> Set<sectionName>
+  const priceExceededSectionsByPrice = new Map(); // price -> Set<sectionName>
+  const nullPriceAvailableSections = new Set();
+  const offerlessAvailableSections = new Set();
+
   // ── Cross-group koltuk birleştirmesi ────────────────────────────
-  // Resale biletler farklı group'larda tek tek gelir ama aynı row'da
-  // yan yana olabilirler. minSeats>1 kontrolü tek group içinde başarısız
-  // olsa bile, cross-group birleştirmede ardışık koltuklar bulunabilir.
-  //
-  // Yapı: eligibleCrossGroupRows = Set<"sectionKey:rowId">
-  // Sadece minSeats>1 iken hesaplanır (minSeats=1 için gereksiz).
   const eligibleCrossGroupRows = new Set();
   if (minSeats > 1) {
     // Tüm group'lardan koltukları section+row bazında topla
@@ -385,17 +401,20 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
     // İki yolla geçebilir: per-group VEYA cross-group
     let sectionHasEnoughSeats = false;
     let passedViaCrossGroup = false;
+    const qualifyingSectionKeys = [];
+
     for (const sectionKey of matchingKeys) {
       const rows = places[sectionKey];
       if (!rows) continue;
 
+      let keyQualified = false;
       if (minSeats <= 1) {
         const hasAnySeat = Object.values(rows).some(
           (seatsArr) => Array.isArray(seatsArr) && seatsArr.length > 0,
         );
         if (hasAnySeat) {
+          keyQualified = true;
           sectionHasEnoughSeats = true;
-          break;
         }
       } else {
         for (const rowId of Object.keys(rows)) {
@@ -406,24 +425,30 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
 
           // Per-group kontrol (standart biletler için)
           if (hasConsecutiveSeats(seats, minSeats)) {
+            keyQualified = true;
             sectionHasEnoughSeats = true;
             break;
           }
 
           // Cross-group kontrol (resale biletler için)
-          // Bu group tek koltukluk olsa bile, cross-group'ta o row
-          // yeterli ardışık koltuğa sahipse geçebilir.
           const compositeKey = `${sectionKey}:${rowId}`;
           if (eligibleCrossGroupRows.has(compositeKey)) {
+            keyQualified = true;
             sectionHasEnoughSeats = true;
             passedViaCrossGroup = true;
             break;
           }
         }
       }
-      if (sectionHasEnoughSeats) break;
+      if (keyQualified) {
+        qualifyingSectionKeys.push(sectionKey);
+      }
     }
     if (!sectionHasEnoughSeats) continue;
+
+    const groupSectionNames = qualifyingSectionKeys
+      .map((k) => extractSectionFromKey(k))
+      .filter(Boolean);
 
     // Stage 2 & 3: offer-based matching
     if (offerIds.length > 0) {
@@ -435,9 +460,6 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         if (offer.quantities && offer.quantities.length > 0) {
           const seatsMatch = offer.quantities.some((q) => q >= minSeats);
           if (!seatsMatch) {
-            // Cross-group ile geçtiyse quantities kısıtlamasını atla
-            // (resale biletler tek tek satılır ama aynı row'daki
-            // farklı group'lardan yan yana koltuklar oluşturabilir)
             if (!passedViaCrossGroup) continue;
           }
         }
@@ -457,6 +479,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         // ── Fiyat yoksa (null) ────────────────────────────────────
         if (offerPrice == null) {
           hasAvailableNullPrice = true;
+          groupSectionNames.forEach((s) => nullPriceAvailableSections.add(s));
           continue;
         }
 
@@ -466,21 +489,29 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
           if (bestAvailablePrice === null || offerPrice < bestAvailablePrice) {
             bestAvailablePrice = offerPrice;
           }
+          if (!availableSectionsByPrice.has(offerPrice)) {
+            availableSectionsByPrice.set(offerPrice, new Set());
+          }
+          groupSectionNames.forEach((s) => availableSectionsByPrice.get(offerPrice).add(s));
         } else {
           // maxPrice aşıldı
           if (bestPriceExceededPrice === null || offerPrice < bestPriceExceededPrice) {
             bestPriceExceededPrice = offerPrice;
           }
+          if (!priceExceededSectionsByPrice.has(offerPrice)) {
+            priceExceededSectionsByPrice.set(offerPrice, new Set());
+          }
+          groupSectionNames.forEach((s) => priceExceededSectionsByPrice.get(offerPrice).add(s));
         }
       }
     } else {
       // offerIds boş → section var ama offer bilgisi yok
       hasAnyOfferlessMatch = true;
+      groupSectionNames.forEach((s) => offerlessAvailableSections.add(s));
     }
   }
 
   // ── Floor / General-Admission fallback ─────────────────────
-  // Sadece places tabanlı eşleşme hiç sonuç vermediyse sections tabanlı fallback
   if (
     bestAvailablePrice === null &&
     !hasAvailableNullPrice &&
@@ -496,6 +527,10 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         ? Object.keys(sections)
         : Object.keys(sections).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
       if (matchingKeys.length === 0) continue;
+
+      const gaSectionNames = matchingKeys
+        .map((k) => extractSectionFromKey(k))
+        .filter(Boolean);
 
       if (offerIds.length > 0) {
         for (const offerId of offerIds) {
@@ -516,6 +551,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
 
           if (offerPrice == null) {
             hasAvailableNullPrice = true;
+            gaSectionNames.forEach((s) => nullPriceAvailableSections.add(s));
             continue;
           }
 
@@ -523,40 +559,49 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
             if (bestAvailablePrice === null || offerPrice < bestAvailablePrice) {
               bestAvailablePrice = offerPrice;
             }
+            if (!availableSectionsByPrice.has(offerPrice)) {
+              availableSectionsByPrice.set(offerPrice, new Set());
+            }
+            gaSectionNames.forEach((s) => availableSectionsByPrice.get(offerPrice).add(s));
           } else {
             if (bestPriceExceededPrice === null || offerPrice < bestPriceExceededPrice) {
               bestPriceExceededPrice = offerPrice;
             }
+            if (!priceExceededSectionsByPrice.has(offerPrice)) {
+              priceExceededSectionsByPrice.set(offerPrice, new Set());
+            }
+            gaSectionNames.forEach((s) => priceExceededSectionsByPrice.get(offerPrice).add(s));
           }
         }
       } else {
         hasAnyOfferlessMatch = true;
+        gaSectionNames.forEach((s) => offerlessAvailableSections.add(s));
       }
     }
   }
 
   // ── Sonuç çözümleme ────────────────────────────────────────────
-  // Öncelik sırası:
-  //   1. Fiyatlı ve uygun offer → isAvailable=true, foundPrice=bestAvailablePrice
-  //   2. Fiyatsız ama uygun offer → isAvailable=true, foundPrice=-1
-  //   3. Fiyatı aşan offer → priceExceeded=true, foundPrice=bestPriceExceededPrice
-  //   4. Offer'sız section eşleşmesi → isAvailable=true, foundPrice=null
   let isAvailable = false;
   let foundPrice = null;
   let priceExceeded = false;
+  let matchedSections = [];
 
   if (bestAvailablePrice !== null) {
     isAvailable = true;
     foundPrice = bestAvailablePrice;
+    matchedSections = Array.from(availableSectionsByPrice.get(bestAvailablePrice) || []);
   } else if (hasAvailableNullPrice) {
     isAvailable = true;
     foundPrice = -1;
+    matchedSections = Array.from(nullPriceAvailableSections);
   } else if (bestPriceExceededPrice !== null) {
     priceExceeded = true;
     foundPrice = bestPriceExceededPrice;
+    matchedSections = Array.from(priceExceededSectionsByPrice.get(bestPriceExceededPrice) || []);
   } else if (hasAnyOfferlessMatch) {
     isAvailable = true;
+    matchedSections = Array.from(offerlessAvailableSections);
   }
 
-  return { isAvailable, foundPrice, priceExceeded };
+  return { isAvailable, foundPrice, priceExceeded, matchedSections };
 }

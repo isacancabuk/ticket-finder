@@ -1,5 +1,6 @@
 import { Router } from "express";
 import prisma from "../prisma.js";
+import { requireAuth } from "../middleware/authMiddleware.js";
 import { fetchViagogoEvents } from "../secondary/search/viagogoSearch.js";
 import { fetchStubhubEvents } from "../secondary/search/stubhubSearch.js";
 import { fetchGigsbergEvents } from "../secondary/search/gigsbergSearch.js";
@@ -277,7 +278,7 @@ router.get("/queries", async (_req, res) => {
  *   Body: { eventUrl, eventName?, eventDate?, orderNo?, section?,
  *           minSeats?, maxPrice?, salePrice?, saleSite?, description? }
  * ====================================================================== */
-router.post("/queries", async (req, res) => {
+router.post("/queries", requireAuth, async (req, res) => {
   const {
     eventUrl,
     eventName,
@@ -476,7 +477,7 @@ router.post("/queries", async (req, res) => {
  * PATCH /api/secondary/queries/:id/stop
  *   Stop a secondary query.
  * ====================================================================== */
-router.patch("/queries/:id/stop", async (req, res) => {
+router.patch("/queries/:id/stop", requireAuth, async (req, res) => {
   try {
     const query = await prisma.secondaryQuery.update({
       where: { id: req.params.id },
@@ -493,7 +494,7 @@ router.patch("/queries/:id/stop", async (req, res) => {
  * PATCH /api/secondary/queries/:id/resume
  *   Resume a stopped secondary query.
  * ====================================================================== */
-router.patch("/queries/:id/resume", async (req, res) => {
+router.patch("/queries/:id/resume", requireAuth, async (req, res) => {
   try {
     const query = await prisma.secondaryQuery.update({
       where: { id: req.params.id },
@@ -510,7 +511,7 @@ router.patch("/queries/:id/resume", async (req, res) => {
  * DELETE /api/secondary/queries/:id
  *   Delete a secondary query and its check results.
  * ====================================================================== */
-router.delete("/queries/:id", async (req, res) => {
+router.delete("/queries/:id", requireAuth, async (req, res) => {
   try {
     await prisma.secondaryQuery.delete({
       where: { id: req.params.id },
@@ -527,7 +528,7 @@ router.delete("/queries/:id", async (req, res) => {
  *   Body: { priority?, section?, minSeats?, maxPrice?, salePrice?,
  *           saleSite?, orderNo?, description? }
  * ====================================================================== */
-router.patch("/queries/:id", async (req, res) => {
+router.patch("/queries/:id", requireAuth, async (req, res) => {
   const {
     priority, section, minSeats, maxPrice, salePrice, saleCurrency,
     saleSite, orderNo, description, telegramNotify,
@@ -588,7 +589,7 @@ router.patch("/queries/:id", async (req, res) => {
  * PATCH /api/secondary/queries/:id/purchase
  *   Mark a secondary query as purchased.
  * ====================================================================== */
-router.patch("/queries/:id/purchase", async (req, res) => {
+router.patch("/queries/:id/purchase", requireAuth, async (req, res) => {
   try {
     const query = await prisma.secondaryQuery.update({
       where: { id: req.params.id },

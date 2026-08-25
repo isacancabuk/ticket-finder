@@ -810,13 +810,66 @@ router.get("/:id/logs", async (req, res) => {
   }
 });
 
-// Get aggregated seating availability trends for a query
+// Get aggregated seating availability or price trends for a query
 router.get("/:id/trend", async (req, res) => {
   try {
     const queryId = req.params.id;
     const range = req.query.range || "24h";
+    const type = req.query.type || "places"; // "places" or "price"
 
     let data = [];
+    if (type === "price") {
+      if (range === "24h") {
+        data = await prisma.$queryRaw`
+          SELECT 
+            DATE_TRUNC('hour', "checkedAt") AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "CheckResult"
+          WHERE "queryId" = ${queryId}
+            AND "checkedAt" >= NOW() - INTERVAL '24 hours'
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+          GROUP BY DATE_TRUNC('hour', "checkedAt")
+          ORDER BY "bucket" ASC;
+        `;
+      } else if (range === "7d") {
+        data = await prisma.$queryRaw`
+          SELECT 
+            DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour' AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "CheckResult"
+          WHERE "queryId" = ${queryId}
+            AND "checkedAt" >= NOW() - INTERVAL '7 days'
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+          GROUP BY 
+            DATE_TRUNC('day', "checkedAt") + (FLOOR(EXTRACT(hour FROM "checkedAt") / 6) * 6) * INTERVAL '1 hour'
+          ORDER BY "bucket" ASC;
+        `;
+      } else {
+        // "all" - group by day
+        data = await prisma.$queryRaw`
+          SELECT 
+            DATE_TRUNC('day', "checkedAt") AS "bucket",
+            MIN("foundPrice") AS "price"
+          FROM "CheckResult"
+          WHERE "queryId" = ${queryId}
+            AND "foundPrice" IS NOT NULL
+            AND "foundPrice" > 0
+          GROUP BY DATE_TRUNC('day', "checkedAt")
+          ORDER BY "bucket" ASC;
+        `;
+      }
+
+      const formatted = data.map((row) => ({
+        bucket: row.bucket,
+        price: row.price !== null ? Number(row.price) / 100 : null,
+        count: row.price !== null ? Number(row.price) / 100 : null,
+      }));
+
+      return res.json(formatted);
+    }
+
     if (range === "24h") {
       data = await prisma.$queryRaw`
         SELECT 

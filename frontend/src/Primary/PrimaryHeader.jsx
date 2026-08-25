@@ -5,6 +5,7 @@ import Button from "../Shared/Button";
 import SectionPicker from "../Shared/SectionPicker";
 import { apiFetch } from "../api";
 import styles from "./PrimaryHeader.module.css";
+import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 
 const CURRENCY_OPTIONS = ["EUR", "GBP", "USD"];
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
@@ -16,6 +17,25 @@ export default function HeaderSection() {
   const formRef = useRef(null);
   const urlInputRef = useRef(null);
   const sectionInputRef = useRef(null);
+
+  // Collapsible panel state with localStorage persistence (closed by default if never opened)
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return localStorage.getItem("primary_input_panel_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleOpen = useCallback(() => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("primary_input_panel_open", String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
 
   // Picker state
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -35,6 +55,11 @@ export default function HeaderSection() {
   // Reset form after successful submission
   useEffect(() => {
     if (navigation.state === "idle" && actionData?.created) {
+      window.dispatchEvent(
+        new CustomEvent("toast-success", {
+          detail: { message: "Sorgu başarıyla başlatıldı" },
+        })
+      );
       formRef.current?.reset();
       setUrlValue("");
       setSaleSite("");
@@ -197,245 +222,285 @@ export default function HeaderSection() {
   const hasUrl = urlValue.trim().length > 0;
 
   return (
-    <div className="pb-24 w-full flex flex-col items-center justify-start min-h-[360px]" style={{ paddingTop: "40px" }}>
-      <Form
-        ref={formRef}
-        method="POST"
-        className="w-[1000px] grid grid-cols-4 gap-5"
-      >
-        <input type="hidden" name="_action" value="create" />
-
-        {/* Row 0: Sale Site (1 col) + Description (3 cols) */}
-        <div className="col-span-1">
-          <select
-            name="saleSite"
-            value={saleSite}
-            onChange={(e) => setSaleSite(e.target.value)}
-            className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
-          >
-            <option value="" className={styles.placeholderOption}>Satış Sitesi</option>
-            {SALE_SITES.map((site) => (
-              <option key={site} value={site} className={styles.selectOption}>
-                {site}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="col-span-3">
-          <Input
-            type="text"
-            name="description"
-            placeholder="Açıklama / Not"
-            required={false}
-          />
-        </div>
-
-        {/* Row 1: Order No. | Event URL (2 cols) | Bölümler helper */}
-        <div className="col-span-1">
-          <Input
-            type="text"
-            name="orderNo"
-            placeholder="Order No."
-            required={true}
-          />
-        </div>
-
-        <div className="col-span-2">
-          <Input
-            ref={urlInputRef}
-            type="url"
-            name="url"
-            placeholder="Event URL"
-            required={true}
-            value={urlValue}
-            onChange={(e) => setUrlValue(e.target.value)}
-          />
-        </div>
-
-        {/* Bölümler helper button — row 1, rightmost */}
-        <div className="col-span-1" style={{ position: "relative" }}>
+    <div className="w-full flex flex-col items-center justify-start" style={{ paddingTop: "20px", position: "relative", zIndex: 40 }}>
+      <div className={styles.inputPanel}>
+        {/* Panel Header Bar */}
+        <div className={styles.panelHeader} onClick={toggleOpen}>
+          <div className={styles.panelTitleGroup}>
+            <img src={PrimaryMenuLogo} alt="Primary Menu" className={styles.panelLogo} />
+            <div className={styles.panelHeading}>
+              <span className={styles.panelTitle}>Primary Sorgu Başlat</span>
+              <span className={styles.panelSubtitle}>Yeni birincil bilet takip isteği oluşturun</span>
+            </div>
+          </div>
           <button
             type="button"
-            disabled={!hasUrl || pickerLoading}
-            onClick={handleHelperClick}
-            className={`${styles.helperButton} ${hasUrl ? styles.hasUrl : ""}`}
+            className={styles.toggleBtn}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleOpen();
+            }}
+            aria-label={isOpen ? "Formu Kapat" : "Formu Aç"}
+            title={isOpen ? "Formu Kapat" : "Formu Aç"}
           >
-            {pickerLoading ? (
-              "Yükleniyor..."
-            ) : (
-              <>
-                <span className={styles.helperIcon}>☰</span>
-                <span>Bölümler</span>
-              </>
-            )}
-          </button>
-
-          {/* Picker dropdown anchored to this button — opens to the right */}
-          {pickerOpen && (
-            <SectionPicker
-              sections={pickerSections}
-              selectedCodes={pickerSelectedCodes}
-              loading={pickerLoading}
-              error={pickerError}
-              onSelect={handleSectionSelect}
-              onClose={handlePickerClose}
-            />
-          )}
-        </div>
-
-        {/* Séance / Tarih Fetching Error Alert */}
-        {seancesError && (
-          <div className="col-span-4">
-            <div className={styles.seancesErrorAlert}>
-              <span className={styles.seancesErrorIcon}>⚠️</span>
-              <div className={styles.seancesErrorText}>
-                {seancesError}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Dynamic Séance/Tarih Dropdown */}
-        {seances.length > 0 && (
-          <div className="col-span-4 flex flex-col gap-1.5" style={{ marginBottom: "5px" }}>
-            <label className="text-[13px] font-semibold text-[var(--text-muted)] pl-1">
-              Etkinlik Tarih Seçimi (Ticketmaster FR)
-            </label>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              <select
-                name="seanceId"
-                value={selectedSeanceId}
-                onChange={(e) => setSelectedSeanceId(e.target.value)}
-                className={styles.saleSiteSelect}
-                style={{ flex: 1 }}
-              >
-                {seances.map((s) => {
-                  const formattedDate = new Date(s.dateSeance).toLocaleString("tr-TR", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  });
-                  return (
-                    <option key={s.idseanc} value={s.idseanc}>
-                      {formattedDate} {s.hasPlacesDispo ? "🟢 (Bilet Var)" : "🔴 (Tükendi)"}
-                    </option>
-                  );
-                })}
-              </select>
-              <input
-                type="hidden"
-                name="seanceDate"
-                value={
-                  (() => {
-                    const matched = seances.find((s) => s.idseanc.toString() === selectedSeanceId);
-                    if (!matched) return "";
-                    return new Date(matched.dateSeance).toLocaleString("tr-TR", {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit"
-                    });
-                  })()
-                }
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Row 2: Min. Koltuk | Satış Fiyatı | Section No. (2 cols) */}
-        <div className="col-span-1">
-          <Input
-            type="number"
-            name="minSeats"
-            placeholder="Min. Koltuk"
-            required={false}
-          />
-          <p className={styles.helperText}>
-            Tüm ve Floor arama için: 1
-          </p>
-        </div>
-
-        <div className="col-span-1">
-          <div style={{ display: "flex", gap: "6px", alignItems: "stretch" }}>
-            <div style={{ flex: 1 }}>
-              <Input
-                type="number"
-                name="salePrice"
-                placeholder="Satış Fiyatı"
-                required={false}
-              />
-            </div>
-            <select
-              name="salePriceCurrency"
-              defaultValue="EUR"
-              className={styles.currencySelect}
+            <svg
+              className={`${styles.toggleIcon} ${isOpen ? styles.toggleIconOpen : ""}`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              {CURRENCY_OPTIONS.map((c) => (
-                <option key={c} value={c} className={styles.selectOption}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Collapsible Form Body */}
+        {isOpen && (
+          <div className={styles.panelBody}>
+            <Form
+              ref={formRef}
+              method="POST"
+              className="w-full grid grid-cols-4 gap-5"
+            >
+              <input type="hidden" name="_action" value="create" />
+
+              {/* Row 0: Sale Site (1 col) + Description (3 cols) */}
+              <div className="col-span-1">
+                <select
+                  name="saleSite"
+                  value={saleSite}
+                  onChange={(e) => setSaleSite(e.target.value)}
+                  className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
+                >
+                  <option value="" className={styles.placeholderOption}>Satış Sitesi</option>
+                  {SALE_SITES.map((site) => (
+                    <option key={site} value={site} className={styles.selectOption}>
+                      {site}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="col-span-3">
+                <Input
+                  type="text"
+                  name="description"
+                  placeholder="Açıklama / Not"
+                  required={false}
+                />
+              </div>
+
+              {/* Row 1: Order No. | Event URL (2 cols) | Bölümler helper */}
+              <div className="col-span-1">
+                <Input
+                  type="text"
+                  name="orderNo"
+                  placeholder="Order No."
+                  required={true}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Input
+                  ref={urlInputRef}
+                  type="url"
+                  name="url"
+                  placeholder="Event URL"
+                  required={true}
+                  value={urlValue}
+                  onChange={(e) => setUrlValue(e.target.value)}
+                />
+              </div>
+
+              {/* Bölümler helper button — row 1, rightmost */}
+              <div className="col-span-1" style={{ position: "relative", zIndex: 100 }}>
+                <button
+                  type="button"
+                  disabled={!hasUrl || pickerLoading}
+                  onClick={handleHelperClick}
+                  className={`${styles.helperButton} ${hasUrl ? styles.hasUrl : ""}`}
+                >
+                  {pickerLoading ? (
+                    "Yükleniyor..."
+                  ) : (
+                    <>
+                      <span className={styles.helperIcon}>☰</span>
+                      <span>Bölümler</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Picker dropdown anchored to this button — opens to the right */}
+                {pickerOpen && (
+                  <SectionPicker
+                    sections={pickerSections}
+                    selectedCodes={pickerSelectedCodes}
+                    loading={pickerLoading}
+                    error={pickerError}
+                    onSelect={handleSectionSelect}
+                    onClose={handlePickerClose}
+                  />
+                )}
+              </div>
+
+              {/* Séance / Tarih Fetching Error Alert */}
+              {seancesError && (
+                <div className="col-span-4">
+                  <div className={styles.seancesErrorAlert}>
+                    <span className={styles.seancesErrorIcon}>⚠️</span>
+                    <div className={styles.seancesErrorText}>
+                      {seancesError}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dynamic Séance/Tarih Dropdown */}
+              {seances.length > 0 && (
+                <div className="col-span-4 flex flex-col gap-1.5" style={{ marginBottom: "5px" }}>
+                  <label className="text-[13px] font-semibold text-[var(--text-muted)] pl-1">
+                    Etkinlik Tarih Seçimi (Ticketmaster FR)
+                  </label>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    <select
+                      name="seanceId"
+                      value={selectedSeanceId}
+                      onChange={(e) => setSelectedSeanceId(e.target.value)}
+                      className={styles.saleSiteSelect}
+                      style={{ flex: 1 }}
+                    >
+                      {seances.map((s) => {
+                        const formattedDate = new Date(s.dateSeance).toLocaleString("tr-TR", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        });
+                        return (
+                          <option key={s.idseanc} value={s.idseanc}>
+                            {formattedDate} {s.hasPlacesDispo ? "🟢 (Bilet Var)" : "🔴 (Tükendi)"}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <input
+                      type="hidden"
+                      name="seanceDate"
+                      value={
+                        (() => {
+                          const matched = seances.find((s) => s.idseanc.toString() === selectedSeanceId);
+                          if (!matched) return "";
+                          return new Date(matched.dateSeance).toLocaleString("tr-TR", {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                          });
+                        })()
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Row 2: Min. Koltuk | Satış Fiyatı | Section No. (2 cols) */}
+              <div className="col-span-1">
+                <Input
+                  type="number"
+                  name="minSeats"
+                  placeholder="Min. Koltuk"
+                  required={false}
+                />
+                <p className={styles.helperText}>
+                  Tüm ve Floor arama için: 1
+                </p>
+              </div>
+
+              <div className="col-span-1">
+                <div style={{ display: "flex", gap: "6px", alignItems: "stretch" }}>
+                  <div style={{ flex: 1 }}>
+                    <Input
+                      type="number"
+                      name="salePrice"
+                      placeholder="Satış Fiyatı"
+                      required={false}
+                    />
+                  </div>
+                  <select
+                    name="salePriceCurrency"
+                    defaultValue="EUR"
+                    className={styles.currencySelect}
+                  >
+                    {CURRENCY_OPTIONS.map((c) => (
+                      <option key={c} value={c} className={styles.selectOption}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="col-span-2">
+                <Input
+                  ref={sectionInputRef}
+                  type="text"
+                  name="section"
+                  placeholder="Section No."
+                  required={false}
+                />
+                <p className={styles.helperText}>
+                  Boş: Tüm bölümler
+                </p>
+              </div>
+
+              {/* Row 3: Max Fiyat | Öncelik | İstek Başlat — 3 cols */}
+              <div className="col-span-4">
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr", gap: "20px" }}>
+                  <div>
+                    <Input
+                      type="number"
+                      name="maxPrice"
+                      placeholder="Max. Fiyat"
+                      required={false}
+                    />
+                    <p className={styles.helperText}>
+                      Boş: Herhangi fiyat
+                    </p>
+                  </div>
+
+                  <div>
+                    <Input
+                      type="number"
+                      name="priority"
+                      placeholder="Öncelik (0-10)"
+                      required={false}
+                    />
+                    <p className={styles.helperText}>
+                      Varsayılan: 5
+                    </p>
+                  </div>
+
+                  <div style={{ display: "flex" }}>
+                    <Button disabled={isSubmitting}>
+                      {isSubmitting ? "İşleniyor..." : "İstek Başlat"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Form>
+            {actionData?.error && (
+              <p className="text-red-500 text-sm mt-3">{actionData.error}</p>
+            )}
           </div>
-        </div>
-
-        <div className="col-span-2">
-          <Input
-            ref={sectionInputRef}
-            type="text"
-            name="section"
-            placeholder="Section No."
-            required={false}
-          />
-          <p className={styles.helperText}>
-            Boş: Tüm bölümler
-          </p>
-        </div>
-
-        {/* Row 3: Max Fiyat | Öncelik | İstek Başlat — 3 cols */}
-        <div className="col-span-4">
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr", gap: "20px" }}>
-            <div>
-              <Input
-                type="number"
-                name="maxPrice"
-                placeholder="Max. Fiyat"
-                required={false}
-              />
-              <p className={styles.helperText}>
-                Boş: Herhangi fiyat
-              </p>
-            </div>
-
-            <div>
-              <Input
-                type="number"
-                name="priority"
-                placeholder="Öncelik (0-10)"
-                required={false}
-              />
-              <p className={styles.helperText}>
-                Varsayılan: 5
-              </p>
-            </div>
-
-            <div style={{ display: "flex" }}>
-              <Button disabled={isSubmitting}>
-                {isSubmitting ? "İşleniyor..." : "İstek Başlat"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Form>
-      {actionData?.error && (
-        <p className="text-red-500 text-sm mt-1">{actionData.error}</p>
-      )}
+        )}
+      </div>
     </div>
   );
 }

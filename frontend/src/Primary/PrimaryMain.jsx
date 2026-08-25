@@ -290,10 +290,12 @@ export default function MainSection({ queries = [], onCardClick }) {
   }
 
   return (
-    <div className="flex flex-col items-center w-full pb-20" style={{ marginTop: "40px" }}>
+    <div className="flex flex-col items-center w-full pb-20">
       <PrimaryFilterBar
         filterState={filterState}
         onFilterChange={setFilterState}
+        matchCount={displayedQueries.length}
+        totalCount={mappedQueries.length}
         statusCounts={statusCounts}
         countryCounts={countryCounts}
         platformCounts={platformCounts}
@@ -305,7 +307,7 @@ export default function MainSection({ queries = [], onCardClick }) {
         ticketCountExistence={ticketCountExistence}
       />
 
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center w-full">
         {displayedQueries.map((query) => (
           <PrimaryCard key={query.id} query={query} onClick={onCardClick} />
         ))}

@@ -10,6 +10,26 @@ function formatPrice(cents, currencyCode) {
   return `${(cents / 100).toFixed(2)} ${currencyCode || "EUR"}`;
 }
 
+function formatDisplayDate(dateStr) {
+  if (!dateStr) return "";
+  try {
+    const str = String(dateStr).trim();
+    if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(str)) {
+      return str.split(" - ")[0];
+    }
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const year = d.getFullYear();
+      return `${day}.${month}.${year}`;
+    }
+    return str;
+  } catch {
+    return dateStr;
+  }
+}
+
 function getDisplayStatus(query) {
   if (query.status === "PURCHASED") return "purchased";
   if (query.status === "FOUND") return "found";
@@ -28,7 +48,33 @@ const STATUS_LABELS = {
   price_exceeded: "Fiyat Aşıldı",
 };
 
-// Available secondary sites — will be extended later
+function CopyIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function TrendingUpIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+      <polyline points="17 6 23 6 23 12" />
+    </svg>
+  );
+}
+
+// Secondary sites
 const SITE_TABS = [
   { key: "viagogo",  label: "ViaGogo" },
   { key: "stubhub",  label: "StubHub" },
@@ -38,10 +84,49 @@ const SITE_TABS = [
   { key: "tixstock", label: "TixStock" },
 ];
 
+function getDisplaySection(query, activeSite) {
+  if (activeSite === "stubhub" && query.stubhubSection) return query.stubhubSection;
+  if (activeSite === "gigsberg" && query.gigsbergSection) return query.gigsbergSection;
+  if (activeSite === "vivid" && query.vividSection) return query.vividSection;
+  if (activeSite === "ticombo" && query.ticomboSection) return query.ticomboSection;
+  if (activeSite === "tixstock" && query.tixstockSection) return query.tixstockSection;
+  if (activeSite === "viagogo" && query.section) return query.section;
+
+  // Fallback
+  return (
+    query.stubhubSection ||
+    query.section ||
+    query.gigsbergSection ||
+    query.vividSection ||
+    query.ticomboSection ||
+    query.tixstockSection ||
+    ""
+  );
+}
+
+function getDisplayEventUrl(query, activeSite) {
+  if (activeSite === "stubhub" && query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
+  if (activeSite === "gigsberg" && query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
+  if (activeSite === "vivid" && query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
+  if (activeSite === "ticombo" && query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (activeSite === "tixstock" && query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
+  if (activeSite === "viagogo" && query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
+
+  // Fallback to any present site URL
+  if (query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
+  if (query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
+  if (query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
+  if (query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
+  if (query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
+
+  return null;
+}
+
 function PriceLineChart({ trendData }) {
   if (!trendData || trendData.length === 0) {
     return (
-      <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
+      <div className={styles.logsPlaceholder}>
         <p>Seçilen zaman diliminde fiyat verisi bulunamadı veya henüz kontrol yapılmadı.</p>
       </div>
     );
@@ -50,7 +135,7 @@ function PriceLineChart({ trendData }) {
   const prices = trendData.map((d) => (d.price != null ? d.price : d.count || 0)).filter((p) => p > 0);
   if (prices.length === 0) {
     return (
-      <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
+      <div className={styles.logsPlaceholder}>
         <p>Seçilen zaman diliminde fiyat verisi bulunamadı.</p>
       </div>
     );
@@ -59,11 +144,11 @@ function PriceLineChart({ trendData }) {
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
   const priceRange = maxPrice === minPrice ? Math.max(minPrice * 0.2, 10) : maxPrice - minPrice;
-  const paddingY = 32;
-  const paddingX = 40;
+  const paddingY = 28;
+  const paddingX = 36;
 
-  const pointWidth = Math.max(70, 700 / Math.max(trendData.length - 1, 1));
-  const svgWidth = Math.max(700, (trendData.length - 1) * pointWidth + paddingX * 2);
+  const pointWidth = Math.max(65, 660 / Math.max(trendData.length - 1, 1));
+  const svgWidth = Math.max(660, (trendData.length - 1) * pointWidth + paddingX * 2);
   const svgHeight = 160;
 
   const points = trendData.map((d, i) => {
@@ -82,34 +167,26 @@ function PriceLineChart({ trendData }) {
 
   return (
     <div className={styles.chartScrollWrapper}>
-      <div style={{ padding: "12px 10px 5px 10px", minWidth: `${svgWidth}px` }}>
+      <div style={{ padding: "10px 8px 4px", minWidth: `${svgWidth}px` }}>
         <svg width={svgWidth} height={svgHeight} style={{ display: "block", overflow: "visible" }}>
           <defs>
-            <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.45" />
+            <linearGradient id="priceGradientSec" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.4" />
               <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
-          {/* Grid line */}
           <line x1={paddingX} y1={svgHeight - 18} x2={svgWidth - paddingX} y2={svgHeight - 18} stroke="rgba(255,255,255,0.12)" />
+          <path d={areaD} fill="url(#priceGradientSec)" />
+          <path d={pathD} fill="none" stroke="#c084fc" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
 
-          {/* Area fill */}
-          <path d={areaD} fill="url(#priceGradient)" />
-
-          {/* Trend line */}
-          <path d={pathD} fill="none" stroke="#c084fc" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-
-          {/* Data Points */}
           {points.map((pt, idx) => (
             <g key={idx} title={`${pt.fullLabel}\nEn Ucuz Fiyat: ${pt.val.toFixed(2)} EUR`}>
-              <circle cx={pt.x} cy={pt.y} r="5" fill="#a855f7" stroke="#ffffff" strokeWidth="2" />
-              {/* Price text tag */}
-              <text x={pt.x} y={pt.y - 10} textAnchor="middle" fill="#e9d5ff" fontSize="10.5" fontWeight="bold">
+              <circle cx={pt.x} cy={pt.y} r="4.5" fill="#a855f7" stroke="#ffffff" strokeWidth="2" />
+              <text x={pt.x} y={pt.y - 8} textAnchor="middle" fill="#e9d5ff" fontSize="10" fontWeight="bold">
                 {pt.val.toFixed(2)} €
               </text>
-              {/* X-axis time label */}
-              <text x={pt.x} y={svgHeight - 4} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize="9.5" fontWeight="600">
+              <text x={pt.x} y={svgHeight - 4} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize="9" fontWeight="600">
                 {pt.label}
               </text>
             </g>
@@ -124,12 +201,28 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [logFilter, setLogFilter] = useState("significant");
-  const [activeSite, setActiveSite] = useState("viagogo");
+  const [activeSite, setActiveSite] = useState(() => {
+    if (query.bestSite) return query.bestSite;
+    if (query.stubhubEventUrl && !query.eventUrl) return "stubhub";
+    if (query.gigsbergEventUrl && !query.eventUrl) return "gigsberg";
+    if (query.vividEventUrl && !query.eventUrl) return "vivid";
+    if (query.ticomboEventUrl && !query.eventUrl) return "ticombo";
+    if (query.tixstockEventUrl && !query.eventUrl) return "tixstock";
+    return "viagogo";
+  });
   const [trendRange, setTrendRange] = useState("24h");
-  const [trendType, setTrendType] = useState("total"); // "total", "section", or "price"
   const [isEditing, setIsEditing] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [copiedOrder, setCopiedOrder] = useState(false);
   const chartScrollRef = useRef(null);
+
+  const handleCopyOrderNo = (orderNo) => {
+    if (!orderNo) return;
+    const cleanOrderNo = String(orderNo).replace(/^#/, "").trim();
+    navigator.clipboard.writeText(cleanOrderNo);
+    setCopiedOrder(true);
+    setTimeout(() => setCopiedOrder(false), 1500);
+  };
 
   // Scroll trend chart to the right
   useEffect(() => {
@@ -207,7 +300,6 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
     setIsBusy(true);
     const formData = new FormData(e.target);
     const body = {
-      section: formData.get("section") || "",
       minSeats: formData.get("minSeats") || "1",
       maxPrice: formData.get("maxPrice") || "",
       salePrice: formData.get("salePrice") || "",
@@ -240,468 +332,605 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const displayStatus = getDisplayStatus(query);
   const canStop = query.status === "FINDING" || query.status === "FOUND" || query.status === "ERROR";
   const canResume = query.status === "STOPPED";
-  const isTrend = logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price";
+
+  // Profit / Loss
+  const pl = query.salePrice != null && query.foundPrice != null ? query.salePrice - query.foundPrice : null;
+  const curr = query.saleCurrency || "EUR";
+
+  // Match count from logs
+  const latestPlaceCount = logs && logs.length > 0 ? logs[0]?.placesCount : null;
+  const formattedEventDate = formatDisplayDate(query.eventDate);
+
+  // Dynamic section and event URL matching active site / query overrides
+  const displaySection = getDisplaySection(query, activeSite);
+  const displayEventLink = getDisplayEventUrl(query, activeSite);
 
   return createPortal(
     <div className={styles.overlay} onClick={handleOverlayClick}>
       <div className={styles.modal}>
-        {/* Header */}
-        <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle}>
-            {query.eventName || "Unknown Event"}
-          </h2>
-          <button className={styles.closeBtn} onClick={onClose}>✕</button>
-        </div>
-
-        {/* Query Info or Edit Form */}
-        {isEditing ? (
-          <form onSubmit={handleEditSubmit} className={styles.editForm}>
-            <div className={styles.editGrid}>
-              <div className={styles.editField} style={{ gridColumn: "1 / -1" }}>
-                <label className={styles.editLabel}>Açıklama / Not</label>
-                <input
-                  type="text"
-                  name="description"
-                  defaultValue={query.description || ""}
-                  placeholder="Opsiyonel açıklama veya not"
-                  className={styles.editInput}
-                />
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Satış Sitesi</label>
-                <select
-                  name="saleSite"
-                  defaultValue={query.saleSite || ""}
-                  className={styles.editInput}
+        
+        {/* ═════════════════════════════════════════════════════════
+           LEFT COLUMN — Summary, Status & Action Pane
+           ═════════════════════════════════════════════════════════ */}
+        <div className={styles.leftColumn}>
+          <div className={styles.leftHeaderContainer}>
+            <div className={styles.categoryLabel}>Secondary Takip</div>
+            <h2 className={styles.eventTitle}>{query.eventName || "Unknown Event"}</h2>
+            
+            <div className={styles.badgeRow}>
+              {query.saleSite && (
+                <span className={`${styles.badge} ${styles.saleSiteBadge}`}>
+                  {query.saleSite}
+                </span>
+              )}
+              {query.eventCountry && (
+                <span className={styles.badge}>
+                  {query.eventCountry.toUpperCase()}
+                </span>
+              )}
+              {formattedEventDate && (
+                <span className={styles.badge}>
+                  {formattedEventDate}
+                </span>
+              )}
+              {query.orderNo && (
+                <button
+                  type="button"
+                  className={`${styles.badge} ${styles.orderBadge} ${copiedOrder ? styles.copiedBadge : ""}`}
+                  onClick={() => handleCopyOrderNo(query.orderNo)}
+                  title="Sipariş numarasını kopyalamak için tıklayın"
                 >
-                  <option value="">Seçilmedi</option>
-                  {SALE_SITES.map((site) => (
-                    <option key={site} value={site}>{site}</option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Order Number</label>
-                <input
-                  type="text"
-                  name="orderNo"
-                  defaultValue={query.orderNo}
-                  className={styles.editInput}
-                />
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Section</label>
-                <input
-                  type="text"
-                  name="section"
-                  placeholder="e.g. 101 102 103"
-                  defaultValue={query.section}
-                  className={styles.editInput}
-                />
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Min. Koltuk</label>
-                <input
-                  type="number"
-                  name="minSeats"
-                  defaultValue={query.minSeats}
-                  className={styles.editInput}
-                />
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Max. Fiyat</label>
-                <input
-                  type="number"
-                  name="maxPrice"
-                  defaultValue={query.maxPrice ? query.maxPrice / 100 : ""}
-                  className={styles.editInput}
-                />
-              </div>
-              <div className={styles.editField}>
-                <label className={styles.editLabel}>Satış Fiyatı</label>
-                <input
-                  type="number"
-                  name="salePrice"
-                  defaultValue={query.salePrice ? query.salePrice / 100 : ""}
-                  className={styles.editInput}
-                />
-              </div>
+                  {copiedOrder ? (
+                    <>
+                      <CheckIcon />
+                      <span>Kopyalandı!</span>
+                    </>
+                  ) : (
+                    <>
+                      <CopyIcon />
+                      <span>#{query.orderNo}</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
+          </div>
 
-            <div className={styles.editActions}>
-              <button type="submit" disabled={isBusy} className={styles.editSaveBtn}>
-                {isBusy ? "Kaydediliyor..." : "Kaydet"}
-              </button>
-              <button type="button" onClick={() => setIsEditing(false)} className={styles.editCancelBtn}>
-                İptal
-              </button>
+          {/* Status Card */}
+          <div className={styles.statusCard} data-status={displayStatus}>
+            <span className={styles.statusCardLabel}>Durum</span>
+            <div className={styles.statusCardValueRow}>
+              <span className={styles.statusDot}>●</span>
+              <span className={styles.statusText}>
+                {STATUS_LABELS[displayStatus] || displayStatus}
+              </span>
             </div>
-          </form>
-        ) : (
-          <div className={styles.infoGrid}>
+            {pl != null && (
+              <div className={styles.statusProfitText}>
+                {pl > 0 && (
+                  <span className={styles.profitGreen}>
+                    +{formatPrice(pl, curr)} kâr
+                  </span>
+                )}
+                {pl < 0 && (
+                  <span className={styles.profitRed}>
+                    -{formatPrice(Math.abs(pl), curr)} zarar
+                  </span>
+                )}
+                {pl === 0 && (
+                  <span className={styles.profitNeutral}>
+                    0 {curr} kâr
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Key-Value Details */}
+          <div className={styles.infoList}>
             {query.description && (
-              <div className={styles.infoItem} style={{ gridColumn: "1 / -1" }}>
-                <span className={styles.infoLabel}>Açıklama</span>
-                <span className={styles.infoValue}>{query.description}</span>
+              <div className={styles.infoRow}>
+                <span className={styles.infoKey}>Açıklama</span>
+                <span className={styles.infoVal}>{query.description}</span>
               </div>
             )}
             {query.saleSite && (
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Satış Sitesi</span>
-                <span className={styles.infoValue}>{query.saleSite}</span>
+              <div className={styles.infoRow}>
+                <span className={styles.infoKey}>Satış Sitesi</span>
+                <span className={styles.infoVal}>{query.saleSite}</span>
               </div>
             )}
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Order Number</span>
-              <span className={styles.infoValue}>{query.orderNo || "–"}</span>
-            </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Section</span>
-              <span className={styles.infoValue}>
-                {query.section || "Tümü (Genel)"}
+            <div className={styles.infoRow}>
+              <span className={styles.infoKey}>Order Number</span>
+              <span
+                className={`${styles.infoVal} ${styles.copyableVal}`}
+                onClick={() => handleCopyOrderNo(query.orderNo)}
+                title="Kopyalamak için tıklayın"
+              >
+                {query.orderNo || "–"}
               </span>
             </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Min. Koltuk</span>
-              <span className={styles.infoValue}>{query.minSeats}</span>
+            <div className={styles.infoRow}>
+              <span className={styles.infoKey}>Section</span>
+              <span className={styles.infoVal}>{displaySection || "Tümü (Genel)"}</span>
             </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Max. Fiyat</span>
-              <span className={styles.infoValue}>
+            <div className={styles.infoRow}>
+              <span className={styles.infoKey}>Min. Koltuk</span>
+              <span className={styles.infoVal}>{query.minSeats}</span>
+            </div>
+            <div className={styles.infoRow}>
+              <span className={styles.infoKey}>Max. Fiyat</span>
+              <span className={styles.infoVal}>
                 {formatPrice(query.maxPrice, "EUR")}
               </span>
             </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Satış Fiyatı</span>
-              <span className={styles.infoValue}>
+            <div className={styles.infoRow}>
+              <span className={styles.infoKey}>Satış Fiyatı</span>
+              <span className={styles.infoVal}>
                 {formatPrice(query.salePrice, query.saleCurrency || "EUR")}
               </span>
             </div>
-            <div className={styles.infoItem}>
-              <span className={styles.infoLabel}>Durum</span>
-              <span className={styles.infoValue} data-status={displayStatus}>
-                {STATUS_LABELS[displayStatus] || displayStatus}
-                {displayStatus === "price_exceeded" &&
-                  ` (${formatPrice(query.foundPrice, "EUR")})`}
-                {(() => {
-                  if (
-                    (displayStatus === "found" || displayStatus === "price_exceeded" || displayStatus === "purchased") &&
-                    query.foundPrice != null && query.salePrice != null
-                  ) {
-                    const pl = query.salePrice - query.foundPrice;
-                    const curr = query.saleCurrency || "EUR";
-                    if (pl > 0) return <span className={styles.profitGreen}> ({formatPrice(pl, curr)} kâr)</span>;
-                    if (pl < 0) return <span className={styles.profitRed}> ({formatPrice(Math.abs(pl), curr)} zarar)</span>;
-                    return <span className={styles.profitNeutral}> (0 {curr} kâr)</span>;
-                  }
-                  return null;
-                })()}
-              </span>
-            </div>
-            {query.eventDate && (
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Tarih</span>
-                <span className={styles.infoValue}>{query.eventDate}</span>
-              </div>
-            )}
             {query.lastCheckedAt && (
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Son Kontrol</span>
-                <span className={styles.infoValue}>
+              <div className={styles.infoRow}>
+                <span className={styles.infoKey}>Son Kontrol</span>
+                <span className={styles.infoVal}>
                   {new Date(query.lastCheckedAt).toLocaleString()}
                 </span>
               </div>
             )}
-            {query.eventUrl && (
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Event URL</span>
+            {displayEventLink && (
+              <div className={styles.infoRow}>
+                <span className={styles.infoKey}>Event URL</span>
                 <a
-                  href={query.eventUrl}
+                  href={displayEventLink.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.link}
                 >
-                  Etkinlik Sayfası ↗
+                  {displayEventLink.label}
                 </a>
               </div>
             )}
           </div>
-        )}
 
-        {/* Error message */}
-        {query.status === "ERROR" && query.lastErrorMessage && (
-          <div className={styles.errorBox}>
-            <p className={styles.errorLabel}>Hata</p>
-            <p className={styles.errorText}>{query.lastErrorMessage}</p>
-          </div>
-        )}
-
-        {/* Actions */}
-        {!isEditing && (
-          <div className={styles.actions}>
-            {canStop && (
-              <button
-                className={styles.btnPurchase}
-                disabled={isBusy}
-                onClick={() => handleAction("purchase")}
-              >
-                Alındı
-              </button>
-            )}
-            {canStop && (
-              <button
-                className={styles.btnStop}
-                disabled={isBusy}
-                onClick={() => handleAction("stop")}
-              >
-                Durdur
-              </button>
-            )}
-            {canResume && (
-              <button
-                className={styles.btnResume}
-                disabled={isBusy}
-                onClick={() => handleAction("resume")}
-              >
-                Devam Et
-              </button>
-            )}
-            <button
-              className={styles.btnEdit}
-              disabled={isBusy}
-              onClick={() => setIsEditing(true)}
-            >
-              Düzenle
-            </button>
-            <button
-              className={styles.btnDelete}
-              disabled={isBusy}
-              onClick={() => handleAction("delete")}
-            >
-              Sil
-            </button>
-          </div>
-        )}
-
-        {/* ═══ Logs Section ═══ */}
-        <div className={styles.logsSection}>
-          {/* ── Upper tier: Site tabs ── */}
-          <div className={styles.siteTabsContainer}>
-            {SITE_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                className={`${styles.siteTab} ${activeSite === tab.key ? styles.activeSiteTab : ""}`}
-                onClick={() => setActiveSite(tab.key)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* ── Lower tier: Log filter tabs ── */}
-          <div className={styles.logsHeaderContainer}>
-            <div className={styles.filterTabs}>
-              <button
-                className={`${styles.filterTab} ${logFilter === "significant" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("significant")}
-              >
-                Önemli
-              </button>
-              <button
-                className={`${styles.filterTab} ${logFilter === "found" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("found")}
-              >
-                Bulunanlar
-              </button>
-              <button
-                className={`${styles.filterTab} ${logFilter === "all" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("all")}
-              >
-                Tümü
-              </button>
-              <span className={styles.filterDivider} />
-              <button
-                className={`${styles.filterTab} ${logFilter === "trend_total" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("trend_total")}
-              >
-                Bilet Trendi Toplam
-              </button>
-              <button
-                className={`${styles.filterTab} ${logFilter === "trend_section" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("trend_section")}
-              >
-                Bilet Trendi Section
-              </button>
-              <button
-                className={`${styles.filterTab} ${logFilter === "trend_price" ? styles.activeTab : ""}`}
-                onClick={() => setLogFilter("trend_price")}
-              >
-                📈 Fiyat Grafiği
-              </button>
-            </div>
-          </div>
-
-          {isTrend ? (
-            /* Trend Chart View */
-            <div className={styles.trendViewContainer}>
-              <div className={styles.trendHeader}>
-                <h4 className={styles.chartTitle} style={{ margin: 0 }}>
-                  {logFilter === "trend_price"
-                    ? "En Ucuz Fiyat Trendi"
-                    : logFilter === "trend_total"
-                    ? "Toplam Bilet Trendi"
-                    : "Section Bilet Trendi"}
-                  {trendRange === "24h" && " (Son 24 Saat)"}
-                  {trendRange === "7d" && " (Son 7 Gün)"}
-                  {trendRange === "all" && " (Tüm Zamanlar)"}
-                </h4>
-                <div className={styles.trendRangeTabs}>
+          {/* Left Actions Bottom Area */}
+          <div className={styles.leftActionPane}>
+            {!isEditing ? (
+              <>
+                {canStop && (
                   <button
-                    className={`${styles.trendRangeTab} ${trendRange === "24h" ? styles.activeTrendRangeTab : ""}`}
-                    onClick={() => setTrendRange("24h")}
+                    type="button"
+                    className={styles.btnPurchaseLarge}
+                    disabled={isBusy}
+                    onClick={() => handleAction("purchase")}
                   >
-                    Son 24 Saat
+                    <span>✓</span>
+                    <span>Alındı olarak işaretle</span>
                   </button>
+                )}
+
+                <div className={styles.actionRow}>
+                  {canStop && (
+                    <button
+                      type="button"
+                      className={`${styles.btnSecondaryAction} ${styles.btnStop}`}
+                      disabled={isBusy}
+                      onClick={() => handleAction("stop")}
+                    >
+                      Durdur
+                    </button>
+                  )}
+                  {canResume && (
+                    <button
+                      type="button"
+                      className={`${styles.btnSecondaryAction} ${styles.btnResume}`}
+                      disabled={isBusy}
+                      onClick={() => handleAction("resume")}
+                    >
+                      Devam Et
+                    </button>
+                  )}
                   <button
-                    className={`${styles.trendRangeTab} ${trendRange === "7d" ? styles.activeTrendRangeTab : ""}`}
-                    onClick={() => setTrendRange("7d")}
+                    type="button"
+                    className={`${styles.btnSecondaryAction} ${styles.btnEditMode}`}
+                    disabled={isBusy}
+                    onClick={() => setIsEditing(true)}
                   >
-                    Son 7 Gün
+                    Düzenle
                   </button>
+                </div>
+
+                <div style={{ textAlign: "center", marginTop: "2px" }}>
                   <button
-                    className={`${styles.trendRangeTab} ${trendRange === "all" ? styles.activeTrendRangeTab : ""}`}
-                    onClick={() => setTrendRange("all")}
+                    type="button"
+                    className={styles.btnDeleteLink}
+                    disabled={isBusy}
+                    onClick={() => handleAction("delete")}
                   >
-                    Tümü
+                    Sorguyu Sil
                   </button>
+                </div>
+              </>
+            ) : (
+              <div className={styles.editingNoticeBox}>
+                <div className={styles.editingNoticeTitle}>● Düzenleme Modu Açık</div>
+                <div className={styles.editingNoticeSub}>Sağ taraftaki formu kaydedince loglar geri gelir.</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ═════════════════════════════════════════════════════════
+           RIGHT COLUMN — Logs / Trend or Edit Form
+           ═════════════════════════════════════════════════════════ */}
+        <div className={styles.rightColumn}>
+          {isEditing ? (
+            /* ── Edit Form View ───────────────────────────────── */
+            <form onSubmit={handleEditSubmit} className={styles.editForm}>
+              <div className={styles.rightHeader}>
+                <div className={styles.rightHeaderLeft}>
+                  <span className={styles.rightHeaderTitle}>Sorguyu Düzenle</span>
+                  <span className={styles.rightHeaderSub}>Parametreler</span>
+                </div>
+                <button type="button" className={styles.closeBtn} onClick={onClose}>✕</button>
+              </div>
+
+              <div className={styles.editFormContent}>
+                <div className={styles.editGrid}>
+                  <div className={styles.editField} style={{ gridColumn: '1 / -1' }}>
+                    <label className={styles.editLabel}>Açıklama / Not</label>
+                    <input
+                      type="text"
+                      name="description"
+                      defaultValue={query.description || ""}
+                      placeholder="Opsiyonel açıklama veya not"
+                      className={styles.editInput}
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel}>Satış Sitesi</label>
+                    <select
+                      name="saleSite"
+                      defaultValue={query.saleSite || ""}
+                      className={styles.editInput}
+                    >
+                      <option value="">Seçilmedi</option>
+                      {SALE_SITES.map((site) => (
+                        <option key={site} value={site}>{site}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel}>Order Number</label>
+                    <input
+                      type="text"
+                      name="orderNo"
+                      defaultValue={query.orderNo}
+                      className={styles.editInput}
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel}>Min. Koltuk</label>
+                    <input
+                      type="number"
+                      name="minSeats"
+                      defaultValue={query.minSeats}
+                      className={styles.editInput}
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel}>Max. Fiyat (EUR)</label>
+                    <input
+                      type="number"
+                      name="maxPrice"
+                      defaultValue={query.maxPrice ? query.maxPrice / 100 : ""}
+                      className={styles.editInput}
+                    />
+                  </div>
+                  <div className={styles.editField} style={{ gridColumn: '1 / -1' }}>
+                    <label className={styles.editLabel}>Satış Fiyatı ({query.saleCurrency || "EUR"})</label>
+                    <input
+                      type="number"
+                      name="salePrice"
+                      defaultValue={query.salePrice ? query.salePrice / 100 : ""}
+                      className={styles.editInput}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.readonlyNotice}>
+                  <strong>DEĞİŞMEZ:</strong> Section (Bölüm: <em>{displaySection || "Tümü (Genel)"}</em>) • Etkinlik adı • Tarih — Bölüm değiştirmek istiyorsanız lütfen sorgu oluşturma panelinden yeni bir sorgu başlatın.
                 </div>
               </div>
 
-              {logsLoading ? (
-                <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
-                  <p>Yükleniyor...</p>
+              <div className={styles.editFooter}>
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className={styles.editCancelBtn}
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBusy}
+                  className={styles.editSaveBtn}
+                >
+                  {isBusy ? "Kaydediliyor..." : "Kaydet"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            /* ── Logs & Trends View ────────────────────────────── */
+            <>
+              <div className={styles.rightHeader}>
+                <div className={styles.rightHeaderLeft}>
+                  <span className={styles.rightHeaderTitle}>Kayıtlar</span>
+                  {latestPlaceCount != null && (
+                    <span className={styles.rightHeaderSub}>• {latestPlaceCount} Bilet Mevcut</span>
+                  )}
                 </div>
-              ) : (() => {
-                const trendData = (logs || []).map(item => {
-                  if (!item.bucket) return null;
-                  const date = new Date(item.bucket);
-                  let label = "";
-                  let fullLabel = "";
-                  if (trendRange === "24h") {
-                    const hourStr = `${date.getHours().toString().padStart(2, "0")}:00`;
-                    label = hourStr;
-                    const dayStr = `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}`;
-                    fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
-                  } else if (trendRange === "7d") {
-                    const hourStr = `${date.getHours().toString().padStart(2, "0")}:00`;
-                    const dayStr = `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}`;
-                    label = `${dayStr} ${hourStr}`;
-                    fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
-                  } else {
-                    const dayStr = `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}`;
-                    label = dayStr;
-                    fullLabel = `${dayStr}/${date.getFullYear()}`;
-                  }
-                  return { label, fullLabel, count: item.count || 0, price: item.price != null ? item.price : item.count, time: date.getTime() };
-                }).filter(Boolean);
+                <button type="button" className={styles.closeBtn} onClick={onClose}>✕</button>
+              </div>
 
-                if (trendData.length === 0) {
-                  return (
-                    <div className={styles.logsPlaceholder} style={{ border: "none", background: "none", width: "100%", flex: 1 }}>
-                      <p>Seçilen zaman diliminde veri bulunamadı veya henüz kontrol yapılmadı.</p>
+              <div className={styles.secondaryTabsContainer}>
+                {/* Site Selection Tabs (Tier 1) */}
+                <div className={styles.siteTabsRow}>
+                  {SITE_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      className={`${styles.siteTabBtn} ${activeSite === tab.key ? styles.activeSiteTabBtn : ""}`}
+                      onClick={() => setActiveSite(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sub-filter Tabs (Tier 2) */}
+                <div className={styles.subTabsRow}>
+                  <div className={styles.filterTabs}>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "significant" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("significant")}
+                    >
+                      Önemli
+                    </button>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "found" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("found")}
+                    >
+                      Bulunanlar
+                    </button>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "all" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("all")}
+                    >
+                      Tümü
+                    </button>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "trend_total" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("trend_total")}
+                    >
+                      Bilet Trendi Toplam
+                    </button>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "trend_section" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("trend_section")}
+                    >
+                      Bilet Trendi Section
+                    </button>
+                    <button
+                      className={`${styles.filterTab} ${logFilter === "trend_price" ? styles.activeTab : ""}`}
+                      onClick={() => setLogFilter("trend_price")}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                        <TrendingUpIcon />
+                        <span>Fiyat Grafiği</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.rightContent}>
+                {logFilter === "trend_price" ? (
+                  /* Price Line Chart View */
+                  <div className={styles.trendViewContainer}>
+                    <div className={styles.trendHeader}>
+                      <h4 className={styles.chartTitle} style={{ margin: 0 }}>
+                        En Düşük Satış Fiyatı Trendi ({activeSite.toUpperCase()})
+                      </h4>
+                      <div className={styles.trendRangeTabs}>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "24h" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("24h")}
+                        >
+                          Son 24 Saat
+                        </button>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "7d" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("7d")}
+                        >
+                          Son 7 Gün
+                        </button>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "all" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("all")}
+                        >
+                          Tümü
+                        </button>
+                      </div>
                     </div>
-                  );
-                }
 
-                if (logFilter === "trend_price") {
-                  return <PriceLineChart trendData={trendData} />;
-                }
+                    {logsLoading ? (
+                      <div className={styles.logsPlaceholder}>
+                        <p>Fiyat verileri yükleniyor...</p>
+                      </div>
+                    ) : (
+                      <PriceLineChart trendData={logs} />
+                    )}
+                  </div>
+                ) : (logFilter === "trend_total" || logFilter === "trend_section") ? (
+                  /* Ticket Count Trend Bar Chart View */
+                  <div className={styles.trendViewContainer}>
+                    <div className={styles.trendHeader}>
+                      <h4 className={styles.chartTitle} style={{ margin: 0 }}>
+                        {logFilter === "trend_section" ? "Section Bazlı Müsait Bilet Trendi" : "Toplam Müsait Bilet Trendi"}
+                      </h4>
+                      <div className={styles.trendRangeTabs}>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "24h" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("24h")}
+                        >
+                          Son 24 Saat
+                        </button>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "7d" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("7d")}
+                        >
+                          Son 7 Gün
+                        </button>
+                        <button
+                          className={`${styles.trendRangeTab} ${trendRange === "all" ? styles.activeTrendRangeTab : ""}`}
+                          onClick={() => setTrendRange("all")}
+                        >
+                          Tümü
+                        </button>
+                      </div>
+                    </div>
 
-                const maxCount = Math.max(...trendData.map(h => h.count), 1);
-                const containerMinWidth = Math.max(720, trendData.length * 28);
+                    {logsLoading ? (
+                      <div className={styles.logsPlaceholder}>
+                        <p>Yükleniyor...</p>
+                      </div>
+                    ) : (() => {
+                      const trendData = (logs || []).map(item => {
+                        if (!item.bucket) return null;
+                        const date = new Date(item.bucket);
+                        let label = "";
+                        let fullLabel = "";
+                        if (trendRange === "24h") {
+                          const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
+                          label = hourStr;
+                          const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                          fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
+                        } else if (trendRange === "7d") {
+                          const hourStr = `${date.getHours().toString().padStart(2, '0')}:00`;
+                          const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                          label = `${dayStr} ${hourStr}`;
+                          fullLabel = `${dayStr}/${date.getFullYear()} - ${hourStr}`;
+                        } else {
+                          const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                          label = dayStr;
+                          fullLabel = `${dayStr}/${date.getFullYear()}`;
+                        }
+                        return {
+                          label,
+                          fullLabel,
+                          count: item.count || 0,
+                          time: date.getTime()
+                        };
+                      }).filter(Boolean);
 
-                return (
-                  <div className={styles.chartScrollWrapper} ref={chartScrollRef}>
-                    <div className={styles.chartContainer} style={{ height: "135px", padding: "10px 10px", minWidth: `${containerMinWidth}px`, justifyContent: "space-around" }}>
-                      {trendData.map((data, idx) => {
-                        const percentHeight = Math.max((data.count / maxCount) * 100, 4);
+                      if (trendData.length === 0) {
                         return (
-                          <div key={idx} className={styles.chartBarWrapper} title={`${data.fullLabel}\nBilet: ${data.count}`}>
-                            <div className={styles.chartBarValue} style={{ fontSize: "10px" }}>{data.count}</div>
-                            <div className={styles.chartBarContainer} style={{ width: "16px", borderRadius: "8px" }}>
-                              <div
-                                className={styles.chartBar}
-                                style={{
-                                  height: `${percentHeight}%`,
-                                  backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
-                                  boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
-                                  borderRadius: "8px",
-                                }}
-                              />
-                            </div>
-                            <div className={styles.chartBarLabel} style={{ fontSize: "9px", marginTop: "6px" }}>{data.label}</div>
+                          <div className={styles.logsPlaceholder}>
+                            <p>Seçilen zaman diliminde bilet sayısı verisi bulunamadı veya henüz kontrol yapılmadı.</p>
                           </div>
                         );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          ) : (
-            /* Traditional Logs Table View */
-            <div className={styles.logsContent}>
-              {logsLoading ? (
-                <div className={styles.logsPlaceholder}>
-                  <p>Yükleniyor...</p>
-                </div>
-              ) : logs.length === 0 ? (
-                <div className={styles.logsPlaceholder}>
-                  <p>İlk kontrol bekleniyor veya parametre eşleşen log bulunamadı...</p>
-                </div>
-              ) : (
-                <div className={styles.logsTable}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Zaman</th>
-                        <th>Durum</th>
-                        <th>Fiyat</th>
-                        <th>Bulunan Bölüm</th>
-                        <th>Mevcut</th>
-                        <th>Bilet Sayısı</th>
-                        <th>Hata</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {logs.map((log) => {
-                        const logDisplayStatus = getDisplayStatus(log);
-                        const rowStatus = STATUS_LABELS[logDisplayStatus] || logDisplayStatus;
-                        const rowClass = logDisplayStatus === "price_exceeded" ? styles.logRowPriceExceeded : "";
+                      }
 
-                        return (
-                          <tr key={log.id} className={rowClass}>
-                            <td>{new Date(log.checkedAt).toLocaleString()}</td>
-                            <td>{rowStatus}</td>
-                            <td>{formatPrice(log.foundPrice, "EUR")}</td>
-                            <td style={{ fontWeight: 600 }}>{log.foundSection || "–"}</td>
-                            <td>{log.isAvailable ? "Evet" : "Hayır"}</td>
-                            <td style={{ fontWeight: 700 }}>
-                              {log.placesCount != null ? log.placesCount : "–"}
-                            </td>
-                            <td className={styles.logError}>
-                              {log.errorMessage || "–"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                      const maxCount = Math.max(...trendData.map(h => h.count), 1);
+                      const containerMinWidth = Math.max(680, trendData.length * 28);
+
+                      return (
+                        <div className={styles.chartScrollWrapper} ref={chartScrollRef}>
+                          <div className={styles.chartContainer} style={{ minWidth: `${containerMinWidth}px` }}>
+                            {trendData.map((data, idx) => {
+                              const percentHeight = Math.max((data.count / maxCount) * 100, 4);
+                              return (
+                                <div key={idx} className={styles.chartBarWrapper} title={`${data.fullLabel}\nMüsait Bilet: ${data.count}`}>
+                                  <div className={styles.chartBarValue}>{data.count}</div>
+                                  <div className={styles.chartBarContainer}>
+                                    <div
+                                      className={styles.chartBar}
+                                      style={{
+                                        height: `${percentHeight}%`,
+                                        backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
+                                        boxShadow: data.count > 0 ? "0 0 10px rgba(16, 185, 129, 0.65)" : "none",
+                                        borderRadius: "6px"
+                                      }}
+                                    />
+                                  </div>
+                                  <div className={styles.chartBarLabel}>{data.label}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  /* Standard Logs Table */
+                  logsLoading ? (
+                    <div className={styles.logsPlaceholder}>
+                      <p>Yükleniyor...</p>
+                    </div>
+                  ) : logs.length === 0 ? (
+                    <div className={styles.logsPlaceholder}>
+                      <p>İlk kontrol bekleniyor veya parametre eşleşen log bulunamadı...</p>
+                    </div>
+                  ) : (
+                    <table className={styles.logsTable}>
+                      <thead>
+                        <tr>
+                          <th>Zaman</th>
+                          <th>Durum</th>
+                          <th>Fiyat</th>
+                          <th>Bulunan Bölüm</th>
+                          <th>Mevcut</th>
+                          <th>Bilet Sayısı</th>
+                          <th>Hata</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {logs.map((log) => {
+                          const logDisplayStatus = getDisplayStatus(log);
+                          const rowStatus = STATUS_LABELS[logDisplayStatus] || logDisplayStatus;
+                          const rowClass = logDisplayStatus === "price_exceeded" ? styles.logRowPriceExceeded : "";
+
+                          return (
+                            <tr key={log.id} className={rowClass}>
+                              <td>{new Date(log.checkedAt).toLocaleString()}</td>
+                              <td>
+                                <span className={styles.logStatusPill} data-status={logDisplayStatus}>
+                                  <span>●</span>
+                                  <span>{rowStatus}</span>
+                                </span>
+                              </td>
+                              <td style={{ fontWeight: 600 }}>{formatPrice(log.foundPrice, "EUR")}</td>
+                              <td style={{ fontWeight: 600 }}>{log.foundSection || "–"}</td>
+                              <td>{log.isAvailable ? "Evet" : "Hayır"}</td>
+                              <td style={{ fontWeight: 700 }}>
+                                {log.placesCount != null ? log.placesCount : "–"}
+                              </td>
+                              <td className={styles.logError}>
+                                {log.errorMessage || "–"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )
+                )}
+              </div>
+            </>
           )}
         </div>
+
       </div>
     </div>,
     document.body,

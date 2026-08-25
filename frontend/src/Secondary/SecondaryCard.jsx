@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useAuth } from "../AuthContext";
 import { apiFetch } from "../api";
 import styles from "../Shared/Card.module.css";
 import "/node_modules/flag-icons/css/flag-icons.min.css";
@@ -19,6 +20,18 @@ const SITE_LOGOS = {
   gigsberg: GigsbergLogo,
   vivid: VividLogo,
   ticombo: TicomboLogo,
+  tixstock: TixStockLogo,
+};
+
+const SALE_SITE_LOGOS = {
+  Viagogo: ViagogoLogo,
+  ViaGogo: ViagogoLogo,
+  StubHub: StubHubLogo,
+  Stubhub: StubHubLogo,
+  Gigsberg: GigsbergLogo,
+  Vivid: VividLogo,
+  Ticombo: TicomboLogo,
+  TixStock: TixStockLogo,
   tixstock: TixStockLogo,
 };
 
@@ -58,30 +71,14 @@ const STATUS_LABELS = {
   price_exceeded: "FİYAT AŞILDI",
 };
 
-const STATUS_COLORS = {
-  finding: "var(--text-info)",
-  found: "var(--text-success)",
-  stopped: "var(--text-muted)",
-  purchased: "var(--text-purple)",
-  error: "var(--text-danger)",
-  price_exceeded: "var(--text-warning)",
+const STATUS_CLASS_MAP = {
+  finding: styles.statusFinding,
+  found: styles.statusFound,
+  stopped: styles.statusStopped,
+  purchased: styles.statusPurchased,
+  error: styles.statusError,
+  price_exceeded: styles.statusPriceExceeded,
 };
-
-const BADGE_STYLE = (count) => ({
-  minWidth: "24px",
-  width: "auto",
-  height: "24px",
-  padding: "0 6px",
-  backgroundColor: count > 0 ? "#10b981" : "#ef4444",
-  boxShadow: count > 0
-    ? "0 0 10px rgba(16, 185, 129, 0.6)"
-    : "0 0 10px rgba(239, 68, 68, 0.6)",
-  border: "1px solid rgba(255, 255, 255, 0.25)",
-  flexShrink: 0,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-});
 
 export default function SecondaryCard({ query, onRefresh, onClick }) {
   const {
@@ -154,6 +151,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
 
+  const { isAuthenticated } = useAuth();
   const currentPriority = query.priority ?? 5;
   const [localPriority, setLocalPriority] = useState(currentPriority);
   const [actionLoading, setActionLoading] = useState(false);
@@ -187,34 +185,48 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
 
   const handleAction = useCallback(async (e, action) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      window.dispatchEvent(new CustomEvent("auth-unauthorized"));
+      return;
+    }
     setActionLoading(true);
     try {
-      if (action === "stop") await apiFetch(`/secondary/queries/${query.id}/stop`, { method: "PATCH" });
-      else if (action === "resume") await apiFetch(`/secondary/queries/${query.id}/resume`, { method: "PATCH" });
-      else if (action === "delete") await apiFetch(`/secondary/queries/${query.id}`, { method: "DELETE" });
+      let res;
+      if (action === "stop") res = await apiFetch(`/secondary/queries/${query.id}/stop`, { method: "PATCH" });
+      else if (action === "resume") res = await apiFetch(`/secondary/queries/${query.id}/resume`, { method: "PATCH" });
+      else if (action === "delete") res = await apiFetch(`/secondary/queries/${query.id}`, { method: "DELETE" });
+      if (res && !res.ok) return;
       onRefresh?.();
     } catch (err) {
       console.error(`[secondary-card] ${action} error:`, err.message);
     } finally {
       setActionLoading(false);
     }
-  }, [query.id, onRefresh]);
+  }, [query.id, isAuthenticated, onRefresh]);
 
   const handlePriorityClick = useCallback(async (e, level) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      window.dispatchEvent(new CustomEvent("auth-unauthorized"));
+      return;
+    }
     setLocalPriority(level);
     try {
-      await apiFetch(`/secondary/queries/${query.id}`, {
+      const res = await apiFetch(`/secondary/queries/${query.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ priority: level }),
       });
+      if (!res.ok) {
+        setLocalPriority(currentPriority);
+        return;
+      }
       onRefresh?.();
     } catch (err) {
       console.error("Failed to update priority:", err);
       setLocalPriority(currentPriority);
     }
-  }, [query.id, currentPriority, onRefresh]);
+  }, [query.id, currentPriority, isAuthenticated, onRefresh]);
 
   const handleOrderNoClick = (e) => {
     e.stopPropagation();
@@ -229,20 +241,28 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
 
   const handleTelegramNotifyToggle = useCallback(async (e) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      window.dispatchEvent(new CustomEvent("auth-unauthorized"));
+      return;
+    }
     const newValue = !localTelegramNotify;
     setLocalTelegramNotify(newValue);
     try {
-      await apiFetch(`/secondary/queries/${query.id}`, {
+      const res = await apiFetch(`/secondary/queries/${query.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ telegramNotify: newValue }),
       });
+      if (!res.ok) {
+        setLocalTelegramNotify(!newValue);
+        return;
+      }
       onRefresh?.();
     } catch (err) {
       console.error("Failed to update telegramNotify:", err);
       setLocalTelegramNotify(!newValue);
     }
-  }, [query.id, localTelegramNotify, onRefresh]);
+  }, [query.id, localTelegramNotify, isAuthenticated, onRefresh]);
 
   // Site-specific section display matching bestSite
   const requestedSection = (() => {
@@ -264,15 +284,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   })();
 
   return (
-    <div className={styles.cardDiv} data-status={displayStatus} onClick={onClick} style={{ cursor: "pointer" }}>
-      {/* ═══ Top bar: badges + logo + description + status ═══ */}
-      <div className={styles.imgDiv}>
-        <div className="flex items-center gap-3">
+    <div className={styles.cardDiv} data-status={displayStatus} onClick={onClick}>
+      {/* ── 1. Top Header Grid (Cols: 3 - 5 - 4) ── */}
+      <div className={styles.gridHeader}>
+        {/* Col 1-3: NOT: ${description} */}
+        <div className={styles.gridHeaderDesc}>
+          {description && (
+            <p className={styles.description}>
+              <span className={`${styles.textSecondary} font-extrabold`}>NOT:</span> {description}
+            </p>
+          )}
+        </div>
+
+        {/* Col 4-8: TopValue & SiteLogo & DomainLogo & SecValue */}
+        <div className={styles.gridHeaderBrand}>
           {/* Total listing count (LEFT of logo) */}
           {totalPlacesCount != null && (
             <div
-              className="flex items-center justify-center font-bold text-white text-xs rounded-full"
-              style={BADGE_STYLE(totalPlacesCount)}
+              className={styles.placesBadge}
+              data-available={totalPlacesCount > 0}
               title={`Toplam: ${totalPlacesCount} bilet`}
             >
               {totalPlacesCount}
@@ -280,15 +310,12 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           )}
 
           {/* Secondary Logo + Country Flag */}
-          <div className="flex flex-row items-center gap-2">
-            <img src={SecondaryLogo} alt="Secondary" style={{ maxWidth: "120px", height: "auto" }} />
+          <div className={styles.flagWrapper}>
+            <img src={SecondaryLogo} alt="Secondary" className={styles.secondaryLogo} />
             {flagCode && (
-              <div className="flex flex-row items-center gap-1">
-                <span
-                  className={`fi fi-${flagCode}`}
-                  style={{ fontSize: "1.1rem", borderRadius: "2px" }}
-                />
-                <span className={`font-bold text-xs ${styles.textSecondary}`}>
+              <div className={styles.flagWrapper}>
+                <span className={`fi fi-${flagCode} ${styles.flagIcon}`} />
+                <span className={styles.flagCode}>
                   {(eventCountry || "").toUpperCase()}
                 </span>
               </div>
@@ -298,8 +325,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           {/* Section-specific listing count (RIGHT of logo) */}
           {placesCount != null && (
             <div
-              className="flex items-center justify-center font-bold text-white text-xs rounded-full"
-              style={BADGE_STYLE(placesCount)}
+              className={styles.placesBadge}
+              data-available={placesCount > 0}
               title={`Section: ${placesCount} listing`}
             >
               {placesCount}
@@ -307,41 +334,32 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
           )}
         </div>
 
-        {description && (
-          <p className={styles.description} style={{ position: "absolute" }}>
-            <span className={`${styles.textSecondary} font-extrabold`}>NOT:</span> {description}
+        {/* Col 9-12: ${status} */}
+        <div className={styles.gridHeaderStatus}>
+          <p className={`${styles.statusText} ${STATUS_CLASS_MAP[displayStatus] || styles.textSecondary}`}>
+            {statusLabel}
+            {foundQuantity && foundQuantity !== minSeats && (
+              <span className={styles.foundQuantityBadge}>
+                ({foundQuantity}&apos;lü)
+              </span>
+            )}
           </p>
-        )}
-
-        <p
-          className={`font-bold text-2xl ${styles.statusText}`}
-          style={{
-            position: "absolute",
-            left: "687px",
-            top: "18px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            color: STATUS_COLORS[displayStatus] || "var(--text-secondary)"
-          }}
-        >
-          {statusLabel}
-          {foundQuantity && foundQuantity !== minSeats && (
-            <span style={{ fontSize: "0.5em", color: "#f59e0b", fontWeight: 800 }}>
-              ({foundQuantity}&apos;lü)
-            </span>
-          )}
-        </p>
+        </div>
       </div>
 
-      {/* ═══ Info grid: same 4-column layout as primary Card ═══ */}
-      <div className={styles.infoDiv}>
+      {/* ── 2. Main Body Grid (Cols: 2 - 6 - 3 - 1) ── */}
+      <div className={styles.gridBody}>
         {/* Col 1: Order / Sale site */}
-        <div className="flex flex-col items-center justify-center">
+        <div className={styles.gridBodyOrder}>
           {saleSite && (
-            <div className={`${styles.saleSite} flex flex-col items-center justify-center gap-0.5`}>
-              <span className={`${styles.textSecondary} font-extrabold`}>Satış Sitesi:</span>
-              <span style={{ fontWeight: 800 }}>{saleSite}</span>
+            <div className={styles.saleSite}>
+              <span className={styles.saleSiteLabel}>Satış Sitesi:</span>
+              <div className={styles.saleSiteBrand}>
+                {SALE_SITE_LOGOS[saleSite] && (
+                  <img src={SALE_SITE_LOGOS[saleSite]} alt={saleSite} className={styles.saleSiteLogo} />
+                )}
+                <span className={styles.saleSiteName}>{saleSite}</span>
+              </div>
             </div>
           )}
           {orderNo && (
@@ -349,60 +367,60 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               className={styles.orderNo}
               onClick={handleOrderNoClick}
               title="Kopyalamak için tıkla"
-              style={{ cursor: "copy", position: "relative" }}
             >
-              <span style={{ fontWeight: 800 }}>Order:</span>{" "}
-              <span style={{ fontWeight: 500 }}>{orderNo}</span>
+              <span className={styles.orderNoLabel}>Order:</span>
+              <span className={styles.orderNoValue}>{orderNo}</span>
               {copied && <span className={styles.copiedToast}>Kopyalandı!</span>}
             </p>
           )}
         </div>
 
         {/* Col 2: Event name + section info */}
-        <div className="flex flex-col items-center px-6 w-full">
+        <div className={styles.gridBodyEvent}>
           {formattedDate && (
-            <p className={`${styles.eventMeta} font-bold`}>{formattedDate}</p>
+            <p className={styles.eventMeta}>{formattedDate}</p>
           )}
-          <p className={`text-2xl font-bold text-center ${styles.eventTitle}`}>
+          <p className={styles.eventTitle}>
             {eventName || "Unnamed Event"}
           </p>
-          <p className={`text-lg font-bold ${styles.textMuted}`}>
+          <p className={styles.requestedSection}>
             ARANAN: {requestedSection || "Tümü"}
             {minSeats && minSeats > 1 ? ` x ${minSeats}` : ""}
           </p>
           {displayFoundSection &&
             (displayStatus === "found" || displayStatus === "purchased" || displayStatus === "price_exceeded") && (
-              <p
-                className="text-md font-bold"
-                style={{ color: displayStatus === "price_exceeded" ? "var(--text-warning)" : "var(--text-success)" }}
-              >
+              <p className={displayStatus === "price_exceeded" ? styles.foundSectionExceeded : styles.foundSection}>
                 BULUNAN: {displayFoundSection}
               </p>
             )}
         </div>
 
         {/* Col 3: Prices */}
-        <div className="flex flex-col items-start justify-center w-full pl-6">
-          <div className={`text-xs font-bold flex flex-col gap-0.5 items-start ${styles.textSecondary}`}>
+        <div className={styles.gridBodyPrices}>
+          <div className={styles.priceList}>
             {salePrice != null && (
-              <p><span style={{ color: "var(--text-info)" }}>SATIŞ:</span> {formatPrice(salePrice, saleCurrency || "EUR")}</p>
+              <p className={styles.priceRow}>
+                <span className={styles.priceLabelSale}>SATIŞ:</span> {formatPrice(salePrice, saleCurrency || "EUR")}
+              </p>
             )}
             {maxPrice != null && (
-              <p><span style={{ color: "var(--text-warning)" }}>MAX:</span> {formatPrice(maxPrice, "EUR")}</p>
+              <p className={styles.priceRow}>
+                <span className={styles.priceLabelMax}>MAX:</span> {formatPrice(maxPrice, "EUR")}
+              </p>
             )}
             {(displayStatus === "found" || displayStatus === "price_exceeded" || displayStatus === "purchased") && foundPrice != null && (
-              <p style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                <span style={{ color: "var(--text-success)" }}>BULUNAN:</span>
+              <p className={styles.priceRow}>
+                <span className={styles.priceLabelFound}>BULUNAN:</span>
                 {bestSiteLogo && (
-                  <img src={bestSiteLogo} alt={bestSiteLabel} style={{ height: "12px", width: "auto", opacity: 0.8 }} />
+                  <img src={bestSiteLogo} alt={bestSiteLabel} className={styles.priceBestSiteLogo} />
                 )}
                 {formatPrice(foundPrice, "EUR")}
               </p>
             )}
             {profitLossLine && (
-              <p>
-                <span className={styles.textMuted}>{isProfit === false ? "ZARAR:" : "KAR:"}</span>{" "}
-                <span style={{ color: isProfit === false ? "var(--text-danger)" : "var(--text-success)" }}>{profitLossLine}</span>
+              <p className={styles.priceRow}>
+                <span className={styles.priceProfitLossLabel}>{isProfit === false ? "ZARAR:" : "KAR:"}</span>{" "}
+                <span className={isProfit === false ? styles.priceValueLoss : styles.priceValueProfit}>{profitLossLine}</span>
               </p>
             )}
           </div>
@@ -412,24 +430,13 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         </div>
 
         {/* Col 4: Notify toggle + Link */}
-        <div className="flex flex-col items-center justify-center gap-1">
+        <div className={styles.gridBodyActions}>
           {/* Notification toggle (on top) */}
           <button
             onClick={handleTelegramNotifyToggle}
             title={localTelegramNotify ? "Bildirim: AÇIK" : "Bildirim: KAPALI"}
-            style={{
-              fontSize: "18px",
-              padding: "5px 8px",
-              borderRadius: "8px",
-              border: "1px solid",
-              borderColor: localTelegramNotify ? "rgba(16, 185, 129, 0.5)" : "rgba(255,255,255,0.15)",
-              backgroundColor: localTelegramNotify ? "rgba(16, 185, 129, 0.15)" : "rgba(255,255,255,0.05)",
-              boxShadow: localTelegramNotify ? "0 0 12px rgba(16, 185, 129, 0.4)" : "none",
-              color: localTelegramNotify ? "#10b981" : "rgba(255,255,255,0.3)",
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-              lineHeight: 1,
-            }}
+            className={styles.notifyBtn}
+            data-active={localTelegramNotify}
           >
             {localTelegramNotify ? "🔔" : "🔕"}
           </button>
@@ -450,7 +457,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         </div>
       </div>
 
-      {/* ═══ Priority dots — above footer ═══ */}
+      {/* ── 3. Priority dots (Full width 12 cols) ── */}
       <div className={styles.priorityRow}>
         <span>ÖNCELİK</span>
         <div className={styles.priorityDots}>
@@ -477,10 +484,10 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         <span className={styles.priorityLabel}>{localPriority}/10</span>
       </div>
 
-      {/* ═══ Footer: site prices & ticket counts ═══ */}
+      {/* ── 4. Footer: 6 Sites x 2 cols = 12 Columns ── */}
       <div className={styles.cardFooter}>
         {/* Viagogo */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={ViagogoLogo} alt="Viagogo" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>Viagogo:</span>
@@ -488,25 +495,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {viagogoPrice != null ? (
                 formatPrice(viagogoPrice, "EUR", true)
               ) : viagogoError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={viagogoError}>Hata</span>
+                <span className={styles.footerSiteError} title={viagogoError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: viagogoPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: viagogoPrice != null ? "#10b981" : "inherit" }} title="Viagogo Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={viagogoPrice != null}>
+            <span className={viagogoPrice != null ? styles.statSecActive : styles.statSec} title="Viagogo Section bilet sayısı">
               Sec: {viagogoPlacesCount ?? (eventUrl ? placesCount : null) ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: viagogoPrice != null ? "#60a5fa" : "inherit" }} title="Viagogo Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={viagogoPrice != null ? styles.statTopActive : styles.statTop} title="Viagogo Toplam bilet sayısı">
               Top: {viagogoTotalPlacesCount ?? (eventUrl ? totalPlacesCount : null) ?? 0}
             </span>
           </div>
         </div>
 
         {/* StubHub */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={StubHubLogo} alt="StubHub" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>StubHub:</span>
@@ -514,25 +521,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {stubhubPrice != null ? (
                 formatPrice(stubhubPrice, "EUR", true)
               ) : stubhubError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={stubhubError}>Hata</span>
+                <span className={styles.footerSiteError} title={stubhubError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: stubhubPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: stubhubPrice != null ? "#10b981" : "inherit" }} title="StubHub Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={stubhubPrice != null}>
+            <span className={stubhubPrice != null ? styles.statSecActive : styles.statSec} title="StubHub Section bilet sayısı">
               Sec: {stubhubPlacesCount ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: stubhubPrice != null ? "#60a5fa" : "inherit" }} title="StubHub Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={stubhubPrice != null ? styles.statTopActive : styles.statTop} title="StubHub Toplam bilet sayısı">
               Top: {stubhubTotalPlacesCount ?? 0}
             </span>
           </div>
         </div>
 
         {/* Gigsberg */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={GigsbergLogo} alt="Gigsberg" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>Gigsberg:</span>
@@ -540,25 +547,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {gigsbergPrice != null ? (
                 formatPrice(gigsbergPrice, "EUR", true)
               ) : gigsbergError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={gigsbergError}>Hata</span>
+                <span className={styles.footerSiteError} title={gigsbergError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: gigsbergPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: gigsbergPrice != null ? "#10b981" : "inherit" }} title="Gigsberg Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={gigsbergPrice != null}>
+            <span className={gigsbergPrice != null ? styles.statSecActive : styles.statSec} title="Gigsberg Section bilet sayısı">
               Sec: {gigsbergPlacesCount ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: gigsbergPrice != null ? "#60a5fa" : "inherit" }} title="Gigsberg Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={gigsbergPrice != null ? styles.statTopActive : styles.statTop} title="Gigsberg Toplam bilet sayısı">
               Top: {gigsbergTotalPlacesCount ?? 0}
             </span>
           </div>
         </div>
 
         {/* Vivid */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={VividLogo} alt="Vivid" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>Vivid:</span>
@@ -566,25 +573,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {vividPrice != null ? (
                 formatPrice(vividPrice, "EUR", true)
               ) : vividError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={vividError}>Hata</span>
+                <span className={styles.footerSiteError} title={vividError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: vividPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: vividPrice != null ? "#10b981" : "inherit" }} title="Vivid Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={vividPrice != null}>
+            <span className={vividPrice != null ? styles.statSecActive : styles.statSec} title="Vivid Section bilet sayısı">
               Sec: {vividPlacesCount ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: vividPrice != null ? "#60a5fa" : "inherit" }} title="Vivid Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={vividPrice != null ? styles.statTopActive : styles.statTop} title="Vivid Toplam bilet sayısı">
               Top: {vividTotalPlacesCount ?? 0}
             </span>
           </div>
         </div>
 
         {/* Ticombo */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={TicomboLogo} alt="Ticombo" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>Ticombo:</span>
@@ -592,25 +599,25 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {ticomboPrice != null ? (
                 formatPrice(ticomboPrice, "EUR", true)
               ) : ticomboError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={ticomboError}>Hata</span>
+                <span className={styles.footerSiteError} title={ticomboError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: ticomboPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: ticomboPrice != null ? "#10b981" : "inherit" }} title="Ticombo Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={ticomboPrice != null}>
+            <span className={ticomboPrice != null ? styles.statSecActive : styles.statSec} title="Ticombo Section bilet sayısı">
               Sec: {ticomboPlacesCount ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: ticomboPrice != null ? "#60a5fa" : "inherit" }} title="Ticombo Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={ticomboPrice != null ? styles.statTopActive : styles.statTop} title="Ticombo Toplam bilet sayısı">
               Top: {ticomboTotalPlacesCount ?? 0}
             </span>
           </div>
         </div>
 
         {/* TixStock */}
-        <div className="flex flex-col items-center justify-center gap-0.5">
+        <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
             <img src={TixStockLogo} alt="TixStock" className={styles.footerSiteLogo} />
             <span className={styles.footerSiteLabel}>TixStock:</span>
@@ -618,18 +625,18 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
               {tixstockPrice != null ? (
                 formatPrice(tixstockPrice, "EUR", true)
               ) : tixstockError ? (
-                <span style={{ color: "#ef4444", fontWeight: 800 }} title={tixstockError}>Hata</span>
+                <span className={styles.footerSiteError} title={tixstockError}>Hata</span>
               ) : (
                 "–"
               )}
             </span>
           </div>
-          <div style={{ fontSize: "0.68rem", opacity: tixstockPrice != null ? 0.9 : 0.35, fontWeight: 700, display: "flex", gap: "4px" }}>
-            <span style={{ color: tixstockPrice != null ? "#10b981" : "inherit" }} title="TixStock Section bilet sayısı">
+          <div className={styles.footerSiteSubStats} data-has-price={tixstockPrice != null}>
+            <span className={tixstockPrice != null ? styles.statSecActive : styles.statSec} title="TixStock Section bilet sayısı">
               Sec: {tixstockPlacesCount ?? 0}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.3)" }}>|</span>
-            <span style={{ color: tixstockPrice != null ? "#60a5fa" : "inherit" }} title="TixStock Toplam bilet sayısı">
+            <span className={styles.statDivider}>|</span>
+            <span className={tixstockPrice != null ? styles.statTopActive : styles.statTop} title="TixStock Toplam bilet sayısı">
               Top: {tixstockTotalPlacesCount ?? 0}
             </span>
           </div>

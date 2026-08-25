@@ -7,6 +7,7 @@ import DateRangePickerPopover from "./DateRangePickerPopover";
 import GeneralSearchPanel from "./GeneralSearchPanel";
 import styles from "./SecondaryHeader.module.css";
 
+import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import ViagogoLogo from "../assets/ViaGogo.png";
 import StubHubLogo from "../assets/StubHub.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
@@ -21,6 +22,63 @@ const SITES = [
   { value: "vivid", label: "Vivid" },
   { value: "ticombo", label: "Ticombo" },
   { value: "tixstock", label: "TixStock" },
+];
+
+const DISCOVERY_SITES = [
+  {
+    key: "viagogo",
+    label: "Viagogo",
+    logo: ViagogoLogo,
+    color: "#50b848",
+    bg: "rgba(80, 184, 72, 0.12)",
+    border: "rgba(80, 184, 72, 0.35)",
+    glow: "rgba(80, 184, 72, 0.28)",
+  },
+  {
+    key: "stubhub",
+    label: "StubHub",
+    logo: StubHubLogo,
+    color: "#a855f7",
+    bg: "rgba(168, 85, 247, 0.12)",
+    border: "rgba(168, 85, 247, 0.35)",
+    glow: "rgba(168, 85, 247, 0.28)",
+  },
+  {
+    key: "gigsberg",
+    label: "Gigsberg",
+    logo: GigsbergLogo,
+    color: "#3b82f6",
+    bg: "rgba(59, 130, 246, 0.12)",
+    border: "rgba(59, 130, 246, 0.35)",
+    glow: "rgba(59, 130, 246, 0.28)",
+  },
+  {
+    key: "vivid",
+    label: "Vivid",
+    logo: VividLogo,
+    color: "#ec4899",
+    bg: "rgba(236, 72, 153, 0.12)",
+    border: "rgba(236, 72, 153, 0.35)",
+    glow: "rgba(236, 72, 153, 0.28)",
+  },
+  {
+    key: "ticombo",
+    label: "Ticombo",
+    logo: TicomboLogo,
+    color: "#14b8a6",
+    bg: "rgba(20, 184, 166, 0.12)",
+    border: "rgba(20, 184, 166, 0.35)",
+    glow: "rgba(20, 184, 166, 0.28)",
+  },
+  {
+    key: "tixstock",
+    label: "TixStock",
+    logo: TixStockLogo,
+    color: "#10b981",
+    bg: "rgba(16, 185, 129, 0.12)",
+    border: "rgba(16, 185, 129, 0.35)",
+    glow: "rgba(16, 185, 129, 0.28)",
+  },
 ];
 
 const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo"];
@@ -42,6 +100,25 @@ function formatDateTR(dateStr) {
 }
 
 export default function SecondaryHeader({ onQueryCreated }) {
+  // Collapsible panel state with localStorage persistence (closed by default if never opened)
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return localStorage.getItem("secondary_input_panel_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleOpen = useCallback(() => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("secondary_input_panel_open", String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   /* ── Form fields ────────────────────────────────────────────── */
   const [orderNo, setOrderNo] = useState("");
   const [saleSite, setSaleSite] = useState("");
@@ -448,6 +525,11 @@ export default function SecondaryHeader({ onQueryCreated }) {
       });
 
       if (res.ok) {
+        window.dispatchEvent(
+          new CustomEvent("toast-success", {
+            detail: { message: "Sorgu başarıyla başlatıldı" },
+          })
+        );
         setTitle(null);
         setPickerSections([]);
         setPickerSelectedCodes([]);
@@ -541,278 +623,329 @@ export default function SecondaryHeader({ onQueryCreated }) {
 
   return (
     <main className={styles.pageContainer}>
-      {/* ══════════ Header Section (form) ══════════ */}
+      {/* ══════════ Header Section (Collapsible Form Frame) ══════════ */}
       <div className={styles.headerSection}>
-        <div className={styles.formGrid}>
-          {/* Row 1: Satış Sitesi (1) + Açıklama/Not (3) */}
-          <div className="col-span-1">
-            <select
-              name="saleSite"
-              value={saleSite}
-              onChange={(e) => setSaleSite(e.target.value)}
-              className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
-            >
-              <option value="">Satış Sitesi</option>
-              {SALE_SITES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="col-span-3">
-            <Input
-              type="text"
-              name="sec-note"
-              placeholder="Açıklama / Not"
-              required={false}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-
-          {/* Row 2: Order No (1) + Section No (2) + Bölümler (1) */}
-          <div className="col-span-1">
-            <Input
-              type="text"
-              name="sec-order-no"
-              placeholder="Order No."
-              required={false}
-              value={orderNo}
-              onChange={handleOrderNoChange}
-            />
-          </div>
-          <div className={`col-span-2 ${sectionWarning ? styles.sectionWarnWrapper : ""}`}>
-            <Input
-              ref={sectionInputRef}
-              type="text"
-              name="sec-section"
-              placeholder="Section No."
-              required={false}
-              value={section}
-              onChange={(e) => {
-                setSection(e.target.value);
-                // Clear warning when user edits manually
-                if (sectionWarning) {
-                  setSectionWarning(false);
-                  setInvalidSections([]);
-                }
-              }}
-            />
-            {sectionWarning && (
-              <div className={styles.sectionWarnBadge} title={`Geçersiz: ${invalidSections.join(", ")}`}>
-                ⚠
+        <div className={styles.inputPanel}>
+          {/* Panel Header Bar */}
+          <div className={styles.panelHeader} onClick={toggleOpen}>
+            <div className={styles.panelTitleGroup}>
+              <img src={SecondaryMenuLogo} alt="Secondary Menu" className={styles.panelLogo} />
+              <div className={styles.panelHeading}>
+                <span className={styles.panelTitle}>Secondary Sorgu Başlat</span>
+                <span className={styles.panelSubtitle}>İkincil piyasalarda bilet arayın ve takip isteği oluşturun</span>
               </div>
-            )}
-          </div>
-          <div className="col-span-1" style={{ position: "relative" }}>
-            <button
-              type="button"
-              disabled={!selectedEventUrl || pickerLoading}
-              onClick={handleHelperClick}
-              className={`${styles.helperButton} ${selectedEventUrl ? styles.hasUrl : ""}`}
-            >
-              {pickerLoading ? (
-                "Yükleniyor..."
-              ) : (
-                <>
-                  <span className={styles.helperIcon}>☰</span>
-                  <span>Bölümler</span>
-                </>
-              )}
-            </button>
-
-            {pickerOpen && (
-              <SectionPicker
-                sections={pickerSections}
-                selectedCodes={pickerSelectedCodes}
-                loading={pickerLoading}
-                error={pickerError}
-                onSelect={handleSectionSelect}
-                onClose={handlePickerClose}
-              />
-            )}
-          </div>
-
-          {/* Row 3: Min Koltuk (1) + Satış Fiyatı (1) + Max Fiyat (2) */}
-          <div className="col-span-1">
-            <Input
-              type="number"
-              name="sec-min-seats"
-              placeholder="Min. Koltuk"
-              required={false}
-              value={minSeats}
-              onChange={(e) => setMinSeats(e.target.value)}
-            />
-          </div>
-          <div className="col-span-1">
-            <div style={{ display: "flex", gap: "6px", alignItems: "stretch" }}>
-              <div style={{ flex: 1 }}>
-                <Input
-                  type="number"
-                  name="sec-sale-price"
-                  placeholder="Satış Fiyatı"
-                  required={false}
-                  value={salePrice}
-                  onChange={(e) => setSalePrice(e.target.value)}
-                />
-              </div>
-              <select
-                value={saleCurrency}
-                onChange={(e) => setSaleCurrency(e.target.value)}
-                className={styles.currencySelect}
-              >
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
-                <option value="USD">USD</option>
-                <option value="CHF">CHF</option>
-                <option value="TRY">TRY</option>
-              </select>
             </div>
-          </div>
-          <div className="col-span-2">
-            <Input
-              type="number"
-              name="sec-max-price"
-              placeholder="Max. Fiyat"
-              required={false}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-            />
-          </div>
-
-          {/* Row 4: Viagogo (1) + Event search (2) + İSTEK BAŞLAT (1) */}
-          <div className="col-span-1">
-            <select
-              value={site}
-              onChange={(e) => setSite(e.target.value)}
-              className={`${styles.saleSiteSelect} ${!site ? styles.placeholderActive : ""}`}
-            >
-              {SITES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="col-span-2">
-            <Input
-              type="text"
-              name="sec-search"
-              placeholder="Event name veya arama..."
-              required={false}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          </div>
-          <div className="col-span-1 flex gap-2">
-            <Button disabled={!selectedEventUrl || submitting} onClick={handleSubmit}>
-              {submitting ? "Gönderiliyor..." : "İstek Başlat"}
-            </Button>
             <button
               type="button"
-              className={styles.clearBtn}
-              onClick={handleClear}
-              title="Tüm form alanlarını ve aramayı temizle"
+              className={styles.toggleBtn}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleOpen();
+              }}
+              aria-label={isOpen ? "Formu Kapat" : "Formu Aç"}
+              title={isOpen ? "Formu Kapat" : "Formu Aç"}
             >
-              Temizle
+              <svg
+                className={`${styles.toggleIcon} ${isOpen ? styles.toggleIconOpen : ""}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* ══════════ Filter Bar ══════════ */}
-      <div className={styles.filterBar}>
-        <div className={styles.filterLabel}>Filtreler:</div>
-        <div style={{ position: "relative", display: "inline-block" }}>
-          <button
-            type="button"
-            className={`${styles.filterPill} ${(searchDateFrom || searchDateTo) ? styles.filterPillActive : ""}`}
-            onClick={() => setShowDatePicker((prev) => !prev)}
-            title="Tarih filtresini seç / değiştir"
-          >
-            <span>📅 {getDateLabel()}</span>
-            {(searchDateFrom || searchDateTo) && (
-              <span
-                style={{
-                  marginLeft: "8px",
-                  padding: "1px 6px",
-                  borderRadius: "50%",
-                  fontSize: "11px",
-                  fontWeight: "800",
-                  background: "rgba(255, 255, 255, 0.25)",
-                  color: "#ffffff",
-                  lineHeight: 1,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSearchDateFrom("");
-                  setSearchDateTo("");
-                  setShowDatePicker(false);
-                  if (activeQuery) {
-                    fetchEvents(activeQuery, 1, site, null, null);
-                  }
-                }}
-                title="Tarih filtresini kaldır"
-              >
-                ✕
-              </span>
-            )}
-          </button>
+          {/* Collapsible Form Body */}
+          {isOpen && (
+            <div className={styles.panelBody}>
+              <div className={styles.formGrid}>
+                {/* Row 1: Satış Sitesi (1) + Açıklama/Not (3) */}
+                <div className="col-span-1">
+                  <select
+                    name="saleSite"
+                    value={saleSite}
+                    onChange={(e) => setSaleSite(e.target.value)}
+                    className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
+                  >
+                    <option value="">Satış Sitesi</option>
+                    {SALE_SITES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-span-3">
+                  <Input
+                    type="text"
+                    name="sec-note"
+                    placeholder="Açıklama / Not"
+                    required={false}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
 
-          {showDatePicker && (
-            <DateRangePickerPopover
-              fromDate={searchDateFrom}
-              toDate={searchDateTo}
-              onChange={handleDateRangeChange}
-              onClose={() => setShowDatePicker(false)}
-            />
+                {/* Row 2: Order No (1) + Section No (2) + Bölümler (1) */}
+                <div className="col-span-1">
+                  <Input
+                    type="text"
+                    name="sec-order-no"
+                    placeholder="Order No."
+                    required={false}
+                    value={orderNo}
+                    onChange={handleOrderNoChange}
+                  />
+                </div>
+                <div className={`col-span-2 ${sectionWarning ? styles.sectionWarnWrapper : ""}`}>
+                  <Input
+                    ref={sectionInputRef}
+                    type="text"
+                    name="sec-section"
+                    placeholder="Section No."
+                    required={false}
+                    value={section}
+                    onChange={(e) => {
+                      setSection(e.target.value);
+                      // Clear warning when user edits manually
+                      if (sectionWarning) {
+                        setSectionWarning(false);
+                        setInvalidSections([]);
+                      }
+                    }}
+                  />
+                  {sectionWarning && (
+                    <div className={styles.sectionWarnBadge} title={`Geçersiz: ${invalidSections.join(", ")}`}>
+                      ⚠
+                    </div>
+                  )}
+                </div>
+                <div className="col-span-1" style={{ position: "relative", zIndex: 100 }}>
+                  <button
+                    type="button"
+                    disabled={!selectedEventUrl || pickerLoading}
+                    onClick={handleHelperClick}
+                    className={`${styles.helperButton} ${selectedEventUrl ? styles.hasUrl : ""}`}
+                  >
+                    {pickerLoading ? (
+                      "Yükleniyor..."
+                    ) : (
+                      <>
+                        <span className={styles.helperIcon}>☰</span>
+                        <span>Bölümler</span>
+                      </>
+                    )}
+                  </button>
+
+                  {pickerOpen && (
+                    <SectionPicker
+                      sections={pickerSections}
+                      selectedCodes={pickerSelectedCodes}
+                      loading={pickerLoading}
+                      error={pickerError}
+                      onSelect={handleSectionSelect}
+                      onClose={handlePickerClose}
+                    />
+                  )}
+                </div>
+
+                {/* Row 3: Min Koltuk (1) + Satış Fiyatı (1) + Max Fiyat (2) */}
+                <div className="col-span-1">
+                  <Input
+                    type="number"
+                    name="sec-min-seats"
+                    placeholder="Min. Koltuk"
+                    required={false}
+                    value={minSeats}
+                    onChange={(e) => setMinSeats(e.target.value)}
+                  />
+                </div>
+                <div className="col-span-1">
+                  <div style={{ display: "flex", gap: "6px", alignItems: "stretch" }}>
+                    <div style={{ flex: 1 }}>
+                      <Input
+                        type="number"
+                        name="sec-sale-price"
+                        placeholder="Satış Fiyatı"
+                        required={false}
+                        value={salePrice}
+                        onChange={(e) => setSalePrice(e.target.value)}
+                      />
+                    </div>
+                    <select
+                      value={saleCurrency}
+                      onChange={(e) => setSaleCurrency(e.target.value)}
+                      className={styles.currencySelect}
+                    >
+                      <option value="EUR">EUR</option>
+                      <option value="GBP">GBP</option>
+                      <option value="USD">USD</option>
+                      <option value="CHF">CHF</option>
+                      <option value="TRY">TRY</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    name="sec-max-price"
+                    placeholder="Max. Fiyat"
+                    required={false}
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                  />
+                </div>
+
+                {/* Row 4: Viagogo (1) + Event search (2) + İSTEK BAŞLAT (1) */}
+                <div className="col-span-1">
+                  <select
+                    value={site}
+                    onChange={(e) => setSite(e.target.value)}
+                    className={`${styles.saleSiteSelect} ${!site ? styles.placeholderActive : ""}`}
+                  >
+                    {SITES.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="text"
+                    name="sec-search"
+                    placeholder="Event name veya arama..."
+                    required={false}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                  />
+                </div>
+                <div className="col-span-1 flex gap-2">
+                  <Button disabled={!selectedEventUrl || submitting} onClick={handleSubmit}>
+                    {submitting ? "Gönderiliyor..." : "İstek Başlat"}
+                  </Button>
+                  <button
+                    type="button"
+                    className={styles.clearBtn}
+                    onClick={handleClear}
+                    title="Tüm form alanlarını ve aramayı temizle"
+                  >
+                    Temizle
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
       </div>
 
-      {/* ══════════ Empty state — no search performed yet ══════════ */}
-      {!loading && !hasSearched && events.length === 0 && !generalSearchSite && (
-        <div className={styles.emptyStateContainer}>
-          <p className={styles.emptyStateText}>
-            Etkinlik ismi girip Enter ile arayın ya da genel arama için site seçiniz.
-          </p>
-          <div className={styles.generalSearchSites}>
-            {[
-              { key: "viagogo",  label: "Viagogo",  logo: ViagogoLogo  },
-              { key: "stubhub",  label: "StubHub",  logo: StubHubLogo  },
-              { key: "gigsberg", label: "Gigsberg", logo: GigsbergLogo },
-              { key: "vivid",    label: "Vivid",    logo: VividLogo    },
-              { key: "ticombo",  label: "Ticombo",  logo: TicomboLogo  },
-              { key: "tixstock", label: "TixStock", logo: TixStockLogo },
-            ].map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                className={styles.generalSearchSiteBtn}
-                onClick={() => setGeneralSearchSite(s.key)}
-                title={`${s.label} üzerinden genel arama yap`}
-              >
-                <img src={s.logo} alt={s.label} className={styles.generalSearchSiteLogo} />
-                <span>{s.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ══════════ Discovery & General Search Framed Panel ══════════ */}
+      {!hasSearched && events.length === 0 && !loading && (
+        <div className={styles.discoveryPanel}>
+          {/* Header Row: SecondaryMenuLogo + Title & Subtitle + Date Filter */}
+          <div className={styles.discoveryHeader}>
+            <div className={styles.discoveryTitleGroup}>
+              <img src={SecondaryMenuLogo} alt="Secondary Menu" className={styles.discoveryLogo} />
+              <div className={styles.discoveryHeading}>
+                <span className={styles.discoveryTitle}>Secondary Genel Arama Başlat</span>
+                <span className={styles.discoverySubtitle}>
+                  Event name girip sonuçları görün veya bir satış sitesi seçip genel arama başlatın
+                </span>
+              </div>
+            </div>
 
-      {/* ══════════ General Search Panel ══════════ */}
-      {generalSearchSite && !hasSearched && (
-        <GeneralSearchPanel
-          site={generalSearchSite}
-          onSelectEvent={handleGeneralSearchEventSelect}
-          onSearchPerformer={handleGeneralSearchPerformer}
-          onClose={() => setGeneralSearchSite(null)}
-        />
+            {/* Date Range Picker Popover */}
+            <div style={{ position: "relative", display: "inline-block" }}>
+              <button
+                type="button"
+                className={`${styles.filterPill} ${(searchDateFrom || searchDateTo) ? styles.filterPillActive : ""}`}
+                onClick={() => setShowDatePicker((prev) => !prev)}
+                title="Tarih filtresini seç / değiştir"
+              >
+                <span className={styles.filterPillIcon}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                </span>
+                <span className={styles.filterPillText}>{getDateLabel()}</span>
+                {(searchDateFrom || searchDateTo) && (
+                  <span
+                    className={styles.filterPillClear}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchDateFrom("");
+                      setSearchDateTo("");
+                      setShowDatePicker(false);
+                      if (activeQuery) {
+                        fetchEvents(activeQuery, 1, site, null, null);
+                      }
+                    }}
+                    title="Tarih filtresini kaldır"
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </span>
+                )}
+              </button>
+
+              {showDatePicker && (
+                <DateRangePickerPopover
+                  fromDate={searchDateFrom}
+                  toDate={searchDateTo}
+                  onChange={handleDateRangeChange}
+                  onClose={() => setShowDatePicker(false)}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Edge-to-Edge Site Selection Segmented Bar */}
+          <div className={styles.discoverySitesRow}>
+            {DISCOVERY_SITES.map((s) => {
+              const isSelected = generalSearchSite === s.key;
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`${styles.siteSegmentBtn} ${isSelected ? styles.siteSegmentBtnActive : ""}`}
+                  style={{
+                    "--pill-color": s.color,
+                    "--pill-bg": s.bg,
+                    "--pill-border": s.border,
+                    "--pill-glow": s.glow,
+                  }}
+                  onClick={() => {
+                    setGeneralSearchSite(isSelected ? null : s.key);
+                  }}
+                  title={`${s.label} üzerinden genel arama yap`}
+                >
+                  <img src={s.logo} alt={s.label} className={styles.siteSegmentLogo} />
+                  <span className={styles.siteSegmentLabel}>{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* General Search Panel (City / Artist Explorer) */}
+          {generalSearchSite && (
+            <GeneralSearchPanel
+              site={generalSearchSite}
+              onSelectEvent={handleGeneralSearchEventSelect}
+              onSearchPerformer={handleGeneralSearchPerformer}
+              onClose={() => setGeneralSearchSite(null)}
+            />
+          )}
+        </div>
       )}
 
       {/* ══════════ Main Section (results) ══════════ */}

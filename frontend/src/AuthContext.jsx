@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "./api";
 
 const AuthContext = createContext();
@@ -19,11 +19,9 @@ const toastBaseStyle = {
   gap: "10px",
   padding: "12px 20px",
   borderRadius: "12px",
-  border: "1px solid rgba(239, 68, 68, 0.25)",
   background: "var(--bg-card)",
   backdropFilter: "blur(16px)",
   WebkitBackdropFilter: "blur(16px)",
-  boxShadow: "0 12px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(239, 68, 68, 0.08)",
   color: "var(--text-primary)",
   fontSize: "13px",
   fontWeight: 500,
@@ -33,39 +31,60 @@ const toastBaseStyle = {
   transition: "opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
 };
 
-const toastIconStyle = {
-  flexShrink: 0,
-  color: "#ef4444",
-};
+function AppToast({ visible, exiting, type = "unauthorized", message }) {
+  const isSuccess = type === "success";
 
-function AuthToast({ visible, exiting }) {
+  const borderColor = isSuccess ? "rgba(16, 185, 129, 0.35)" : "rgba(239, 68, 68, 0.35)";
+  const shadowGlow = isSuccess ? "rgba(16, 185, 129, 0.12)" : "rgba(239, 68, 68, 0.08)";
+  const iconColor = isSuccess ? "#10b981" : "#ef4444";
+
   return (
     <div style={toastContainerStyle}>
       <div
         style={{
           ...toastBaseStyle,
+          border: `1px solid ${borderColor}`,
+          boxShadow: `0 12px 40px rgba(0, 0, 0, 0.18), 0 0 0 1px ${shadowGlow}`,
           opacity: visible && !exiting ? 1 : 0,
           transform: visible && !exiting ? "translateY(0)" : "translateY(-12px)",
         }}
         role="alert"
       >
-        <svg
-          style={toastIconStyle}
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        Bu işlem için giriş yapmanız gerekiyor
+        {isSuccess ? (
+          <svg
+            style={{ flexShrink: 0, color: iconColor }}
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        ) : (
+          <svg
+            style={{ flexShrink: 0, color: iconColor }}
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        )}
+        <span>{message || (isSuccess ? "Sorgu başarıyla başlatıldı" : "Bu işlem için giriş yapmanız gerekiyor")}</span>
       </div>
     </div>
   );
@@ -75,10 +94,36 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => {
     return localStorage.getItem("admin_token") || null;
   });
-  const [toastVisible, setToastVisible] = useState(false);
-  const [toastExiting, setToastExiting] = useState(false);
+  const [toastConfig, setToastConfig] = useState({
+    visible: false,
+    exiting: false,
+    type: "unauthorized",
+    message: "",
+  });
+
+  const dismissTimerRef = useRef(null);
+  const exitTimerRef = useRef(null);
 
   const isAuthenticated = !!token;
+
+  const triggerToast = useCallback((type, message) => {
+    clearTimeout(dismissTimerRef.current);
+    clearTimeout(exitTimerRef.current);
+
+    setToastConfig({
+      visible: true,
+      exiting: false,
+      type,
+      message,
+    });
+
+    dismissTimerRef.current = setTimeout(() => {
+      setToastConfig((prev) => ({ ...prev, exiting: true }));
+      exitTimerRef.current = setTimeout(() => {
+        setToastConfig((prev) => ({ ...prev, visible: false, exiting: false }));
+      }, 400);
+    }, 3500);
+  }, []);
 
   const login = useCallback(async (username, password) => {
     const res = await apiFetch("/auth/login", {
@@ -102,43 +147,37 @@ export function AuthProvider({ children }) {
     setToken(null);
   }, []);
 
-  // Listen for auth-unauthorized events from apiFetch
+  // Listen for auth-unauthorized and toast-success events
   useEffect(() => {
-    let dismissTimer;
-    let exitTimer;
-
     const handleUnauthorized = () => {
-      // Reset any pending timers (debounce rapid 401s)
-      clearTimeout(dismissTimer);
-      clearTimeout(exitTimer);
+      triggerToast("unauthorized", "Bu işlem için giriş yapmanız gerekiyor");
+    };
 
-      setToastExiting(false);
-      setToastVisible(true);
-
-      // Start exit animation after 3.5s
-      dismissTimer = setTimeout(() => {
-        setToastExiting(true);
-        // Remove from DOM after animation completes
-        exitTimer = setTimeout(() => {
-          setToastVisible(false);
-          setToastExiting(false);
-        }, 400);
-      }, 3500);
+    const handleSuccess = (e) => {
+      triggerToast("success", e.detail?.message || "Sorgu başarıyla başlatıldı");
     };
 
     window.addEventListener("auth-unauthorized", handleUnauthorized);
+    window.addEventListener("toast-success", handleSuccess);
+
     return () => {
       window.removeEventListener("auth-unauthorized", handleUnauthorized);
-      clearTimeout(dismissTimer);
-      clearTimeout(exitTimer);
+      window.removeEventListener("toast-success", handleSuccess);
+      clearTimeout(dismissTimerRef.current);
+      clearTimeout(exitTimerRef.current);
     };
-  }, []);
+  }, [triggerToast]);
 
   return (
-    <AuthContext.Provider value={{ token, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ token, isAuthenticated, login, logout, triggerToast }}>
       {children}
-      {toastVisible && (
-        <AuthToast visible={toastVisible} exiting={toastExiting} />
+      {toastConfig.visible && (
+        <AppToast
+          visible={toastConfig.visible}
+          exiting={toastConfig.exiting}
+          type={toastConfig.type}
+          message={toastConfig.message}
+        />
       )}
     </AuthContext.Provider>
   );
@@ -151,4 +190,3 @@ export function useAuth() {
   }
   return context;
 }
-

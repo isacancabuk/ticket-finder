@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
 
 :root {
   /* Common variables */
@@ -22,10 +23,8 @@
 
   /* Inputs */
   --bg-input: #ffffff;
-  --text-input: #333333;
   --border-input: rgb(200, 200, 200);
-  --bg-input-label: #e8e8e8;
-  /* matches --bg-app */
+  --bg-input-label: #f2f2f2;
 
   /* Filter Badges & Sorts */
   --badge-bg-default: #f8fafc;
@@ -64,6 +63,23 @@
   /* Scrollbars */
   --scrollbar-track: #eee;
   --scrollbar-thumb: #999;
+
+  /* Sidebar & Navigation (Light Mode) */
+  --bg-sidebar: #f0f0f3;
+  --border-navbar: rgba(0, 0, 0, 0.09);
+  --border-navbar-divider: rgba(0, 0, 0, 0.08);
+  --sidebar-item-hover: rgba(0, 0, 0, 0.05);
+  --sidebar-item-active-bg: rgba(255, 255, 255, 0.9);
+  --sidebar-item-active-text: #18181b;
+  --sidebar-item-active-border: rgba(0, 0, 0, 0.08);
+  --sidebar-item-active-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --sidebar-profile-bg: rgba(255, 255, 255, 0.65);
+  --sidebar-profile-border: rgba(0, 0, 0, 0.07);
+  --sidebar-input-bg: #ffffff;
+  --sidebar-input-border: rgba(0, 0, 0, 0.12);
+  --sidebar-toggle-bg: #e2e2e6;
+  --sidebar-toggle-active-bg: #ffffff;
+  --sidebar-toggle-active-text: #18181b;
 }
 
 :root[data-theme="dark"] {
@@ -87,10 +103,8 @@
 
   /* Inputs */
   --bg-input: #222227;
-  --text-input: #f4f4f5;
   --border-input: #3f3f46;
-  --bg-input-label: #18181c;
-  /* matches --bg-app */
+  --bg-input-label: #1b1b22;
 
   /* Filter Badges & Sorts */
   --badge-bg-default: #27272a;
@@ -129,6 +143,23 @@
   /* Scrollbars */
   --scrollbar-track: #222;
   --scrollbar-thumb: #666;
+
+  /* Sidebar & Navigation (Dark Mode) */
+  --bg-sidebar: #131316;
+  --border-navbar: rgba(255, 255, 255, 0.08);
+  --border-navbar-divider: rgba(255, 255, 255, 0.07);
+  --sidebar-item-hover: rgba(255, 255, 255, 0.04);
+  --sidebar-item-active-bg: rgba(255, 255, 255, 0.09);
+  --sidebar-item-active-text: #f4f4f5;
+  --sidebar-item-active-border: rgba(255, 255, 255, 0.1);
+  --sidebar-item-active-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --sidebar-profile-bg: rgba(255, 255, 255, 0.04);
+  --sidebar-profile-border: rgba(255, 255, 255, 0.06);
+  --sidebar-input-bg: #1c1c21;
+  --sidebar-input-border: rgba(255, 255, 255, 0.1);
+  --sidebar-toggle-bg: #1c1c21;
+  --sidebar-toggle-active-bg: #2b2b33;
+  --sidebar-toggle-active-text: #f4f4f5;
 }
 
 * {
@@ -138,7 +169,12 @@
 }
 
 html,
-body {
+body,
+input,
+button,
+select,
+textarea {
+  font-family: 'Roboto', sans-serif;
   background-color: var(--bg-app);
   color: var(--text-app);
   transition: background-color 0.3s ease, color 0.3s ease;

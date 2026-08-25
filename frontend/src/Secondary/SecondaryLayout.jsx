@@ -2,9 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { apiFetch } from "../api";
 import SecondaryHeader from "./SecondaryHeader";
 import SecondaryMain from "./SecondaryMain";
-import ThemeToggle from "../Shared/ThemeToggle";
-import AdminToggle from "../Shared/AdminToggle";
-import PageNavToggle from "../Shared/PageNavToggle";
 
 export default function SecondaryLayout() {
   const [queries, setQueries] = useState([]);
@@ -39,12 +36,9 @@ export default function SecondaryLayout() {
   }, [fetchQueries]);
 
   return (
-    <main className="w-full flex flex-col items-center bg-[var(--bg-app)] text-[var(--text-app)]">
-      <ThemeToggle />
-      <AdminToggle />
-      <PageNavToggle />
+    <div className="w-full flex flex-col items-center py-6 px-4 md:px-8">
       <SecondaryHeader onQueryCreated={handleQueryCreated} />
       <SecondaryMain queries={queries} onRefresh={fetchQueries} />
-    </main>
+    </div>
   );
 }

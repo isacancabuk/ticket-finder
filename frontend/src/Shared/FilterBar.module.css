@@ -1,31 +1,56 @@
+/* ===== Filter Container (Framed Collapsible Card) ===== */
 .filterContainer {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   width: 1000px;
-  margin-bottom: 32px;
+  max-width: 100%;
+  margin-bottom: 12px;
   padding: 0;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+/* ===== Filter Top Section (Search + Sorts + Showing Bar) ===== */
+.filterTopSection {
+  padding: 16px 18px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
   box-sizing: border-box;
 }
 
-/* ===== Row 1: Search + Sort Toggles + Clear ===== */
+/* ===== Row 1: Search + Sort Toggles + Clear + Toggle Button ===== */
 .topRow {
   display: flex;
   width: 100%;
-  gap: 10px;
+  gap: 8px;
   align-items: stretch;
 }
 
 .searchInput {
   flex: 1;
-  padding: 12px 16px;
-  font-size: 14px;
-  border: 1px solid var(--border-input);
+  padding: 10px 14px;
+  font-size: 13.5px;
   border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text-input);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
   transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+:root[data-theme="light"] .searchInput {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--text-primary);
 }
 
 .searchInput:focus {
@@ -35,20 +60,20 @@
 }
 
 .searchInput::placeholder {
-  color: var(--text-light);
+  color: var(--text-muted);
 }
 
 /* Sort Toggle Buttons */
 .sortToggle {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 13px;
+  gap: 5px;
+  padding: 6px 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  background: var(--badge-bg-default);
-  border: 1px solid var(--badge-border-default);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -56,37 +81,47 @@
   user-select: none;
 }
 
+:root[data-theme="light"] .sortToggle {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--text-secondary);
+}
+
 .sortToggle:hover {
-  background: var(--bg-tab-container);
+  background: rgba(255, 255, 255, 0.06);
   border-color: var(--text-muted);
   color: var(--text-primary);
 }
 
+:root[data-theme="light"] .sortToggle:hover {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-primary);
+}
+
 .sortToggle:active {
-  background: var(--border-modal);
   transform: scale(0.97);
 }
 
 .sortToggleActive {
-  background: rgba(48, 91, 206, 0.08);
-  border-color: var(--text-info);
-  color: var(--text-info);
+  background: rgba(48, 91, 206, 0.12) !important;
+  border-color: var(--text-info) !important;
+  color: var(--text-info) !important;
 }
 
 .sortTogglePrimary {
-  background: rgba(245, 158, 11, 0.1);
-  border-color: var(--text-warning);
-  color: var(--text-warning);
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: var(--text-warning) !important;
+  color: var(--text-warning) !important;
 }
 
 .sortTogglePrimary:hover {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: var(--text-warning);
-  color: var(--text-warning);
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: var(--text-warning) !important;
+  color: var(--text-warning) !important;
 }
 
 .sortToggleIcon {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1;
 }
@@ -94,20 +129,26 @@
 .sortToggleLabel {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
 }
 
 .clearButton {
-  padding: 0 18px;
-  background: var(--badge-bg-default);
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
-  border: 1px solid var(--badge-border-default);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+}
+
+:root[data-theme="light"] .clearButton {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--text-secondary);
 }
 
 .clearButton:hover {
@@ -121,83 +162,327 @@
   transform: scale(0.97);
 }
 
-/* ===== Row 2: Badge Filter Groups ===== */
-.badgeSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.badgeRow {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-/* Filter Badge (Country, Platform, Sale Site) */
-.filterBadge {
+/* Filter Toggle Button */
+.filterToggleBtn {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 20px;
-  background: var(--badge-bg-default);
-  border: 1.5px solid var(--badge-border-default);
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
   cursor: pointer;
+  color: var(--text-secondary);
   transition: all 0.2s ease;
-  font-size: 13px;
+  user-select: none;
+  font-size: 12px;
   font-weight: 600;
+}
+
+:root[data-theme="light"] .filterToggleBtn {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   color: var(--text-secondary);
 }
 
-.filterBadge:hover:not(.filterBadgeDisabled) {
-  background: var(--bg-tab-container);
-  border-color: var(--badge-color, var(--text-muted));
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+.filterToggleBtn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.filterBadgeActive {
-  background: color-mix(in srgb, var(--badge-color) 10%, var(--badge-mix-base));
-  border-color: var(--badge-color, var(--text-info));
-  color: var(--badge-color, var(--text-info));
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--badge-color) 20%, transparent);
+:root[data-theme="light"] .filterToggleBtn:hover {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-primary);
 }
 
-.filterBadgeDisabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
+.filterToggleBtnActive {
+  background: rgba(48, 91, 206, 0.12) !important;
+  border-color: var(--text-info) !important;
+  color: var(--text-info) !important;
 }
 
-.filterBadgeDot {
+.toggleIcon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  display: block;
+}
+
+.toggleIconOpen {
+  transform: rotate(180deg);
+}
+
+.activeBadgeCount {
+  color: var(--text-info);
+  font-weight: 700;
+  font-size: 11.5px;
+}
+
+/* ===== Showing / Summary Bar ===== */
+.showingBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  min-height: 38px;
+  box-sizing: border-box;
+}
+
+:root[data-theme="light"] .showingBar {
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.showingLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.showingTitle {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+
+.showingEmptyText {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.activeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+:root[data-theme="light"] .activeTag {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.activeTag:hover {
+  border-color: var(--text-danger);
+  color: var(--text-danger);
+  transform: scale(0.97);
+}
+
+.activeTagDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.activeTagRemove {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: 2px;
+}
+
+.plusSeparator {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.showingRight {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-left: 6px;
+}
+
+/* ===== Collapsible Detailed Category Rows ===== */
+.categorySection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 18px 18px 18px;
+  border-top: 1px solid var(--border-card);
+  animation: expandFilterPanel 0.25s ease-out forwards;
+  box-sizing: border-box;
+  padding-top: 14px;
+}
+
+@keyframes expandFilterPanel {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.categoryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-sizing: border-box;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.categoryCard:hover {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"] .categoryCard {
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+:root[data-theme="light"] .categoryCard:hover {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.categoryHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.categoryDot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
+.categoryTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.2px;
+}
+
+.categoryTag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-left: 2px;
+}
+
+.categoryBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Filter Badge (Individual pill button) */
+.filterBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+:root[data-theme="light"] .filterBadge {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  color: var(--text-secondary);
+}
+
+.filterBadge:hover:not(.filterBadgeDisabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--badge-color, var(--text-muted));
+  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+:root[data-theme="light"] .filterBadge:hover:not(.filterBadgeDisabled) {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: var(--badge-color, var(--text-muted));
+  color: var(--text-primary);
+}
+
+.filterBadgeActive {
+  background: color-mix(in srgb, var(--badge-color) 15%, rgba(0, 0, 0, 0.4)) !important;
+  border-color: var(--badge-color, var(--text-info)) !important;
+  color: var(--badge-color, var(--text-info)) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--badge-color) 25%, transparent) !important;
+}
+
+:root[data-theme="light"] .filterBadgeActive {
+  background: color-mix(in srgb, var(--badge-color) 12%, rgba(255, 255, 255, 0.9)) !important;
+  border-color: var(--badge-color, var(--text-info)) !important;
+  color: var(--badge-color, var(--text-info)) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--badge-color) 20%, transparent) !important;
+}
+
+.filterBadgeDisabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+:root[data-theme="light"] .filterBadgeDisabled {
+  opacity: 0.35;
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.04);
+}
+
+.filterBadgeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .filterBadgeCount {
   font-weight: 800;
-  font-size: 13px;
-  letter-spacing: -0.3px;
+  font-size: 12px;
+  letter-spacing: -0.2px;
 }
 
 .filterBadgeLabel {
   font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.2px;
+  font-size: 11.5px;
+  letter-spacing: 0.1px;
 }
-
 
 /* ===== Responsive Design ===== */
 @media (max-width: 768px) {
   .filterContainer {
-    padding: 0 12px;
-    gap: 10px;
     width: 100%;
   }
 
@@ -209,53 +494,13 @@
     min-width: 100%;
   }
 
-  .badgeSection {
-    gap: 6px;
-  }
-
-  .badgeGroup {
+  .showingBar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-  }
-
-  .badgeGroupLabel {
-    text-align: left;
-    min-width: auto;
-  }
-
-  .statusBar {
-    gap: 6px;
-  }
-
-  .statusBadge {
-    padding: 4px 10px;
-    font-size: 12px;
   }
 
   .filterBadge {
-    padding: 4px 10px;
-    font-size: 12px;
-  }
-
-  .sortToggle {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  .topRow {
-    gap: 6px;
-  }
-
-  .sortToggle {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .clearButton {
-    flex: 1;
-    text-align: center;
+    padding: 3px 8px;
+    font-size: 11px;
   }
 }

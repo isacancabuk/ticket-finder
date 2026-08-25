@@ -269,6 +269,7 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
     // ── Step D: Availability & price logic (differs by broad vs section mode) ──
     if (isBroadMode) {
       let cheapestPrice = null;
+      const cheapestPriceBandNames = [];
 
       for (const pb of priceBands) {
         const areas = pb.areas || [];
@@ -281,6 +282,12 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
           if (price != null) {
             if (cheapestPrice === null || price < cheapestPrice) {
               cheapestPrice = price;
+              cheapestPriceBandNames.length = 0;
+              if (pb.name) cheapestPriceBandNames.push(pb.name);
+            } else if (price === cheapestPrice) {
+              if (pb.name && !cheapestPriceBandNames.includes(pb.name)) {
+                cheapestPriceBandNames.push(pb.name);
+              }
             }
             if (!maxPrice || price <= maxPrice) {
               isAvailable = true;
@@ -289,6 +296,9 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
             }
           } else {
             isAvailable = true;
+            if (pb.name && !cheapestPriceBandNames.includes(pb.name)) {
+              cheapestPriceBandNames.push(pb.name);
+            }
           }
         }
       }
@@ -300,6 +310,9 @@ export async function fetchHU({ eventId, section, minSeats = 1, maxPrice }) {
         }
       }
 
+      if (cheapestPriceBandNames.length > 0) {
+        foundSectionStr = cheapestPriceBandNames.join(", ");
+      }
     } else {
       // Section mode: check specific area(s) for availability/price using cached seat data
       const targetSections = section

@@ -85,8 +85,9 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
     }
   }
 
-  // ── Broad mode fiyat takibi ─────────────────────────────────
+  // ── Broad mode fiyat ve bölüm takibi ───────────────────────
   let broadCheapestPrice = null;
+  const broadCheapestSections = new Set();
 
   // ── Genel birikim state'i ───────────────────────────────────
   const seenIds = new Set();
@@ -207,6 +208,10 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
         // Broad mode: herhangi bir section'dan en ucuzu takip et
         if (broadCheapestPrice === null || priceCents < broadCheapestPrice) {
           broadCheapestPrice = priceCents;
+          broadCheapestSections.clear();
+          if (pick.section) broadCheapestSections.add(pick.section);
+        } else if (priceCents === broadCheapestPrice) {
+          if (pick.section) broadCheapestSections.add(pick.section);
         }
         pageMatchCount++;
       } else {
@@ -302,7 +307,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
       isAvailable,
       foundPrice,
       priceExceeded,
-      foundSections: [],
+      foundSections: Array.from(broadCheapestSections),
       placesCount,
       eventName: null,
       latencyMs,

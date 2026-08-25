@@ -3,6 +3,22 @@ import { apiFetch } from "../api";
 import DateRangePickerPopover from "./DateRangePickerPopover";
 import styles from "./GeneralSearchPanel.module.css";
 
+import ViagogoLogo from "../assets/ViaGogo.png";
+import StubHubLogo from "../assets/StubHub.png";
+import GigsbergLogo from "../assets/Gigsberg.jpg";
+import VividLogo from "../assets/Vivid.png";
+import TicomboLogo from "../assets/Ticombo.png";
+import TixStockLogo from "../assets/TixStock.png";
+
+const SITE_META = {
+  viagogo:  { label: "Viagogo",  logo: ViagogoLogo,  color: "#50b848", placeholder: "Şehir adı girin (örn: Londra, Paris)..." },
+  stubhub:  { label: "StubHub",  logo: StubHubLogo,  color: "#a855f7", placeholder: "Şehir adı girin (örn: New York, Madrid)..." },
+  gigsberg: { label: "Gigsberg", logo: GigsbergLogo, color: "#3b82f6", placeholder: "Ülke seçin veya şehir arayın..." },
+  vivid:    { label: "Vivid",    logo: VividLogo,    color: "#ec4899", placeholder: "Şehir adı girin (örn: Los Angeles, Chicago)..." },
+  ticombo:  { label: "Ticombo",  logo: TicomboLogo,  color: "#14b8a6", placeholder: "Şehir adı girin (örn: Berlin, Milano)..." },
+  tixstock: { label: "TixStock", logo: TixStockLogo, color: "#10b981", placeholder: "Şehir adı girin (örn: Amsterdam, Roma)..." },
+};
+
 /**
  * GeneralSearchPanel — City-based general event search for a given site.
  *
@@ -14,6 +30,57 @@ import styles from "./GeneralSearchPanel.module.css";
  *   onSearchPerformer - (performerName, dateFrom, dateTo) => void — StubHub: search performer by name
  *   onClose           - () => void — close the panel
  */
+/* ─── Modern Minimalist SVG Icons ─── */
+const LocationPinIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+    <circle cx="12" cy="10" r="3" />
+  </svg>
+);
+
+const GlobeIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="2" y1="12" x2="22" y2="12" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+  </svg>
+);
+
+const BuildingIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
+    <line x1="9" y1="6" x2="9.01" y2="6" />
+    <line x1="15" y1="6" x2="15.01" y2="6" />
+    <line x1="9" y1="10" x2="9.01" y2="10" />
+    <line x1="15" y1="10" x2="15.01" y2="10" />
+    <line x1="9" y1="14" x2="9.01" y2="14" />
+    <line x1="15" y1="14" x2="15.01" y2="14" />
+    <line x1="9" y1="18" x2="15" y2="18" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const SearchIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+const SpinnerIcon = () => (
+  <svg className={styles.spinnerSvg} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+  </svg>
+);
+
 export default function GeneralSearchPanel({
   site,
   onSelectEvent,
@@ -310,17 +377,25 @@ export default function GeneralSearchPanel({
     [onSelectEvent, onSearchPerformer, dateFrom, dateTo]
   );
 
-  const siteLabels = { viagogo: "Viagogo", vivid: "Vivid", stubhub: "StubHub", ticombo: "Ticombo", gigsberg: "Gigsberg", tixstock: "TixStock" };
-  const siteLabel = siteLabels[site] || site;
+  const meta = SITE_META[site] || { label: site, logo: null, color: "#305bce", placeholder: "Şehir adı girin..." };
+  const siteLabel = meta.label;
 
   return (
     <div className={styles.panel}>
-      {/* ── Header ── */}
+      {/* ── Sub Header Bar ── */}
       <div className={styles.panelHeader}>
-        <h3 className={styles.panelTitle}>
-          🌍 {siteLabel} Genel Arama
-        </h3>
-        <button type="button" className={styles.panelCloseBtn} onClick={onClose}>
+        <div className={styles.headerInfoGroup}>
+          <div className={styles.activeSiteBadge} style={{ "--site-accent": meta.color }}>
+            {meta.logo && <img src={meta.logo} alt={meta.label} className={styles.activeSiteLogo} />}
+            <span className={styles.activeSiteName}>{meta.label}</span>
+          </div>
+          <span className={styles.headerSubtitle}>
+            {isGigsberg
+              ? "Ülke ve şehir seçerek bölgedeki etkinlikleri tarayın"
+              : "Şehir adı girerek yaklaşan etkinlikleri listeleyin"}
+          </span>
+        </div>
+        <button type="button" className={styles.panelCloseBtn} onClick={onClose} title="Genel aramayı kapat">
           ✕
         </button>
       </div>
@@ -332,11 +407,11 @@ export default function GeneralSearchPanel({
           <>
             {/* Country dropdown */}
             <div className={styles.cityInputWrapper}>
-              <span className={styles.cityIcon}>🌍</span>
+              <span className={styles.cityIcon}><GlobeIcon /></span>
               <input
                 type="text"
                 className={styles.cityInput}
-                placeholder="Ülke ara..."
+                placeholder="Ülke ara (örn: İngiltere, Almanya)..."
                 value={countrySearch}
                 onChange={(e) => setCountrySearch(e.target.value)}
                 onFocus={() => setShowCitySuggestions(true)}
@@ -375,7 +450,7 @@ export default function GeneralSearchPanel({
             {/* City dropdown (appears after country selected) */}
             {selectedCountry && (
               <div className={styles.cityInputWrapper}>
-                <span className={styles.cityIcon}>🏙️</span>
+                <span className={styles.cityIcon}><BuildingIcon /></span>
                 <input
                   type="text"
                   className={styles.cityInput}
@@ -415,19 +490,19 @@ export default function GeneralSearchPanel({
         ) : (
           /* Standard city input (geocode) — non-Gigsberg sites */
           <div className={styles.cityInputWrapper}>
-            <span className={styles.cityIcon}>📍</span>
+            <span className={styles.cityIcon}><LocationPinIcon /></span>
             <input
               ref={cityInputRef}
               type="text"
               className={styles.cityInput}
-              placeholder="Şehir adı girin..."
+              placeholder={meta.placeholder}
               value={cityQuery}
               onChange={handleCityInput}
               onFocus={() => {
                 if (citySuggestions.length > 0) setShowCitySuggestions(true);
               }}
             />
-            {cityLoading && <span className={styles.citySpinner}>⟳</span>}
+            {cityLoading && <span className={styles.citySpinner}><SpinnerIcon /></span>}
             {selectedCity && (
               <span className={styles.cityCheck}>✓</span>
             )}
@@ -459,8 +534,10 @@ export default function GeneralSearchPanel({
             type="button"
             className={`${styles.dateFilterBtn} ${dateFrom ? styles.dateFilterBtnActive : ""}`}
             onClick={() => setShowDatePicker((p) => !p)}
+            title="Tarih aralığı filtrele"
           >
-            📅 {getDateLabel()}
+            <span className={styles.dateIcon}><CalendarIcon /></span>
+            <span>{getDateLabel()}</span>
             <span className={styles.dateChevron}>{showDatePicker ? "▴" : "▾"}</span>
           </button>
 
@@ -481,7 +558,17 @@ export default function GeneralSearchPanel({
           disabled={isGigsberg ? (!selectedCountry || loading) : (!selectedCity || loading)}
           onClick={handleSearch}
         >
-          {loading ? "Aranıyor..." : "🔍 Ara"}
+          {loading ? (
+            <>
+              <SpinnerIcon />
+              <span>Aranıyor...</span>
+            </>
+          ) : (
+            <>
+              <SearchIcon />
+              <span>Ara</span>
+            </>
+          )}
         </button>
       </div>
 
@@ -493,10 +580,13 @@ export default function GeneralSearchPanel({
       {events.length > 0 && (
         <>
           <div className={styles.resultsInfo}>
-            <span>
-              📍 <strong>{isGigsberg ? (selectedGigsbergCity?.name || selectedCountry?.name) : selectedCity?.name}</strong> yakınında{" "}
-              {dateFrom ? `(${getDateLabel()})` : ""} — {events.length}{" "}
-              {isStubhub ? "sanatçı/takım" : "etkinlik"}
+            <span className={styles.resultsInfoText}>
+              <LocationPinIcon />
+              <span>
+                <strong>{isGigsberg ? (selectedGigsbergCity?.name || selectedCountry?.name) : selectedCity?.name}</strong> yakınında{" "}
+                {dateFrom ? `(${getDateLabel()})` : ""} — {events.length}{" "}
+                {isStubhub ? "sanatçı/takım" : "etkinlik"}
+              </span>
             </span>
           </div>
 
@@ -550,14 +640,15 @@ export default function GeneralSearchPanel({
                             </span>
                             {firstEvent.venueLocation && (
                               <span className={styles.eventLocation}>
-                                📍 {firstEvent.venueLocation}
+                                <LocationPinIcon />
+                                <span>{firstEvent.venueLocation}</span>
                               </span>
                             )}
                           </>
                         )}
                         {group.eventCount > 1 && (
                           <span className={styles.eventCountLabel}>
-                            🔍 Tüm etkinlikleri gör →
+                            Tüm etkinlikleri gör →
                           </span>
                         )}
                       </div>
@@ -600,7 +691,8 @@ export default function GeneralSearchPanel({
                         </span>
                         {event.venueLocation && (
                           <span className={styles.eventLocation}>
-                            📍 {event.venueLocation}
+                            <LocationPinIcon />
+                            <span>{event.venueLocation}</span>
                           </span>
                         )}
                       </div>

@@ -237,6 +237,8 @@ export default function SecondaryMain({ queries = [], onRefresh }) {
       <SecondaryFilterBar
         filterState={filterState}
         onFilterChange={setFilterState}
+        matchCount={displayedQueries.length}
+        totalCount={mappedQueries.length}
         statusCounts={statusCounts}
         countryCounts={countryCounts}
         saleSiteCounts={saleSiteCounts}
@@ -246,7 +248,7 @@ export default function SecondaryMain({ queries = [], onRefresh }) {
         ticketCountExistence={ticketCountExistence}
       />
 
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center w-full">
         {displayedQueries.map((query) => (
           <SecondaryCard
             key={query.id}

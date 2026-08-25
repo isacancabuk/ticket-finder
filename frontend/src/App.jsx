@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import AppLayout from "./Shared/AppLayout";
 import { PrimaryLayout } from "./Primary/PrimaryLayout";
 import SecondaryLayout from "./Secondary/SecondaryLayout";
 import { apiFetch } from "./api";
@@ -115,14 +116,19 @@ async function rootAction({ request }) {
 
 const router = createBrowserRouter([
   {
-    path: "/",
-    element: <PrimaryLayout />,
-    loader: rootLoader,
-    action: rootAction,
-  },
-  {
-    path: "/secondary",
-    element: <SecondaryLayout />,
+    element: <AppLayout />,
+    children: [
+      {
+        path: "/",
+        element: <PrimaryLayout />,
+        loader: rootLoader,
+        action: rootAction,
+      },
+      {
+        path: "/secondary",
+        element: <SecondaryLayout />,
+      },
+    ],
   },
 ]);
 
