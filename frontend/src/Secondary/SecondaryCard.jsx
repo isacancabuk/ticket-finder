@@ -338,6 +338,11 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         <div className={styles.gridHeaderStatus}>
           <p className={`${styles.statusText} ${STATUS_CLASS_MAP[displayStatus] || styles.textSecondary}`}>
             {statusLabel}
+            {query.isExpired && (
+              <span className={styles.expiredBadge}>
+                ⏰ TARİH GEÇTİ
+              </span>
+            )}
             {foundQuantity && foundQuantity !== minSeats && (
               <span className={styles.foundQuantityBadge}>
                 ({foundQuantity}&apos;lü)

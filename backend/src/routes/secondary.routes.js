@@ -27,6 +27,7 @@ import {
   fetchGigsbergCities,
   fetchGigsbergExploreEvents,
 } from "../secondary/generalSearch/gigsbergGeneralSearch.js";
+import { parseExpireDate, isDateExpired } from "../shared/dateUtils.js";
 
 const router = Router();
 
@@ -522,6 +523,58 @@ router.delete("/queries/:id", requireAuth, async (req, res) => {
     res.status(500).json({ error: "Failed to delete query" });
   }
 });
+
+/* ======================================================================
+ * POST /api/secondary/auto-expire & /api/secondary/queries/auto-expire
+ *   Stop secondary queries whose event date has passed.
+ *   Queries with null, empty, or unparseable eventDate are safely skipped.
+ * ====================================================================== */
+async function handleSecondaryAutoExpire(_req, res) {
+  try {
+    const activeQueries = await prisma.secondaryQuery.findMany({
+      where: {
+        status: { in: ["FINDING", "FOUND", "ERROR"] },
+        isActive: true,
+      },
+      select: {
+        id: true,
+        eventDate: true,
+      },
+    });
+
+    const now = new Date();
+    const expiredIds = [];
+
+    for (const q of activeQueries) {
+      if (!q.eventDate) continue;
+
+      if (isDateExpired(q.eventDate, now)) {
+        expiredIds.push(q.id);
+      }
+    }
+
+    let expiredCount = 0;
+    if (expiredIds.length > 0) {
+      const result = await prisma.secondaryQuery.updateMany({
+        where: { id: { in: expiredIds } },
+        data: { status: "STOPPED", isActive: false },
+      });
+      expiredCount = result.count;
+
+      if (expiredCount > 0) {
+        console.log(`[secondary-auto-expire] ${expiredCount} queries stopped (event date passed)`);
+      }
+    }
+
+    res.json({ expired: expiredCount });
+  } catch (err) {
+    console.error("[secondary-auto-expire] Error:", err.message);
+    res.status(500).json({ error: "Dahili sunucu hatası" });
+  }
+}
+
+router.post("/auto-expire", requireAuth, handleSecondaryAutoExpire);
+router.post("/queries/auto-expire", requireAuth, handleSecondaryAutoExpire);
 /* ======================================================================
  * PATCH /api/secondary/queries/:id
  *   Update a secondary query fields.

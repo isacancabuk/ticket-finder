@@ -8,6 +8,7 @@ import { fetchTicomboAvailability } from "../fetch/fetchTicomboAvailability.js";
 import { fetchTixstockAvailability } from "../fetch/fetchTixstockAvailability.js";
 import { sendSecondaryTelegramMessage } from "../services/sendSecondaryTelegramMessage.js";
 import { buildSecondaryTelegramMessage } from "../services/buildSecondaryTelegramMessage.js";
+import { isDateExpired } from "../../shared/dateUtils.js";
 
 /* ======================================================================
  * Fetcher Registry — add new site fetchers here
@@ -101,6 +102,19 @@ export async function runSecondaryQuery(query, site = "viagogo") {
 
   const shortId = id.slice(0, 8);
   const eventName = query.eventName ? query.eventName.slice(0, 30) : "?";
+
+  // Auto-expire check: if eventDate is present and has passed, stop query immediately without scraping
+  if (query.eventDate && isDateExpired(query.eventDate)) {
+    console.log(
+      `[secondary:${site}] ⏰ Event date has passed (${query.eventDate}) for "${eventName}" (${shortId}) — auto-stopping query`
+    );
+    await prisma.secondaryQuery.update({
+      where: { id },
+      data: { status: "STOPPED", isActive: false },
+    });
+    return { success: false, errorMessage: "Event date has passed (auto-stopped)" };
+  }
+
   console.log(
     `\n═══ [secondary:${site}] ${eventName} (${shortId}) ═══`
   );

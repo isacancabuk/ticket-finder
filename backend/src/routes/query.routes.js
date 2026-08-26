@@ -27,6 +27,7 @@ import {
   normalizePricesToEUR,
   calculateProfitLoss,
 } from "../primary/utils/enrichQueryResponse.js";
+import { parseExpireDate, isDateExpired } from "../shared/dateUtils.js";
 
 const router = express.Router();
 
@@ -924,64 +925,6 @@ router.get("/:id/trend", async (req, res) => {
 
 // ── Auto-expire: stop queries whose event/seance date has passed ────
 
-/**
- * Parses various date string formats into a Date object.
- * Supports:
- *   - ISO: "2026-06-11" or "2026-06-11T18:00:00"
- *   - Dot: "12.06.2026" or "12.06.2026 - 18:00"
- *   - FR séance: "Mer. 10 juin 2026 - 20h00", "Jeu. 12 juin 2026 - 21h00"
- *
- * Returns null if parsing fails or input is empty.
- */
-const FR_MONTHS = {
-  janvier: 0, février: 1, mars: 2, avril: 3, mai: 4, juin: 5,
-  juillet: 6, août: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11,
-  // Accented variants / common alternatives
-  fevrier: 1, aout: 7, decembre: 11,
-  // Turkish month names (seanceDate is stored in tr-TR locale)
-  ocak: 0, şubat: 1, mart: 2, nisan: 3, mayıs: 4, haziran: 5,
-  temmuz: 6, ağustos: 7, eylül: 8, ekim: 9, kasım: 10, aralık: 11,
-};
-
-function parseExpireDate(dateStr) {
-  if (!dateStr || typeof dateStr !== "string") return null;
-  const str = dateStr.trim();
-  if (!str) return null;
-
-  // 1) ISO: "2026-06-11" or "2026-06-11T18:00:00"
-  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    const [, year, month, day] = isoMatch;
-    return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-  }
-
-  // 2) Dot format: "12.06.2026" or "12.06.2026 - 18:00"
-  const dotMatch = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (dotMatch) {
-    const [, day, month, year] = dotMatch;
-    return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-  }
-
-  // 3) FR séance: "Mer. 10 juin 2026 - 20h00" or "10 juin 2026"
-  //    Pattern: optional day-name + DD monthName YYYY (+ optional time)
-  const frMatch = str.match(/(\d{1,2})\s+([a-züéûôşığçö\u0131]+)\s+(\d{4})/i);
-  if (frMatch) {
-    const [, dayStr, monthName, yearStr] = frMatch;
-    const monthIdx = FR_MONTHS[monthName.toLowerCase()];
-    if (monthIdx !== undefined) {
-      return new Date(parseInt(yearStr), monthIdx, parseInt(dayStr));
-    }
-  }
-
-  // 4) Generic fallback — try native Date constructor
-  const fallback = new Date(str);
-  if (!isNaN(fallback.getTime())) {
-    return fallback;
-  }
-
-  return null;
-}
-
 router.post("/auto-expire", requireAuth, async (req, res) => {
   try {
     // Fetch all active queries that could be expired
@@ -997,23 +940,14 @@ router.post("/auto-expire", requireAuth, async (req, res) => {
     });
 
     const now = new Date();
-    // We consider an event "expired" if its date is strictly before today (start of day)
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
     const expiredIds = [];
 
     for (const q of activeQueries) {
       // Priority: seanceDate first, then eventDate
       const dateStr = q.seanceDate || q.eventDate;
-
-      // Skip queries with no date at all — they should not be affected
       if (!dateStr) continue;
 
-      const parsed = parseExpireDate(dateStr);
-      if (!parsed) continue; // unparseable date — skip safely
-
-      // Event is expired if its date is before today's start (00:00)
-      if (parsed < todayStart) {
+      if (isDateExpired(dateStr, now)) {
         expiredIds.push(q.id);
       }
     }

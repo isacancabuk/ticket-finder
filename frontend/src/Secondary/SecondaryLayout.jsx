@@ -30,6 +30,36 @@ export default function SecondaryLayout() {
     return () => clearInterval(interval);
   }, [fetchQueries]);
 
+  // Auto-expire: stop secondary queries whose event date has passed
+  // Runs on first mount and every 5 minutes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function runAutoExpire() {
+      try {
+        const res = await apiFetch("/secondary/auto-expire", { method: "POST" });
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          if (data.expired > 0) {
+            fetchQueries();
+          }
+        }
+      } catch {
+        // Auto-expire is non-critical — silently fail
+      }
+    }
+
+    // Run immediately on mount
+    runAutoExpire();
+
+    // Then every 5 minutes
+    const interval = setInterval(runAutoExpire, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [fetchQueries]);
+
   /* ── Callback when a new query is created ────────────────── */
   const handleQueryCreated = useCallback(() => {
     fetchQueries();

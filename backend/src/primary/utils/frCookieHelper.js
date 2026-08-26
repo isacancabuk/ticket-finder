@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 
-const MAX_COOKIE_AGE_MS = 2 * 60 * 1000; // 2 dakika
+const MAX_COOKIE_AGE_MS = 5 * 60 * 1000; // 5 dakika
 
 /**
  * Dynamically loads the harvested French Ticketmaster cookies.

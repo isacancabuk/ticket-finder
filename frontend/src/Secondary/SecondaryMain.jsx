@@ -10,10 +10,20 @@ function parseDate(dateStr) {
   if (!dateStr) return 0;
   try {
     const str = String(dateStr).trim();
+    if (!str || str.toUpperCase() === "NULL") return 0;
     // DD.MM.YYYY or DD.MM.YYYY - HH:MM
     const dotMatch = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
     if (dotMatch) {
       const [, day, month, year] = dotMatch;
+      const timeMatch = str.match(/(\d{1,2}):(\d{2})$/);
+      const hours = timeMatch ? parseInt(timeMatch[1], 10) : 0;
+      const mins = timeMatch ? parseInt(timeMatch[2], 10) : 0;
+      return new Date(parseInt(year), parseInt(month) - 1, parseInt(day), hours, mins).getTime();
+    }
+    // DD/MM/YYYY or DD/MM/YYYY - HH:MM
+    const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (slashMatch) {
+      const [, day, month, year] = slashMatch;
       const timeMatch = str.match(/(\d{1,2}):(\d{2})$/);
       const hours = timeMatch ? parseInt(timeMatch[1], 10) : 0;
       const mins = timeMatch ? parseInt(timeMatch[2], 10) : 0;
@@ -119,12 +129,29 @@ export default function SecondaryMain({ queries = [], onRefresh }) {
     primarySort: "profit",
   });
 
-  // Pre-compute displayStatus for all queries
+  // Pre-compute displayStatus and isExpired for all queries
   const mappedQueries = useMemo(() => {
-    return queries.map((q) => ({
-      ...q,
-      displayStatus: getDisplayStatus(q),
-    }));
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+    return queries.map((q) => {
+      const displayStatus = getDisplayStatus(q);
+
+      // Determine if this stopped query was auto-expired (date has passed)
+      let isExpired = false;
+      if (displayStatus === "STOPPED" && q.eventDate) {
+        const parsedTime = parseDate(q.eventDate);
+        if (parsedTime > 0 && parsedTime < todayStart) {
+          isExpired = true;
+        }
+      }
+
+      return {
+        ...q,
+        displayStatus,
+        isExpired,
+      };
+    });
   }, [queries]);
 
   // Statuses excluded from badge counts (but still filterable)

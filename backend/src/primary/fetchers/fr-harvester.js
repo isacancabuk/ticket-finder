@@ -1,19 +1,14 @@
 import { connect } from "puppeteer-real-browser";
-import { writeFile, readFile, rename } from "fs/promises";
+import { writeFile, rename } from "fs/promises";
 import path from "path";
 
 // ── Configuration ─────────────────────────────────────────────────────
 const COOKIE_CHECK_INTERVAL_MS = 10 * 1000;    // Check readiness every 10s
-const KEEP_ALIVE_BASE_MS = 150 * 1000;          // Keep-alive base interval: 2.5min
-const KEEP_ALIVE_JITTER_MS = 60 * 1000;         // Keep-alive jitter: up to +60s (so 2.5–3.5min)
+const KEEP_ALIVE_BASE_MS = 60 * 1000;           // Keep-alive base interval: 1min
+const KEEP_ALIVE_JITTER_MS = 30 * 1000;         // Keep-alive jitter: up to +30s (60-90s)
+const COOKIE_REFRESH_EVERY_N_TICKS = 3;         // In-page HTTP touch every 3rd keep-alive tick (~3-4.5 min)
 const ISOLATED_SESSION_DIR = path.resolve("fr-session-puppeteer");
-
-// ── Rotation Configuration ────────────────────────────────────────────
-const TARGETS_FILE_PATH = path.resolve("fr-queueit-targets.json");
-const TARGETS_CHECK_INTERVAL_MS = 15 * 1000;    // Check targets file every 15s
-const TOTAL_CYCLE_MS = 30 * 60 * 1000;          // Total rotation cycle: 30 minutes
-const MIN_SLOT_MS = 3 * 60 * 1000;              // Minimum slot per event: 3 minutes
-const TARGET_MAX_AGE_MS = 60 * 60 * 1000;       // Auto-remove targets older than 1 hour
+const COOKIE_FILE = "fr-cookies.json";
 
 // Canonical Ticketmaster FR Target URL
 const TARGET_URL = "https://www.ticketmaster.fr/fr/manifestation/celine-dion-billet/idmanif/655006";
@@ -49,12 +44,12 @@ function checkCookieReadiness(cookies) {
     : { ok: false, detail: "MISSING" };
   if (!map.BID) issues.push("BID");
 
-  // 4. Queue-it cookies (Optional but highly recommended if queued)
+  // 4. Queue-it cookies (Optional)
   const queueItCookies = cookies.filter(c => c.name.startsWith("QueueITAccepted"));
   if (queueItCookies.length > 0) {
     results.queueIt = { ok: true, detail: `found ${queueItCookies.length} queue token(s)` };
   } else {
-    results.queueIt = { ok: true, detail: "none found (not queued or bypass not solved yet)" };
+    results.queueIt = { ok: true, detail: "none found (not queued or bypass not active)" };
   }
 
   // We are "ready" if we have at least the core Akamai and Session tokens
@@ -67,11 +62,134 @@ function checkCookieReadiness(cookies) {
  * Write harvested cookies atomically to prevent reading a half-written file.
  */
 async function atomicWriteCookies(cookieData) {
-  const tmpPath = "fr-cookies.json.tmp";
-  const finalPath = "fr-cookies.json";
+  const tmpPath = `${COOKIE_FILE}.tmp`;
   const json = JSON.stringify(cookieData, null, 2);
   await writeFile(tmpPath, json, "utf-8");
-  await rename(tmpPath, finalPath);
+  await rename(tmpPath, COOKIE_FILE);
+}
+
+/**
+ * Page State Validation
+ */
+async function validatePageState(page) {
+  try {
+    const url = page.url();
+
+    // Check if on Queue-it waiting room
+    if (url.includes("wait.ticketmaster.fr")) {
+      return { valid: false, queueIt: true, reason: "Queue-it waiting room detected" };
+    }
+
+    // Must be on ticketmaster.fr domain
+    if (!url.includes("ticketmaster.fr")) {
+      return { valid: false, queueIt: false, reason: `Page is NOT on ticketmaster.fr domain (current: ${url.substring(0, 80)}…)` };
+    }
+
+    // Check for access restriction or captcha challenge
+    const isBlocked = await page.evaluate(() => {
+      const bodyText = document.body?.innerText || "";
+      return bodyText.includes("Access Denied")
+          || bodyText.includes("Access is temporarily restricted")
+          || !!document.querySelector(".captcha-container, #challenge-running");
+    }).catch(() => false);
+
+    if (isBlocked) {
+      return { valid: false, queueIt: false, blocked: true, reason: "Akamai / Captcha challenge detected on page" };
+    }
+
+    return { valid: true, queueIt: false, reason: `On ticketmaster.fr ✓ (${url.substring(0, 60)}…)` };
+  } catch (e) {
+    return { valid: false, queueIt: false, reason: `Validation error: ${e.message}` };
+  }
+}
+
+/**
+ * Human-like Activity Simulation
+ * Simulates natural mouse movements and small scroll to trigger Akamai telemetry
+ * without full page reloads.
+ */
+async function simulateHumanActivity(page) {
+  try {
+    const viewport = page.viewport() || { width: 1280, height: 800 };
+    const w = viewport.width;
+    const h = viewport.height;
+
+    // Generate 3-5 random mouse movements across viewport
+    const moveCount = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < moveCount; i++) {
+      const x = 100 + Math.floor(Math.random() * (w - 200));
+      const y = 100 + Math.floor(Math.random() * (h - 200));
+      await page.mouse.move(x, y, { steps: 5 + Math.floor(Math.random() * 8) });
+      await new Promise(r => setTimeout(r, 150 + Math.random() * 400));
+    }
+
+    // Small smooth scroll (up or down, 40-150px)
+    const scrollAmount = (Math.random() > 0.5 ? 1 : -1) * (40 + Math.floor(Math.random() * 110));
+    await page.evaluate((delta) => {
+      window.scrollBy({ top: delta, behavior: "smooth" });
+    }, scrollAmount);
+
+    return { success: true, moves: moveCount, scroll: scrollAmount };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+/**
+ * Handles Queue-it waiting room if encountered
+ */
+async function handleQueueIt(page, timeoutMs = 5 * 60 * 1000) {
+  const now = new Date().toLocaleTimeString();
+  
+  try {
+    const currentUrl = page.url();
+    if (!currentUrl.includes("wait.ticketmaster.fr")) {
+      return true;
+    }
+
+    console.log(`[${now}] 🚧 Queue-it bekleme sayfası tespit edildi: ${currentUrl}`);
+
+    try {
+      await page.waitForSelector("button, .queue-it-button, a.btn", { timeout: 8000 });
+      
+      const clicked = await page.evaluate(() => {
+        const links = document.querySelectorAll("a, button");
+        for (const el of links) {
+          const text = el.textContent || "";
+          if (text.includes("Accéder") || text.includes("accéder") || text.includes("Enter")) {
+            el.click();
+            return true;
+          }
+        }
+        const buttons = document.querySelectorAll("button[type='submit'], .queue-it-button, a.btn");
+        if (buttons.length > 0) {
+          buttons[0].click();
+          return true;
+        }
+        return false;
+      });
+
+      if (clicked) {
+        console.log(`[${now}] 🖱️ "Accéder salle d'attente" butonuna tıklandı`);
+      }
+    } catch {
+      console.log(`[${now}] ℹ️ Buton bulunamadı — otomatik sıraya alınmış olabilir`);
+    }
+
+    console.log(`[${now}] ⏳ Sıranın geçmesi bekleniyor (max ${(timeoutMs / 60000).toFixed(1)} dk)...`);
+    
+    await page.waitForFunction(
+      () => !window.location.href.includes("wait.ticketmaster.fr"),
+      { timeout: timeoutMs, polling: 2000 }
+    );
+
+    const newUrl = page.url();
+    console.log(`[${new Date().toLocaleTimeString()}] ✅ Sıra geçildi! Yeni URL: ${newUrl.substring(0, 80)}...`);
+    return true;
+  } catch (err) {
+    console.warn(`[${now}] ⚠️ Queue-it otomatik geçilemedi (manuel çözebilirsiniz): ${err.message}`);
+    return false;
+  }
 }
 
 /**
@@ -138,293 +256,106 @@ async function startHarvesting(page, userAgent) {
 }
 
 /**
- * Background Keep-Alive
+ * Hybrid Background Keep-Alive
+ * Layer 1 (Every tick): Human mouse moves + scroll (keeps client-side Akamai sensor active)
+ * Layer 2 (Every Nth tick): In-page lightweight fetch (resets server-side session TTL without full page reload)
  */
 function startKeepAlive(page) {
-  let paused = false;
+  let keepAliveCount = 0;
 
   function scheduleNext() {
     const jitter = Math.random() * KEEP_ALIVE_JITTER_MS;
     const intervalMs = KEEP_ALIVE_BASE_MS + jitter;
+    const nextMinutes = (intervalMs / 60000).toFixed(1);
 
     return setTimeout(async () => {
-      if (paused) {
-        scheduleNext();
-        return;
-      }
       const now = new Date().toLocaleTimeString();
-      try {
-        console.log(`[${now}] 💓 Keep-alive: performing background reload to refresh Akamai session...`);
-        
-        await page.reload({
-          waitUntil: "domcontentloaded",
-          timeout: 30000,
-        });
+      keepAliveCount++;
 
-        console.log(`[${now}] ✓ Reload successful — Akamai telemetry processed`);
+      try {
+        // Step 1: Validate page state
+        const pageState = await validatePageState(page);
+
+        if (!pageState.valid) {
+          if (pageState.queueIt) {
+            console.log(`[${now}] 🚧 Keep-alive #${keepAliveCount}: Queue-it bekleme odası tespit edildi`);
+            await handleQueueIt(page);
+          } else {
+            console.log(`[${now}] ⚠️ Keep-alive #${keepAliveCount}: ${pageState.reason}`);
+          }
+          scheduleNext();
+          return;
+        }
+
+        // Step 2: Simulate human activity (mouse + scroll) — EVERY tick
+        const activity = await simulateHumanActivity(page);
+
+        // Step 3: In-page lightweight HTTP touch — EVERY Nth tick
+        let touchResult = null;
+        if (keepAliveCount % COOKIE_REFRESH_EVERY_N_TICKS === 0) {
+          try {
+            touchResult = await page.evaluate(async () => {
+              try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                const res = await fetch(window.location.href, {
+                  method: "GET",
+                  credentials: "include",
+                  signal: controller.signal,
+                });
+
+                clearTimeout(timeoutId);
+
+                if (res.body) {
+                  const reader = res.body.getReader();
+                  await reader.read();
+                  reader.cancel();
+                }
+
+                return { ok: true, status: res.status };
+              } catch (e) {
+                if (e.name === "AbortError") {
+                  return { ok: true, status: "aborted-after-headers" };
+                }
+                return { ok: false, error: e.message };
+              }
+            });
+          } catch (evalErr) {
+            touchResult = { ok: false, error: evalErr.message };
+          }
+        }
+
+        // Log results
+        const parts = [];
+        if (activity.success) {
+          parts.push(`${activity.moves} mouse moves, scroll=${activity.scroll > 0 ? "↓" : "↑"}${Math.abs(activity.scroll)}px`);
+        } else {
+          parts.push(`mouse-sim failed: ${activity.error}`);
+        }
+
+        if (touchResult) {
+          if (touchResult.ok) {
+            parts.push(`🔑 in-page touch OK (HTTP ${touchResult.status})`);
+          } else {
+            parts.push(`⚠️ in-page touch failed: ${touchResult.error}`);
+          }
+        }
+
+        console.log(`[${now}] 💓 Keep-alive #${keepAliveCount}: ${parts.join(" | ")} (next in ${nextMinutes}min)`);
       } catch (err) {
         if (err.message.includes("Session closed") || err.message.includes("Target closed")) {
           console.log(`[${now}] ⚠️ Browser tab closed — stopping keep-alive`);
           return;
         }
-        console.warn(`[${now}] ⚠️ Keep-alive reload encountered warning: ${err.message}`);
+        console.warn(`[${now}] ⚠️ Keep-alive encountered warning: ${err.message}`);
       }
+
       scheduleNext();
     }, intervalMs);
   }
 
   scheduleNext();
-
-  // Return control object to pause/resume keep-alive during navigation
-  return {
-    pause: () => { paused = true; },
-    resume: () => { paused = false; },
-  };
-}
-
-// ── Queue-it Rotation System ──────────────────────────────────────────
-
-/**
- * Reads and cleans the Queue-it targets file.
- * Removes entries older than TARGET_MAX_AGE_MS (1 hour).
- * 
- * @returns {Promise<Object>} - { url: { lastSeen, eventId } }
- */
-async function readAndCleanTargets() {
-  let targets = {};
-  try {
-    const raw = await readFile(TARGETS_FILE_PATH, "utf-8");
-    targets = JSON.parse(raw);
-  } catch {
-    return {};
-  }
-
-  const now = Date.now();
-  let cleaned = false;
-
-  for (const url of Object.keys(targets)) {
-    if (now - (targets[url].lastSeen || 0) > TARGET_MAX_AGE_MS) {
-      console.log(`[rotation] 🗑️ Removing stale target: ${url} (${((now - targets[url].lastSeen) / 60000).toFixed(0)} min old)`);
-      delete targets[url];
-      cleaned = true;
-    }
-  }
-
-  if (cleaned) {
-    try {
-      const tmpPath = TARGETS_FILE_PATH + ".tmp";
-      await writeFile(tmpPath, JSON.stringify(targets, null, 2), "utf-8");
-      await rename(tmpPath, TARGETS_FILE_PATH);
-    } catch (e) {
-      console.warn(`[rotation] ⚠️ Failed to write cleaned targets: ${e.message}`);
-    }
-  }
-
-  return targets;
-}
-
-/**
- * Calculates slot duration based on the number of extra targets.
- * Total cycle: 30 min divided equally among all events.
- * 
- * @param {number} extraTargetCount - Number of non-Celine targets
- * @returns {number} - Slot duration in ms (Infinity if no extras)
- */
-function calculateSlotDuration(extraTargetCount) {
-  if (extraTargetCount === 0) return Infinity;
-  const totalEvents = 1 + extraTargetCount;
-  return Math.max(MIN_SLOT_MS, Math.floor(TOTAL_CYCLE_MS / totalEvents));
-}
-
-/**
- * Handles Queue-it waiting room: clicks the entry button and waits for the queue to complete.
- * 
- * @param {object} page - Puppeteer page
- * @param {number} timeoutMs - Max time to wait for queue completion
- * @returns {Promise<boolean>} - true if queue was passed successfully
- */
-async function handleQueueIt(page, timeoutMs = 5 * 60 * 1000) {
-  const now = new Date().toLocaleTimeString();
-  
-  try {
-    // Check if we're on a Queue-it waiting page
-    const currentUrl = page.url();
-    if (!currentUrl.includes("wait.ticketmaster.fr")) {
-      return true; // No queue — already on the target page
-    }
-
-    console.log(`[${now}] 🚧 Queue-it bekleme sayfası tespit edildi: ${currentUrl}`);
-
-    // Try to find and click the "Accéder salle d'attente" button
-    try {
-      await page.waitForSelector("#hlinkalialialialialialialialia, button, .queue-it-button", { timeout: 10000 });
-      
-      // Try to click the main queue entry button by evaluating the page
-      const clicked = await page.evaluate(() => {
-        // Strategy 1: Look for the specific Queue-it link/button
-        const links = document.querySelectorAll("a, button");
-        for (const el of links) {
-          const text = el.textContent || "";
-          if (text.includes("Accéder") || text.includes("accéder") || text.includes("Enter")) {
-            el.click();
-            return true;
-          }
-        }
-        // Strategy 2: Look for any prominent button
-        const buttons = document.querySelectorAll("button[type='submit'], .queue-it-button, a.btn");
-        if (buttons.length > 0) {
-          buttons[0].click();
-          return true;
-        }
-        return false;
-      });
-
-      if (clicked) {
-        console.log(`[${now}] 🖱️ "Accéder salle d'attente" butonuna tıklandı`);
-      } else {
-        console.log(`[${now}] ℹ️ Buton bulunamadı — otomatik sıraya alınmış olabilir`);
-      }
-    } catch {
-      console.log(`[${now}] ℹ️ Buton bekleme timeout — sayfa direkt sıraya almış olabilir`);
-    }
-
-    // Wait for the queue to complete — URL should change from wait.ticketmaster.fr to www.ticketmaster.fr
-    console.log(`[${now}] ⏳ Sıranın geçmesi bekleniyor (max ${(timeoutMs / 60000).toFixed(1)} dk)...`);
-    
-    await page.waitForFunction(
-      () => !window.location.href.includes("wait.ticketmaster.fr"),
-      { timeout: timeoutMs, polling: 2000 }
-    );
-
-    const newUrl = page.url();
-    console.log(`[${new Date().toLocaleTimeString()}] ✅ Sıra geçildi! Yeni URL: ${newUrl.substring(0, 80)}...`);
-    return true;
-  } catch (err) {
-    console.warn(`[${now}] ⚠️ Queue-it geçilemedi: ${err.message}`);
-    return false;
-  }
-}
-
-/**
- * Navigates to a target URL and handles Queue-it if necessary.
- * 
- * @param {object} page - Puppeteer page
- * @param {string} targetUrl - URL to navigate to
- * @returns {Promise<boolean>} - true if navigation was successful
- */
-async function navigateToTarget(page, targetUrl) {
-  const now = new Date().toLocaleTimeString();
-  console.log(`\n[${now}] 🔄 Navigating to: ${targetUrl.substring(0, 80)}...`);
-
-  try {
-    await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
-    
-    // Check if Queue-it appeared
-    const currentUrl = page.url();
-    if (currentUrl.includes("wait.ticketmaster.fr")) {
-      return await handleQueueIt(page);
-    }
-
-    console.log(`[${now}] ✅ Sayfa direkt açıldı (Queue-it yok)`);
-    return true;
-  } catch (err) {
-    console.error(`[${now}] ❌ Navigation failed: ${err.message}`);
-    return false;
-  }
-}
-
-/**
- * Main rotation loop: alternates between Celine and Queue-it protected events.
- * Checks the targets file periodically and rotates the browser to each event.
- * 
- * @param {object} page - Puppeteer page
- * @param {string} userAgent - Browser user agent
- * @param {object} keepAliveControl - { pause(), resume() } to control keep-alive during navigation
- */
-function startRotation(page, userAgent, keepAliveControl) {
-  // Rotation state
-  let currentTargetUrl = TARGET_URL; // Start on Celine
-  let rotationQueue = [];            // [celineUrl, target1Url, target2Url, ...]
-  let currentIndex = 0;              // Current position in the queue
-  let slotStartTime = Date.now();    // When the current slot started
-  let currentSlotDuration = Infinity; // Current slot duration (Infinity = stay forever)
-
-  // Periodically check targets and manage rotation
-  const checkInterval = setInterval(async () => {
-    const now = new Date().toLocaleTimeString();
-
-    try {
-      // Read and clean targets
-      const targets = await readAndCleanTargets();
-      const targetUrls = Object.keys(targets);
-      const extraCount = targetUrls.length;
-
-      // Build the rotation queue: [Celine, ...extraTargets]
-      const newQueue = [TARGET_URL, ...targetUrls];
-      const newSlotDuration = calculateSlotDuration(extraCount);
-
-      // Detect changes in targets
-      const queueChanged = JSON.stringify(newQueue) !== JSON.stringify(rotationQueue);
-      if (queueChanged) {
-        rotationQueue = newQueue;
-        currentSlotDuration = newSlotDuration;
-
-        if (extraCount > 0) {
-          const slotMin = (newSlotDuration / 60000).toFixed(1);
-          console.log(`[${now}] 📋 Rotation queue updated: ${rotationQueue.length} events (${slotMin} dk/slot)`);
-          rotationQueue.forEach((url, i) => {
-            const label = url === TARGET_URL ? "Celine (base)" : targets[url]?.eventId || "unknown";
-            const marker = i === currentIndex ? " ← CURRENT" : "";
-            console.log(`         ${i + 1}. [${label}] ${url.substring(0, 60)}...${marker}`);
-          });
-        }
-      }
-
-      // Check if it's time to rotate
-      if (currentSlotDuration === Infinity) return; // No extras, stay on Celine
-
-      const elapsed = Date.now() - slotStartTime;
-      if (elapsed < currentSlotDuration) return; // Slot not expired yet
-
-      // Time to rotate to the next target
-      currentIndex = (currentIndex + 1) % rotationQueue.length;
-      const nextUrl = rotationQueue[currentIndex];
-
-      if (nextUrl === currentTargetUrl) {
-        // Same URL, just reset the timer
-        slotStartTime = Date.now();
-        return;
-      }
-
-      const nextLabel = nextUrl === TARGET_URL ? "Celine" : (targets[nextUrl]?.eventId || "unknown");
-      console.log(`\n[${now}] ${"═".repeat(60)}`);
-      console.log(`[${now}] 🔀 SLOT ROTATION: → ${nextLabel}`);
-      console.log(`[${now}] ${"═".repeat(60)}`);
-
-      // Pause keep-alive during navigation
-      keepAliveControl.pause();
-
-      const success = await navigateToTarget(page, nextUrl);
-      
-      if (success) {
-        currentTargetUrl = nextUrl;
-        console.log(`[${new Date().toLocaleTimeString()}] ✅ Now harvesting cookies from: ${nextLabel}`);
-      } else {
-        console.warn(`[${new Date().toLocaleTimeString()}] ⚠️ Navigation to ${nextLabel} failed, staying on current page`);
-      }
-
-      // Resume keep-alive and reset slot timer
-      keepAliveControl.resume();
-      slotStartTime = Date.now();
-
-    } catch (err) {
-      if (!err.message.includes("Session closed") && !err.message.includes("Target closed")) {
-        console.error(`[${now}] ❌ Rotation error: ${err.message}`);
-      }
-    }
-  }, TARGETS_CHECK_INTERVAL_MS);
-
-  return checkInterval;
 }
 
 /**
@@ -432,19 +363,19 @@ function startRotation(page, userAgent, keepAliveControl) {
  */
 async function main() {
   console.log(`\n${"═".repeat(70)}`);
-  console.log("🎟️  TICKETMASTER FR Cookie Harvester & Keep-Alive Daemon");
+  console.log("🎟️  TICKETMASTER FR Cookie Harvester & Keep-Alive Daemon (v2 Hybrid)");
   console.log(`${"═".repeat(70)}`);
-  console.log(`Default Target: ${TARGET_URL}`);
+  console.log(`Target:         ${TARGET_URL}`);
   console.log(`Session Dir:    ${ISOLATED_SESSION_DIR}`);
+  console.log(`Cookie File:    ${COOKIE_FILE}`);
   console.log(`${"═".repeat(70)}\n`);
 
-  console.log("Scraping Gates:");
-  console.log("  1. Connects using dynamic Chrome session (puppeteer-real-browser)");
-  console.log("  2. Lets you solve Queue-it or Captchas manually in the opened browser window");
-  console.log("  3. Writes complete cookie header and User-Agent to fr-cookies.json");
-  console.log("  4. Automatically runs keep-alive loads to prevent Akamai 403s\n");
+  console.log("Keep-alive Strategy:");
+  console.log(`  Layer 1: Human mouse moves + smooth scroll every ${KEEP_ALIVE_BASE_MS / 1000}–${(KEEP_ALIVE_BASE_MS + KEEP_ALIVE_JITTER_MS) / 1000}s`);
+  console.log(`  Layer 2: In-page lightweight HTTP touch every ${COOKIE_REFRESH_EVERY_N_TICKS} ticks (~${(KEEP_ALIVE_BASE_MS * COOKIE_REFRESH_EVERY_N_TICKS / 60000).toFixed(1)} min)`);
+  console.log("  Layer 3: Zero full page reloads to prevent Akamai bans and Queue-it triggers\n");
 
-  console.log("─── LAUNCHING CHROMIUM (PLEASE DO NOT CLOSE THE BROWSER WINDOW) ───\n");
+  console.log("─── LAUNCHING CHROMIUM (LÜTFEN TARAYICI PENCERESİNİ KAPATMAYIN) ───\n");
 
   const { browser, page } = await connect({
     headless: false,
@@ -458,21 +389,18 @@ async function main() {
     const userAgent = await page.evaluate(() => navigator.userAgent);
     console.log(`Browser running with User-Agent: ${userAgent}`);
 
-    console.log(`Navigating to Celine Dion page…`);
-    await page.goto(TARGET_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    console.log(`Navigating to Celine Dion target page…`);
+    await page.goto(TARGET_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
 
     console.log("\n─── SOLVE CAPTCHAS OR LOG IN ON THE CHROMIUM WINDOW NOW ───\n");
 
     const success = await startHarvesting(page, userAgent);
 
     if (success) {
-      const keepAliveControl = startKeepAlive(page);
-      startRotation(page, userAgent, keepAliveControl);
+      startKeepAlive(page);
 
       console.log(`${"═".repeat(70)}`);
-      console.log("✅ Cookie Harvesting Active + Rotation System Enabled");
-      console.log(`   Keep-alive reloads running every ${KEEP_ALIVE_BASE_MS / 60000}–${(KEEP_ALIVE_BASE_MS + KEEP_ALIVE_JITTER_MS) / 60000} minutes.`);
-      console.log("   Rotation checks fr-queueit-targets.json every 15s for new Queue-it events.");
+      console.log("✅ Cookie Harvesting Active + Hybrid Keep-Alive Enabled");
       console.log("   Cookies will refresh dynamically in the background.");
       console.log("   Leave this browser window open in the background to sustain your session.");
       console.log(`${"═".repeat(70)}\n`);

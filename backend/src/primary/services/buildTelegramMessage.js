@@ -1,3 +1,4 @@
+import prisma from "../../prisma.js";
 import {
   formatPriceByCurrency,
   DOMAIN_CURRENCY,
@@ -5,12 +6,14 @@ import {
 
 /**
  * Builds a Telegram notification message from a completed query result.
+ * Automatically enriches with secondary market prices if a matching
+ * SecondaryQuery exists for the query's orderNo.
  *
  * @param {object} query - Completed query object from runQuery()
- * @returns {string} Formatted Telegram message
+ * @returns {Promise<string>} Formatted Telegram message
  */
 
-export function buildTelegramMessage(query) {
+export async function buildTelegramMessage(query) {
   const eventName = query.eventName || "Bilinmeyen Etkinlik";
   const section = query.section || "Tümü";
   const minSeats = query.minSeats || 1;
@@ -104,7 +107,55 @@ export function buildTelegramMessage(query) {
     }
   }
 
-  if (query.gogoPrice != null || query.tixPrice != null) {
+  // Fetch matching secondary market prices from DB by orderNo
+  let secQuery = null;
+  const cleanOrderNo = (orderNo || "").trim();
+  if (cleanOrderNo && cleanOrderNo !== "–") {
+    try {
+      secQuery = await prisma.secondaryQuery.findFirst({
+        where: { orderNo: cleanOrderNo },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          viagogoPrice: true,
+          stubhubPrice: true,
+          gigsbergPrice: true,
+          vividPrice: true,
+          ticomboPrice: true,
+          tixstockPrice: true,
+          bestSite: true,
+        },
+      });
+    } catch {
+      // Non-critical: fail gracefully
+    }
+  }
+
+  const secondarySites = [
+    { key: "viagogoPrice",  label: "Viagogo" },
+    { key: "stubhubPrice",  label: "StubHub" },
+    { key: "gigsbergPrice", label: "Gigsberg" },
+    { key: "vividPrice",    label: "Vivid" },
+    { key: "ticomboPrice",  label: "Ticombo" },
+    { key: "tixstockPrice", label: "TixStock" },
+  ];
+
+  let hasSecPrices = false;
+  if (secQuery) {
+    for (const s of secondarySites) {
+      if (secQuery[s.key] != null) {
+        if (!hasSecPrices) {
+          lines.push(``);
+          lines.push(`🔄 İkincil Pazar Fiyatları:`);
+          hasSecPrices = true;
+        }
+        const marker = secQuery.bestSite && s.key.replace("Price", "") === secQuery.bestSite ? "🏆" : "🔹";
+        lines.push(`${marker} ${s.label}: ${formatPriceByCurrency(secQuery[s.key], "EUR")}`);
+      }
+    }
+  }
+
+  // Fallback to manual gogoPrice / tixPrice if no dynamic secondary prices found
+  if (!hasSecPrices && (query.gogoPrice != null || query.tixPrice != null)) {
     lines.push(``);
     if (query.gogoPrice != null) {
       lines.push(`🟣 GOGO Fiyatı: ${formatPriceByCurrency(query.gogoPrice, "EUR")}`);

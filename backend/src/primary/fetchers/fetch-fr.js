@@ -33,43 +33,6 @@ function normalizeSeanceResponse(data) {
   }));
 }
 
-// ── Queue-it Target Registration ──────────────────────────────────────
-const QUEUEIT_TARGETS_PATH = path.resolve("fr-queueit-targets.json");
-
-/**
- * Registers an event URL as a Queue-it target so the harvester visits it.
- * Writes/updates the entry in fr-queueit-targets.json with a lastSeen timestamp.
- * 
- * @param {string} eventId - The event's idmanif
- * @param {string|null} eventUrl - The event URL (optional, will be constructed if null)
- */
-async function registerQueueItTarget(eventId, eventUrl) {
-  const url = eventUrl || `https://www.ticketmaster.fr/fr/manifestation/event/idmanif/${eventId}`;
-  
-  try {
-    let targets = {};
-    try {
-      const raw = await readFile(QUEUEIT_TARGETS_PATH, "utf-8");
-      targets = JSON.parse(raw);
-    } catch {
-      // File doesn't exist or is invalid — start fresh
-    }
-
-    targets[url] = {
-      lastSeen: Date.now(),
-      eventId: eventId.toString(),
-    };
-
-    const tmpPath = QUEUEIT_TARGETS_PATH + ".tmp";
-    await writeFile(tmpPath, JSON.stringify(targets, null, 2), "utf-8");
-    await rename(tmpPath, QUEUEIT_TARGETS_PATH);
-    
-    console.log(`[fetch-fr] 🚧 Queue-it target registered: ${url}`);
-  } catch (e) {
-    console.warn(`[fetch-fr] ⚠️ Failed to register Queue-it target: ${e.message}`);
-  }
-}
-
 // Checks if a window of seats is consecutive (all diffs are consistently either 1 or 2)
 function isConsecutiveGroup(windowSeats) {
   if (windowSeats.length < 2) return true;
@@ -177,7 +140,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     } else {
       let fetchSuccess = false;
       let rawSeances = [];
-      let receivedStandardPage = false;
+      let lastErrorMessage = null;
+      let lastHttpStatus = null;
 
       // Try the new liste-seance endpoint first (grille-tarifaire was deprecated and returns 404)
       try {
@@ -198,15 +162,17 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         } else if (isHtml || (res.status === 200 && !Array.isArray(res.data) && !isPack)) {
           const isQueueIt = typeof res.data === "string" && (res.data.includes("queue-it") || res.data.includes("Queue-it") || res.data.includes("wait.ticketmaster"));
           if (isQueueIt) {
-            registerQueueItTarget(idmanif, eventUrl).catch(() => {});
+            lastErrorMessage = "Ticketmaster FR Queue-it bekleme odasına takıldı. Harvester üzerinden sırayı geçiniz.";
+            lastHttpStatus = res.status;
           } else {
-            // Standard TM page HTML returned (Nuxt SSR shell, not a bot challenge)
-            // This happens when the event has no séances/tickets available
-            receivedStandardPage = true;
+            lastErrorMessage = "Ticketmaster FR bot korumasına (Akamai/HTML) takıldı veya oturum geçersiz.";
+            lastHttpStatus = res.status;
           }
         }
       } catch (err) {
         console.warn(`[fetch-fr] liste-seance API call failed, will try fallback if seanceId is available:`, err.message);
+        lastErrorMessage = `liste-seance API error: ${err.message}`;
+        lastHttpStatus = err.response?.status;
       }
 
       // If new endpoint failed or returned empty, and we have a seanceId, try the single-seance grille-tarifaire fallback
@@ -224,9 +190,14 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             };
             rawSeances = [seanceObj];
             fetchSuccess = true;
+          } else if (isHtml) {
+            lastErrorMessage = "Ticketmaster FR tekil seans API bot korumasına (HTML) takıldı.";
+            lastHttpStatus = res.status;
           }
         } catch (err) {
           console.error(`[fetch-fr] Single-seance fallback API also failed:`, err.message);
+          lastErrorMessage = `Single-seance fallback error: ${err.message}`;
+          lastHttpStatus = err.response?.status;
         }
       }
 
@@ -245,10 +216,9 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         }
         
         frCache.setSeance(idmanif, idseanc, rawSeances);
-      } else if (receivedStandardPage || (fetchSuccess && rawSeances.length === 0)) {
-        // liste-seance API returned standard TM page HTML (not Queue-it/bot challenge)
-        // OR returned an empty séance array — event has no séances/tickets
-        console.log(`[fetch-fr] No séances available for event ${idmanif} (receivedStandardPage=${receivedStandardPage}, fetchSuccess=${fetchSuccess}, rawSeances=${rawSeances.length})`);
+      } else if (fetchSuccess && rawSeances.length === 0) {
+        // API succeeded with valid JSON, but array is empty -> event has no séances
+        console.log(`[fetch-fr] No séances found for event ${idmanif}`);
         return {
           success: true,
           isAvailable: false,
@@ -260,8 +230,9 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       } else {
         return {
           success: false,
-          errorMessage: "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.",
+          errorMessage: lastErrorMessage || "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen fr-harvester'ı çalıştırın.",
           errorCategory: "AUTH_OR_BLOCK",
+          httpStatus: lastHttpStatus,
           latencyMs: Date.now() - start,
         };
       }
@@ -349,38 +320,21 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             });
             frCache.setPriceMap(idseanc, priceMap, categoryNames);
           } else {
-            // ISM API returned unexpected format — treat as no tickets (not an error)
-            console.warn(`[fetch-fr] ISM pricing API returned unexpected format (status=${res.status}) — treating as no tickets`);
+            console.warn(`[fetch-fr] ISM pricing API returned unexpected format (status=${res.status})`);
             return {
-              success: true,
-              isAvailable: false,
-              foundPrice: null,
-              priceExceeded: false,
-              eventDate: activeSeanceDate,
-              placesCount: 0,
+              success: false,
+              errorMessage: `FAILED_TO_FETCH_PRICING_GRID: Unexpected format (status=${res.status})`,
+              errorCategory: "API_ERROR",
+              httpStatus: res.status,
               latencyMs: Date.now() - start,
             };
           }
         } catch (priceErr) {
           const pricingHttpStatus = priceErr.response?.status;
-          if (pricingHttpStatus === 400 || pricingHttpStatus === 403) {
-            // ISM pricing API returned 400/403 — likely no tickets available (not a real error)
-            console.warn(`[fetch-fr] ISM pricing API returned ${pricingHttpStatus} — treating as no tickets (séance ${idseanc})`);
-            return {
-              success: true,
-              isAvailable: false,
-              foundPrice: null,
-              priceExceeded: false,
-              eventDate: activeSeanceDate,
-              placesCount: 0,
-              latencyMs: Date.now() - start,
-            };
-          }
-          // Genuine network/server error (timeout, 5xx, etc.)
           return {
             success: false,
             errorMessage: `FAILED_TO_FETCH_PRICING_GRID: ${priceErr.message}`,
-            errorCategory: "API_ERROR",
+            errorCategory: pricingHttpStatus === 403 ? "AUTH_OR_BLOCK" : "API_ERROR",
             httpStatus: pricingHttpStatus,
             latencyMs: Date.now() - start,
           };
@@ -495,12 +449,16 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     let normalizedSeats = [];
     let isResaleMap = false;
     let absoluteTotalPlaces = 0;
+    let planFetchAttempted = false;
+    let planFetchSucceeded = false;
+    let lastPlanError = null;
 
     if (cachedSeats) {
       console.log(`[fetch-fr] Using cached seats map for seance ${idseanc}`);
       normalizedSeats = cachedSeats.normalizedSeats;
       isResaleMap = cachedSeats.isResaleMap;
       absoluteTotalPlaces = cachedSeats.absoluteTotalPlaces;
+      planFetchSucceeded = true;
     } else {
       const planUrl = `https://www.ticketmaster.fr/api/ism/donnee-plan-interactif/${idseanc}/${partnerId}/${idmanif}/WEB?ts=${Date.now()}`;
       const cacheBustingHeaders = {
@@ -511,6 +469,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       };
 
     const fetchPlanData = async (eVal) => {
+      planFetchAttempted = true;
       const payload = {
         idseanc: idseanc.toString(),
         param: JSON.stringify({ e: eVal }),
@@ -521,8 +480,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         const res = await axios.post(planUrl, payload, { headers: cacheBustingHeaders, timeout: 30000 });
         if (res.status === 200 && Array.isArray(res.data)) {
           data = res.data;
+          planFetchSucceeded = true;
+        } else if (typeof res.data === "string" && res.data.trim().startsWith("<")) {
+          lastPlanError = "HTML response on seatmap API (bot challenge/redirect)";
         }
       } catch (planErr) {
+        lastPlanError = planErr.message;
         console.warn(`[fetch-fr] JSON payload POST failed for e: ${eVal}, retrying with form-urlencoded...`, planErr.message);
       }
 
@@ -539,8 +502,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           });
           if (res.status === 200 && Array.isArray(res.data)) {
             data = res.data;
+            planFetchSucceeded = true;
+          } else if (typeof res.data === "string" && res.data.trim().startsWith("<")) {
+            lastPlanError = "HTML response on seatmap API form post (bot challenge/redirect)";
           }
         } catch (formErr) {
+          lastPlanError = formErr.message;
           console.warn(`[fetch-fr] form-urlencoded POST also failed for e: ${eVal}`, formErr.message);
         }
       }
@@ -779,6 +746,15 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     if (activeSeance?.infoCategories?.length > 0) {
       hasInfoCategories = true;
     }
+  }
+
+  if (!planFetchSucceeded && planFetchAttempted && normalizedSeats.length === 0 && !hasInfoCategories) {
+    return {
+      success: false,
+      errorMessage: `SEAT_PLAN_FETCH_FAILED: ${lastPlanError || "Failed to fetch seat plan from Ticketmaster FR"}`,
+      errorCategory: "API_ERROR",
+      latencyMs: Date.now() - start,
+    };
   }
 
   if (normalizedSeats.length === 0 && !hasInfoCategories) {
