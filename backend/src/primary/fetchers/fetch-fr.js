@@ -63,6 +63,27 @@ function matchesFRBlock(blockNameUpper, sec) {
   return blockNameUpper === sec;
 }
 
+// Restricted/offline disabled categories on Ticketmaster FR (PMR / Wheelchair / Companion)
+const RESTRICTED_CELINE_CATEGORIES = new Set(["A8", "H8"]);
+
+/**
+ * Checks if a category code belongs to restricted/offline disabled categories (A8, H8) on Celine Dion.
+ * Returns true only if the event is Celine Dion, category is restricted AND the user did NOT explicitly search for it.
+ *
+ * @param {string} categoryCode
+ * @param {string[]} sectionsList
+ * @param {boolean} isCelineDion
+ * @returns {boolean}
+ */
+function isRestrictedFRCategory(categoryCode, sectionsList, isCelineDion) {
+  if (!isCelineDion || !categoryCode) return false;
+  const catUpper = categoryCode.toUpperCase().trim();
+  if (!RESTRICTED_CELINE_CATEGORIES.has(catUpper)) return false;
+  // Allow if user explicitly searched for A8 or H8
+  const explicitlySearched = sectionsList.some(sec => sec.toUpperCase() === catUpper);
+  return !explicitlySearched;
+}
+
 /**
  * French Ticketmaster Fetcher
  *
@@ -73,6 +94,8 @@ function matchesFRBlock(blockNameUpper, sec) {
  * @param {string|null} opts.section - Tribune block (e.g. "T1") or Category code (e.g. "CO")
  * @param {number} [opts.minSeats=1] - Minimum consecutive seats needed
  * @param {number|null} opts.maxPrice - Max price per ticket in cents
+ * @param {string|null} [opts.eventUrl=null]
+ * @param {string|null} [opts.dbEventName=null]
  * @returns {Promise<{
  *   success: boolean,
  *   isAvailable: boolean,
@@ -83,9 +106,14 @@ function matchesFRBlock(blockNameUpper, sec) {
  *   latencyMs: number
  * }>}
  */
-export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1, maxPrice, eventUrl = null }) {
+export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1, maxPrice, eventUrl = null, dbEventName = null }) {
   const idmanif = eventId.toString();
   const start = Date.now();
+
+  const isCelineDion =
+    /celine/i.test(dbEventName || "") ||
+    /celine/i.test(eventUrl || "") ||
+    idmanif === "655006";
 
   const dynamicHeaders = await getFrHeaders();
   const headersFR = {
@@ -361,6 +389,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       infoCategories.forEach(catInfo => {
         const catCode = catInfo.llcCatPl || catInfo.codCatPl;
         if (!catCode) return;
+        if (isRestrictedFRCategory(catCode, sectionsList, isCelineDion)) return;
 
         const nbPlaces = catInfo.nbPlaces || 0;
         absoluteTotalPlaces += nbPlaces;
@@ -787,6 +816,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       : Object.keys(priceMap);
 
     categoriesToCheck.forEach(catCode => {
+      if (isRestrictedFRCategory(catCode, sectionsList, isCelineDion)) return;
+
       const totalSeatsInMapForCat = normalizedSeats.filter(s => {
         return s.categoryCode && s.categoryCode.toUpperCase() === catCode;
       }).length;
@@ -844,6 +875,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // 2. Process General Admission seats from e:3 (Placement Libre)
     normalizedSeats.filter(s => s.isGA).forEach(firstSeat => {
+      if (isRestrictedFRCategory(firstSeat.categoryCode, sectionsList, isCelineDion)) return;
+
       // Check if it matches sectionsList (using prefix match for blockNames)
       const matchesSection = sectionsList.length === 0 || sectionsList.some(sec => {
         const isCategory = priceMap[sec] !== undefined;
@@ -905,6 +938,9 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     // 3. Process Mapped Seats (numbered seats from the plans)
     // Filter seats based on sectionsList constraint and exclude GA seats
     const matchedSeats = normalizedSeats.filter(s => !s.isGA).filter(s => {
+      if (isRestrictedFRCategory(s.categoryCode, sectionsList, isCelineDion)) {
+        return false;
+      }
       if (sectionsList.length === 0) return true;
 
       return sectionsList.some(sec => {

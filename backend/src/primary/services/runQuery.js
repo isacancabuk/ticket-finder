@@ -368,6 +368,7 @@ export async function runQuery(queryId, options = {}) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
             eventUrl: query.eventUrl,
+            dbEventName: query.eventName || null,
           });
         } else if (query.domain === "FIFA") {
           // FIFA is resale-only — extract variant and enforce
