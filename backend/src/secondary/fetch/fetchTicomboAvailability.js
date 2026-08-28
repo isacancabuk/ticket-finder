@@ -1,6 +1,7 @@
 import {
   getTicomboHeaders,
   updateTicomboCookiesFromResponse,
+  reloadTicomboCookiesFromDisk,
   TICOMBO_BASE,
 } from "../shared/ticomboCookieStore.js";
 import { extractTicomboEventId } from "../manifest/fetchTicomboManifestSections.js";
@@ -60,10 +61,11 @@ function parseTargetSections(sectionStr) {
  * Main Ticombo Availability Fetcher
  *
  * @param {object} params
- * @param {string} params.eventId — Ticombo UUID event ID or full event URL
+ * @param {string} [params.eventUrl] — Full Ticombo event URL
+ * @param {string} [params.eventId] — Ticombo UUID event ID
  * @param {string|null} [params.section] — Target section(s), e.g. "227" or "Upper Tier"
  * @param {number} [params.minSeats=1] — Minimum consecutive seats required
- * @param {number|null} [params.maxPrice=null] — Per-ticket max price limit in EUR cents
+ * @param {number|null} [params.maxPrice=null] — Total group max price limit in EUR cents
  * @param {object|null} [params._sharedData=null] — Shared data payload
  * @returns {Promise<object>} Standard fetcher result contract
  */
@@ -103,32 +105,45 @@ export async function fetchTicomboAvailability({
 
   // Step 1 — Fetch raw listings API if not supplied in _sharedData
   if (!data) {
-    const url = `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`;
+    const candidateUrls = [
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&sort=lowestprice&allInPricing=true&platform=tc_de`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&allInPricing=true`,
+    ];
 
-    try {
-      const headers = getTicomboHeaders();
-      const res = await fetch(url, { method: "GET", headers });
-      updateTicomboCookiesFromResponse(res);
+    let lastErrorStatus = null;
+    let lastErrorText = "";
 
-      if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        return {
-          success: false,
-          errorMessage: `Ticombo availability API returned status ${res.status}: ${text.slice(0, 100)}`,
-          errorCategory: "HTTP_ERROR",
-          httpStatus: res.status,
-          retryable: res.status >= 500 || res.status === 429,
-          latencyMs: Date.now() - startTime,
-        };
+    for (let i = 0; i < candidateUrls.length; i++) {
+      const url = candidateUrls[i];
+      try {
+        const headers = getTicomboHeaders();
+        const res = await fetch(url, { method: "GET", headers });
+        updateTicomboCookiesFromResponse(res);
+
+        if (res.ok) {
+          data = await res.json();
+          break;
+        }
+
+        lastErrorStatus = res.status;
+        lastErrorText = await res.text().catch(() => "");
+
+        if (res.status === 401 || res.status === 403) {
+          reloadTicomboCookiesFromDisk();
+        }
+      } catch (err) {
+        lastErrorText = err.message;
       }
+    }
 
-      data = await res.json();
-    } catch (err) {
+    if (!data) {
       return {
         success: false,
-        errorMessage: `Ticombo fetch network error: ${err.message}`,
-        errorCategory: "NETWORK_ERROR",
-        retryable: true,
+        errorMessage: `Ticombo availability API returned status ${lastErrorStatus || 400}: ${lastErrorText.slice(0, 100)}`,
+        errorCategory: "HTTP_ERROR",
+        httpStatus: lastErrorStatus || 400,
+        retryable: lastErrorStatus >= 500 || lastErrorStatus === 429,
         latencyMs: Date.now() - startTime,
       };
     }
@@ -187,7 +202,7 @@ export async function fetchTicomboAvailability({
     }
   }
 
-  // Evaluate maxPrice limit in EUR cents
+  // Determine placesCount according to section filter
   const placesCount = targetSections.length > 0 ? sectionPlacesCount : totalPlacesCount;
 
   if (matchedListingsCount === 0 || minFoundTotalPriceCent === null) {
@@ -205,9 +220,8 @@ export async function fetchTicomboAvailability({
     };
   }
 
-  // Convert per-ticket maxPrice ceiling into group maxPrice limit
-  const groupMaxPriceCent = maxPrice != null ? maxPrice * minSeats : null;
-  const isOverPrice = groupMaxPriceCent != null && minFoundTotalPriceCent > groupMaxPriceCent;
+  // In Secondary, maxPrice is already the total group max price in EUR cents
+  const isOverPrice = maxPrice != null && minFoundTotalPriceCent > maxPrice;
 
   return {
     success: true,

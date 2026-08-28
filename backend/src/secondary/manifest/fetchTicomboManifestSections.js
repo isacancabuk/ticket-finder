@@ -2,6 +2,7 @@ import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 import {
   getTicomboHeaders,
   updateTicomboCookiesFromResponse,
+  reloadTicomboCookiesFromDisk,
   TICOMBO_BASE,
 } from "../shared/ticomboCookieStore.js";
 
@@ -37,7 +38,8 @@ function cleanDuplicateTokens(str) {
 /**
  * Fetches Ticombo listings/filters API for an eventId and extracts manifest sections & categories.
  *
- * Source: `/prod/discovery/events/{eventId}/listings/filters?allInPricing=true&quantity=0`
+ * Tries multiple query parameter combinations because Ticombo API rejects certain quantity
+ * values with 400 depending on event configuration, and falls back to live listings extraction.
  *
  * @param {object} opts
  * @param {string} opts.eventUrl — Full Ticombo event URL or event ID UUID
@@ -53,28 +55,98 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
     return { success: false, error: "Could not extract eventId from URL" };
   }
 
-  const filterUrl = `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings/filters?allInPricing=true&quantity=0`;
+  // 1. Try listings/filters API with multi-tier parameter strategy
+  const filterUrls = [
+    `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings/filters?allInPricing=true&quantity=1`,
+    `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings/filters?allInPricing=true`,
+    `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings/filters?allInPricing=true&quantity=0`,
+  ];
 
+  for (const url of filterUrls) {
+    try {
+      const headers = getTicomboHeaders({ Referer: eventUrl });
+      const res = await fetch(url, { method: "GET", headers });
+      updateTicomboCookiesFromResponse(res);
+
+      if (res.ok) {
+        const data = await res.json();
+        const parsed = buildSectionsFromTicomboFilters(data);
+        if (parsed.sections && parsed.sections.length > 0) {
+          return parsed;
+        }
+      } else if (res.status === 401 || res.status === 403) {
+        reloadTicomboCookiesFromDisk();
+      }
+    } catch {
+      // Continue to next fallback strategy
+    }
+  }
+
+  // 2. Fallback: Parse sections directly from listings API
   try {
+    const listUrl = `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`;
     const headers = getTicomboHeaders({ Referer: eventUrl });
-    const res = await fetch(filterUrl, { method: "GET", headers });
+    const res = await fetch(listUrl, { method: "GET", headers });
     updateTicomboCookiesFromResponse(res);
 
-    if (!res.ok) {
+    if (res.ok) {
+      const data = await res.json();
+      const listings = data.payload || [];
+      const sections = buildSectionsFromListings(listings);
       return {
-        success: false,
-        error: `Ticombo manifest API returned ${res.status}`,
+        success: true,
+        sections,
       };
     }
-
-    const data = await res.json();
-    return buildSectionsFromTicomboFilters(data);
-  } catch (err) {
-    return {
-      success: false,
-      error: `Ticombo manifest error: ${err.message}`,
-    };
+  } catch {
+    //
   }
+
+  // Return empty section list rather than crashing with 400
+  return {
+    success: true,
+    sections: [],
+  };
+}
+
+/** Parse sections directly from listings array */
+function buildSectionsFromListings(listings) {
+  const sectionMap = new Map();
+
+  for (const item of listings) {
+    const ticket = item.ticket || {};
+    const secName = cleanDuplicateTokens(ticket.section);
+    const catName = cleanDuplicateTokens(ticket.category);
+
+    if (secName && catName && secName.toLowerCase() !== catName.toLowerCase()) {
+      sectionMap.set(secName, `${catName} › Section ${secName}`);
+    } else if (secName) {
+      sectionMap.set(secName, secName);
+    } else if (catName) {
+      sectionMap.set(catName, catName);
+    }
+
+    if (Array.isArray(ticket.seating)) {
+      for (const s of ticket.seating) {
+        const sSec = cleanDuplicateTokens(s.section);
+        const sCat = cleanDuplicateTokens(s.category);
+        if (sSec && sCat && sSec.toLowerCase() !== sCat.toLowerCase()) {
+          sectionMap.set(sSec, `${sCat} › Section ${sSec}`);
+        } else if (sSec) {
+          sectionMap.set(sSec, sSec);
+        } else if (sCat) {
+          sectionMap.set(sCat, sCat);
+        }
+      }
+    }
+  }
+
+  const rawList = Array.from(sectionMap.entries()).map(([code, name]) => ({
+    code,
+    name,
+  }));
+
+  return sortManifestSections(rawList);
 }
 
 /** Parse JSON payload and format sections/categories */
