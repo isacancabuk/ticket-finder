@@ -11,27 +11,68 @@ const ALGOLIA_URL =
 const TIXSTOCK_BASE = "https://tx-trade.com";
 
 const CITY_TRANSLATIONS = {
-  munich: ["Munich", "München"],
-  münchen: ["Munich", "München"],
-  vienna: ["Vienna", "Wien"],
-  wien: ["Vienna", "Wien"],
+  // France & Paris Metropolitan Area (Stade de France & Paris La Défense Arena)
+  paris: ["Paris", "Saint-Denis", "Nanterre", "Boulogne-Billancourt"],
+  "saint-denis": ["Saint-Denis", "Paris"],
+  "saint denis": ["Saint-Denis", "Paris"],
+  "saint-dennis": ["Saint-Denis", "Paris"],
+  "saint dennis": ["Saint-Denis", "Paris"],
+  "st denis": ["Saint-Denis", "Paris"],
+  "st-denis": ["Saint-Denis", "Paris"],
+  nanterre: ["Nanterre", "Paris"],
+
+  // UK & London Metropolitan Area (Wembley Stadium, O2, etc.)
+  london: ["London", "Wembley", "Twickenham", "Stratford", "Greenwich"],
+  wembley: ["Wembley", "London"],
+
+  // USA Major Metropolitan & Stadium Areas
+  "los angeles": ["Los Angeles", "Inglewood", "Pasadena", "Anaheim"],
+  la: ["Los Angeles", "Inglewood", "Pasadena", "Anaheim"],
+  inglewood: ["Inglewood", "Los Angeles"],
+  "new york": ["New York", "Brooklyn", "Queens", "Bronx", "East Rutherford", "Elmont", "Flushing"],
+  nyc: ["New York", "Brooklyn", "Queens", "Bronx", "East Rutherford", "Elmont", "Flushing"],
+  "east rutherford": ["East Rutherford", "New York"],
+  miami: ["Miami", "Miami Gardens", "Sunrise"],
+  dallas: ["Dallas", "Arlington", "Fort Worth"],
+  "san francisco": ["San Francisco", "Santa Clara", "Oakland", "San Jose"],
+
+  // Italy
+  milan: ["Milan", "Milano", "Assago", "San Siro"],
+  milano: ["Milan", "Milano", "Assago", "San Siro"],
   rome: ["Rome", "Roma"],
   roma: ["Rome", "Roma"],
-  prague: ["Prague", "Praha"],
-  praha: ["Prague", "Praha"],
-  milan: ["Milan", "Milano"],
-  milano: ["Milan", "Milano"],
+
+  // Germany, Austria & Switzerland
+  munich: ["Munich", "München"],
+  münchen: ["Munich", "München"],
   cologne: ["Cologne", "Köln"],
   köln: ["Cologne", "Köln"],
+  vienna: ["Vienna", "Wien"],
+  wien: ["Vienna", "Wien"],
   zurich: ["Zurich", "Zürich"],
   zürich: ["Zurich", "Zürich"],
   geneva: ["Geneva", "Genève", "Genf"],
   genève: ["Geneva", "Genève", "Genf"],
+
+  // Spain & Portugal
+  madrid: ["Madrid", "Getafe", "Leganés"],
+  barcelona: ["Barcelona", "Badalona", "Cornellà de Llobregat"],
+  lisbon: ["Lisbon", "Lisboa"],
+  lisboa: ["Lisbon", "Lisboa"],
+
+  // Other European Metros
+  amsterdam: ["Amsterdam", "Amstelveen"],
+  brussels: ["Brussels", "Bruxelles"],
+  bruxelles: ["Brussels", "Bruxelles"],
+  prague: ["Prague", "Praha"],
+  praha: ["Prague", "Praha"],
+  istanbul: ["Istanbul", "İstanbul"],
+  "i̇stanbul": ["Istanbul", "İstanbul"],
 };
 
 /**
  * Generate English + Local language variants for a city name.
- * Prevents missing events due to database language inconsistencies (e.g. Munich vs München).
+ * Prevents missing events due to database language inconsistencies (e.g. Munich vs München, Paris vs Saint-Denis).
  */
 function getCityVariants(cityName) {
   if (!cityName) return [];

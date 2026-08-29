@@ -83,11 +83,25 @@ export async function getNextSecondaryQueryForSite(site) {
     ];
   }
 
-  // Get eligible queries for this site
+  // Phase 0: Prioritise queries that have NEVER been checked by this site yet
+  const neverChecked = await prisma.secondaryQuery.findFirst({
+    where: {
+      ...whereClause,
+      results: {
+        none: { site },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) {
+    return neverChecked;
+  }
+
+  // Phase 1: Fetch all eligible queries for this site with their latest check result
   const candidates = await prisma.secondaryQuery.findMany({
     where: whereClause,
     include: {
-      // Get only the latest check result FOR THIS SITE
       results: {
         where: { site },
         orderBy: { checkedAt: "desc" },
@@ -95,10 +109,6 @@ export async function getNextSecondaryQueryForSite(site) {
         select: { checkedAt: true },
       },
     },
-    take: CANDIDATE_POOL_SIZE,
-    orderBy: [
-      { createdAt: "asc" },
-    ],
   });
 
   if (candidates.length === 0) return null;

@@ -214,18 +214,21 @@ export async function runSecondaryQuery(query, site = "viagogo") {
       }
     }
 
-    // Log the check result
+    // Log the check result for this specific site
+    const siteIsAvailable = result.isAvailable ?? false;
+    const siteStatus = siteIsAvailable ? "FOUND" : (result.priceExceeded ? "FOUND" : "FINDING");
+
     await prisma.secondaryCheckResult.create({
       data: {
         queryId: id,
-        status: updateData.status,
-        isAvailable: updateData.isAvailable,
+        status: siteStatus,
+        isAvailable: siteIsAvailable,
         foundPrice: sitePrice,
-        priceExceeded: result.priceExceeded,
-        foundSection: result.foundSection,
-        placesCount: result.placesCount,
+        priceExceeded: Boolean(result.priceExceeded),
+        foundSection: result.foundSection || null,
+        placesCount: result.placesCount ?? 0,
         totalPlacesCount: result.totalPlacesCount ?? null,
-        foundQuantity: result.foundQuantity,
+        foundQuantity: result.foundQuantity ?? null,
         site,
         latencyMs: result.latencyMs,
       },
