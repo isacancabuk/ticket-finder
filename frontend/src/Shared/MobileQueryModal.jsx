@@ -81,12 +81,33 @@ function formatDisplayDate(dateStr) {
 }
 
 function getDisplayStatus(query) {
+  if (!query) return "finding";
   if (query.status === "PURCHASED") return "purchased";
   if (query.status === "FOUND") return "found";
   if (query.status === "STOPPED") return "stopped";
   if (query.status === "ERROR") return "error";
   if (query.priceExceeded && query.foundPrice != null) return "price_exceeded";
   return "finding";
+}
+
+function getDisplayEventUrl(query, activeSite) {
+  if (!query) return null;
+  if (activeSite === "stubhub" && query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
+  if (activeSite === "gigsberg" && query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
+  if (activeSite === "vivid" && query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
+  if (activeSite === "ticombo" && query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (activeSite === "tixstock" && query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
+  if (activeSite === "viagogo" && query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
+
+  // Fallback to any present site URL
+  if (query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
+  if (query.eventUrl) return { url: query.eventUrl, label: "Etkinlik Sayfası ↗" };
+  if (query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
+  if (query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
+  if (query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
+
+  return null;
 }
 
 const STATUS_LABELS = {
@@ -99,6 +120,14 @@ const STATUS_LABELS = {
 };
 
 function PriceLineChart({ trendData, currency = "EUR" }) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+    }
+  }, [trendData]);
+
   if (!trendData || trendData.length === 0) {
     return (
       <div className={styles.emptyLogsPlaceholder}>
@@ -124,11 +153,11 @@ function PriceLineChart({ trendData, currency = "EUR" }) {
   const priceRange =
     maxPrice === minPrice ? Math.max(minPrice * 0.2, 10) : maxPrice - minPrice;
   const paddingY = 24;
-  const paddingX = 28;
+  const paddingX = 32;
 
-  const pointWidth = Math.max(55, 300 / Math.max(trendData.length - 1, 1));
+  const pointWidth = Math.max(60, 300 / Math.max(trendData.length - 1, 1));
   const svgWidth = Math.max(340, (trendData.length - 1) * pointWidth + paddingX * 2);
-  const svgHeight = 150;
+  const svgHeight = 160;
 
   const points = trendData.map((d, i) => {
     const val = d.price != null ? d.price : d.count || 0;
@@ -149,7 +178,7 @@ function PriceLineChart({ trendData, currency = "EUR" }) {
   const areaD = `${pathD} L ${points[points.length - 1].x} ${svgHeight - 16} L ${points[0].x} ${svgHeight - 16} Z`;
 
   return (
-    <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "6px" }}>
+    <div ref={scrollRef} style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "6px" }}>
       <div style={{ minWidth: `${svgWidth}px` }}>
         <svg width={svgWidth} height={svgHeight} style={{ display: "block", overflow: "visible" }}>
           <defs>
@@ -181,6 +210,14 @@ function PriceLineChart({ trendData, currency = "EUR" }) {
 }
 
 function PlacesTrendChart({ trendData, trendRange = "24h" }) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+    }
+  }, [trendData, trendRange]);
+
   const formattedData = (trendData || [])
     .map((item) => {
       if (!item.bucket) return null;
@@ -220,24 +257,43 @@ function PlacesTrendChart({ trendData, trendRange = "24h" }) {
   }
 
   const maxCount = Math.max(...formattedData.map((h) => h.count), 1);
-  const containerMinWidth = Math.max(340, formattedData.length * 28);
+  const containerMinWidth = Math.max(340, formattedData.length * 36);
 
   return (
-    <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "6px" }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: "6px", height: "150px", minWidth: `${containerMinWidth}px`, padding: "10px 8px 4px" }}>
+    <div ref={scrollRef} style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", padding: "6px 0" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: "8px", height: "160px", minWidth: `${containerMinWidth}px`, padding: "8px 6px" }}>
         {formattedData.map((data, idx) => {
           const percentHeight = Math.max((data.count / maxCount) * 100, 6);
           return (
             <div
               key={idx}
-              style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", height: "100%", justifyContent: "flex-end", gap: "4px" }}
+              style={{
+                flex: 1,
+                minWidth: "28px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                height: "100%",
+                justifyContent: "flex-end",
+              }}
               title={`${data.fullLabel}\nMüsait Bilet: ${data.count}`}
             >
-              <div style={{ fontSize: "10px", fontWeight: "700", color: data.count > 0 ? "#10b981" : "var(--text-muted)" }}>
+              <div style={{ fontSize: "10px", fontWeight: "700", color: "var(--text-primary)", marginBottom: "4px" }}>
                 {data.count}
               </div>
-              <div style={{ width: "18px", height: `${percentHeight}%`, backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)", borderRadius: "4px", transition: "height 0.2s" }} />
-              <div style={{ fontSize: "9px", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+              <div style={{ width: "100%", height: "95px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "16px",
+                    height: `${percentHeight}%`,
+                    backgroundColor: data.count > 0 ? "#10b981" : "rgba(255,255,255,0.12)",
+                    boxShadow: data.count > 0 ? "0 0 8px rgba(16, 185, 129, 0.5)" : "none",
+                    borderRadius: "4px",
+                    transition: "height 0.2s",
+                  }}
+                />
+              </div>
+              <div style={{ fontSize: "9px", color: "var(--text-muted)", marginTop: "4px", whiteSpace: "nowrap" }}>
                 {data.label}
               </div>
             </div>
@@ -314,6 +370,7 @@ export default function MobileQueryModal({
 
   // Latest tickets/places count
   const ticketsCount = query.placesCount || query.foundPlacesCount || (logs && logs.length > 0 ? logs[0]?.placesCount : null) || null;
+  const eventLink = getDisplayEventUrl(query, activeSite);
 
   const handleCopyOrderNo = (val) => {
     if (!val) return;
@@ -512,19 +569,6 @@ export default function MobileQueryModal({
                 </button>
               </>
             )}
-          </div>
-
-          <div className={styles.chartRangeGroup}>
-            {["24h", "7d", "all"].map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`${styles.chartRangeBtn} ${trendRange === r ? styles.chartRangeBtnActive : ""}`}
-                onClick={() => onTrendRangeChange?.(r)}
-              >
-                {r === "24h" ? "24S" : r === "7d" ? "7G" : "TÜM"}
-              </button>
-            ))}
           </div>
         </div>
       )}
@@ -744,6 +788,27 @@ export default function MobileQueryModal({
                 <span className={styles.detailVal}>{query.venue || query.city || "–"}</span>
               </div>
 
+              {query.description && (
+                <div className={styles.detailRow}>
+                  <span className={styles.detailKey}>AÇIKLAMA</span>
+                  <span className={styles.detailVal}>{query.description}</span>
+                </div>
+              )}
+
+              {eventLink && (
+                <div className={styles.detailRow}>
+                  <span className={styles.detailKey}>EVENT URL</span>
+                  <a
+                    href={eventLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#3b82f6", textDecoration: "none", fontWeight: 700 }}
+                  >
+                    {eventLink.label}
+                  </a>
+                </div>
+              )}
+
               <div className={styles.detailRow}>
                 <span className={styles.detailKey}>SON KONTROL</span>
                 <span className={styles.detailVal}>
@@ -806,7 +871,8 @@ export default function MobileQueryModal({
           ) : (
             <div className={styles.logCardsList}>
               {logs.map((log, idx) => {
-                const logStatus = log.displayStatus || (log.foundPrice != null ? "found" : "finding");
+                const logStatus = getDisplayStatus(log);
+                const logCurrency = DOMAIN_CURRENCY[query.domain] || query.saleCurrency || currency;
                 return (
                   <div
                     key={log.id || idx}
@@ -825,7 +891,7 @@ export default function MobileQueryModal({
                     <div className={styles.logCardMidRow}>
                       {log.foundPrice != null && (
                         <span className={styles.logCardPrice}>
-                          {formatPrice(log.foundPrice, currency)}
+                          {formatPrice(log.foundPrice, logCurrency)}
                         </span>
                       )}
                       {log.placesCount != null && (
@@ -834,13 +900,15 @@ export default function MobileQueryModal({
                         </span>
                       )}
                       <span className={styles.logCardAvailable}>
-                        Mevcut: {log.placesCount > 0 ? "Evet" : "Hayır"}
+                        Mevcut: {log.placesCount > 0 || log.isAvailable ? "Evet" : "Hayır"}
                       </span>
                     </div>
 
-                    {(log.matchedSections || log.notes || log.message) && (
+                    {(log.foundSection || log.matchedSections || log.notes || log.message) && (
                       <div className={styles.logCardBottomRow}>
-                        {log.matchedSections || log.notes || log.message}
+                        {log.foundSection ? `Bölüm: ${log.foundSection}` : ""}
+                        {log.foundSection && (log.matchedSections || log.notes || log.message) ? " • " : ""}
+                        {log.matchedSections || log.notes || log.message || ""}
                       </div>
                     )}
                   </div>
@@ -855,6 +923,28 @@ export default function MobileQueryModal({
           <>
             {/* Real Chart Box */}
             <div className={styles.chartBox}>
+              <div className={styles.chartBoxHeader}>
+                <div className={styles.chartBoxTitle}>
+                  {logFilter === "trend_price"
+                    ? `Fiyat Trendi (${(activeSite || query.domain || "EUR").toUpperCase()})`
+                    : logFilter === "trend_section"
+                    ? `Section Bilet (${query.section || "Seçili Bölüm"})`
+                    : `Toplam Müsait Bilet Trendi`}
+                </div>
+                <div className={styles.chartRangeGroup}>
+                  {["24h", "7d", "all"].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={`${styles.chartRangeBtn} ${trendRange === r ? styles.chartRangeBtnActive : ""}`}
+                      onClick={() => onTrendRangeChange?.(r)}
+                    >
+                      {r === "24h" ? "24S" : r === "7d" ? "7G" : "TÜM"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {logsLoading ? (
                 <div className={styles.emptyLogsPlaceholder}>
                   <span>Grafik verileri yükleniyor...</span>

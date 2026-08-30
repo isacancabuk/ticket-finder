@@ -5,6 +5,9 @@
 .mobileModalContainer {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
   z-index: 100000;
   background-color: var(--bg-app);
   color: var(--text-primary);
@@ -13,6 +16,7 @@
   overflow: hidden;
   animation: modalSlideUpMobile 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  box-sizing: border-box;
 }
 
 @keyframes modalSlideUpMobile {
@@ -269,14 +273,17 @@
 
 /* ─── Scrollable Modal Body ─── */
 .scrollableBody {
-  flex: 1;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
   overflow-y: auto;
-  padding: 16px;
-  padding-bottom: 90px; /* Space for fixed bottom action bar */
+  overflow-x: hidden;
+  padding: 16px 16px 110px; /* Space for fixed bottom action bar */
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-sizing: border-box;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -554,21 +561,43 @@
 .logCard[data-status="found"] {
   border-left-color: #10b981;
 }
+.logCard[data-status="found"] .logCardStatusText {
+  color: #10b981;
+}
 
 .logCard[data-status="price_exceeded"] {
   border-left-color: #f59e0b;
+}
+.logCard[data-status="price_exceeded"] .logCardStatusText {
+  color: #f59e0b;
 }
 
 .logCard[data-status="finding"] {
   border-left-color: #0ea5e9;
 }
+.logCard[data-status="finding"] .logCardStatusText {
+  color: #0ea5e9;
+}
 
 .logCard[data-status="error"] {
   border-left-color: #ef4444;
 }
+.logCard[data-status="error"] .logCardStatusText {
+  color: #ef4444;
+}
 
 .logCard[data-status="stopped"] {
   border-left-color: #94a3b8;
+}
+.logCard[data-status="stopped"] .logCardStatusText {
+  color: var(--text-muted);
+}
+
+.logCard[data-status="purchased"] {
+  border-left-color: #10b981;
+}
+.logCard[data-status="purchased"] .logCardStatusText {
+  color: #10b981;
 }
 
 .logCardTopRow {
@@ -723,8 +752,28 @@
   background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: 12px;
-  padding: 14px 10px;
+  padding: 14px 12px;
   overflow: hidden;
+}
+
+.chartBoxHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.chartBoxTitle {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .landscapePromptBanner {
