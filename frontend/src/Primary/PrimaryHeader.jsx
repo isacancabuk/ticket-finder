@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Form, useActionData, useNavigation } from "react-router-dom";
 import Input from "../Shared/Input";
 import Button from "../Shared/Button";
@@ -17,6 +18,11 @@ export default function HeaderSection() {
   const formRef = useRef(null);
   const urlInputRef = useRef(null);
   const sectionInputRef = useRef(null);
+
+  const panelRef = useRef(null);
+
+  // Mobile Full-screen Modal state
+  const [isMobileCreateOpen, setIsMobileCreateOpen] = useState(false);
 
   // Collapsible panel state with localStorage persistence (closed by default if never opened)
   const [isOpen, setIsOpen] = useState(() => {
@@ -37,6 +43,16 @@ export default function HeaderSection() {
     });
   }, []);
 
+  // Listen for mobile bottom bar action to open full-screen modal
+  useEffect(() => {
+    const handleMobileOpen = () => {
+      setIsMobileCreateOpen(true);
+    };
+
+    window.addEventListener("open-create-panel", handleMobileOpen);
+    return () => window.removeEventListener("open-create-panel", handleMobileOpen);
+  }, []);
+
   // Picker state
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerSections, setPickerSections] = useState([]);
@@ -44,6 +60,7 @@ export default function HeaderSection() {
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState(null);
   const [urlValue, setUrlValue] = useState("");
+  const [sectionValue, setSectionValue] = useState("");
   const [saleSite, setSaleSite] = useState("");
 
   // Seance states for Ticketmaster FR
@@ -52,7 +69,7 @@ export default function HeaderSection() {
   const [selectedSeanceId, setSelectedSeanceId] = useState("");
   const [seancesError, setSeancesError] = useState(null);
 
-  // Reset form after successful submission
+  // Reset form and close mobile modal after successful submission
   useEffect(() => {
     if (navigation.state === "idle" && actionData?.created) {
       window.dispatchEvent(
@@ -62,19 +79,20 @@ export default function HeaderSection() {
       );
       formRef.current?.reset();
       setUrlValue("");
+      setSectionValue("");
       setSaleSite("");
       setSeances([]);
       setSelectedSeanceId("");
+      setIsMobileCreateOpen(false);
     }
   }, [navigation.state, actionData]);
 
   // Fetch sections from manifest API
   const handleHelperClick = useCallback(async () => {
-    const currentUrl = urlInputRef.current?.value?.trim();
+    const currentUrl = urlValue.trim() || urlInputRef.current?.value?.trim();
     if (!currentUrl) return;
 
-    const currentSectionVal = sectionInputRef.current?.value || "";
-    const currentCodes = currentSectionVal
+    const currentCodes = sectionValue
       .split(/,+/)
       .map((c) => c.trim().toUpperCase())
       .filter(Boolean);
@@ -105,45 +123,26 @@ export default function HeaderSection() {
     } finally {
       setPickerLoading(false);
     }
-  }, []);
+  }, [urlValue, sectionValue, selectedSeanceId]);
 
   // Add or remove section code to input
   const handleSectionSelect = useCallback((code) => {
-    if (sectionInputRef.current) {
-      // Get current value
-      const currentValue = sectionInputRef.current.value;
-      const currentCodes = currentValue
+    const upperCode = code.toUpperCase();
+    setSectionValue((prev) => {
+      const currentCodes = prev
         .split(/,+/)
         .map((c) => c.trim().toUpperCase())
         .filter(Boolean);
 
-      const upperCode = code.toUpperCase();
       let newCodes;
-
       if (currentCodes.includes(upperCode)) {
-        // If already selected, remove it
-        newCodes = currentCodes.filter(c => c !== upperCode);
-        setPickerSelectedCodes((prev) => prev.filter(c => c !== upperCode));
+        newCodes = currentCodes.filter((c) => c !== upperCode);
       } else {
-        // Add new section
         newCodes = [...currentCodes, upperCode];
-        setPickerSelectedCodes((prev) => [...prev, upperCode]);
       }
-
-      const newValue = newCodes.join(", ");
-
-      // Set the native input value
-      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        "value",
-      ).set;
-      nativeInputValueSetter.call(sectionInputRef.current, newValue);
-
-      // Dispatch input event so React picks up the change
-      sectionInputRef.current.dispatchEvent(
-        new Event("input", { bubbles: true }),
-      );
-    }
+      setPickerSelectedCodes(newCodes);
+      return newCodes.join(", ");
+    });
   }, []);
 
   const handlePickerClose = useCallback(() => {
@@ -222,7 +221,7 @@ export default function HeaderSection() {
   const hasUrl = urlValue.trim().length > 0;
 
   return (
-    <div className="w-full flex flex-col items-center justify-start" style={{ paddingTop: "20px", position: "relative", zIndex: 40 }}>
+    <div ref={panelRef} className="w-full flex flex-col items-center justify-start" style={{ paddingTop: "20px", position: "relative", zIndex: 40 }}>
       <div className={styles.inputPanel}>
         {/* Panel Header Bar */}
         <div className={styles.panelHeader} onClick={toggleOpen}>
@@ -454,6 +453,8 @@ export default function HeaderSection() {
                   name="section"
                   placeholder="Section No."
                   required={false}
+                  value={sectionValue}
+                  onChange={(e) => setSectionValue(e.target.value)}
                 />
                 <p className={styles.helperText}>
                   Boş: Tüm bölümler
@@ -501,6 +502,222 @@ export default function HeaderSection() {
           </div>
         )}
       </div>
+
+      {/* ── Mobile Full Screen Create View (Mounted directly to body via portal) ── */}
+      {isMobileCreateOpen &&
+        createPortal(
+          <div className={styles.mobileFullScreenView} role="dialog" aria-modal="true">
+            <div className={styles.mobileModalHeader}>
+              <div className={styles.mobileModalTitleGroup}>
+                <img src={PrimaryMenuLogo} alt="Primary" className={styles.mobileModalLogo} />
+                <span className={styles.mobileModalTitle}>Primary Sorgu Başlat</span>
+              </div>
+              <button
+                type="button"
+                className={styles.mobileCloseBtn}
+                onClick={() => setIsMobileCreateOpen(false)}
+              >
+                ✕ Kapat
+              </button>
+            </div>
+
+            <div className={styles.mobileModalBody}>
+              <Form
+                method="POST"
+                className="w-full flex flex-col gap-3.5"
+              >
+                <input type="hidden" name="_action" value="create" />
+
+                {/* Row 0: Satış Sitesi */}
+                <select
+                  name="saleSite"
+                  value={saleSite}
+                  onChange={(e) => setSaleSite(e.target.value)}
+                  className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
+                >
+                  <option value="">Satış Sitesi</option>
+                  {SALE_SITES.map((site) => (
+                    <option key={site} value={site}>
+                      {site}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Row 1: Açıklama / Not */}
+                <Input
+                  type="text"
+                  name="description"
+                  placeholder="Açıklama / Not"
+                  required={false}
+                />
+
+                {/* Row 2: Order No. */}
+                <Input
+                  type="text"
+                  name="orderNo"
+                  placeholder="Order No."
+                  required={true}
+                />
+
+                {/* Row 3: Event URL */}
+                <Input
+                  type="url"
+                  name="url"
+                  placeholder="Event URL"
+                  required={true}
+                  value={urlValue}
+                  onChange={(e) => setUrlValue(e.target.value)}
+                />
+
+                {/* Row 4: Section No. + Bölümler */}
+                <div style={{ position: "relative", width: "100%" }}>
+                  <div className="flex gap-2 w-full items-stretch">
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        type="text"
+                        name="section"
+                        placeholder="Section No."
+                        required={false}
+                        value={sectionValue}
+                        onChange={(e) => setSectionValue(e.target.value)}
+                      />
+                      <p className={styles.helperText}>
+                        Boş: Tüm bölümler
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!hasUrl || pickerLoading}
+                      onClick={handleHelperClick}
+                      className={`${styles.mobileHelperBtn} ${hasUrl ? styles.hasUrl : ""}`}
+                      style={{ height: "52px" }}
+                    >
+                      {pickerLoading ? "..." : (
+                        <>
+                          <span className={styles.helperIcon}>☰</span>
+                          <span>Bölümler</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {pickerOpen && (
+                    <SectionPicker
+                      sections={pickerSections}
+                      selectedCodes={pickerSelectedCodes}
+                      loading={pickerLoading}
+                      error={pickerError}
+                      onSelect={handleSectionSelect}
+                      onClose={handlePickerClose}
+                    />
+                  )}
+                </div>
+
+                {/* Seances Error Alert */}
+                {seancesError && (
+                  <div className={styles.seancesErrorAlert}>
+                    <span>⚠️</span>
+                    <span>{seancesError}</span>
+                  </div>
+                )}
+
+                {/* Ticketmaster FR Seances */}
+                {seances.length > 0 && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-semibold text-[var(--text-muted)] pl-1">Etkinlik Seansı (Ticketmaster FR)</span>
+                    <select
+                      name="seanceId"
+                      value={selectedSeanceId}
+                      onChange={(e) => setSelectedSeanceId(e.target.value)}
+                      className={styles.saleSiteSelect}
+                    >
+                      {seances.map((s) => (
+                        <option key={s.idseanc} value={s.idseanc}>
+                          {new Date(s.dateSeance).toLocaleDateString("tr-TR")} {s.hasPlacesDispo ? "🟢 (Var)" : "🔴 (Tükendi)"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Row 5: Min. Koltuk & Max. Fiyat */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Input
+                      type="number"
+                      name="minSeats"
+                      placeholder="Min. Koltuk"
+                      required={false}
+                    />
+                    <p className={styles.helperText}>
+                      Tüm ve Floor arama için: 1
+                    </p>
+                  </div>
+                  <div>
+                    <Input
+                      type="number"
+                      name="maxPrice"
+                      placeholder="Max. Fiyat"
+                      required={false}
+                    />
+                    <p className={styles.helperText}>
+                      Boş: Herhangi fiyat
+                    </p>
+                  </div>
+                </div>
+
+                {/* Row 6: Satış Fiyatı & Currency */}
+                <div className="flex gap-2 w-full items-stretch">
+                  <div className="flex-1 min-w-0">
+                    <Input
+                      type="number"
+                      name="salePrice"
+                      placeholder="Satış Fiyatı"
+                      required={false}
+                    />
+                  </div>
+                  <select
+                    name="salePriceCurrency"
+                    defaultValue="EUR"
+                    className={styles.currencySelect}
+                    style={{ height: "52px" }}
+                  >
+                    {CURRENCY_OPTIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Row 7: Öncelik (0-10) */}
+                <div>
+                  <Input
+                    type="number"
+                    name="priority"
+                    placeholder="Öncelik (0-10)"
+                    required={false}
+                  />
+                  <p className={styles.helperText}>
+                    Varsayılan: 5
+                  </p>
+                </div>
+
+                {actionData?.error && (
+                  <p className="text-red-500 text-sm font-semibold">{actionData.error}</p>
+                )}
+
+                {/* Submit Button */}
+                <div className="mt-2">
+                  <Button disabled={isSubmitting} style={{ width: "100%", height: "52px", fontSize: "16px", fontWeight: "700" }}>
+                    {isSubmitting ? "İşleniyor..." : "İSTEK BAŞLAT"}
+                  </Button>
+                </div>
+              </Form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

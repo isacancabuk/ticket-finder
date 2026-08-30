@@ -1,16 +1,25 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import MobileHeader from "./MobileHeader";
+import MobileBottomBar from "./MobileBottomBar";
+import styles from "./AppLayout.module.css";
 
 export default function AppLayout() {
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-app)]">
-      {/* Fixed Left Sidebar */}
+    <div className={styles.layoutContainer}>
+      {/* Mobile Top Header (Fixed at top: 56px) */}
+      <MobileHeader />
+
+      {/* Desktop Fixed Left Sidebar */}
       <Sidebar />
 
-      {/* Scrollable Right Main Area */}
-      <main className="flex-1 h-screen overflow-y-auto overflow-x-hidden min-w-0 flex flex-col items-center">
+      {/* Scrollable Main Area (with responsive padding for mobile top/bottom bars) */}
+      <main className={styles.mainArea}>
         <Outlet />
       </main>
+
+      {/* Mobile Bottom Navigation & Action Bar (Fixed at bottom: 64px) */}
+      <MobileBottomBar />
     </div>
   );
 }

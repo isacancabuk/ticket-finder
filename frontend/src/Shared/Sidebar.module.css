@@ -16,6 +16,12 @@
   z-index: 40;
 }
 
+@media (max-width: 768px) {
+  .sidebar {
+    display: none !important;
+  }
+}
+
 /* Custom minimal scrollbar */
 .sidebar::-webkit-scrollbar {
   width: 3px;

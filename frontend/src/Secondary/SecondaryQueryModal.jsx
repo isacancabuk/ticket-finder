@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch } from "../api";
+import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./SecondaryQueryModal.module.css";
 
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
@@ -244,7 +245,7 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
       setLogsLoading(true);
       try {
         let logUrl;
-        if (logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price") {
+        if (logFilter === "trend" || logFilter === "trend_total" || logFilter === "trend_section" || logFilter === "trend_price") {
           let type = "total";
           if (logFilter === "trend_section") type = "section";
           if (logFilter === "trend_price") type = "price";
@@ -342,8 +343,51 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const formattedEventDate = formatDisplayDate(query.eventDate);
 
   // Dynamic section and event URL matching active site / query overrides
-  const displaySection = getDisplaySection(query, activeSite);
-  const displayEventLink = getDisplayEventUrl(query, activeSite);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  if (isMobile) {
+    return (
+      <MobileQueryModal
+        query={query}
+        isSecondary={true}
+        onClose={onClose}
+        onRefresh={onRefresh}
+        logs={logs}
+        logsLoading={logsLoading}
+        logFilter={logFilter}
+        onLogFilterChange={setLogFilter}
+        trendRange={trendRange}
+        onTrendRangeChange={setTrendRange}
+        activeSite={activeSite}
+        onActiveSiteChange={setActiveSite}
+        onAction={handleAction}
+        onEditSubmit={async (editData) => {
+          setIsBusy(true);
+          try {
+            const res = await apiFetch(`/secondary/queries/${query.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(editData),
+            });
+            if (res.ok) {
+              onRefresh?.();
+            }
+          } catch (err) {
+            console.error("[secondary-modal] edit error:", err.message);
+          } finally {
+            setIsBusy(false);
+          }
+        }}
+        isBusy={isBusy}
+      />
+    );
+  }
 
   return createPortal(
     <div className={styles.overlay} onClick={handleOverlayClick}>

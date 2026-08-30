@@ -39,6 +39,7 @@
 
 @media (max-width: 768px) {
   .mainSection {
-    padding: 0 12px 40px;
+    padding: 0 4px 6px;
+    box-sizing: border-box;
   }
 }

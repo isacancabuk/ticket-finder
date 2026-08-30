@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useFetcher } from "react-router-dom";
 import { apiFetch } from "../api";
+import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./PrimaryQueryModal.module.css";
 
 const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", MX: "MXN", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF" };
@@ -251,9 +252,49 @@ export default function QueryModal({ query, onClose }) {
     query.foundPrice != null &&
     query.salePrice != null;
 
-  // Latest available count if in logs
-  const latestPlaceCount = logs && logs.length > 0 ? logs[0]?.placesCount : null;
-  const formattedEventDate = formatDisplayDate(query.eventDate);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  const handleMobileAction = (action) => {
+    const formData = new FormData();
+    formData.append("_action", action);
+    formData.append("queryId", query.id);
+    fetcher.submit(formData, { method: "POST" });
+  };
+
+  const handleMobileEditSubmit = (editData) => {
+    const formData = new FormData();
+    formData.append("_action", "edit");
+    formData.append("queryId", query.id);
+    Object.entries(editData).forEach(([key, val]) => {
+      formData.append(key, val);
+    });
+    fetcher.submit(formData, { method: "POST" });
+  };
+
+  if (isMobile) {
+    return (
+      <MobileQueryModal
+        query={query}
+        isSecondary={false}
+        onClose={onClose}
+        logs={logs}
+        logsLoading={logsLoading}
+        logFilter={logFilter}
+        onLogFilterChange={setLogFilter}
+        trendRange={trendRange}
+        onTrendRangeChange={setTrendRange}
+        onAction={handleMobileAction}
+        onEditSubmit={handleMobileEditSubmit}
+        isBusy={isBusy}
+      />
+    );
+  }
 
   return createPortal(
     <div className={styles.overlay} onClick={handleOverlayClick}>

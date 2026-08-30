@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import PrimaryCard from "./PrimaryCard";
 import PrimaryFilterBar from "./PrimaryFilterBar";
+import styles from "./PrimaryMain.module.css";
 
 // Parse event date properly: handle multiple date formats
 // Ticketmaster: "2026-06-10" (ISO date)
@@ -290,7 +291,7 @@ export default function MainSection({ queries = [], onCardClick }) {
   }
 
   return (
-    <div className="flex flex-col items-center w-full pb-20">
+    <div className={styles.mainSection}>
       <PrimaryFilterBar
         filterState={filterState}
         onFilterChange={setFilterState}

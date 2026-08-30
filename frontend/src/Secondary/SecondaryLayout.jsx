@@ -66,7 +66,7 @@ export default function SecondaryLayout() {
   }, [fetchQueries]);
 
   return (
-    <div className="w-full flex flex-col items-center py-6 px-4 md:px-8">
+    <div className="w-full flex flex-col items-center pt-0 pb-0 px-3 md:py-6 md:px-8">
       <SecondaryHeader onQueryCreated={handleQueryCreated} />
       <SecondaryMain queries={queries} onRefresh={fetchQueries} />
     </div>

@@ -226,18 +226,39 @@
 }
 
 .expiredBadge {
-  font-size: 0.55em;
+  font-size: 10px;
   color: #f97316;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   white-space: nowrap;
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  padding: 1px 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
 }
 
 .foundQuantityBadge {
-  font-size: 0.5em;
+  font-size: 11px;
   color: #f59e0b;
   font-weight: 800;
+  letter-spacing: 0.2px;
   white-space: nowrap;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  padding: 1px 6px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+}
+
+:root[data-theme="light"] .foundQuantityBadge {
+  color: #d97706;
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.25);
 }
 
 /* ── 2. Main Body Grid (12 Columns) ────────────────────── */
@@ -475,42 +496,82 @@
 }
 
 .notifyBtn {
-  font-size: 18px;
-  padding: 5px 8px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background-color: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
   box-shadow: none;
   cursor: pointer;
-  transition: all 0.2s ease;
-  line-height: 1;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root[data-theme="light"] .notifyBtn {
+  border-color: rgba(0, 0, 0, 0.1);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.notifyBtn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .notifyBtn[data-active="true"] {
   border-color: rgba(16, 185, 129, 0.5);
   background-color: rgba(16, 185, 129, 0.15);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
   color: #10b981;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+}
+
+.notifyBtn[data-active="true"]:hover {
+  background-color: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+}
+
+.notifyBtn[data-active="false"] {
+  opacity: 0.55;
+  color: var(--text-muted);
 }
 
 .eventLink {
-  font-size: 22px;
-  color: var(--text-info);
-  text-decoration: none;
-  padding: 6px 10px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  transition: background-color 0.2s ease;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background-color: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root[data-theme="light"] .eventLink {
+  background-color: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.4);
 }
 
 .eventLink:hover {
-  background-color: color-mix(in srgb, var(--text-info) 10%, transparent);
+  background-color: rgba(59, 130, 246, 0.25);
+  border-color: #3b82f6;
+  color: #60a5fa;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.eventLink:active,
+.notifyBtn:active {
+  transform: scale(0.94);
 }
 
 /* ── Copy Toast ────────────────────────────────────────── */
@@ -709,4 +770,368 @@
 
 .textMuted {
   color: var(--text-muted) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   MOBILE CARD RESPONSIVE LAYOUT (6 Columns / 17 Rows Excel Model)
+   ══════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .cardDiv {
+    width: 100%;
+    max-width: 100%;
+    margin: 8px 0;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+
+  .cardDiv:hover {
+    transform: none;
+  }
+
+  /* ── 1. Top Header (Rows 14-17) ── */
+  .gridHeader {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 14px 6px;
+    min-height: unset;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-muted) 15%, transparent);
+  }
+
+  /* Row 14-15: Left = NOT (Left-aligned) */
+  .gridHeaderDesc {
+    grid-column: 1 / 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  .description {
+    font-size: 11.5px;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  /* Row 14-15: Right = Status (Right-aligned / Centered badge) */
+  .gridHeaderStatus {
+    grid-column: 2 / 3;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .statusText {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Row 16-17: Site Logo, Domain Flag, Places Badge (Centered) */
+  .gridHeaderBrand {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 0 2px;
+    width: 100%;
+  }
+
+  .brandLogo {
+    max-width: 110px;
+    height: auto;
+  }
+
+  .fifaLogo,
+  .secondaryLogo {
+    max-width: 90px;
+    height: auto;
+  }
+
+  .flagIcon {
+    font-size: 1rem;
+  }
+
+  .flagCode {
+    font-size: 11px;
+  }
+
+  .placesBadge {
+    min-width: 22px;
+    height: 22px;
+    font-size: 10.5px;
+    padding: 0 5px;
+  }
+
+  /* ── 2. Body Grid (Rows 18-26) ── */
+  .gridBody {
+    display: grid;
+    grid-template-columns: minmax(88px, 1.15fr) minmax(130px, 1.65fr) 40px;
+    gap: 10px 8px;
+    align-items: center;
+    padding: 10px 14px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Rows 18-22: Event Details (Full Width, Centered) */
+  .gridBodyEvent {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 3px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-muted) 12%, transparent);
+    width: 100%;
+  }
+
+  .gridBodyEvent p {
+    text-align: center !important;
+  }
+
+  .eventMeta {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .eventTitle {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.25;
+    margin: 1px 0;
+  }
+
+  .seanceDate {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #3b82f6;
+    text-align: center;
+  }
+
+  .requestedSection {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .foundSection,
+  .foundSectionExceeded {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* Rows 23-26: Left (Satış Sitesi & Order No - Left Aligned) */
+  .gridBodyOrder {
+    grid-column: 1 / 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .saleSite {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+  }
+
+  .saleSiteLabel {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .saleSiteBrand {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .saleSiteLogo {
+    height: 14px;
+    width: auto;
+  }
+
+  .saleSiteName {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .orderNo {
+    font-size: 11.5px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .orderNoLabel {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .orderNoValue {
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-all;
+  }
+
+  /* Rows 23-26: Middle (Prices - Left Aligned) */
+  .gridBodyPrices {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .priceList {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .priceRow {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .priceLabelSale,
+  .priceLabelMax,
+  .priceLabelFound,
+  .priceProfitLossLabel {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  /* Rows 23-26: Right (Bell Notification & Link Button - Centered) */
+  .gridBodyActions {
+    grid-column: 3 / 4;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .notifyBtn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .eventLink {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── 3. Öncelik Satırı (Mobilde Gizlenir) ── */
+  .priorityRow {
+    display: none !important;
+  }
+
+  /* ── 4. İkincil Piyasalar (Rows 27-30: 3 Columns x 2 Rows, Centered) ── */
+  .cardFooter {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 4px;
+    padding: 8px 6px;
+    border-top: 1px solid color-mix(in srgb, var(--text-muted) 15%, transparent);
+  }
+
+  .footerSiteCol {
+    grid-column: span 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
+    padding: 4px 2px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  :root[data-theme="dark"] .footerSiteCol {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .footerSite {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    text-align: center;
+  }
+
+  .footerSiteLogo {
+    height: 13px;
+    width: auto;
+  }
+
+  .footerSiteLabel {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .footerSitePrice {
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .footerSiteSubStats {
+    font-size: 0.62rem;
+    justify-content: center;
+    margin-top: 2px;
+  }
 }

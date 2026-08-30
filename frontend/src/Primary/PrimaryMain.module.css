@@ -1,0 +1,17 @@
+/* ===== Page Container ===== */
+.mainSection {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+@media (max-width: 768px) {
+  .mainSection {
+    padding: 0 4px 6px;
+    box-sizing: border-box;
+  }
+}

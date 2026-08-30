@@ -81,6 +81,46 @@ const SpinnerIcon = () => (
   </svg>
 );
 
+function parseDateBadge(formattedDate) {
+  if (!formattedDate) return { month: "ETK", day: "•" };
+  try {
+    const str = String(formattedDate).trim();
+    if (str.includes(".") || str.includes("-")) {
+      const sep = str.includes(".") ? "." : "-";
+      const parts = str.split(sep);
+      if (parts.length >= 3) {
+        let day = parts[0];
+        let mNum = parseInt(parts[1], 10);
+        if (parts[0].length === 4) {
+          day = parts[2];
+          mNum = parseInt(parts[1], 10);
+        }
+        const months = ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"];
+        return { month: months[mNum - 1] || "ETK", day: parseInt(day, 10) || day };
+      }
+    }
+    const parts = str.split(/[\s,]+/);
+    const dayPart = parts.find((p) => /^\d{1,2}$/.test(p));
+    const monthPart = parts.find(
+      (p) =>
+        /^[a-zA-ZçğıöşüÇĞİÖŞÜ]{3,9}$/.test(p) &&
+        !/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Pzt|Sal|Çar|Per|Cum|Cmt|Paz)/i.test(p)
+    );
+    if (dayPart && monthPart) {
+      return { month: monthPart.toUpperCase().slice(0, 3), day: dayPart };
+    }
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      const month = d.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+      const day = d.getDate();
+      return { month, day };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { month: "ETK", day: "•" };
+}
+
 export default function GeneralSearchPanel({
   site,
   onSelectEvent,
@@ -598,6 +638,7 @@ export default function GeneralSearchPanel({
                   const isSelected =
                     selectedEventId === firstEvent?.eventId &&
                     group.eventCount === 1;
+                  const dateInfo = parseDateBadge(firstEvent?.formattedDate || group.date);
                   return (
                     <div
                       key={`${group.performerId}-${group.type}`}
@@ -625,6 +666,13 @@ export default function GeneralSearchPanel({
                           )}
                         </div>
                       )}
+
+                      {/* Mobile Date Badge */}
+                      <div className={styles.mobileEventDateBadge}>
+                        <span className={styles.mobileEventDateMonth}>{dateInfo.month}</span>
+                        <span className={styles.mobileEventDateDay}>{dateInfo.day}</span>
+                      </div>
+
                       <div className={styles.eventContent}>
                         <span className={styles.eventName}>
                           {group.performerName}
@@ -636,7 +684,9 @@ export default function GeneralSearchPanel({
                               • {firstEvent.formattedTime}
                             </span>
                             <span className={styles.eventVenue}>
-                              {firstEvent.venueName}
+                              {firstEvent.formattedTime ? `${firstEvent.formattedTime} · ` : ""}
+                              {firstEvent.venueLocation || ""}
+                              {firstEvent.venueName ? ` · ${firstEvent.venueName}` : ""}
                             </span>
                             {firstEvent.venueLocation && (
                               <span className={styles.eventLocation}>
@@ -648,16 +698,40 @@ export default function GeneralSearchPanel({
                         )}
                         {group.eventCount > 1 && (
                           <span className={styles.eventCountLabel}>
-                            Tüm etkinlikleri gör →
+                            {group.eventCount} etkinlik · Tümünü gör →
                           </span>
                         )}
                       </div>
+
+                      {/* Mobile Action Button */}
+                      <button
+                        type="button"
+                        className={`${styles.mobileEventSelectBtn} ${isSelected ? styles.mobileEventSelectBtnActive : ""}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePerformerClick(group);
+                        }}
+                      >
+                        {group.eventCount > 1 ? (
+                          "Gör →"
+                        ) : isSelected ? (
+                          <span className="flex items-center gap-1">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Seçildi</span>
+                          </span>
+                        ) : (
+                          "Seç"
+                        )}
+                      </button>
                     </div>
                   );
                 })
-              : /* ── Viagogo / Vivid: Direct Event Cards ──────── */
+              : /* ── Viagogo / Vivid / Gigsberg / Ticombo / TixStock: Direct Event Cards ──────── */
                 events.map((event) => {
                   const isSelected = selectedEventId === event.eventId;
+                  const dateInfo = parseDateBadge(event.formattedDate || event.date);
                   return (
                     <div
                       key={event.eventId}
@@ -680,6 +754,13 @@ export default function GeneralSearchPanel({
                           )}
                         </div>
                       )}
+
+                      {/* Mobile Date Badge */}
+                      <div className={styles.mobileEventDateBadge}>
+                        <span className={styles.mobileEventDateMonth}>{dateInfo.month}</span>
+                        <span className={styles.mobileEventDateDay}>{dateInfo.day}</span>
+                      </div>
+
                       <div className={styles.eventContent}>
                         <span className={styles.eventName}>{event.name}</span>
                         <span className={styles.eventDetails}>
@@ -687,7 +768,9 @@ export default function GeneralSearchPanel({
                           {event.formattedTime}
                         </span>
                         <span className={styles.eventVenue}>
-                          {event.venueName}
+                          {event.formattedTime ? `${event.formattedTime} · ` : ""}
+                          {event.venueLocation || event.city || ""}
+                          {event.venueName ? ` · ${event.venueName}` : ""}
                         </span>
                         {event.venueLocation && (
                           <span className={styles.eventLocation}>
@@ -696,6 +779,27 @@ export default function GeneralSearchPanel({
                           </span>
                         )}
                       </div>
+
+                      {/* Mobile Action Button */}
+                      <button
+                        type="button"
+                        className={`${styles.mobileEventSelectBtn} ${isSelected ? styles.mobileEventSelectBtnActive : ""}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEventSelect(event);
+                        }}
+                      >
+                        {isSelected ? (
+                          <span className="flex items-center gap-1">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Seçildi</span>
+                          </span>
+                        ) : (
+                          "Seç"
+                        )}
+                      </button>
                     </div>
                   );
                 })}

@@ -24,6 +24,7 @@
 
 /* ===== Form Panel (Collapsible Card Frame) ===== */
 .inputPanel {
+  --bg-input-label: #f2f2f2;
   width: 1000px;
   max-width: 100%;
   border-radius: 14px;
@@ -37,6 +38,10 @@
   margin-bottom: 14px;
   box-sizing: border-box;
   position: relative;
+}
+
+:root[data-theme="dark"] .inputPanel {
+  --bg-input-label: #1b1b22;
 }
 
 .panelHeader {
@@ -1024,5 +1029,510 @@
 
   .selectEventBtn {
     flex: 1;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   MOBILE FULL-SCREEN SECONDARY OPERATIONS VIEW (Sorgu Başlat & Genel Arama)
+   ══════════════════════════════════════════════════════════════════════════════ */
+.mobileFullScreenView {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .headerSection,
+  .mainSection,
+  .inputPanel,
+  .discoveryPanel {
+    display: none !important;
+  }
+
+  .mobileFullScreenView {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    overflow: hidden;
+    animation: fullScreenSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes fullScreenSlideUp {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  .mobileModalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px 10px;
+    background-color: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-navbar-divider);
+    flex-shrink: 0;
+  }
+
+  .mobileModalTitleGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobileModalLogo {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .mobileModalTitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .mobileCloseBtn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-navbar-divider);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobileTabsNav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 18px;
+    background-color: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-navbar-divider);
+    flex-shrink: 0;
+  }
+
+  .mobileTabBtn {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border-card);
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mobileTabBtnActive {
+    background-color: rgba(16, 185, 129, 0.15);
+    border-color: #10b981;
+    color: #10b981;
+    font-weight: 700;
+  }
+
+  .mobileModalBody {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    background-color: var(--bg-app);
+  }
+
+  .mobileModalBody select.saleSiteSelect,
+  .mobileModalBody select.currencySelect {
+    background-color: transparent !important;
+    border-color: var(--border-input);
+  }
+
+  .mobileHelperBtn {
+    flex-shrink: 0;
+    height: 52px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: 2px solid var(--border-input);
+    background-color: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .mobileHelperBtn.hasUrl {
+    border-color: #305bce;
+    background: #305bce;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(48, 91, 206, 0.25);
+  }
+
+  /* Mobile Selected Event Banner */
+  .mobileSelectedEventCard {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.1);
+  }
+
+  .mobileSelectedEventHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobileSelectedBadge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #10b981;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .mobileSelectedSitePill {
+    font-size: 10px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #10b981;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .mobileRemoveEventBtn {
+    background: none;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ef4444;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+  }
+
+  .mobileRemoveEventBtn:hover {
+    background-color: rgba(239, 68, 68, 0.1);
+  }
+
+  .mobileSelectedEventName {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.35;
+  }
+
+  .mobileSelectedEventMeta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+.helperText {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+
+/* Mobile Search Section */
+.mobileSearchSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid var(--border-input);
+}
+
+  .mobileSearchHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobileSearchTitle {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .mobileSwitchToGeneralBtn {
+    font-size: 12px;
+    font-weight: 600;
+    color: #305bce;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mobileDateBtn {
+    width: 100%;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-input);
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  .mobileDateBtn:hover {
+    border-color: #305bce;
+  }
+
+  .mobileDateBtnActive {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
+    color: #10b981;
+    font-weight: 700;
+  }
+
+  /* Mobile Results in Create Tab */
+  .mobileResultsContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .mobileResultsHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+  }
+
+  .mobileResultsCount {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .mobileCloseResults {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .mobileEventCard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    transition: all 0.15s ease;
+  }
+
+  .mobileEventCardSelected {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.08);
+  }
+
+  .mobileEventDateBadge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 46px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-card);
+    flex-shrink: 0;
+  }
+
+  .mobileEventDateMonth {
+    font-size: 10px;
+    font-weight: 700;
+    color: #ef4444;
+    text-transform: uppercase;
+  }
+
+  .mobileEventDateDay {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .mobileEventDetails {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobileEventName {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobileEventVenue {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobileEventSelectBtn {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid #305bce;
+    background: #305bce;
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mobileEventSelectBtnActive {
+    background: #10b981;
+    border-color: #10b981;
+  }
+
+  /* Mobile Discovery Platforms Grid */
+  .mobilePlatformsGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mobilePlatformCard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-input);
+    background: transparent;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    user-select: none;
+    box-sizing: border-box;
+    text-align: left;
+  }
+
+  .mobilePlatformCard:hover {
+    border-color: #305bce;
+    background: rgba(48, 91, 206, 0.04);
+  }
+
+  .mobilePlatformCardActive {
+    border-color: #305bce !important;
+    background: rgba(48, 91, 206, 0.08) !important;
+    box-shadow: 0 2px 8px rgba(48, 91, 206, 0.12) !important;
+  }
+
+  .mobilePlatformLogoWrap {
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .mobilePlatformLogo {
+    max-width: 24px;
+    max-height: 24px;
+    object-fit: contain;
+  }
+
+  .mobilePlatformLabel {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.2px;
+  }
+
+  .mobilePlatformCardActive .mobilePlatformLabel {
+    color: #305bce;
+    font-weight: 700;
+  }
+
+  .mobilePlatformRadio {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-input);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  .mobilePlatformCardActive .mobilePlatformRadio {
+    border-color: #305bce;
+    background: #305bce;
+  }
+
+  .mobilePlatformRadioDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ffffff;
   }
 }

@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { apiFetch } from "../api";
 import Input from "../Shared/Input";
 import Button from "../Shared/Button";
@@ -100,6 +101,12 @@ function formatDateTR(dateStr) {
 }
 
 export default function SecondaryHeader({ onQueryCreated }) {
+  const panelRef = useRef(null);
+
+  // Mobile Full-screen Modal state
+  const [isMobileCreateOpen, setIsMobileCreateOpen] = useState(false);
+  const [activeMobileTab, setActiveMobileTab] = useState("create"); // "create" | "search"
+
   // Collapsible panel state with localStorage persistence (closed by default if never opened)
   const [isOpen, setIsOpen] = useState(() => {
     try {
@@ -119,6 +126,16 @@ export default function SecondaryHeader({ onQueryCreated }) {
     });
   }, []);
 
+  // Listen for mobile bottom bar action to open full-screen modal
+  useEffect(() => {
+    const handleMobileOpen = () => {
+      setIsMobileCreateOpen(true);
+    };
+
+    window.addEventListener("open-create-panel", handleMobileOpen);
+    return () => window.removeEventListener("open-create-panel", handleMobileOpen);
+  }, []);
+
   /* ── Form fields ────────────────────────────────────────────── */
   const [orderNo, setOrderNo] = useState("");
   const [saleSite, setSaleSite] = useState("");
@@ -133,6 +150,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
   const [searchDateFrom, setSearchDateFrom] = useState("");
   const [searchDateTo, setSearchDateTo] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showMobileEventDatePicker, setShowMobileEventDatePicker] = useState(false);
 
   /* ── Search state ───────────────────────────────────────────── */
   const [site, setSite] = useState("viagogo");
@@ -551,7 +569,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
 
   /* ── Bölümler button click ──────────────────────────────────── */
   const handleHelperClick = useCallback(async () => {
-    if (!selectedEventUrl) return;
+    if (!selectedEventUrl && !selectedEventId) return;
 
     const currentCodes = section
       .split(/,+/)
@@ -584,7 +602,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
     } finally {
       setPickerLoading(false);
     }
-  }, [selectedEventUrl, section]);
+  }, [selectedEventUrl, selectedEventId, selectedEventMapUrl, site, section]);
 
   /* ── Section picker select/close ────────────────────────────── */
   const handleSectionSelect = useCallback((code) => {
@@ -624,7 +642,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
   return (
     <main className={styles.pageContainer}>
       {/* ══════════ Header Section (Collapsible Form Frame) ══════════ */}
-      <div className={styles.headerSection}>
+      <div ref={panelRef} className={styles.headerSection}>
         <div className={styles.inputPanel}>
           {/* Panel Header Bar */}
           <div className={styles.panelHeader} onClick={toggleOpen}>
@@ -1067,6 +1085,506 @@ export default function SecondaryHeader({ onQueryCreated }) {
         )}
       </div>
       )}
+
+      {/* ── Mobile Full Screen Operations View (Mounted directly to body via portal) ── */}
+      {isMobileCreateOpen &&
+        createPortal(
+          <div className={styles.mobileFullScreenView} role="dialog" aria-modal="true">
+            {/* Header */}
+            <div className={styles.mobileModalHeader}>
+              <div className={styles.mobileModalTitleGroup}>
+                <img src={SecondaryMenuLogo} alt="Secondary" className={styles.mobileModalLogo} />
+                <span className={styles.mobileModalTitle}>Secondary İşlemleri</span>
+              </div>
+              <button
+                type="button"
+                className={styles.mobileCloseBtn}
+                onClick={() => setIsMobileCreateOpen(false)}
+              >
+                ✕ Kapat
+              </button>
+            </div>
+
+            {/* Segmented Tab Switcher */}
+            <div className={styles.mobileTabsNav}>
+              <button
+                type="button"
+                className={`${styles.mobileTabBtn} ${activeMobileTab === "create" ? styles.mobileTabBtnActive : ""}`}
+                onClick={() => setActiveMobileTab("create")}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Sorgu Başlat</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.mobileTabBtn} ${activeMobileTab === "search" ? styles.mobileTabBtnActive : ""}`}
+                onClick={() => setActiveMobileTab("search")}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <span>Genel Arama</span>
+              </button>
+            </div>
+
+            {/* Scrollable Modal Body */}
+            <div className={styles.mobileModalBody}>
+              {activeMobileTab === "create" ? (
+                <div className="w-full flex flex-col gap-3.5">
+                  {/* Selected Event Banner (If Selected) */}
+                  {(selectedEventUrl || selectedEventId) && (
+                    <div className={styles.mobileSelectedEventCard}>
+                      <div className={styles.mobileSelectedEventHeader}>
+                        <div className="flex items-center gap-2">
+                          <span className={`${styles.mobileSelectedBadge} flex items-center gap-1`}>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Seçilen Etkinlik</span>
+                          </span>
+                          <span className={styles.mobileSelectedSitePill}>{site.toUpperCase()}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.mobileRemoveEventBtn}
+                          onClick={() => {
+                            setSelectedEventUrl(null);
+                            setSelectedEventId(null);
+                            setSelectedEventMapUrl(null);
+                            setSectionWarning(false);
+                            setInvalidSections([]);
+                          }}
+                        >
+                          <span className="flex items-center gap-1">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <line x1="18" y1="6" x2="6" y2="18" />
+                              <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                            <span>Kaldır</span>
+                          </span>
+                        </button>
+                      </div>
+                      <div className={styles.mobileSelectedEventName}>
+                        {events.find((e) => e.id === selectedEventId)?.name || searchQuery || "Etkinlik Seçildi"}
+                      </div>
+                      <div className={styles.mobileSelectedEventMeta}>
+                        {(() => {
+                          const ev = events.find((e) => e.id === selectedEventId);
+                          if (ev?.venue || ev?.city) {
+                            return `${ev.time || ""} · ${ev.city || ""} · ${ev.venue || ""}`.replace(/^[\s·]+|[\s·]+$/g, "");
+                          }
+                          return "Bölüm seçimi aktif";
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Row 1: Satış Sitesi */}
+                  <select
+                    value={saleSite}
+                    onChange={(e) => setSaleSite(e.target.value)}
+                    className={`${styles.saleSiteSelect} ${!saleSite ? styles.placeholderActive : ""}`}
+                  >
+                    <option value="">Satış Sitesi</option>
+                    {SALE_SITES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+
+                  {/* Row 2: Açıklama / Not */}
+                  <Input
+                    type="text"
+                    name="sec-note-mob"
+                    placeholder="Açıklama / Not"
+                    required={false}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+
+                  {/* Row 3: Order No. */}
+                  <Input
+                    type="text"
+                    name="sec-order-no-mob"
+                    placeholder="Order No."
+                    required={false}
+                    value={orderNo}
+                    onChange={handleOrderNoChange}
+                  />
+
+                  {/* Row 4: Section No. + Bölümler */}
+                  <div style={{ position: "relative", width: "100%" }}>
+                    <div className="flex gap-2 w-full items-stretch">
+                      <div className="flex-1 min-w-0">
+                        <Input
+                          ref={sectionInputRef}
+                          type="text"
+                          name="sec-section-mob"
+                          placeholder="Section No."
+                          required={false}
+                          value={section}
+                          onChange={(e) => {
+                            setSection(e.target.value);
+                            if (sectionWarning) {
+                              setSectionWarning(false);
+                              setInvalidSections([]);
+                            }
+                          }}
+                        />
+                        <p className={styles.helperText}>
+                          {sectionWarning ? (
+                            <span style={{ color: "#ef4444", fontWeight: 600 }}>
+                              ⚠️ Geçersiz: {invalidSections.join(", ")}
+                            </span>
+                          ) : (
+                            "Boş: Tüm bölümler"
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={(!selectedEventUrl && !selectedEventId) || pickerLoading}
+                        onClick={handleHelperClick}
+                        className={`${styles.mobileHelperBtn} ${(selectedEventUrl || selectedEventId) ? styles.hasUrl : ""}`}
+                        style={{ height: "52px" }}
+                        title={(!selectedEventUrl && !selectedEventId) ? "Önce bir etkinlik arayın veya seçin" : "Bölüm seç"}
+                      >
+                        {pickerLoading ? "..." : (
+                          <>
+                            <span className={styles.helperIcon}>☰</span>
+                            <span>Bölümler</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {pickerOpen && (
+                      <SectionPicker
+                        sections={pickerSections}
+                        selectedCodes={pickerSelectedCodes}
+                        loading={pickerLoading}
+                        error={pickerError}
+                        onSelect={handleSectionSelect}
+                        onClose={handlePickerClose}
+                      />
+                    )}
+                  </div>
+
+                  {/* Row 5: Min. Koltuk & Max. Fiyat */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Input
+                        type="number"
+                        name="sec-min-seats-mob"
+                        placeholder="Min. Koltuk"
+                        required={false}
+                        value={minSeats}
+                        onChange={(e) => setMinSeats(e.target.value)}
+                      />
+                      <p className={styles.helperText}>
+                        Tüm ve Floor arama için: 1
+                      </p>
+                    </div>
+                    <div>
+                      <Input
+                        type="number"
+                        name="sec-max-price-mob"
+                        placeholder="Max. Fiyat"
+                        required={false}
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                      />
+                      <p className={styles.helperText}>
+                        Boş: Herhangi fiyat
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Row 6: Satış Fiyatı & Currency */}
+                  <div className="flex gap-2 w-full items-stretch">
+                    <div className="flex-1 min-w-0">
+                      <Input
+                        type="number"
+                        name="sec-sale-price-mob"
+                        placeholder="Satış Fiyatı"
+                        required={false}
+                        value={salePrice}
+                        onChange={(e) => setSalePrice(e.target.value)}
+                      />
+                    </div>
+                    <select
+                      value={saleCurrency}
+                      onChange={(e) => setSaleCurrency(e.target.value)}
+                      className={styles.currencySelect}
+                      style={{ height: "52px" }}
+                    >
+                      <option value="EUR">EUR</option>
+                      <option value="GBP">GBP</option>
+                      <option value="USD">USD</option>
+                      <option value="CHF">CHF</option>
+                      <option value="TRY">TRY</option>
+                    </select>
+                  </div>
+
+                  {/* Event Search Section */}
+                  <div className={styles.mobileSearchSection}>
+                    <div className={styles.mobileSearchHeader}>
+                      <span className={styles.mobileSearchTitle}>Etkinlik Arama</span>
+                      <button
+                        type="button"
+                        className={styles.mobileSwitchToGeneralBtn}
+                        onClick={() => setActiveMobileTab("search")}
+                      >
+                        <span>Genel Arama</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Platform Select & Date Filter Row */}
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                      <select
+                        value={site}
+                        onChange={(e) => setSite(e.target.value)}
+                        className={`${styles.saleSiteSelect} ${!site ? styles.placeholderActive : ""}`}
+                        style={{ height: "52px" }}
+                      >
+                        {SITES.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <div style={{ position: "relative", width: "100%" }}>
+                        <button
+                          type="button"
+                          className={`${styles.mobileDateBtn} ${(searchDateFrom || searchDateTo) ? styles.mobileDateBtnActive : ""}`}
+                          onClick={() => setShowMobileEventDatePicker((prev) => !prev)}
+                          title="Tarih aralığı filtrele"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                              <line x1="16" y1="2" x2="16" y2="6" />
+                              <line x1="8" y1="2" x2="8" y2="6" />
+                              <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                            <span className="truncate text-xs font-semibold">{getDateLabel()}</span>
+                          </div>
+                          {(searchDateFrom || searchDateTo) ? (
+                            <span
+                              className={styles.filterPillClear}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchDateFrom("");
+                                setSearchDateTo("");
+                                setShowMobileEventDatePicker(false);
+                              }}
+                            >
+                              ✕
+                            </span>
+                          ) : (
+                            <span className="text-xs text-[var(--text-muted)]">▾</span>
+                          )}
+                        </button>
+
+                        {showMobileEventDatePicker && (
+                          <DateRangePickerPopover
+                            fromDate={searchDateFrom}
+                            toDate={searchDateTo}
+                            onChange={(from, to) => {
+                              handleDateRangeChange(from, to);
+                              setShowMobileEventDatePicker(false);
+                            }}
+                            onClose={() => setShowMobileEventDatePicker(false)}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 w-full items-stretch">
+                      <div className="flex-1 min-w-0">
+                        <Input
+                          type="text"
+                          name="sec-search-mob"
+                          placeholder="Event name veya arama..."
+                          required={false}
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                        />
+                      </div>
+                      <Button
+                        onClick={handleSearch}
+                        disabled={loading || !searchQuery.trim()}
+                        style={{ height: "52px", padding: "0 18px", flexShrink: 0, width: "auto", minWidth: "75px" }}
+                      >
+                        {loading ? "..." : "Ara"}
+                      </Button>
+                    </div>
+
+                    {/* Loading State */}
+                    {loading && (
+                      <div className="text-xs font-semibold text-center text-[var(--text-muted)] py-3">
+                        Etkinlikler aranıyor...
+                      </div>
+                    )}
+
+                    {/* No Results */}
+                    {!loading && hasSearched && events.length === 0 && (
+                      <div className="text-xs text-center text-[var(--text-muted)] py-3">
+                        Sonuç bulunamadı. Genel arama sekmesini deneyebilirsiniz.
+                      </div>
+                    )}
+
+                    {/* Results in Tab 1 */}
+                    {!loading && events.length > 0 && (
+                      <div className={styles.mobileResultsContainer}>
+                        <div className={styles.mobileResultsHeader}>
+                          <span className={styles.mobileResultsCount}>
+                            Bulunan Etkinlikler ({events.length})
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.mobileCloseResults}
+                            onClick={() => {
+                              setEvents([]);
+                              setHasSearched(false);
+                            }}
+                          >
+                            ✕ Gizle
+                          </button>
+                        </div>
+
+                        {events.map((ev) => {
+                          const isSel = selectedEventId === ev.id;
+                          return (
+                            <div
+                              key={ev.id}
+                              className={`${styles.mobileEventCard} ${isSel ? styles.mobileEventCardSelected : ""}`}
+                            >
+                              <div className={styles.mobileEventDateBadge}>
+                                <span className={styles.mobileEventDateMonth}>{ev.month || "ETK"}</span>
+                                <span className={styles.mobileEventDateDay}>{ev.day || "•"}</span>
+                              </div>
+
+                              <div className={styles.mobileEventDetails}>
+                                <span className={styles.mobileEventName}>{ev.name}</span>
+                                <span className={styles.mobileEventVenue}>
+                                  {ev.time} · {ev.city} {ev.venue ? `· ${ev.venue}` : ""}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                className={`${styles.mobileEventSelectBtn} ${isSel ? styles.mobileEventSelectBtnActive : ""}`}
+                                onClick={() => handleSelectEvent(ev)}
+                              >
+                                {isSel ? (
+                                  <span className="flex items-center gap-1">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    <span>Seçildi</span>
+                                  </span>
+                                ) : (
+                                  "Seç"
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col gap-2 mt-2">
+                    <Button
+                      disabled={(!selectedEventUrl && !selectedEventId) || submitting}
+                      onClick={handleSubmit}
+                      style={{ width: "100%", height: "52px", fontSize: "16px", fontWeight: "700" }}
+                    >
+                      {submitting ? "Gönderiliyor..." : "İSTEK BAŞLAT"}
+                    </Button>
+                    <button
+                      type="button"
+                      className={styles.clearBtn}
+                      onClick={handleClear}
+                      style={{ height: "40px", width: "100%", textAlign: "center" }}
+                    >
+                      Temizle
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* TAB 2: Genel Arama (Discovery) */
+                <div className="w-full flex flex-col gap-3">
+                  {/* Discovery Header */}
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-[var(--text-primary)]">Genel Pazar Arama</span>
+                    <span className="text-xs text-[var(--text-muted)]">Platform seçerek şehir veya etkinlik keşfedin</span>
+                  </div>
+
+                  {/* Discovery Platforms List (Grid of 6) */}
+                  <div className={styles.mobilePlatformsGrid}>
+                    {DISCOVERY_SITES.map((ds) => {
+                      const isSel = (generalSearchSite || "viagogo") === ds.key;
+                      return (
+                        <button
+                          key={ds.key}
+                          type="button"
+                          onClick={() => {
+                            setGeneralSearchSite(ds.key);
+                            setSite(ds.key);
+                          }}
+                          style={{
+                            "--platform-color": ds.color,
+                            "--platform-bg": ds.bg,
+                            "--platform-glow": ds.glow,
+                          }}
+                          className={`${styles.mobilePlatformCard} ${isSel ? styles.mobilePlatformCardActive : ""}`}
+                        >
+                          <div className={styles.mobilePlatformLogoWrap}>
+                            <img src={ds.logo} alt={ds.label} className={styles.mobilePlatformLogo} />
+                          </div>
+                          <span className={styles.mobilePlatformLabel}>{ds.label}</span>
+                          <span className={styles.mobilePlatformRadio}>
+                            {isSel && <span className={styles.mobilePlatformRadioDot} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* GeneralSearchPanel Component */}
+                  <div className="w-full">
+                    <GeneralSearchPanel
+                      site={generalSearchSite || "viagogo"}
+                      onSelectEvent={(event) => {
+                        handleGeneralSearchEventSelect(event);
+                        setActiveMobileTab("create");
+                      }}
+                      onSearchPerformer={(performerName, dFrom, dTo) => {
+                        handleGeneralSearchPerformer(performerName, dFrom, dTo);
+                        setActiveMobileTab("create");
+                      }}
+                      onClose={() => setGeneralSearchSite(null)}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </main>
   );
 }

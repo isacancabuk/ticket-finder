@@ -439,8 +439,22 @@ export default function Card({ query, onClick }) {
             title={localTelegramNotify ? "Bildirim: AÇIK" : "Bildirim: KAPALI"}
             className={styles.notifyBtn}
             data-active={localTelegramNotify}
+            aria-label={localTelegramNotify ? "Bildirimi Kapat" : "Bildirimi Aç"}
           >
-            {localTelegramNotify ? "🔔" : "🔕"}
+            {localTelegramNotify ? (
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+                <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+                <path d="M18 8a6 6 0 0 0-9.33-5" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            )}
           </button>
 
           {/* Redirect button (below) */}
@@ -452,8 +466,12 @@ export default function Card({ query, onClick }) {
               className={styles.eventLink}
               onClick={handleLinkClick}
               title="Bilete git"
+              aria-label="Bilete git"
             >
-              ↗
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7" />
+                <polyline points="7 7 17 7 17 17" />
+              </svg>
             </a>
           )}
         </div>

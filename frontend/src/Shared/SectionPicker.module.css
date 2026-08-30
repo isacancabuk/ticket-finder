@@ -216,3 +216,13 @@
 .searchInput:focus {
   border-color: var(--text-info);
 }
+
+@media (max-width: 768px) {
+  .pickerDropdown {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: 320px;
+    border-radius: 10px;
+  }
+}

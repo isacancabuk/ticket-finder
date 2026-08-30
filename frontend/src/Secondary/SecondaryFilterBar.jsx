@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import MobileFilterSheet from "../Shared/MobileFilterSheet";
 import styles from "../Shared/FilterBar.module.css";
 
 const STATUS_COUNTER_CONFIG = [
@@ -68,6 +69,9 @@ export default function SecondaryFilterBar({
     sortByProfit,
     primarySort,
   } = filterState;
+
+  // Mobile Bottom Sheet open state
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
   // Collapsible state persisted in localStorage (closed by default)
   const [isOpen, setIsOpen] = useState(() => {
@@ -194,7 +198,8 @@ export default function SecondaryFilterBar({
   const activeFilterCount = activeFilters.length;
 
   return (
-    <div className={styles.filterContainer}>
+    <>
+      <div className={styles.filterContainer}>
       {/* Top Section: Search, Sorts, Clear & Showing Bar */}
       <div className={styles.filterTopSection}>
         {/* Row 1: Search + Sort Toggles + Clear + Toggle Button */}
@@ -441,5 +446,97 @@ export default function SecondaryFilterBar({
         </div>
       )}
     </div>
+
+    {/* ── Mobile Filter Bar (EKRAN 1 Model) ── */}
+    <div className={styles.mobileFilterBar}>
+      {/* Row 1: Search Input + Filter Trigger Button */}
+      <div className={styles.mobileSearchRow}>
+        <div className={styles.mobileSearchInputWrapper}>
+          <span className={styles.mobileSearchIcon}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            className={styles.mobileSearchInput}
+            placeholder="Order No. veya Etkinlik Adı ile ara..."
+            value={searchQuery}
+            onChange={(e) => handleChange({ searchQuery: e.target.value })}
+          />
+        </div>
+
+        <button
+          type="button"
+          className={`${styles.mobileFilterTriggerBtn} ${activeFilters.length > 0 ? styles.mobileFilterTriggerBtnActive : ""}`}
+          onClick={() => setIsMobileSheetOpen(true)}
+          aria-label="Filtreleri Aç"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          {activeFilters.length > 0 && (
+            <span className={styles.mobileActiveBadge}>{activeFilters.length}</span>
+          )}
+        </button>
+      </div>
+
+      {/* Row 2: Active Filter Chips */}
+      {activeFilters.length > 0 && (
+        <div className={styles.mobileChipsRow}>
+          {activeFilters.map((f) => (
+            <span
+              key={f.id}
+              className={styles.mobileChip}
+              onClick={f.onRemove}
+            >
+              <span>{f.label}</span>
+              <span className={styles.mobileChipClose}>✕</span>
+            </span>
+          ))}
+          <span className={styles.mobileClearAllChip} onClick={handleClearFilters}>
+            Temizle
+          </span>
+        </div>
+      )}
+
+      {/* Row 3: Summary Bar */}
+      <div className={styles.mobileShowingBar}>
+        <span className={styles.mobileShowingTitle}>
+          GÖSTERİLİYOR • {activeFilters.length > 0 ? `${activeFilters.length} FİLTRE` : "Tüm sorgular"}
+        </span>
+        <span className={styles.mobileMatchCount}>
+          {matchCount} sonuç eşleşti
+        </span>
+      </div>
+    </div>
+
+    {/* ── Mobile Filter Sheet (EKRAN 2 Model) ── */}
+    <MobileFilterSheet
+      isOpen={isMobileSheetOpen}
+      onClose={() => setIsMobileSheetOpen(false)}
+      filterState={filterState}
+      onFilterChange={onFilterChange}
+      matchCount={matchCount}
+      totalCount={totalCount}
+      statusCounts={statusCounts}
+      countryCounts={countryCounts}
+      platformCounts={null}
+      saleSiteCounts={saleSiteCounts}
+      ticketCountCounts={ticketCountCounts}
+      countryExistence={countryExistence}
+      saleSiteExistence={saleSiteExistence}
+      ticketCountExistence={ticketCountExistence}
+    />
+  </>
   );
 }
