@@ -244,6 +244,8 @@ export default function QueryModal({ query, onClose }) {
   };
 
   const displayStatus = getDisplayStatus(query);
+  const formattedEventDate = formatDisplayDate(query.eventDate);
+  const latestPlaceCount = logs && logs.length > 0 ? logs[0]?.placesCount : null;
 
   // Profit / loss calculation
   const { profitLoss, profitLossCurrency } = query;

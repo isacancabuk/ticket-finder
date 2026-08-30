@@ -424,8 +424,14 @@ export default function MobileQueryModal({
             className={`${styles.tabBtn} ${activeTab === "grafik" ? styles.tabBtnActive : ""}`}
             onClick={() => {
               setActiveTab("grafik");
-              if (logFilter !== "trend" && logFilter !== "trend_price") {
-                onLogFilterChange?.("trend");
+              if (isSecondary) {
+                if (logFilter !== "trend_total" && logFilter !== "trend_section" && logFilter !== "trend_price") {
+                  onLogFilterChange?.("trend_total");
+                }
+              } else {
+                if (logFilter !== "trend" && logFilter !== "trend_price") {
+                  onLogFilterChange?.("trend");
+                }
               }
             }}
           >
@@ -464,20 +470,48 @@ export default function MobileQueryModal({
       {!isEditing && activeTab === "grafik" && (
         <div className={styles.fixedSubHeaderBar}>
           <div className={styles.chartMetricGroup}>
-            <button
-              type="button"
-              className={`${styles.chipBtn} ${logFilter !== "trend_price" ? styles.chipBtnActive : ""}`}
-              onClick={() => onLogFilterChange?.("trend")}
-            >
-              Bilet Trendi
-            </button>
-            <button
-              type="button"
-              className={`${styles.chipBtn} ${logFilter === "trend_price" ? styles.chipBtnActive : ""}`}
-              onClick={() => onLogFilterChange?.("trend_price")}
-            >
-              Fiyat Grafiği
-            </button>
+            {isSecondary ? (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${logFilter === "trend_total" || logFilter === "trend" ? styles.chipBtnActive : ""}`}
+                  onClick={() => onLogFilterChange?.("trend_total")}
+                >
+                  Toplam Bilet
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${logFilter === "trend_section" ? styles.chipBtnActive : ""}`}
+                  onClick={() => onLogFilterChange?.("trend_section")}
+                >
+                  Section Bilet
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${logFilter === "trend_price" ? styles.chipBtnActive : ""}`}
+                  onClick={() => onLogFilterChange?.("trend_price")}
+                >
+                  Fiyat Grafiği
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${logFilter !== "trend_price" ? styles.chipBtnActive : ""}`}
+                  onClick={() => onLogFilterChange?.("trend")}
+                >
+                  Bilet Trendi
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.chipBtn} ${logFilter === "trend_price" ? styles.chipBtnActive : ""}`}
+                  onClick={() => onLogFilterChange?.("trend_price")}
+                >
+                  Fiyat Grafiği
+                </button>
+              </>
+            )}
           </div>
 
           <div className={styles.chartRangeGroup}>

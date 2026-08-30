@@ -217,6 +217,15 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   const [copiedOrder, setCopiedOrder] = useState(false);
   const chartScrollRef = useRef(null);
 
+  const displaySection = (() => {
+    if (activeSite === "stubhub") return query.stubhubSection || query.section;
+    if (activeSite === "gigsberg") return query.gigsbergSection || query.section;
+    if (activeSite === "vivid") return query.vividSection || query.section;
+    if (activeSite === "ticombo") return query.ticomboSection || query.section;
+    if (activeSite === "tixstock") return query.tixstockSection || query.section;
+    return query.section || query.gigsbergSection || query.stubhubSection || query.vividSection || query.ticomboSection || query.tixstockSection;
+  })();
+
   const handleCopyOrderNo = (orderNo) => {
     if (!orderNo) return;
     const cleanOrderNo = String(orderNo).replace(/^#/, "").trim();
@@ -341,6 +350,7 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
   // Match count from logs
   const latestPlaceCount = logs && logs.length > 0 ? logs[0]?.placesCount : null;
   const formattedEventDate = formatDisplayDate(query.eventDate);
+  const displayEventLink = getDisplayEventUrl(query, activeSite);
 
   // Dynamic section and event URL matching active site / query overrides
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth <= 768);

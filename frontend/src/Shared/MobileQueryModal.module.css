@@ -658,7 +658,16 @@
 
 .chartMetricGroup {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.chartMetricGroup .chipBtn {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 11px;
 }
 
 .chartRangeGroup {
