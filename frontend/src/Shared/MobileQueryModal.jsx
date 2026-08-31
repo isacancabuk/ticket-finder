@@ -157,7 +157,7 @@ function PriceLineChart({ trendData, currency = "EUR" }) {
 
   const pointWidth = Math.max(60, 300 / Math.max(trendData.length - 1, 1));
   const svgWidth = Math.max(340, (trendData.length - 1) * pointWidth + paddingX * 2);
-  const svgHeight = 160;
+  const svgHeight = 200;
 
   const points = trendData.map((d, i) => {
     const val = d.price != null ? d.price : d.count || 0;
@@ -261,7 +261,7 @@ function PlacesTrendChart({ trendData, trendRange = "24h" }) {
 
   return (
     <div ref={scrollRef} style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", padding: "6px 0" }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: "8px", height: "160px", minWidth: `${containerMinWidth}px`, padding: "8px 6px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: "8px", height: "200px", minWidth: `${containerMinWidth}px`, padding: "8px 6px" }}>
         {formattedData.map((data, idx) => {
           const percentHeight = Math.max((data.count / maxCount) * 100, 6);
           return (
@@ -281,7 +281,7 @@ function PlacesTrendChart({ trendData, trendRange = "24h" }) {
               <div style={{ fontSize: "10px", fontWeight: "700", color: "var(--text-primary)", marginBottom: "4px" }}>
                 {data.count}
               </div>
-              <div style={{ width: "100%", height: "95px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+              <div style={{ width: "100%", height: "135px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                 <div
                   style={{
                     width: "16px",
@@ -337,6 +337,15 @@ export default function MobileQueryModal({
   const [editSalePrice, setEditSalePrice] = useState(query?.salePrice != null ? String(query.salePrice / 100) : "");
   const [editMaxCurrency, setEditMaxCurrency] = useState(DOMAIN_CURRENCY[query?.domain] || "EUR");
   const [editSaleCurrency, setEditSaleCurrency] = useState(query?.salePriceCurrency || query?.saleCurrency || "EUR");
+
+  // Lock body scroll while modal is open
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
 
   // Close on Escape
   useEffect(() => {
@@ -921,6 +930,117 @@ export default function MobileQueryModal({
              TAB 3: GRAFİK
              ══════════════════════════════════════════════════════════════════ */
           <>
+            {/* Secondary Platform Horizontal Selector Strip */}
+            {isSecondary && (
+              <div className={styles.platformSelectorStrip}>
+                {[
+                  {
+                    key: "viagogo",
+                    name: "Viagogo",
+                    logo: ViagogoLogo,
+                    price: query.viagogoPrice,
+                    error: query.viagogoError,
+                    secCount: query.viagogoPlacesCount ?? (query.eventUrl ? query.placesCount : null) ?? 0,
+                    topCount: query.viagogoTotalPlacesCount ?? (query.eventUrl ? query.totalPlacesCount : null) ?? 0,
+                  },
+                  {
+                    key: "stubhub",
+                    name: "StubHub",
+                    logo: StubHubLogo,
+                    price: query.stubhubPrice,
+                    error: query.stubhubError,
+                    secCount: query.stubhubPlacesCount ?? 0,
+                    topCount: query.stubhubTotalPlacesCount ?? 0,
+                  },
+                  {
+                    key: "gigsberg",
+                    name: "Gigsberg",
+                    logo: GigsbergLogo,
+                    price: query.gigsbergPrice,
+                    error: query.gigsbergError,
+                    secCount: query.gigsbergPlacesCount ?? 0,
+                    topCount: query.gigsbergTotalPlacesCount ?? 0,
+                  },
+                  {
+                    key: "vivid",
+                    name: "Vivid",
+                    logo: VividLogo,
+                    price: query.vividPrice,
+                    error: query.vividError,
+                    secCount: query.vividPlacesCount ?? 0,
+                    topCount: query.vividTotalPlacesCount ?? 0,
+                  },
+                  {
+                    key: "ticombo",
+                    name: "Ticombo",
+                    logo: TicomboLogo,
+                    price: query.ticomboPrice,
+                    error: query.ticomboError,
+                    secCount: query.ticomboPlacesCount ?? 0,
+                    topCount: query.ticomboTotalPlacesCount ?? 0,
+                  },
+                  {
+                    key: "tixstock",
+                    name: "TixStock",
+                    logo: TixStockLogo,
+                    price: query.tixstockPrice,
+                    error: query.tixstockError,
+                    secCount: query.tixstockPlacesCount ?? 0,
+                    topCount: query.tixstockTotalPlacesCount ?? 0,
+                  },
+                ].map((plat) => {
+                  const isSelected = (activeSite || "viagogo").toLowerCase() === plat.key.toLowerCase();
+                  const hasPrice = plat.price != null;
+                  return (
+                    <button
+                      key={plat.key}
+                      type="button"
+                      className={`${styles.platformPill} ${
+                        isSelected ? styles.platformPillActive : ""
+                      }`}
+                      onClick={() => onActiveSiteChange?.(plat.key)}
+                    >
+                      <div className={styles.platformPillTop}>
+                        {plat.logo ? (
+                          <img
+                            src={plat.logo}
+                            alt={plat.name}
+                            className={styles.platformPillLogo}
+                          />
+                        ) : (
+                          <span className={styles.platformPillName}>{plat.name}</span>
+                        )}
+                        <span
+                          className={`${styles.platformPillPrice} ${
+                            plat.error
+                              ? styles.platformPillPriceError
+                              : !hasPrice
+                              ? styles.platformPillPriceEmpty
+                              : ""
+                          }`}
+                        >
+                          {plat.error
+                            ? "Hata"
+                            : hasPrice
+                            ? formatPrice(plat.price, currency)
+                            : "–"}
+                        </span>
+                      </div>
+                      <div className={styles.platformPillBottom}>
+                        <span className={styles.platformPillCountSec}>
+                          Sec: <strong>{plat.secCount}</strong>
+                        </span>
+                        <span className={styles.platformPillCountTop}>
+                          Top: <strong>{plat.topCount}</strong>
+                        </span>
+                        {isSelected && <span className={styles.platformPillDot}>✓ Aktif</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Real Chart Box */}
             <div className={styles.chartBox}>
               <div className={styles.chartBoxHeader}>
@@ -955,152 +1075,6 @@ export default function MobileQueryModal({
                 <PlacesTrendChart trendData={logs} trendRange={trendRange} />
               )}
             </div>
-
-            {/* Secondary Platform Prices 2x3 Grid (Selectable to switch charts) */}
-            {isSecondary && (
-              <>
-                <div className={styles.chartSiteIndicator}>
-                  <span>GRAFİK KAYNAĞI:</span>
-                  <span className={styles.chartSiteBadge}>
-                    {(() => {
-                      const cur = [
-                        { key: "viagogo", name: "Viagogo", logo: ViagogoLogo },
-                        { key: "stubhub", name: "StubHub", logo: StubHubLogo },
-                        { key: "gigsberg", name: "Gigsberg", logo: GigsbergLogo },
-                        { key: "vivid", name: "Vivid", logo: VividLogo },
-                        { key: "ticombo", name: "Ticombo", logo: TicomboLogo },
-                        { key: "tixstock", name: "TixStock", logo: TixStockLogo },
-                      ].find((p) => p.key.toLowerCase() === (activeSite || "viagogo").toLowerCase());
-                      return (
-                        <>
-                          {cur?.logo && (
-                            <img
-                              src={cur.logo}
-                              alt={cur.name}
-                              style={{ height: 15, width: "auto", objectFit: "contain" }}
-                            />
-                          )}
-                          <span>{cur?.name || activeSite}</span>
-                        </>
-                      );
-                    })()}
-                  </span>
-                </div>
-
-                <div className={styles.platformPricesGrid}>
-                  {[
-                    {
-                      key: "viagogo",
-                      name: "Viagogo",
-                      logo: ViagogoLogo,
-                      price: query.viagogoPrice,
-                      error: query.viagogoError,
-                      secCount: query.viagogoPlacesCount ?? (query.eventUrl ? query.placesCount : null) ?? 0,
-                      topCount: query.viagogoTotalPlacesCount ?? (query.eventUrl ? query.totalPlacesCount : null) ?? 0,
-                    },
-                    {
-                      key: "stubhub",
-                      name: "StubHub",
-                      logo: StubHubLogo,
-                      price: query.stubhubPrice,
-                      error: query.stubhubError,
-                      secCount: query.stubhubPlacesCount ?? 0,
-                      topCount: query.stubhubTotalPlacesCount ?? 0,
-                    },
-                    {
-                      key: "gigsberg",
-                      name: "Gigsberg",
-                      logo: GigsbergLogo,
-                      price: query.gigsbergPrice,
-                      error: query.gigsbergError,
-                      secCount: query.gigsbergPlacesCount ?? 0,
-                      topCount: query.gigsbergTotalPlacesCount ?? 0,
-                    },
-                    {
-                      key: "vivid",
-                      name: "Vivid",
-                      logo: VividLogo,
-                      price: query.vividPrice,
-                      error: query.vividError,
-                      secCount: query.vividPlacesCount ?? 0,
-                      topCount: query.vividTotalPlacesCount ?? 0,
-                    },
-                    {
-                      key: "ticombo",
-                      name: "Ticombo",
-                      logo: TicomboLogo,
-                      price: query.ticomboPrice,
-                      error: query.ticomboError,
-                      secCount: query.ticomboPlacesCount ?? 0,
-                      topCount: query.ticomboTotalPlacesCount ?? 0,
-                    },
-                    {
-                      key: "tixstock",
-                      name: "TixStock",
-                      logo: TixStockLogo,
-                      price: query.tixstockPrice,
-                      error: query.tixstockError,
-                      secCount: query.tixstockPlacesCount ?? 0,
-                      topCount: query.tixstockTotalPlacesCount ?? 0,
-                    },
-                  ].map((site) => {
-                    const isSelected = (activeSite || "viagogo").toLowerCase() === site.key.toLowerCase();
-                    const hasPrice = site.price != null;
-                    return (
-                      <div
-                        key={site.key}
-                        className={`${styles.platformPriceCard} ${
-                          isSelected ? styles.platformPriceCardActive : ""
-                        }`}
-                        onClick={() => onActiveSiteChange?.(site.key)}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        {isSelected && (
-                          <span className={styles.platformActiveBadge}>✓ SEÇİLİ</span>
-                        )}
-                        <div className={styles.platformPriceCardTop}>
-                          {site.logo ? (
-                            <img
-                              src={site.logo}
-                              alt={site.name}
-                              className={styles.platformPriceLogo}
-                            />
-                          ) : (
-                            <span style={{ fontSize: 12, fontWeight: 700 }}>
-                              {site.name}
-                            </span>
-                          )}
-                          <span
-                            className={`${styles.platformPriceValue} ${
-                              site.error
-                                ? styles.platformPriceValueError
-                                : !hasPrice
-                                ? styles.platformPriceValueEmpty
-                                : ""
-                            }`}
-                          >
-                            {hasPrice
-                              ? formatPrice(site.price, "EUR")
-                              : site.error
-                              ? "Hata"
-                              : "–"}
-                          </span>
-                        </div>
-                        <div className={styles.platformPriceSubStats}>
-                          <span style={{ color: hasPrice ? "#10b981" : "inherit" }}>
-                            Sec: {site.secCount}
-                          </span>
-                          <span style={{ color: hasPrice ? "#3b82f6" : "inherit" }}>
-                            Top: {site.topCount}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
           </>
         )}
       </div>
