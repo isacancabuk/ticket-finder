@@ -1,40 +1,8 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
-
-/* ======================================================================
- * Cookie Loading — reuses SecondaryCookies.env (searchResultCookie)
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-function getViagogoResultCookies() {
-  let resultCookie = "";
-  try {
-    const raw = readFileSync(cookieFilePath, "utf-8");
-    for (const line of raw.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx === -1) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      let val = trimmed.slice(eqIdx + 1).trim();
-      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-      if (key === "searchResultCookie") resultCookie = val;
-    }
-  } catch {}
-  return resultCookie;
-}
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-};
+import {
+  getViagogoHeaders,
+  updateViagogoCookiesFromResponse,
+} from "../shared/viagogoCookieStore.js";
 
 /**
  * Fetch the Viagogo event page HTML and extract section names
@@ -57,12 +25,11 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
     }
 
     const res = await fetch(url.toString(), {
-      headers: {
-        ...BROWSER_HEADERS,
-        Cookie: getViagogoResultCookies(),
-      },
+      headers: getViagogoHeaders({ Referer: eventUrl }),
       redirect: "follow",
     });
+
+    updateViagogoCookiesFromResponse(res);
 
     if (!res.ok) {
       return {

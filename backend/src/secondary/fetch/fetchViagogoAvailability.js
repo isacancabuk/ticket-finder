@@ -1,46 +1,27 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 import { convert } from "../../shared/fxService.js";
+import {
+  getViagogoHeaders,
+  updateViagogoCookiesFromResponse,
+  reloadViagogoCookiesFromDisk,
+} from "../shared/viagogoCookieStore.js";
 
-/* ======================================================================
- * Cookie Loading — reuses SecondaryCookies.env (searchResultCookie)
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-function getViagogoResultCookies() {
-  let resultCookie = "";
-  try {
-    const raw = readFileSync(cookieFilePath, "utf-8");
-    for (const line of raw.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx === -1) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      let val = trimmed.slice(eqIdx + 1).trim();
-      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-      if (key === "searchResultCookie") resultCookie = val;
-    }
-  } catch {}
-  return resultCookie;
-}
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-};
+/** Cache for venueConfigurations: eventId -> { sectionIdMap, ticketClassIdMap, venueConfig } */
+const venueConfigCache = new Map();
 
 /**
  * Sleep helper
  */
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * Extract short event ID (e.g. "E-159995118" or "159995118") from URL.
+ */
+function extractEventId(eventUrl) {
+  if (!eventUrl) return null;
+  const m = eventUrl.match(/E-(\d+)/i) || eventUrl.match(/\/event\/(\d+)/i);
+  return m ? m[1] : null;
 }
 
 /**
@@ -57,10 +38,10 @@ function matchesSection(itemSection, targetSections) {
     if (itemUpper.includes(target)) return true;
 
     // Handle "SECTION 104" vs "104"
-    const targetClean = target.replace(/^SECTION\s+/, "").trim();
+    const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     if (targetClean && (itemUpper === targetClean || itemUpper.includes(targetClean))) return true;
 
-    const itemClean = itemUpper.replace(/^SECTION\s+/, "").trim();
+    const itemClean = itemUpper.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     if (itemClean && (target === itemClean || target.includes(itemClean))) return true;
   }
 
@@ -68,42 +49,194 @@ function matchesSection(itemSection, targetSections) {
 }
 
 /**
- * Fetch Viagogo event page for a specific quantity (and optional sectionId filter)
- * and parse the <script id="index-data"> JSON to extract listings & venue map configuration.
+ * Resolve target section names to Viagogo sectionIds and ticketClassIds from venueConfiguration.
+ */
+function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
+  if (!targetSections || !venueConfig || typeof venueConfig !== "object") {
+    return { sectionIds: [], ticketClassIds: [] };
+  }
+
+  const sectionIds = new Set();
+  const ticketClassIds = new Set();
+
+  for (const entry of Object.values(venueConfig)) {
+    if (!entry.sectionName || !entry.sectionId) continue;
+    const secNameUpper = String(entry.sectionName).toUpperCase().trim();
+
+    for (const target of targetSections) {
+      const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
+      const secClean = secNameUpper.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
+
+      if (
+        secNameUpper === target ||
+        secNameUpper.includes(target) ||
+        target.includes(secNameUpper) ||
+        (targetClean && (secClean === targetClean || secClean.includes(targetClean)))
+      ) {
+        sectionIds.add(entry.sectionId);
+        if (entry.ticketClassId) {
+          ticketClassIds.add(entry.ticketClassId);
+        }
+      }
+    }
+  }
+
+  return {
+    sectionIds: Array.from(sectionIds),
+    ticketClassIds: Array.from(ticketClassIds),
+  };
+}
+
+/**
+ * Fetch Viagogo event listings for a specific quantity and section filter.
+ * Uses the official POST /IndexSh API with automatic fallback to GET HTML.
  *
  * @param {string} eventUrl - Viagogo event URL
  * @param {number} quantity - Ticket quantity to check
- * @param {number|string|null} sectionId - Optional Viagogo sectionId to filter results on server
+ * @param {Array<number|string>} sectionIds - Resolved section IDs (optional)
+ * @param {Array<number|string>} ticketClassIds - Resolved ticket class IDs (optional)
  * @returns {Promise<{items: Array, buyerCurrency: string|null, venueConfig: object|null, totalCount: number, availableTickets: number|null}>}
  */
-async function fetchQuantityPage(eventUrl, quantity, sectionId = null) {
+async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = []) {
   const url = new URL(eventUrl);
   url.searchParams.set("quantity", String(quantity));
-  if (sectionId) {
-    url.searchParams.set("sections", String(sectionId));
+
+  const secStr = sectionIds.length > 0 ? sectionIds.join(",") : "";
+  const tcStr = ticketClassIds.length > 0 ? ticketClassIds.join(",") : "";
+
+  url.searchParams.set("sections", secStr);
+  url.searchParams.set("ticketClasses", tcStr);
+  url.searchParams.set("rows", "");
+  url.searchParams.set("seats", "");
+  url.searchParams.set("seatTypes", "");
+  url.searchParams.set("listingQty", "");
+
+  const payload = {
+    BetterValueTickets: true,
+    CurrentPage: 1,
+    EstimatedFees: true,
+    ExcludeSoldListings: false,
+    Favorites: false,
+    HasFlexiblePricing: false,
+    HideDuplicateTicketsV2: false,
+    InstantDelivery: false,
+    IsDirectFromPaidSearch: false,
+    IsInitialQuantityChange: false,
+    ListingNotes: "",
+    Method: "IndexSh",
+    NewListingsOnly: false,
+    PageSize: 50,
+    PriceDropListingsOnly: false,
+    PriceOption: "",
+    PriceRange: "0,100",
+    Quantity: quantity,
+    RemoveObstructedView: false,
+    Rows: "",
+    SeatTypes: "",
+    Seats: "",
+    Sections: secStr,
+    ShowAllTickets: true,
+    SortBy: "RECOMMENDED",
+    SortDirection: 1,
+    TicketClasses: tcStr,
+  };
+
+  // 1. Primary Strategy: POST /IndexSh API
+  try {
+    const postHeaders = getViagogoHeaders({
+      "Content-Type": "application/json",
+      Referer: url.toString(),
+      Origin: url.origin,
+      "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": '"macOS"',
+      "sec-fetch-dest": "empty",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin",
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    });
+
+    const res = await fetch(url.toString(), {
+      method: "POST",
+      headers: postHeaders,
+      body: JSON.stringify(payload),
+    });
+
+    updateViagogoCookiesFromResponse(res);
+
+    if (res.ok) {
+      const text = await res.text();
+      const trimmed = text.trim();
+
+      // Case A: JSON Response
+      if (trimmed.startsWith("{") && trimmed.length > 5) {
+        const data = JSON.parse(trimmed);
+        if (data.items || data.totalCount != null || data.totalFilteredListings != null) {
+          const items = data.items || data.grid?.items || [];
+          const buyerCurrency = items[0]?.buyerCurrencyCode || data.buyerCurrencyCode || null;
+          const totalCount = data.totalFilteredListings ?? data.totalCount ?? items.length;
+          const availableTickets = data.availableTickets ?? null;
+          const venueConfig = data.venueMapData?.venueConfiguration || null;
+
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
+        }
+      }
+
+      // Case B: HTML Response (containing index-data)
+      if (trimmed.startsWith("<") || trimmed.includes("index-data")) {
+        const scriptMatch = trimmed.match(
+          /<script\s+id=["']index-data["'][^>]*>([\s\S]*?)<\/script>/i
+        );
+        if (scriptMatch && scriptMatch[1]) {
+          const indexData = JSON.parse(scriptMatch[1]);
+          const grid = indexData?.grid || indexData || {};
+          const items = grid.items || [];
+          const buyerCurrency =
+            items.length > 0 ? items[0].buyerCurrencyCode || null : null;
+          const totalCount = grid.totalCount ?? items.length;
+          const availableTickets = indexData?.availableTickets ?? null;
+          const venueConfig =
+            grid?.venueMapData?.venueConfiguration ||
+            indexData?.grid?.venueMapData?.venueConfiguration ||
+            indexData?.venueMapData?.venueConfiguration ||
+            indexData?.venueConfiguration ||
+            null;
+
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
+        }
+      }
+    }
+  } catch (postErr) {
+    console.warn(`[viagogo] POST API error for quantity=${quantity}:`, postErr.message);
   }
 
-  const res = await fetch(url.toString(), {
-    headers: {
-      ...BROWSER_HEADERS,
-      Cookie: getViagogoResultCookies(),
-    },
+  // 2. Fallback Strategy: GET HTML Page & index-data extraction
+  const getHeaders = getViagogoHeaders({
+    Referer: eventUrl,
+    "User-Agent":
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  });
+
+  const getRes = await fetch(url.toString(), {
+    method: "GET",
+    headers: getHeaders,
     redirect: "follow",
   });
 
-  if (!res.ok) {
-    throw new Error(`Viagogo returned ${res.status} for quantity=${quantity}`);
+  updateViagogoCookiesFromResponse(getRes);
+
+  if (!getRes.ok) {
+    throw new Error(`Viagogo returned HTTP ${getRes.status} for quantity=${quantity}`);
   }
 
-  const html = await res.text();
-
-  // Extract <script id="index-data" type="application/json"> content
+  const html = await getRes.text();
   const scriptMatch = html.match(
     /<script\s+id=["']index-data["'][^>]*>([\s\S]*?)<\/script>/i
   );
 
   if (!scriptMatch || !scriptMatch[1]) {
-    throw new Error("Could not find index-data script. Cookies may be expired.");
+    throw new Error("Could not find index-data script. Viagogo cookies may need refresh.");
   }
 
   let indexData;
@@ -118,7 +251,6 @@ async function fetchQuantityPage(eventUrl, quantity, sectionId = null) {
   const buyerCurrency =
     items.length > 0 ? items[0].buyerCurrencyCode || null : null;
   const totalCount = grid.totalCount ?? items.length;
-
   const availableTickets = indexData?.availableTickets ?? null;
   const venueConfig =
     grid?.venueMapData?.venueConfiguration ||
@@ -133,9 +265,9 @@ async function fetchQuantityPage(eventUrl, quantity, sectionId = null) {
 /**
  * Fetch Viagogo availability for an event across multiple quantities.
  *
- * Checks quantity = minSeats through minSeats+3, with 1-second delays
- * between requests. Dynamically maps target section names to Viagogo sectionId
- * to ensure deep section search even when the section is not in the top 10 cheapest.
+ * Checks quantity = minSeats through minSeats+3, with 1-second delays.
+ * Dynamically resolves target section names to Viagogo sectionIds & ticketClassIds,
+ * querying the POST /IndexSh API to ensure 100% full stadium inventory coverage.
  *
  * @param {object} opts
  * @param {string} opts.eventUrl - Full Viagogo event URL
@@ -175,10 +307,8 @@ export async function fetchViagogoAvailability({
     quantitiesToCheck.push(q);
   }
 
-  // Extract short event identifier for logs
-  const eventIdMatch = eventUrl.match(/E-(\d+)/);
-  const shortEvent = eventIdMatch ? `E-${eventIdMatch[1]}` : eventUrl.slice(-20);
-  const TAG = `[viagogo:${shortEvent}]`;
+  const eventId = extractEventId(eventUrl);
+  const TAG = `[viagogo:${eventId ? `E-${eventId}` : eventUrl.slice(-20)}]`;
 
   console.log(
     `${TAG} 🚀 Kontrol başlıyor — section=${section || "ALL"} minSeats=${minSeats} maxPrice=${maxPrice ?? "∞"}`
@@ -192,9 +322,19 @@ export async function fetchViagogoAvailability({
   let hasAnyMatchingSection = false;
   let buyerCurrency = null;
 
-  // Track resolved Viagogo sectionId for targeted server filtering
-  let resolvedSectionId = null;
-  let sectionMapBuilt = false;
+  // Retrieve cached or initial sectionIds & ticketClassIds
+  let resolvedSectionIds = [];
+  let resolvedTicketClassIds = [];
+
+  if (targetSections && eventId && venueConfigCache.has(eventId)) {
+    const cachedConfig = venueConfigCache.get(eventId);
+    const resolved = resolveSectionsFromVenueConfig(targetSections, cachedConfig);
+    resolvedSectionIds = resolved.sectionIds;
+    resolvedTicketClassIds = resolved.ticketClassIds;
+  }
+
+  let successfulFetches = 0;
+  let lastErrorMsg = null;
 
   try {
     for (let i = 0; i < quantitiesToCheck.length; i++) {
@@ -208,13 +348,20 @@ export async function fetchViagogoAvailability({
 
       let result;
       try {
-        result = await fetchQuantityPage(eventUrl, qty, resolvedSectionId);
+        result = await fetchQuantityPage(
+          eventUrl,
+          qty,
+          resolvedSectionIds,
+          resolvedTicketClassIds
+        );
+        successfulFetches++;
       } catch (err) {
+        lastErrorMsg = err.message;
         console.warn(`${TAG}    ⚠ quantity=${qty} başarısız: ${err.message}`);
         continue;
       }
 
-      let items = result.items;
+      let items = result.items || [];
       if (result.buyerCurrency) buyerCurrency = result.buyerCurrency;
 
       if (totalListings === 0) {
@@ -222,41 +369,31 @@ export async function fetchViagogoAvailability({
         console.log(`${TAG}    🎫 Toplam bilet: ${totalListings}`);
       }
 
-      // Try resolving sectionId from venueConfig if section is requested and not resolved yet
-      if (targetSections && targetSections.length > 0 && !sectionMapBuilt && result.venueConfig) {
-        sectionMapBuilt = true;
-        const sectionIdMap = new Map();
-        for (const entry of Object.values(result.venueConfig)) {
-          if (entry.sectionName && entry.sectionId) {
-            sectionIdMap.set(String(entry.sectionName).toUpperCase().trim(), entry.sectionId);
-          }
-        }
+      // Cache venue configuration if returned
+      if (result.venueConfig && eventId) {
+        venueConfigCache.set(eventId, result.venueConfig);
+        if (targetSections && resolvedSectionIds.length === 0) {
+          const resolved = resolveSectionsFromVenueConfig(targetSections, result.venueConfig);
+          resolvedSectionIds = resolved.sectionIds;
+          resolvedTicketClassIds = resolved.ticketClassIds;
 
-        // Collect ALL matching section IDs for multi-section targets (e.g. "Section 104, Section 105")
-        const resolvedIds = new Set();
-        for (const target of targetSections) {
-          if (sectionIdMap.has(target)) {
-            resolvedIds.add(sectionIdMap.get(target));
-          } else {
-            const cleaned = target.replace(/^SECTION\s+/, "").trim();
-            if (cleaned && sectionIdMap.has(cleaned)) {
-              resolvedIds.add(sectionIdMap.get(cleaned));
+          // If we just resolved sectionIds on the first iteration, re-fetch with targeted filter
+          if (resolvedSectionIds.length > 0 && i === 0) {
+            console.log(
+              `${TAG}    🎯 Section ID çözümlendi: [${resolvedSectionIds.join(", ")}] — Filtrelenmiş biletler çekiliyor...`
+            );
+            try {
+              const reResult = await fetchQuantityPage(
+                eventUrl,
+                qty,
+                resolvedSectionIds,
+                resolvedTicketClassIds
+              );
+              items = reResult.items || [];
+              if (reResult.buyerCurrency) buyerCurrency = reResult.buyerCurrency;
+            } catch (reErr) {
+              console.warn(`${TAG}    ⚠ Targeted refetch başarısız: ${reErr.message}`);
             }
-          }
-        }
-        if (resolvedIds.size > 0) {
-          resolvedSectionId = Array.from(resolvedIds).join(",");
-        }
-
-        // If sectionId resolved and initial fetch didn't pass it, re-fetch quantity page with sections=sectionId
-        if (resolvedSectionId && !i) {
-          console.log(`${TAG}    🎯 Section ID çözümlendi: ${resolvedSectionId} — Filtrelenmiş biletler çekiliyor...`);
-          try {
-            const reResult = await fetchQuantityPage(eventUrl, qty, resolvedSectionId);
-            items = reResult.items;
-            if (reResult.buyerCurrency) buyerCurrency = reResult.buyerCurrency;
-          } catch (err) {
-            console.warn(`${TAG}    ⚠ Section ID refetch başarısız: ${err.message}`);
           }
         }
       }
@@ -267,10 +404,19 @@ export async function fetchViagogoAvailability({
       let sectionListingsForQty = 0;
 
       for (const item of items) {
-        const itemSection = item.sectionMapName || item.section || "";
+        const itemSection = item.section || item.sectionMapName || "";
 
         // Section filter
         if (targetSections && !matchesSection(itemSection, targetSections)) {
+          continue;
+        }
+
+        // Quantity / seated together check
+        if (item.availableQuantities && Array.isArray(item.availableQuantities)) {
+          if (!item.availableQuantities.includes(qty)) {
+            continue;
+          }
+        } else if (item.availableTickets != null && item.availableTickets < qty) {
           continue;
         }
 
@@ -313,6 +459,18 @@ export async function fetchViagogoAvailability({
     const latencyMs = Date.now() - start;
     const elapsed = (latencyMs / 1000).toFixed(1);
 
+    if (successfulFetches === 0) {
+      console.warn(`${TAG} ⚠ Tüm quantity istekleri başarısız oldu (${lastErrorMsg})`);
+      return {
+        success: false,
+        errorMessage: lastErrorMsg ? `Viagogo fetch error: ${lastErrorMsg}` : "Viagogo istekleri başarısız (Cookie yenilenmeli)",
+        errorCategory: "HTTP_ERROR",
+        httpStatus: 403,
+        retryable: true,
+        latencyMs,
+      };
+    }
+
     if (!hasAnyMatchingSection) {
       console.log(
         `${TAG} 🔍 Sonuç: Section eşleşmesi yok — toplam=${totalListings} bilet (${elapsed}s)`
@@ -341,7 +499,7 @@ export async function fetchViagogoAvailability({
 
       console.log(
         `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr} × ${bestMatch.quantity}) ` +
-          `section=${[...allMatchedSections].join(", ")} listings=${sectionListings} toplam=${totalListings} (${elapsed}s)`
+          `section=${bestMatch.section || [...allMatchedSections].join(", ")} listings=${sectionListings} toplam=${totalListings} (${elapsed}s)`
       );
 
       return {

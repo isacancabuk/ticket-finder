@@ -55,10 +55,10 @@ function formatPrice(cents, currencyCode = "EUR", compact = false) {
 
 function getDisplayStatus(query) {
   if (query.status === "PURCHASED") return "purchased";
-  if (query.status === "FOUND") return "found";
   if (query.status === "STOPPED") return "stopped";
   if (query.status === "ERROR") return "error";
   if (query.priceExceeded && query.foundPrice != null) return "price_exceeded";
+  if (query.status === "FOUND" || query.isAvailable) return "found";
   return "finding";
 }
 
@@ -527,6 +527,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(viagogoPrice, "EUR", true)
               ) : viagogoError ? (
                 <span className={styles.footerSiteError} title={viagogoError}>Hata</span>
+              ) : eventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}
@@ -553,6 +555,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(stubhubPrice, "EUR", true)
               ) : stubhubError ? (
                 <span className={styles.footerSiteError} title={stubhubError}>Hata</span>
+              ) : stubhubEventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}
@@ -579,6 +583,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(gigsbergPrice, "EUR", true)
               ) : gigsbergError ? (
                 <span className={styles.footerSiteError} title={gigsbergError}>Hata</span>
+              ) : gigsbergEventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}
@@ -605,6 +611,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(vividPrice, "EUR", true)
               ) : vividError ? (
                 <span className={styles.footerSiteError} title={vividError}>Hata</span>
+              ) : vividEventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}
@@ -631,6 +639,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(ticomboPrice, "EUR", true)
               ) : ticomboError ? (
                 <span className={styles.footerSiteError} title={ticomboError}>Hata</span>
+              ) : ticomboEventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}
@@ -657,6 +667,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 formatPrice(tixstockPrice, "EUR", true)
               ) : tixstockError ? (
                 <span className={styles.footerSiteError} title={tixstockError}>Hata</span>
+              ) : tixstockEventUrl ? (
+                <span className={styles.footerSiteFinding}>Aranıyor</span>
               ) : (
                 "–"
               )}

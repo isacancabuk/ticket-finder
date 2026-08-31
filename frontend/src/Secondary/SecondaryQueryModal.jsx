@@ -33,10 +33,10 @@ function formatDisplayDate(dateStr) {
 
 function getDisplayStatus(query) {
   if (query.status === "PURCHASED") return "purchased";
-  if (query.status === "FOUND") return "found";
   if (query.status === "STOPPED") return "stopped";
   if (query.status === "ERROR") return "error";
   if (query.priceExceeded && query.foundPrice != null) return "price_exceeded";
+  if (query.status === "FOUND" || query.isAvailable) return "found";
   return "finding";
 }
 

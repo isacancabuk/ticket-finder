@@ -216,7 +216,7 @@ export async function runSecondaryQuery(query, site = "viagogo") {
 
     // Log the check result for this specific site
     const siteIsAvailable = result.isAvailable ?? false;
-    const siteStatus = siteIsAvailable ? "FOUND" : (result.priceExceeded ? "FOUND" : "FINDING");
+    const siteStatus = siteIsAvailable ? "FOUND" : "FINDING";
 
     await prisma.secondaryCheckResult.create({
       data: {
