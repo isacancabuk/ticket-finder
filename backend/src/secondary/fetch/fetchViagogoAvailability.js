@@ -51,6 +51,21 @@ function matchesSection(itemSection, targetSections) {
 /**
  * Resolve target section names to Viagogo sectionIds and ticketClassIds from venueConfiguration.
  */
+/**
+ * Check if str contains sub as a whole word/segment (not as a substring of a longer word).
+ * E.g. "PARKETT 1 MITTE" containsWord "PARKETT 1 MITTE" → true
+ *      "SECTION 1045" containsWord "104" → false
+ */
+function containsAsSegment(str, sub) {
+  if (str === sub) return true;
+  const idx = str.indexOf(sub);
+  if (idx === -1) return false;
+  const before = idx > 0 ? str[idx - 1] : " ";
+  const after = idx + sub.length < str.length ? str[idx + sub.length] : " ";
+  // Must be bounded by space, start/end, or non-alphanumeric
+  return !/[A-Z0-9]/i.test(before) && !/[A-Z0-9]/i.test(after);
+}
+
 function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
   if (!targetSections || !venueConfig || typeof venueConfig !== "object") {
     return { sectionIds: [], ticketClassIds: [] };
@@ -67,16 +82,25 @@ function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
       const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
       const secClean = secNameUpper.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
 
-      if (
-        secNameUpper === target ||
-        secNameUpper.includes(target) ||
-        target.includes(secNameUpper) ||
-        (targetClean && (secClean === targetClean || secClean.includes(targetClean)))
-      ) {
+      // Exact match (highest priority)
+      if (secNameUpper === target || secClean === targetClean) {
         sectionIds.add(entry.sectionId);
-        if (entry.ticketClassId) {
-          ticketClassIds.add(entry.ticketClassId);
-        }
+        if (entry.ticketClassId) ticketClassIds.add(entry.ticketClassId);
+        continue;
+      }
+
+      // venueConfig name contains target as a whole segment
+      if (containsAsSegment(secNameUpper, target) || containsAsSegment(secClean, targetClean)) {
+        sectionIds.add(entry.sectionId);
+        if (entry.ticketClassId) ticketClassIds.add(entry.ticketClassId);
+        continue;
+      }
+
+      // Reverse: target contains venueConfig name, but ONLY if venue name is at least as long
+      // This prevents generic short names like "PARKETT" matching specific "PARKETT 1 MITTE"
+      if (containsAsSegment(target, secClean) && secClean.length >= targetClean.length) {
+        sectionIds.add(entry.sectionId);
+        if (entry.ticketClassId) ticketClassIds.add(entry.ticketClassId);
       }
     }
   }
@@ -128,7 +152,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     PageSize: 50,
     PriceDropListingsOnly: false,
     PriceOption: "",
-    PriceRange: "0,100",
+    PriceRange: "",
     Quantity: quantity,
     RemoveObstructedView: false,
     Rows: "",

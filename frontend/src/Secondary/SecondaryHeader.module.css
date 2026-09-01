@@ -478,49 +478,72 @@
   position: relative;
 }
 
-.closeResultsBtn {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: var(--text-muted);
-  width: 28px;
-  height: 28px;
+/* ===== Results Top Bar ===== */
+.resultsTopBar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  justify-content: space-between;
+  width: 100%;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-card);
 }
 
-.closeResultsBtn:hover {
-  color: var(--text-danger);
-  background: rgba(239, 68, 68, 0.15);
-  border-color: var(--text-danger);
-}
-
-/* ===== Results Header ===== */
-.resultsHeader {
+.resultsTitleGroup {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  width: 100%;
-  margin-bottom: 16px;
 }
 
 .resultsTitle {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .resultsCount {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-muted);
+}
+
+.closeResultsBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.22);
+  border-radius: 8px;
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.closeResultsBtn:hover {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #ef4444;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+}
+
+.closeResultsBtn:active {
+  transform: scale(0.96);
+}
+
+:root[data-theme="dark"] .closeResultsBtn {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+:root[data-theme="dark"] .closeResultsBtn:hover {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #ef4444;
 }
 
 /* ===== Results Container ===== */

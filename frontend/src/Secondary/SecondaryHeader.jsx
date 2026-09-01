@@ -968,19 +968,35 @@ export default function SecondaryHeader({ onQueryCreated }) {
 
       {/* ══════════ Main Section (results) ══════════ */}
       {(loading || hasSearched || events.length > 0) && (
-      <div className={styles.mainSection} style={{ position: "relative" }}>
-        {/* Close button */}
-        <button
-          type="button"
-          className={styles.closeResultsBtn}
-          onClick={() => {
-            setEvents([]);
-            setHasSearched(false);
-          }}
-          title="Aramayı kapat"
-        >
-          ✕
-        </button>
+      <div className={styles.mainSection}>
+        <div className={styles.resultsTopBar}>
+          <div className={styles.resultsTitleGroup}>
+            <span className={styles.resultsTitle}>
+              {title || (events.length > 0 ? "Arama Sonuçları" : "Etkinlik Arama")}
+            </span>
+            {totalCount > 0 && (
+              <span className={styles.resultsCount}>
+                ({totalCount} etkinlik bulundu)
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={styles.closeResultsBtn}
+            onClick={() => {
+              setEvents([]);
+              setHasSearched(false);
+            }}
+            title="Aramayı kapat"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+            <span>Aramayı Kapat</span>
+          </button>
+        </div>
 
         {/* Loading */}
         {loading && (
@@ -1000,17 +1016,6 @@ export default function SecondaryHeader({ onQueryCreated }) {
         {/* Results */}
         {!loading && events.length > 0 && (
           <>
-            {totalCount > 0 && (
-              <div className={styles.resultsHeader}>
-                {title && (
-                  <span className={styles.resultsTitle}>{title}</span>
-                )}
-                <span className={styles.resultsCount}>
-                  {totalCount} events in all locations
-                </span>
-              </div>
-            )}
-
             <div className={styles.resultsContainer}>
               {events.map((event) => {
                 const isSelected = selectedEventId === event.id;

@@ -1,0 +1,1023 @@
+{
+    "items": [
+        {
+            "id": 11070536600,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 8,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.715260002552537",
+                "seatQualityScore": "3.013620213"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                8
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 8,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205383,
+            "isUsersListing": false,
+            "isPreUploaded": true,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 14789,
+            "price": "TL14,789",
+            "formattedTotalPrice": "TL29,578",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 167.9000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "267 days ago",
+            "formattedDealScore": "9.7",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "ef2jopVg4dWShj2EfiYuTy4a5g2Kw7nVbPLZM9YxI1k%3d",
+            "isMLBVerified": false,
+            "createdDateTime": "2025-12-08T11:33:13.4430000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-0.0037689420860260725",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 11070536600,
+            "canBeRelisted": false,
+            "listingImpressionId": "13A6A5A6-2D74-4C38-9E99-8E7CAC3121E6",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 11044487282,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "3",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.965772738679293",
+                "seatQualityScore": "3.540071062"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 2027,
+                    "listingNoteContentId": 3415845,
+                    "formattedListingNoteContent": "Third row of section",
+                    "listingNoteTypeId": 6,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3415845,
+                    "formattedListingNoteDescription": "Third row of section"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 14,
+                    "formattedListingNoteContent": "Third row of section",
+                    "displayOrder": 14,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 2027
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205386,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row 3",
+            "isSpeculativeRow": false,
+            "rawPrice": 15001,
+            "price": "TL15,001",
+            "formattedTotalPrice": "TL30,002",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 105.0000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "269 days ago",
+            "formattedDealScore": "10.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "OAdLHN71JDZL2%2fWPhc20Dm1ndfkqOaEjMPE5W7Xop8U%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "bestDealTagMessage": {
+                "message": "Best deal",
+                "disclaimer": "Listing with the highest listing score for the selected quantity for this event on our site. Based on factors including view and price",
+                "hasValue": true,
+                "featureTrackingKey": "6aa8a73f-b069-4147-a316-ffc9e9280c2b"
+            },
+            "createdDateTime": "2025-12-05T14:15:32.0900000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": true,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "1.6383825540542603",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 11044487282,
+            "canBeRelisted": false,
+            "listingImpressionId": "B4D1BB0C-128F-4745-AB45-CA217C50C767",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    },
+                    {
+                        "message": "Third Row",
+                        "qualifier": "Excellent proximity to the action",
+                        "hasValue": true,
+                        "messageType": "ThirdRowTicketAttributeBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": [
+                    2027
+                ]
+            }
+        },
+        {
+            "id": 11044519271,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "2",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.981409078101558",
+                "seatQualityScore": "4.371891038"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 4,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 2026,
+                    "listingNoteContentId": 3415844,
+                    "formattedListingNoteContent": "Second row of section",
+                    "listingNoteTypeId": 6,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3415844,
+                    "formattedListingNoteDescription": "Second row of section"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 14,
+                    "formattedListingNoteContent": "Second row of section",
+                    "displayOrder": 14,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 2026
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205385,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row 2",
+            "isSpeculativeRow": false,
+            "rawPrice": 18307,
+            "price": "TL18,307",
+            "formattedTotalPrice": "TL36,614",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 105.0000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "269 days ago",
+            "formattedDealScore": "10.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "jQmqPXHdFQkfpzpn8xU7TEB0ndjEL8gQq4%2b%2bIsvt%2frs%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "bestViewTagMessage": {
+                "message": "Best view",
+                "disclaimer": "Best view listing for the selected quantity for this event on our site.",
+                "hasValue": true,
+                "featureTrackingKey": "6aa8a73f-b069-4147-a316-ffc9e9280c2b"
+            },
+            "createdDateTime": "2025-12-05T14:20:07.9900000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": true,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "1.1895188093185425",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 11044519271,
+            "canBeRelisted": false,
+            "listingImpressionId": "A4FAF8B0-34CD-4AB8-A9B6-A232A97E7917",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    },
+                    {
+                        "message": "Second Row",
+                        "qualifier": "Premium close-up view",
+                        "hasValue": true,
+                        "messageType": "SecondRowTicketAttributeBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": [
+                    2026
+                ]
+            }
+        },
+        {
+            "id": 11058932681,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "5",
+            "seat": "27_28",
+            "seatFromInternal": "27",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.904882794365717",
+                "seatQualityScore": "3.367350967"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205388,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row 5",
+            "isSpeculativeRow": false,
+            "rawPrice": 14819,
+            "price": "TL14,819",
+            "formattedTotalPrice": "TL29,638",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 200.0000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "268 days ago",
+            "formattedDealScore": "9.9",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "%2b1Sk8S9UP4mynCmYJaQ%2bKZGvPPy%2bqwMLELZoQX0PH08%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2025-12-07T00:22:15.2600000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.6839075088500977",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 11058932681,
+            "canBeRelisted": false,
+            "listingImpressionId": "CF308B56-3382-4056-A872-B5C315141966",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 11058744540,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "7",
+            "seat": "22_23",
+            "seatFromInternal": "22",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.865433406211734",
+                "seatQualityScore": "3.288590604"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205390,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row 7",
+            "isSpeculativeRow": false,
+            "rawPrice": 14819,
+            "price": "TL14,819",
+            "formattedTotalPrice": "TL29,638",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 200.0000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "268 days ago",
+            "formattedDealScore": "9.9",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "%2b1Sk8S9UP4mynCmYJaQ%2bKZGvPPy%2bqwMLELZoQX0PH08%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2025-12-06T23:47:48.1200000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.28488805890083313",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 11058744540,
+            "canBeRelisted": false,
+            "listingImpressionId": "9AA389C6-59CB-4476-98A9-F4AD5DF11A4B",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13418336091,
+            "eventId": 159995118,
+            "section": "Parkett 1 Mitte",
+            "sectionId": 1932940,
+            "sectionMapName": "Parkett 1 Mitte",
+            "sectionType": 2,
+            "row": "Row",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.711540586338256",
+                "seatQualityScore": "3.013620213"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 682,
+            "ticketClassName": "Floor",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 71,
+                    "listingNoteContentId": 1086120,
+                    "formattedListingNoteContent": "21 and over Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1277349,
+                    "formattedListingNoteDescription": "This restriction means that you can only use these tickets if you're over 21. Identification will be required."
+                },
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "21 and over Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 71
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 3205383,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 14819,
+            "price": "TL14,819",
+            "formattedTotalPrice": "TL29,638",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "CHF",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 200.0000,
+            "faceValueCurrencyCode": "CHF",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/679705/682_1932940/0.jpg?im=Resize=(500,271)&v=7",
+            "formattedActiveSince": "42 days ago",
+            "formattedDealScore": "9.7",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "%2b1Sk8S9UP4mynCmYJaQ%2bKZGvPPy%2bqwMLELZoQX0PH08%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-07-21T11:04:13.4470000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-0.9148097634315491",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13418336091,
+            "canBeRelisted": false,
+            "listingImpressionId": "CC2D2C35-B1A4-4B21-B196-FF2ECBD108BA",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "8 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        }
+    ],
+    "quantity": 2,
+    "isInitialQuantityChange": false,
+    "sortBy": "RECOMMENDED",
+    "sections": "1932940",
+    "venueConfigId": 0,
+    "sectionIds": [
+        1932940
+    ],
+    "seats": "",
+    "rows": "",
+    "ticketClasses": "682",
+    "rowIds": [],
+    "seatIds": [],
+    "ticketClassIds": [
+        682
+    ],
+    "priceRange": "0,100",
+    "listingNotes": "",
+    "sortDirection": 1,
+    "listingNoteIds": [],
+    "ticketTypeGroups": "",
+    "ticketTypeGroupIds": [],
+    "inventoryUpdates": {},
+    "priceOption": "",
+    "sectionViews": 0,
+    "estimatedFees": true,
+    "instantDelivery": false,
+    "favorites": false,
+    "newListingsOnly": false,
+    "priceDropListingsOnly": false,
+    "priceDropSeenListings": {},
+    "betterValueTickets": true,
+    "sellerAllListingHidden": false,
+    "sellerSomeListingHidden": false,
+    "sellerTotalListings": 0,
+    "sellerListingHiddenPreUploadable": false,
+    "minPrice": 4233,
+    "maxPrice": 324969,
+    "averagePrice": 0,
+    "gridMinPrice": 0,
+    "gridMaxPrice": 0,
+    "minPriceWithFilters": 0,
+    "maxPriceWithFilters": 0,
+    "cheapestFeatureIdsForQty": [],
+    "formattedMinPrice": "TL4,233.00",
+    "formattedMaxPrice": "TL324,969.00",
+    "highPricePercentage": "100",
+    "lowPrice": "4233",
+    "highPrice": "324969",
+    "xTicketsAtCheapestPrice": 29,
+    "eventId": 159995118,
+    "isGeneralAdmissionOnly": false,
+    "isParkingEvent": false,
+    "hasSeatQualityScore": true,
+    "sellerListingNotes": [
+        {
+            "listingNoteId": -2,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Front row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -3,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Second row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -4,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Third row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 87,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "No Under 14s",
+            "formattedListingNoteDescription": "No one under the age of 14 years old are allowed to use these tickets to access the event",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2034,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "This is a Concierge Ticket",
+            "formattedListingNoteDescription": "Ticket-buying service: Select your preferred seating area and complete the purchase as usual. We will secure the tickets for you and deliver them before the event (backed by the StubHub FanProtect Guarantee).",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 106,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Under 15s accompanied by an adult",
+            "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 74,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Over 18 Ticket",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 71,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "21 and over Ticket",
+            "formattedListingNoteDescription": "This restriction means that you can only use these tickets if you're over 21. Identification will be required.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2027,
+            "listingNoteTypeId": 6,
+            "formattedListingNoteContent": "Third row of section",
+            "formattedListingNoteDescription": "Third row of section",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2026,
+            "listingNoteTypeId": 6,
+            "formattedListingNoteContent": "Second row of section",
+            "formattedListingNoteDescription": "Second row of section",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2024,
+            "listingNoteTypeId": 6,
+            "formattedListingNoteContent": "Aisle seat",
+            "formattedListingNoteDescription": "Aisle seat",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 10,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Aisle seat",
+            "formattedListingNoteDescription": "Aisle seats mean quick and easy access to your seats, as these are close to the walkway.",
+            "hasAvailableListings": false
+        }
+    ],
+    "totalFilteredListings": 6,
+    "ticketsLeftForEventMessage": {
+        "message": "20 tickets remaining for this event matching your filters",
+        "hasValue": true,
+        "featureTrackingKey": "0c43b47d-8f91-4f1a-bd40-3d6215a9cd46"
+    },
+    "excludeSoldListings": false,
+    "removeObstructedView": false,
+    "hasFlexiblePricing": false,
+    "hasFlashSaleCarousel": false,
+    "filterSortSessionId": "D03B8210-15E8-40D7-ADD9-C860B698A921",
+    "isDirectFromPaidSearch": false,
+    "budgetHint": {
+        "eventId": 159995118,
+        "lowerBound": 14789,
+        "upperBound": 14789,
+        "centerEstimate": 14789,
+        "confidence": "0.233",
+        "nEff": "0.7",
+        "lastUpdated": "2026-09-01T12:30:58.6820000Z"
+    },
+    "listingGridDisclosure": "No extra fees",
+    "listingDetailDisclosure": "including all fees and estimated tax",
+    "showPriceBreakdownOnEventDetail": false,
+    "totalCount": 6,
+    "betterValueListingsCount": 0,
+    "currentPage": 1,
+    "pageSize": 10,
+    "isPaginatedEventDetail": true,
+    "itemsRemaining": 0
+}
