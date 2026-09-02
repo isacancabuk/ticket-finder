@@ -121,6 +121,9 @@ function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
  * @param {Array<number|string>} ticketClassIds - Resolved ticket class IDs (optional)
  * @returns {Promise<{items: Array, buyerCurrency: string|null, venueConfig: object|null, totalCount: number, availableTickets: number|null}>}
  */
+// Cache for resolved short URL paths (short URL → full pathname)
+const resolvedUrlPaths = new Map();
+
 async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = []) {
   const url = new URL(eventUrl);
 
@@ -129,6 +132,37 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   for (const p of TRACKING_PARAMS) {
     url.searchParams.delete(p);
   }
+
+  // Resolve short URLs (/E-xxx) to full paths — section filtering only works on full paths
+  if (/^\/E-\d+\/?$/.test(url.pathname)) {
+    const cacheKey = `${url.origin}${url.pathname}`;
+    if (resolvedUrlPaths.has(cacheKey)) {
+      url.pathname = resolvedUrlPaths.get(cacheKey);
+    } else {
+      try {
+        const headRes = await fetch(url.toString(), {
+          method: "HEAD",
+          redirect: "manual",
+          headers: getViagogoHeaders({
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          }),
+        });
+        const location = headRes.headers.get("location");
+        if (location) {
+          const resolvedUrl = new URL(location, url.origin);
+          if (resolvedUrl.hostname === url.hostname) {
+            resolvedUrlPaths.set(cacheKey, resolvedUrl.pathname);
+            url.pathname = resolvedUrl.pathname;
+            console.log(`[viagogo] Short URL resolved: ${url.pathname}`);
+          }
+        }
+      } catch {
+        // Continue with short URL if resolution fails
+      }
+    }
+  }
+
   url.searchParams.set("quantity", String(quantity));
 
   const secStr = sectionIds.length > 0 ? sectionIds.join(",") : "";
@@ -451,17 +485,40 @@ export async function fetchViagogoAvailability({
         console.log(`${TAG}    📋 İlk listing section'ları: ${sampleSections.join(" | ")}`);
       }
 
-      // If we already filtered by sectionId in the API request, all returned items
-      // are from the target section — skip name-based matchesSection to avoid
-      // locale mismatches (e.g. API returns Dutch names for viagogo.nl)
-      const skipSectionNameFilter = resolvedSectionIds.length > 0;
+      // Check if the API actually respected our section filter.
+      // Some URL formats (e.g. short /E-xxx) cause the API to ignore section params,
+      // returning listings from ALL sections. In that case, fall back to sectionId-based matching.
+      const resolvedSet = resolvedSectionIds.length > 0
+        ? new Set(resolvedSectionIds.map(Number))
+        : null;
+      let skipSectionNameFilter = false;
+      if (resolvedSet && items.length > 0) {
+        const firstItemSectionId = items[0].sectionId;
+        skipSectionNameFilter = firstItemSectionId != null && resolvedSet.has(Number(firstItemSectionId));
+        if (!skipSectionNameFilter) {
+          console.log(`${TAG}    ⚠ API section filtresi çalışmadı (beklenen sectionId=${resolvedSectionIds[0]}, gelen=${firstItemSectionId}) — sectionId bazlı filtreleme kullanılacak`);
+        }
+      }
 
       for (const item of items) {
         const itemSection = item.section || item.sectionMapName || "";
 
-        // Section filter (only when we didn't filter by sectionId in the API)
-        if (targetSections && !skipSectionNameFilter && !matchesSection(itemSection, targetSections)) {
-          continue;
+        // Section filter strategy:
+        // 1. If API correctly filtered by sectionId → skip all section checks
+        // 2. If we have resolvedSectionIds but API ignored them → filter by sectionId
+        // 3. If no resolvedSectionIds → use name-based matchesSection
+        if (targetSections) {
+          if (skipSectionNameFilter) {
+            // API filtered correctly — trust it
+          } else if (resolvedSet) {
+            // API ignored our filter — use sectionId-based filtering
+            if (item.sectionId == null || !resolvedSet.has(Number(item.sectionId))) {
+              continue;
+            }
+          } else if (!matchesSection(itemSection, targetSections)) {
+            // No resolved IDs — fall back to name-based matching
+            continue;
+          }
         }
 
         // Quantity / seated together check
