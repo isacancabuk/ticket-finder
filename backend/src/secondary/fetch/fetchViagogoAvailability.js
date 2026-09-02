@@ -443,11 +443,24 @@ export async function fetchViagogoAvailability({
       // Evaluate listings
       let sectionListingsForQty = 0;
 
+      // Log first few items' section names for debugging
+      if (items.length > 0 && i === 0) {
+        const sampleSections = items.slice(0, 3).map(it => 
+          `"${it.section || ''}" / "${it.sectionMapName || ''}" / sectionId=${it.sectionId || '?'}`
+        );
+        console.log(`${TAG}    📋 İlk listing section'ları: ${sampleSections.join(" | ")}`);
+      }
+
+      // If we already filtered by sectionId in the API request, all returned items
+      // are from the target section — skip name-based matchesSection to avoid
+      // locale mismatches (e.g. API returns Dutch names for viagogo.nl)
+      const skipSectionNameFilter = resolvedSectionIds.length > 0;
+
       for (const item of items) {
         const itemSection = item.section || item.sectionMapName || "";
 
-        // Section filter
-        if (targetSections && !matchesSection(itemSection, targetSections)) {
+        // Section filter (only when we didn't filter by sectionId in the API)
+        if (targetSections && !skipSectionNameFilter && !matchesSection(itemSection, targetSections)) {
           continue;
         }
 
