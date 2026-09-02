@@ -133,33 +133,12 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     url.searchParams.delete(p);
   }
 
-  // Resolve short URLs (/E-xxx) to full paths — section filtering only works on full paths
+  // Short URL resolution is handled post-POST via res.url (see below)
+  // If we already resolved this short URL before, apply the cached path
   if (/^\/E-\d+\/?$/.test(url.pathname)) {
     const cacheKey = `${url.origin}${url.pathname}`;
     if (resolvedUrlPaths.has(cacheKey)) {
       url.pathname = resolvedUrlPaths.get(cacheKey);
-    } else {
-      try {
-        const headRes = await fetch(url.toString(), {
-          method: "HEAD",
-          redirect: "manual",
-          headers: getViagogoHeaders({
-            "User-Agent":
-              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          }),
-        });
-        const location = headRes.headers.get("location");
-        if (location) {
-          const resolvedUrl = new URL(location, url.origin);
-          if (resolvedUrl.hostname === url.hostname) {
-            resolvedUrlPaths.set(cacheKey, resolvedUrl.pathname);
-            url.pathname = resolvedUrl.pathname;
-            console.log(`[viagogo] Short URL resolved: ${url.pathname}`);
-          }
-        }
-      } catch {
-        // Continue with short URL if resolution fails
-      }
     }
   }
 
@@ -228,6 +207,21 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     });
 
     updateViagogoCookiesFromResponse(res);
+
+    // Cache resolved URL path from redirect (short /E-xxx → full path)
+    if (res.url) {
+      try {
+        const finalUrl = new URL(res.url);
+        const origPath = new URL(eventUrl).pathname.replace(/\/$/, "");
+        if (finalUrl.pathname !== origPath && /^\/E-\d+\/?$/.test(origPath)) {
+          const cacheKey = `${finalUrl.origin}${origPath}`;
+          if (!resolvedUrlPaths.has(cacheKey)) {
+            resolvedUrlPaths.set(cacheKey, finalUrl.pathname);
+            console.log(`[viagogo] Short URL resolved from POST redirect: ${finalUrl.pathname}`);
+          }
+        }
+      } catch { /* ignore URL parse errors */ }
+    }
 
     if (res.ok) {
       const text = await res.text();
@@ -465,6 +459,55 @@ export async function fetchViagogoAvailability({
               );
               items = reResult.items || [];
               if (reResult.buyerCurrency) buyerCurrency = reResult.buyerCurrency;
+
+              // Check if section filter worked by checking first item's sectionId
+              const resolvedSet = new Set(resolvedSectionIds.map(Number));
+              const firstSid = items.length > 0 ? items[0].sectionId : null;
+              const filterWorked = firstSid != null && resolvedSet.has(Number(firstSid));
+
+              // If section filter didn't work and URL is short format, resolve and retry
+              if (!filterWorked && items.length > 0 && /^\/E-\d+\/?$/.test(new URL(eventUrl).pathname)) {
+                console.log(`${TAG}    ⚠ Section filtresi çalışmadı — URL resolve ediliyor...`);
+                try {
+                  const resolveRes = await fetch(new URL(eventUrl).origin + new URL(eventUrl).pathname, {
+                    method: "GET",
+                    redirect: "follow",
+                    headers: getViagogoHeaders({
+                      Accept: "text/html,application/xhtml+xml",
+                      "User-Agent":
+                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    }),
+                  });
+                  if (resolveRes.ok && resolveRes.url) {
+                    const resolvedPath = new URL(resolveRes.url).pathname;
+                    const origPath = new URL(eventUrl).pathname;
+                    if (resolvedPath !== origPath) {
+                      // Cache resolved path
+                      const cacheKey = `${new URL(eventUrl).origin}${origPath}`;
+                      resolvedUrlPaths.set(cacheKey, resolvedPath);
+                      console.log(`[viagogo] Short URL resolved: ${resolvedPath}`);
+
+                      // Build full URL and retry
+                      const fullUrl = new URL(eventUrl);
+                      fullUrl.pathname = resolvedPath;
+                      for (const p of ["qid", "iid", "index", "ut", "backUrl", "lt", "lg"]) {
+                        fullUrl.searchParams.delete(p);
+                      }
+                      const retryResult = await fetchQuantityPage(
+                        fullUrl.toString(),
+                        qty,
+                        resolvedSectionIds,
+                        resolvedTicketClassIds
+                      );
+                      items = retryResult.items || [];
+                      if (retryResult.buyerCurrency) buyerCurrency = retryResult.buyerCurrency;
+                      console.log(`${TAG}    ✓ Retry: quantity=${qty} → ${items.length} listing bulundu`);
+                    }
+                  }
+                } catch (resolveErr) {
+                  console.warn(`${TAG}    ⚠ URL resolve/retry başarısız: ${resolveErr.message}`);
+                }
+              }
             } catch (reErr) {
               console.warn(`${TAG}    ⚠ Targeted refetch başarısız: ${reErr.message}`);
             }
