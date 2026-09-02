@@ -2,6 +2,7 @@ import { select } from '@inquirer/prompts';
 import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { launchSecondaryGrid } from './scripts/launchSecondaryGrid.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -162,6 +163,11 @@ async function selectMode() {
         description: 'API + Tüm Primary Schedulerlar + Tüm Secondary Schedulerlar',
       },
       {
+        name: '🪟 🔷 Tüm Secondary Schedulerları Aç (iTerm2 3x2 Grid)',
+        value: 'launch_secondary_grid',
+        description: 'Yeni bir iTerm2 penceresinde 3x2 bölünmüş ekranda 6 secondary scheduler\'ı otomatik başlatır.',
+      },
+      {
         name: '🔶 Primary (Birincil Pazar)',
         value: 'primary',
         description: 'Ticketmaster domain schedulerları ve harvesterları',
@@ -174,7 +180,7 @@ async function selectMode() {
     ],
   });
 
-  if (category === 'all') return 'all';
+  if (category === 'all' || category === 'launch_secondary_grid') return category;
 
   // ── Level 2: Primary ──
   if (category === 'primary') {
@@ -245,6 +251,15 @@ async function selectMode() {
 
 async function start() {
   const answer = await selectMode();
+
+  if (answer === 'launch_secondary_grid') {
+    try {
+      await launchSecondaryGrid();
+    } catch (err) {
+      console.error('\n❌ Başlatma hatası:', err.message);
+    }
+    process.exit(0);
+  }
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 

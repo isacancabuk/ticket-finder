@@ -123,6 +123,12 @@ function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
  */
 async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = []) {
   const url = new URL(eventUrl);
+
+  // Clean out tracking/session params that can interfere with Viagogo API
+  const TRACKING_PARAMS = ["qid", "iid", "index", "ut", "backUrl", "lt", "lg"];
+  for (const p of TRACKING_PARAMS) {
+    url.searchParams.delete(p);
+  }
   url.searchParams.set("quantity", String(quantity));
 
   const secStr = sectionIds.length > 0 ? sectionIds.join(",") : "";
@@ -205,6 +211,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
 
           return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
         }
+        // JSON but not in expected format
+        console.warn(`[viagogo] POST returned JSON but no items/totalCount. Keys: ${Object.keys(data).join(", ")}`);
       }
 
       // Case B: HTML Response (containing index-data)
@@ -229,7 +237,15 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
 
           return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
         }
+        console.warn(`[viagogo] POST returned HTML (${trimmed.length} chars) but no index-data script found`);
       }
+
+      // Neither JSON nor HTML with index-data
+      if (!trimmed.startsWith("{") && !trimmed.startsWith("<")) {
+        console.warn(`[viagogo] POST returned unexpected response type (${trimmed.length} chars, starts with: "${trimmed.substring(0, 50)}...")`);
+      }
+    } else {
+      console.warn(`[viagogo] POST returned HTTP ${res.status} for quantity=${quantity}`);
     }
   } catch (postErr) {
     console.warn(`[viagogo] POST API error for quantity=${quantity}:`, postErr.message);

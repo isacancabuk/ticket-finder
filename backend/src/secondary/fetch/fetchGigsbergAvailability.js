@@ -80,10 +80,10 @@ function matchesSection(item, targetSections) {
   const block = (item.block || "").toUpperCase().trim();
 
   for (const target of targetSections) {
-    // Direct category match: "UPPER TIER"
+    // Direct category match: "UPPER TIER", "FLOOR 1"
     if (categoryName === target) return true;
 
-    // Direct block match: "C2"
+    // Direct block match: "MIDDLE", "LEFT", "C2"
     if (block && block === target) return true;
 
     // Block is within target category's blocks array
@@ -99,44 +99,62 @@ function matchesSection(item, targetSections) {
 }
 
 /**
- * Fetch Gigsberg ticket listings for a specific event and quantity.
+ * Fetch ALL Gigsberg ticket listings for a specific event and quantity.
  *
- * Uses POST https://server.gigsberg.com/listings/external-search
- * with number_of_tickets = minSeats (server-side consecutive seat filter).
+ * Paginates through all pages to ensure Floor/Middle sections
+ * (which appear on later pages) are included.
  *
  * @param {number} eventId - Gigsberg numeric event ID
  * @param {number} minSeats - Required consecutive seats (maps to number_of_tickets)
  * @returns {Promise<{items: Array, totalTickets: number}>}
  */
 async function fetchListings(eventId, minSeats) {
-  const payload = {
-    event_id: eventId,
-    page: 1,
-    per_page: 32,
-    currency_code: "EUR",
-    number_of_tickets: minSeats,
-  };
+  const PER_PAGE = 50;
+  const MAX_PAGES = 5; // Safety limit: 5 × 50 = 250 items max
+  let allItems = [];
+  let totalTickets = 0;
 
-  const res = await fetch(`${GIGSBERG_API_BASE}/listings/external-search`, {
-    method: "POST",
-    headers: {
-      ...API_HEADERS,
-      Cookie: EVENTS_COOKIE,
-    },
-    body: JSON.stringify(payload),
-  });
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const payload = {
+      event_id: eventId,
+      page,
+      per_page: PER_PAGE,
+      currency_code: "EUR",
+      number_of_tickets: minSeats,
+    };
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Gigsberg listings API returned ${res.status}: ${text.slice(0, 200)}`);
+    const res = await fetch(`${GIGSBERG_API_BASE}/listings/external-search`, {
+      method: "POST",
+      headers: {
+        ...API_HEADERS,
+        Cookie: EVENTS_COOKIE,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      // If first page fails, throw. Otherwise, stop paginating.
+      if (page === 1) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Gigsberg listings API returned ${res.status}: ${text.slice(0, 200)}`);
+      }
+      break;
+    }
+
+    const data = await res.json();
+    const items = data?.listings?.items || [];
+
+    if (page === 1) {
+      totalTickets = data?.totalTickets ?? 0;
+    }
+
+    allItems = allItems.concat(items);
+
+    // Stop if we got fewer items than requested (last page)
+    if (items.length < PER_PAGE) break;
   }
 
-  const data = await res.json();
-
-  const items = data?.listings?.items || [];
-  const totalTickets = data?.totalTickets ?? items.length;
-
-  return { items, totalTickets };
+  return { items: allItems, totalTickets };
 }
 
 /**

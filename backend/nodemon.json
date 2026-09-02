@@ -4,8 +4,21 @@
   "ext": "js,mjs,cjs,json",
   "ignore": [
     "fifa-cookies.json",
+    "fr-cookies.json",
+    "fifa-shop-cookies.json",
+    "stdefrance-cookies.json",
+    "fr-queueit-targets.json",
+    "stubhub-session.json",
     "fifa-session-data/**",
     "fifa-session-puppeteer/**",
+    "resale-session-puppeteer/**",
+    "shop-session-puppeteer/**",
+    "fansale-session-puppeteer/**",
+    "ticketone-session-puppeteer/**",
+    "shop-it-session-puppeteer/**",
+    "ticketone-tokens/**",
+    "shop-it-cookies/**",
+    ".grid-session-*.json",
     "node_modules/**",
     "*.test.js"
   ]
