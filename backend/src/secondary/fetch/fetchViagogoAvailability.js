@@ -235,8 +235,9 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
           const totalCount = data.totalFilteredListings ?? data.totalCount ?? items.length;
           const availableTickets = data.availableTickets ?? null;
           const venueConfig = data.venueMapData?.venueConfiguration || null;
+          const sectionPopupData = data.venueMapData?.sectionPopupData || null;
 
-          return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
         }
         // JSON but not in expected format
         console.warn(`[viagogo] POST returned JSON but no items/totalCount. Keys: ${Object.keys(data).join(", ")}`);
@@ -261,8 +262,13 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
             indexData?.venueMapData?.venueConfiguration ||
             indexData?.venueConfiguration ||
             null;
+          const sectionPopupData =
+            grid?.venueMapData?.sectionPopupData ||
+            indexData?.grid?.venueMapData?.sectionPopupData ||
+            indexData?.venueMapData?.sectionPopupData ||
+            null;
 
-          return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
         }
         console.warn(`[viagogo] POST returned HTML (${trimmed.length} chars) but no index-data script found`);
       }
@@ -325,8 +331,13 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     indexData?.venueMapData?.venueConfiguration ||
     indexData?.venueConfiguration ||
     null;
+  const sectionPopupData =
+    grid?.venueMapData?.sectionPopupData ||
+    indexData?.grid?.venueMapData?.sectionPopupData ||
+    indexData?.venueMapData?.sectionPopupData ||
+    null;
 
-  return { items, buyerCurrency, totalCount, availableTickets, venueConfig };
+  return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
 }
 
 /**
@@ -633,6 +644,48 @@ export async function fetchViagogoAvailability({
           };
         } else if (bestMatch && totalPriceEUR === bestMatch.totalPrice && itemSection) {
           bestMatch.sections.add(itemSection);
+        }
+      }
+
+      // Supplement: check sectionPopupData for better prices that items might have missed.
+      // sectionPopupData contains the min price for EVERY section for the current quantity,
+      // whereas items are paginated and may not include all sections.
+      const popupData = result.sectionPopupData;
+      const cachedConfig = eventId ? venueConfigCache.get(eventId) : null;
+      if (popupData && resolvedSectionIds.length > 0 && cachedConfig) {
+        const popupResolvedSet = new Set(resolvedSectionIds.map(Number));
+        for (const [popupKey, popup] of Object.entries(popupData)) {
+          if (!popup.rawMinPrice) continue;
+          // popupKey format: "{ticketClassId}_{sectionId}"
+          const configEntry = cachedConfig[popupKey];
+          if (!configEntry || !configEntry.sectionId) continue;
+          if (!popupResolvedSet.has(Number(configEntry.sectionId))) continue;
+
+          const popupSection = configEntry.sectionName || "";
+          const popupRaw = popup.rawMinPrice;
+          const popupCurrency = buyerCurrency || "TRY";
+          const popupPerTicketEUR = await convert(popupRaw * 100, popupCurrency, "EUR");
+          if (popupPerTicketEUR == null) continue;
+
+          const popupTotalEUR = popupPerTicketEUR * qty;
+
+          if (!bestMatch || popupTotalEUR < bestMatch.totalPrice) {
+            console.log(`${TAG}    💡 PopupData: daha ucuz fiyat bulundu — ${popupSection} rawPrice=${popupRaw} (${popupCurrency})`);
+            hasAnyMatchingSection = true;
+            allMatchedSections.add(popupSection);
+            sectionListingsForQty = Math.max(sectionListingsForQty, popup.count || 1);
+            bestMatch = {
+              totalPrice: popupTotalEUR,
+              perTicketPrice: popupPerTicketEUR,
+              rawPrice: popupRaw,
+              currency: popupCurrency,
+              section: popupSection,
+              sections: new Set([popupSection]),
+              quantity: qty,
+            };
+          } else if (bestMatch && popupTotalEUR === bestMatch.totalPrice && popupSection) {
+            bestMatch.sections.add(popupSection);
+          }
         }
       }
 
