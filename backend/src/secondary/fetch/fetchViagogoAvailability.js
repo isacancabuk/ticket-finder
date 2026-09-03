@@ -41,7 +41,7 @@ function matchesSection(itemSection, targetSections) {
     const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     const itemClean = itemUpper.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     if (targetClean && (itemUpper === targetClean || containsAsSegment(itemUpper, targetClean))) return true;
-    if (itemClean && (target === itemClean || containsAsSegment(target, itemClean))) return true;
+    if (itemClean && (target === itemClean || (containsAsSegment(target, itemClean) && itemClean.length >= targetClean.length))) return true;
   }
 
   return false;
