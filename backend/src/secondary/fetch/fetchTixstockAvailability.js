@@ -18,6 +18,19 @@ const HEADERS = {
  * @param {string[]|null} targetSections - List of target search terms
  * @returns {boolean}
  */
+/**
+ * Check if str contains sub as a whole word/segment (not as a substring of a longer word).
+ * E.g. "LOWER 2" in "LOWER 24" → false, "LOWER 2" in "LOWER 2" → true
+ */
+function containsAsSegment(str, sub) {
+  if (str === sub) return true;
+  const idx = str.indexOf(sub);
+  if (idx === -1) return false;
+  const before = idx > 0 ? str[idx - 1] : " ";
+  const after = idx + sub.length < str.length ? str[idx + sub.length] : " ";
+  return !/[A-Z0-9]/i.test(before) && !/[A-Z0-9]/i.test(after);
+}
+
 function matchesSectionOrCategory(itemSection, itemCategory, targetSections) {
   if (!targetSections || targetSections.length === 0) return true;
 
@@ -27,17 +40,17 @@ function matchesSectionOrCategory(itemSection, itemCategory, targetSections) {
   for (const target of targetSections) {
     if (!target) continue;
 
-    // Exact or substring match against section
-    if (secUpper && (secUpper === target || secUpper.includes(target))) return true;
+    // Exact or segment match against section
+    if (secUpper && (secUpper === target || containsAsSegment(secUpper, target))) return true;
 
-    // Exact or substring match against category
-    if (catUpper && (catUpper === target || catUpper.includes(target))) return true;
+    // Exact or segment match against category
+    if (catUpper && (catUpper === target || containsAsSegment(catUpper, target))) return true;
 
     // Clean "SECTION 104" -> "104"
     const targetClean = target.replace(/^SECTION\s+/, "").trim();
     if (targetClean) {
-      if (secUpper && (secUpper === targetClean || secUpper.includes(targetClean))) return true;
-      if (catUpper && (catUpper === targetClean || catUpper.includes(targetClean))) return true;
+      if (secUpper && (secUpper === targetClean || containsAsSegment(secUpper, targetClean))) return true;
+      if (catUpper && (catUpper === targetClean || containsAsSegment(catUpper, targetClean))) return true;
     }
   }
 

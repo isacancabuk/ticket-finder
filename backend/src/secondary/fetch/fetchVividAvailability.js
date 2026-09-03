@@ -21,6 +21,18 @@ function extractProductionId(eventUrl) {
 /**
  * Section matching logic for Vivid Seats ticket listings.
  */
+/**
+ * Check if str contains sub as a whole word/segment (not as a substring of a longer word).
+ */
+function containsAsSegment(str, sub) {
+  if (str === sub) return true;
+  const idx = str.indexOf(sub);
+  if (idx === -1) return false;
+  const before = idx > 0 ? str[idx - 1] : " ";
+  const after = idx + sub.length < str.length ? str[idx + sub.length] : " ";
+  return !/[A-Z0-9]/i.test(before) && !/[A-Z0-9]/i.test(after);
+}
+
 function matchesSection(item, targetSections, groupMap) {
   if (!targetSections || targetSections.length === 0) return true;
 
@@ -33,13 +45,13 @@ function matchesSection(item, targetSections, groupMap) {
     // 1. Direct match
     if (sName === target || gName === target) return true;
 
-    // 2. Contains match
-    if (sName.includes(target) || (gName && gName.includes(target))) return true;
+    // 2. Segment match (word-boundary aware)
+    if (containsAsSegment(sName, target) || (gName && containsAsSegment(gName, target))) return true;
 
     // 3. Clean leading prefixes like "SECTION ", "SECTOR ", "BLOCK ", "VAK "
     const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     if (targetClean && targetClean !== "SECTION") {
-      if (sName === targetClean || sName.includes(targetClean)) return true;
+      if (sName === targetClean || containsAsSegment(sName, targetClean)) return true;
       const sNameClean = sName.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
       if (sNameClean === targetClean) return true;
     }

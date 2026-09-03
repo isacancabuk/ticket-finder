@@ -35,14 +35,13 @@ function matchesSection(itemSection, targetSections) {
 
   for (const target of targetSections) {
     if (itemUpper === target) return true;
-    if (itemUpper.includes(target)) return true;
+    if (containsAsSegment(itemUpper, target)) return true;
 
     // Handle "SECTION 104" vs "104"
     const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
-    if (targetClean && (itemUpper === targetClean || itemUpper.includes(targetClean))) return true;
-
     const itemClean = itemUpper.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
-    if (itemClean && (target === itemClean || target.includes(itemClean))) return true;
+    if (targetClean && (itemUpper === targetClean || containsAsSegment(itemUpper, targetClean))) return true;
+    if (itemClean && (target === itemClean || containsAsSegment(target, itemClean))) return true;
   }
 
   return false;

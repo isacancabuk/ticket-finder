@@ -10,6 +10,18 @@ import { extractTicomboEventId } from "../manifest/fetchTicomboManifestSections.
  * Section matching logic for Ticombo ticket listings.
  * Compares requested section/category string against Ticombo listing fields.
  */
+/**
+ * Check if str contains sub as a whole word/segment (not as a substring of a longer word).
+ */
+function containsAsSegment(str, sub) {
+  if (str === sub) return true;
+  const idx = str.indexOf(sub);
+  if (idx === -1) return false;
+  const before = idx > 0 ? str[idx - 1] : " ";
+  const after = idx + sub.length < str.length ? str[idx + sub.length] : " ";
+  return !/[A-Z0-9]/i.test(before) && !/[A-Z0-9]/i.test(after);
+}
+
 function matchesSection(item, targetSections) {
   if (!targetSections || targetSections.length === 0) return true;
 
@@ -27,16 +39,16 @@ function matchesSection(item, targetSections) {
     if (listingSec === target || listingCat === target) return true;
     if (seatingSecs.includes(target) || seatingCats.includes(target)) return true;
 
-    // 2. Contains match
-    if (listingSec && listingSec.includes(target)) return true;
-    if (listingCat && listingCat.includes(target)) return true;
-    if (seatingSecs.some((s) => s.includes(target)) || seatingCats.some((c) => c.includes(target))) return true;
+    // 2. Segment match (word-boundary aware)
+    if (listingSec && containsAsSegment(listingSec, target)) return true;
+    if (listingCat && containsAsSegment(listingCat, target)) return true;
+    if (seatingSecs.some((s) => containsAsSegment(s, target)) || seatingCats.some((c) => containsAsSegment(c, target))) return true;
 
     // 3. Clean leading prefixes like "SECTION ", "SECTOR ", "BLOCK ", "VAK "
     const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
     if (targetClean && targetClean !== "SECTION") {
-      if (listingSec === targetClean || listingSec.includes(targetClean)) return true;
-      if (seatingSecs.some((s) => s === targetClean || s.includes(targetClean))) return true;
+      if (listingSec === targetClean || containsAsSegment(listingSec, targetClean)) return true;
+      if (seatingSecs.some((s) => s === targetClean || containsAsSegment(s, targetClean))) return true;
     }
   }
 
