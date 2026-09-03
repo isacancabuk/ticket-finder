@@ -1,0 +1,4892 @@
+{
+    "items": [
+        {
+            "id": 13009182936,
+            "eventId": 161204250,
+            "section": "644",
+            "sectionId": 767815,
+            "sectionMapName": "644",
+            "sectionType": 2,
+            "row": "B",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.944074038773945",
+                "seatQualityScore": "1.145479668"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21626,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row B",
+            "isSpeculativeRow": true,
+            "rawPrice": 8995,
+            "price": "TL8,995",
+            "formattedTotalPrice": "TL35,980",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "EUR",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 106.9000,
+            "faceValueCurrencyCode": "EUR",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_767815/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "82 days ago",
+            "formattedDealScore": "9.9",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "5zpN%2fv9vHSPsfV5qhpkEPj%2fwPID5cpAsJMlpg%2br39O8%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "bestPriceTagMessage": {
+                "message": "Best price",
+                "disclaimer": "Lowest priced listing for the selected quantity for this event on our site.",
+                "hasValue": true,
+                "featureTrackingKey": "6aa8a73f-b069-4147-a316-ffc9e9280c2b"
+            },
+            "createdDateTime": "2026-06-12T16:05:03.4330000Z",
+            "showCheapestTag": true,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "2.105224370956421",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": true,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13009182936,
+            "canBeRelisted": false,
+            "listingImpressionId": "EC0FB241-1676-4827-AD2D-A3D5DAEDE45A",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Hidden gem",
+                        "qualifier": "Fans haven't spotted this one yet",
+                        "disclaimer": "This section is among the bottom 25% of all sections for this event, based on the number of unique visits it received on our site in the past day.",
+                        "hasValue": true,
+                        "messageType": "HiddenGem"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12914370253,
+            "eventId": 161204250,
+            "section": "606",
+            "sectionId": 725625,
+            "sectionMapName": "606",
+            "sectionType": 2,
+            "row": "A",
+            "seat": "26_29",
+            "seatFromInternal": "26",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.875082375731845",
+                "seatQualityScore": "1.145479668"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 106,
+                    "listingNoteContentId": 1683691,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1683692,
+                    "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over."
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 106
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21586,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row A",
+            "isSpeculativeRow": true,
+            "rawPrice": 9243,
+            "price": "TL9,243",
+            "formattedTotalPrice": "TL36,972",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "GBP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 85.8700,
+            "faceValueCurrencyCode": "GBP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_725625/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "92 days ago",
+            "formattedDealScore": "9.9",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "05G26OF0JOouA5SIQDXsOf75A3v7K0yR%2bEjKC0ZzCc4%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-03T08:17:26.0400000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "1.0167566537857056",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12914370253,
+            "canBeRelisted": false,
+            "listingImpressionId": "0EC091A4-A095-4583-8EE2-6CFF520A2F14",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12927714609,
+            "eventId": 161204250,
+            "section": "PB2",
+            "sectionId": 725534,
+            "sectionMapName": "PB2",
+            "sectionType": 2,
+            "row": "10",
+            "seat": "14_17",
+            "seatFromInternal": "14",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 3,
+                "dealScore": "6.176052520770561",
+                "seatQualityScore": "2.378010265"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 5204,
+            "ticketClassName": "Floor B",
+            "maxQuantity": 4,
+            "bestSellingInSectionMessage": {
+                "message": "Fan favourite",
+                "disclaimer": "This section is in the top 10% of sections for this event when ranked based on a count of successful sales over the past 7 days on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 11,
+                    "listingNoteContentId": 1038686,
+                    "formattedListingNoteContent": "Includes VIP pass",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1277351,
+                    "formattedListingNoteDescription": "A VIP pass gives you great privileges that other ticket holders don't have!"
+                },
+                {
+                    "listingNoteId": 101,
+                    "listingNoteContentId": 1670088,
+                    "formattedListingNoteContent": "Meetup with Seller",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1670089,
+                    "formattedListingNoteDescription": "You will be required to meet your seller before the event and enter the event together."
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 1,
+                    "formattedListingNoteContent": "VIP packages",
+                    "displayOrder": 1,
+                    "showsRawNoteText": false
+                },
+                {
+                    "listingNoteBucketId": 25,
+                    "formattedListingNoteContent": "Meetup with Seller",
+                    "displayOrder": 25,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 101
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21686,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row 10",
+            "isSpeculativeRow": true,
+            "rawPrice": 62072,
+            "price": "TL62,072",
+            "formattedTotalPrice": "TL248,288",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "SGD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 408.0000,
+            "faceValueCurrencyCode": "SGD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/5204_725534/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "91 days ago",
+            "formattedDealScore": "6.2",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "zuvgCmQ7kcd7NySMK04eTtCMWpXjVSFIzHhUVx8QZpE%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-04T10:00:03.4330000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.9580667614936829",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12927714609,
+            "canBeRelisted": false,
+            "listingImpressionId": "9D40FDE5-0E41-46DC-B6D4-6315E6A3FF27",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12914062100,
+            "eventId": 161204250,
+            "section": "631",
+            "sectionId": 767802,
+            "sectionMapName": "631",
+            "sectionType": 2,
+            "row": "A",
+            "seat": "31_34",
+            "seatFromInternal": "31",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.775513769764238",
+                "seatQualityScore": "1.137189104"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "bestSellingInSectionMessage": {
+                "message": "Fan favourite",
+                "disclaimer": "This section has the highest count of successful sales for this event over the past 7 days on our site",
+                "hasValue": true
+            },
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 106,
+                    "listingNoteContentId": 1683691,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1683692,
+                    "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over."
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 106
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21607,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row A",
+            "isSpeculativeRow": true,
+            "rawPrice": 9532,
+            "price": "TL9,532",
+            "formattedTotalPrice": "TL38,128",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "GBP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 85.8700,
+            "faceValueCurrencyCode": "GBP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_767802/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "92 days ago",
+            "formattedDealScore": "9.8",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "qOpKMbbwFpwQ2aMvhACIsCJ6uLPp7Kzc9MxqnAqxu1M%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-03T07:22:16.1300000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.6992871165275574",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12914062100,
+            "canBeRelisted": false,
+            "listingImpressionId": "867461BA-EEFD-417F-8181-ACD8022628FC",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Hidden gem",
+                        "qualifier": "Fans haven't spotted this one yet",
+                        "disclaimer": "This section is among the bottom 25% of all sections for this event, based on the number of unique visits it received on our site in the past day.",
+                        "hasValue": true,
+                        "messageType": "HiddenGem"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12918031644,
+            "eventId": 161204250,
+            "section": "PA6",
+            "sectionId": 1214643,
+            "sectionMapName": "PA6",
+            "sectionType": 2,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 3,
+                "dealScore": "5.551492148045114",
+                "seatQualityScore": "2.043624161"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                3,
+                4
+            ],
+            "ticketClass": 7902,
+            "ticketClassName": "Floor A",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 11,
+                    "listingNoteContentId": 1038686,
+                    "formattedListingNoteContent": "Includes VIP pass",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1277351,
+                    "formattedListingNoteDescription": "A VIP pass gives you great privileges that other ticket holders don't have!"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 1,
+                    "formattedListingNoteContent": "VIP packages",
+                    "displayOrder": 1,
+                    "showsRawNoteText": false
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 1120609,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 67744,
+            "price": "TL67,744",
+            "formattedTotalPrice": "TL270,976",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "SGD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 408.0000,
+            "faceValueCurrencyCode": "SGD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/7902_1214643/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "91 days ago",
+            "formattedDealScore": "5.6",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "QA%2f41uetMqUxefoYHjgRLbEt6S1SvRMRaj2PnfgcbM0%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-03T17:06:16.7000000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.6716551780700684",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12918031644,
+            "canBeRelisted": false,
+            "listingImpressionId": "9EBC401F-1232-43B2-B7CC-3BA39B86EDCD",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12917962825,
+            "eventId": 161204250,
+            "section": "PC6",
+            "sectionId": 1733200,
+            "sectionMapName": "PC6",
+            "sectionType": 2,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 3,
+                "dealScore": "5.0940136408741",
+                "seatQualityScore": "1.894393999"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                3,
+                4
+            ],
+            "ticketClass": 7903,
+            "ticketClassName": "Floor C",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 11,
+                    "listingNoteContentId": 1038686,
+                    "formattedListingNoteContent": "Includes VIP pass",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1277351,
+                    "formattedListingNoteDescription": "A VIP pass gives you great privileges that other ticket holders don't have!"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 1,
+                    "formattedListingNoteContent": "VIP packages",
+                    "displayOrder": 1,
+                    "showsRawNoteText": false
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 2565517,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 72571,
+            "price": "TL72,571",
+            "formattedTotalPrice": "TL290,284",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "SGD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 408.0000,
+            "faceValueCurrencyCode": "SGD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/7903_1733200/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "91 days ago",
+            "formattedDealScore": "5.1",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "Zh%2bJ9B3oVVPjsfd8dzXecdl05d8Rqji%2bvGXrSYqfpes%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-03T17:02:58.9800000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.6196259260177612",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12917962825,
+            "canBeRelisted": false,
+            "listingImpressionId": "B2F56254-8CBD-4456-A4F9-A7AF3CEB56D2",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13552541666,
+            "eventId": 161204250,
+            "section": "632",
+            "sectionId": 767803,
+            "sectionMapName": "632",
+            "sectionType": 2,
+            "row": "C",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.553378603004395",
+                "seatQualityScore": "1.145479668"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 124,
+                    "listingNoteContentId": 1809869,
+                    "formattedListingNoteContent": "Under 16s accompanied by an adult",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1809870,
+                    "formattedListingNoteDescription": "Children under 16 must be accompanied by an adult to the event"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 16s accompanied by an adult",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 124
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21608,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row C",
+            "isSpeculativeRow": true,
+            "rawPrice": 10397,
+            "price": "TL10,397",
+            "formattedTotalPrice": "TL41,588",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 125.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_767803/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "31 days ago",
+            "formattedDealScore": "9.6",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "4JilMe0qpVaAs7CDCkGj%2bGHU%2by5xqBuXoy6wpXUH0zI%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-08-02T18:54:01.4800000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.5181843042373657",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13552541666,
+            "canBeRelisted": false,
+            "listingImpressionId": "DEF40755-02D0-4A53-B4F1-9380F107D778",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12913554585,
+            "eventId": 161204250,
+            "section": "645",
+            "sectionId": 767816,
+            "sectionMapName": "645",
+            "sectionType": 2,
+            "row": "B",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.61460002871347",
+                "seatQualityScore": "1.110935649"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 124,
+                    "listingNoteContentId": 1809869,
+                    "formattedListingNoteContent": "Under 16s accompanied by an adult",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1809870,
+                    "formattedListingNoteDescription": "Children under 16 must be accompanied by an adult to the event"
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 16s accompanied by an adult",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 124
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21627,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row B",
+            "isSpeculativeRow": true,
+            "rawPrice": 9875,
+            "price": "TL9,875",
+            "formattedTotalPrice": "TL39,500",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 125.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_767816/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "92 days ago",
+            "formattedDealScore": "9.6",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "W53hjUetzP6uJ7w1bJhy2iuoAm9zn8bwnLbSYSZU1fo%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-03T05:57:23.2570000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.47914138436317444",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12913554585,
+            "canBeRelisted": false,
+            "listingImpressionId": "E66CE3E8-AEB8-4472-864B-DD3D58AEE1F7",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "91 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13087197386,
+            "eventId": 161204250,
+            "section": "641",
+            "sectionId": 767812,
+            "sectionMapName": "641",
+            "sectionType": 2,
+            "row": "L",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.233309317362618",
+                "seatQualityScore": "1.110935649"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 4 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21623,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row L",
+            "isSpeculativeRow": true,
+            "rawPrice": 11201,
+            "price": "TL11,201",
+            "formattedTotalPrice": "TL44,804",
+            "ticketTypeId": 11,
+            "ticketTypeName": "Mobile ticket",
+            "ticketTypeGroupId": 4,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 140.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_767812/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "74 days ago",
+            "formattedDealScore": "9.2",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "IkPCBJpEkhRGj4wTNP1lFqmRDMzoS200SNB%2f%2beCrFDk%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-20T16:51:06.7200000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.4756690263748169",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13087197386,
+            "canBeRelisted": false,
+            "listingImpressionId": "0F3464CF-3665-4358-9DE4-6D3FCFD4FBA1",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Hidden gem",
+                        "qualifier": "Fans haven't spotted this one yet",
+                        "disclaimer": "This section is among the bottom 25% of all sections for this event, based on the number of unique visits it received on our site in the past day.",
+                        "hasValue": true,
+                        "messageType": "HiddenGem"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13167533305,
+            "eventId": 161204250,
+            "section": "611",
+            "sectionId": 725630,
+            "sectionMapName": "611",
+            "sectionType": 2,
+            "row": "D",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 5,
+                "dealScore": "9.089695241357369",
+                "seatQualityScore": "1.180023687"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                4
+            ],
+            "ticketClass": 1219,
+            "ticketClassName": "Level 600",
+            "maxQuantity": 4,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 21591,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row D",
+            "isSpeculativeRow": true,
+            "rawPrice": 12418,
+            "price": "TL12,418",
+            "formattedTotalPrice": "TL49,672",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "PHP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 178.0000,
+            "faceValueCurrencyCode": "PHP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/820110/1219_725630/0.jpg?im=Resize=(500,271)&v=220",
+            "formattedActiveSince": "67 days ago",
+            "formattedDealScore": "9.1",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "4N42p1%2bgbaCRcTPNVVj6L%2bMpgxIjLJC%2fiQOR8RMheJo%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-27T17:40:09.3130000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "0.46677666902542114",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13167533305,
+            "canBeRelisted": false,
+            "listingImpressionId": "6BCC2A98-39AF-41F6-90C1-5A21474127FD",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Amazing Value",
+                        "qualifier": "Based on price, view, seat quality and more",
+                        "hasValue": true,
+                        "messageType": "ValueBased"
+                    },
+                    {
+                        "message": "Hidden gem",
+                        "qualifier": "Fans haven't spotted this one yet",
+                        "disclaimer": "This section is among the bottom 25% of all sections for this event, based on the number of unique visits it received on our site in the past day.",
+                        "hasValue": true,
+                        "messageType": "HiddenGem"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        }
+    ],
+    "quantity": 4,
+    "isInitialQuantityChange": false,
+    "sortBy": "RECOMMENDED",
+    "sections": "",
+    "venueConfigId": 0,
+    "sectionIds": [],
+    "seats": "",
+    "rows": "",
+    "ticketClasses": "",
+    "rowIds": [],
+    "seatIds": [],
+    "ticketClassIds": [],
+    "priceRange": "0,100",
+    "listingNotes": "",
+    "sortDirection": 1,
+    "listingNoteIds": [],
+    "ticketTypeGroups": "",
+    "ticketTypeGroupIds": [],
+    "inventoryUpdates": {},
+    "priceOption": "",
+    "sectionViews": 0,
+    "estimatedFees": true,
+    "instantDelivery": false,
+    "favorites": false,
+    "newListingsOnly": false,
+    "priceDropListingsOnly": false,
+    "priceDropSeenListings": {},
+    "betterValueTickets": true,
+    "sellerAllListingHidden": false,
+    "sellerSomeListingHidden": false,
+    "sellerTotalListings": 0,
+    "sellerListingHiddenPreUploadable": false,
+    "minPrice": 8699,
+    "maxPrice": 364943,
+    "averagePrice": 0,
+    "gridMinPrice": 0,
+    "gridMaxPrice": 0,
+    "minPriceWithFilters": 0,
+    "maxPriceWithFilters": 0,
+    "cheapestFeatureIdsForQty": [
+        "1219_767815",
+        "1219_767815_21626"
+    ],
+    "formattedMinPrice": "TL8,699.00",
+    "formattedMaxPrice": "TL364,943.00",
+    "highPricePercentage": "100",
+    "lowPrice": "8699",
+    "highPrice": "364943",
+    "xTicketsAtCheapestPrice": 4,
+    "eventId": 161204250,
+    "isGeneralAdmissionOnly": false,
+    "isParkingEvent": false,
+    "hasSeatQualityScore": true,
+    "sellerListingNotes": [
+        {
+            "listingNoteId": -2,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Front row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -3,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Second row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -4,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Third row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 106,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Under 15s accompanied by an adult",
+            "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 124,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Under 16s accompanied by an adult",
+            "formattedListingNoteDescription": "Children under 16 must be accompanied by an adult to the event",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 170,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "No Children under 3",
+            "formattedListingNoteDescription": "No children under the age of three, including babies in arms. Late seating and re-entry at discretion of management.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 87,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "No Under 14s",
+            "formattedListingNoteDescription": "No one under the age of 14 years old are allowed to use these tickets to access the event",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 102,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Resale not allowed",
+            "formattedListingNoteDescription": "Resale of these tickets is not allowed by the event organiser, and anyone found to be reselling these tickets risks being turned away from the event.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2243,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Full view of stage",
+            "formattedListingNoteDescription": "Full view of stage",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 105,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "No Under 16s",
+            "formattedListingNoteDescription": "Under 16s are not permitted to use these tickets",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2249,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Reserved Seating",
+            "formattedListingNoteDescription": "Reserved Seating",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2024,
+            "listingNoteTypeId": 6,
+            "formattedListingNoteContent": "Aisle seat",
+            "formattedListingNoteDescription": "Aisle seat",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 101,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Meetup with Seller",
+            "formattedListingNoteDescription": "You will be required to meet your seller before the event and enter the event together.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 11,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Includes VIP pass",
+            "formattedListingNoteDescription": "A VIP pass gives you great privileges that other ticket holders don't have!",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2239,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "4 person box",
+            "formattedListingNoteDescription": "4 person box",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1704,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "18+ if accompanied by adult",
+            "formattedListingNoteDescription": "18 and over event if accompanied by 21 and over",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2161,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "1.1 miles from venue",
+            "formattedListingNoteDescription": "1.1 miles from venue",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1012,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Early Access",
+            "formattedListingNoteDescription": "Early Access",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 567,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "VIP Package",
+            "formattedListingNoteDescription": "VIP Package",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 588,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Soundcheck Package",
+            "formattedListingNoteDescription": "Soundcheck Package",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2233,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Premium floor seating",
+            "formattedListingNoteDescription": "Premium floor seating",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2246,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "VIP Experience",
+            "formattedListingNoteDescription": "VIP Experience",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 74,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Over 18 Ticket",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 93,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Access to VIP Lounge",
+            "formattedListingNoteDescription": "Included with the ticket is access to the VIP lounge in the venue.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1538,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Early VIP Entrance",
+            "formattedListingNoteDescription": "Early VIP Entrance",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 10,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Aisle seat",
+            "formattedListingNoteDescription": "Aisle seats mean quick and easy access to your seats, as these are close to the walkway.",
+            "hasAvailableListings": false
+        }
+    ],
+    "totalFilteredListings": 162,
+    "ticketsLeftForEventMessage": {
+        "message": "40 tickets remaining for this event matching your filters",
+        "hasValue": true,
+        "featureTrackingKey": "0c43b47d-8f91-4f1a-bd40-3d6215a9cd46"
+    },
+    "excludeSoldListings": false,
+    "removeObstructedView": false,
+    "hasFlexiblePricing": false,
+    "hasFlashSaleCarousel": false,
+    "venueMapData": {
+        "sectionPopupData": {
+            "1219_767815": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_767815_21626",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 8995,
+                "formattedMinPrice": "TL8,995",
+                "rawMinPriceDealScore": "9.944074038773945",
+                "rawSeatQualityScore": "1.145479668",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 100008995,
+                "popupCategory": "hiddenGem",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13009182936
+            },
+            "1219_725625": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "1219_725625_21586",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 9243,
+                "formattedMinPrice": "TL9,243",
+                "rawMinPriceDealScore": "9.875082375731845",
+                "rawSeatQualityScore": "1.145479668",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500009243,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914370253
+            },
+            "1219_767802": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "1219_767802_21607",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 9532,
+                "formattedMinPrice": "TL9,532",
+                "rawMinPriceDealScore": "9.775513769764238",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500009532,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914062100
+            },
+            "1219_767816": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_767816_21627",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 9875,
+                "formattedMinPrice": "TL9,875",
+                "rawMinPriceDealScore": "9.61460002871347",
+                "rawSeatQualityScore": "1.110935649",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500009875,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913554585
+            },
+            "1219_767803": {
+                "isOneListingLeftSection": false,
+                "rowText": "C",
+                "sourceRowKey": "1219_767803_21608",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 10397,
+                "formattedMinPrice": "TL10,397",
+                "rawMinPriceDealScore": "9.553378603004395",
+                "rawSeatQualityScore": "1.145479668",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010397,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13552541666
+            },
+            "1219_725626": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_725626_21587",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 10397,
+                "formattedMinPrice": "TL10,397",
+                "rawMinPriceDealScore": "9.518280339179165",
+                "rawSeatQualityScore": "1.131662061",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010397,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914561779
+            },
+            "1219_725634": {
+                "isOneListingLeftSection": false,
+                "rowText": "G",
+                "sourceRowKey": "1219_725634_21601",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 10759,
+                "formattedMinPrice": "TL10,759",
+                "rawMinPriceDealScore": "8.447999362838546",
+                "rawSeatQualityScore": "0.8530953558",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400010759,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13552588705
+            },
+            "1219_725628": {
+                "isOneListingLeftSection": false,
+                "rowText": "F",
+                "sourceRowKey": "1219_725628_21589",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 10961,
+                "formattedMinPrice": "TL10,961",
+                "rawMinPriceDealScore": "8.004501970994053",
+                "rawSeatQualityScore": "0.7862437306",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700010961,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13819009448
+            },
+            "1219_725639": {
+                "isOneListingLeftSection": false,
+                "rowText": "F",
+                "sourceRowKey": "1219_725639_21606",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 10961,
+                "formattedMinPrice": "TL10,961",
+                "rawMinPriceDealScore": "9.642755347360035",
+                "rawSeatQualityScore": "1.247729964",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010961,
+                "popupValue": "10",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13819333717
+            },
+            "1219_725629": {
+                "isOneListingLeftSection": false,
+                "rowText": "D",
+                "sourceRowKey": "1219_725629_21590",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 10961,
+                "formattedMinPrice": "TL10,961",
+                "rawMinPriceDealScore": "9.37399076900343",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010961,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13818940595
+            },
+            "1219_767814": {
+                "isOneListingLeftSection": false,
+                "rowText": "F",
+                "sourceRowKey": "1219_767814_21625",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 10961,
+                "formattedMinPrice": "TL10,961",
+                "rawMinPriceDealScore": "9.340448849909327",
+                "rawSeatQualityScore": "1.124753257",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010961,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13818965359
+            },
+            "1219_767813": {
+                "isOneListingLeftSection": false,
+                "rowText": "C",
+                "sourceRowKey": "1219_767813_21624",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 10961,
+                "formattedMinPrice": "TL10,961",
+                "rawMinPriceDealScore": "9.190249828287529",
+                "rawSeatQualityScore": "1.072246348",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500010961,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13819226432
+            },
+            "1219_767805": {
+                "isOneListingLeftSection": false,
+                "rowText": "R",
+                "sourceRowKey": "1219_767805_21610",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 11040,
+                "formattedMinPrice": "TL11,040",
+                "rawMinPriceDealScore": "7.9859754559065195",
+                "rawSeatQualityScore": "0.7888459604",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400011040,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13219784371
+            },
+            "1219_767812": {
+                "isOneListingLeftSection": false,
+                "rowText": "L",
+                "sourceRowKey": "1219_767812_21623",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 11201,
+                "formattedMinPrice": "TL11,201",
+                "rawMinPriceDealScore": "9.233309317362618",
+                "rawSeatQualityScore": "1.110935649",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500011201,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13087197386
+            },
+            "1219_767811": {
+                "isOneListingLeftSection": false,
+                "rowText": "W",
+                "sourceRowKey": "1219_767811_21622",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 11205,
+                "formattedMinPrice": "TL11,205",
+                "rawMinPriceDealScore": "9.400475985199062",
+                "rawSeatQualityScore": "1.173114884",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500011205,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13220043325
+            },
+            "1219_767807": {
+                "isOneListingLeftSection": false,
+                "rowText": "F",
+                "sourceRowKey": "1219_767807_21612",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 11409,
+                "formattedMinPrice": "TL11,409",
+                "rawMinPriceDealScore": "9.384095786175278",
+                "rawSeatQualityScore": "1.188314252",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500011409,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13645801235
+            },
+            "782_767785": {
+                "isOneListingLeftSection": false,
+                "rowText": "E",
+                "sourceRowKey": "782_767785_21584",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12080,
+                "formattedMinPrice": "TL12,080",
+                "rawMinPriceDealScore": "8.177994558381076",
+                "rawSeatQualityScore": "0.9013649555",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700012080,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13697565906
+            },
+            "1219_725636": {
+                "isOneListingLeftSection": false,
+                "rowText": "R",
+                "sourceRowKey": "1219_725636_21603",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 12084,
+                "formattedMinPrice": "TL12,084",
+                "rawMinPriceDealScore": "8.979629116236154",
+                "rawSeatQualityScore": "1.110935649",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400012084,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12940124832
+            },
+            "782_725617": {
+                "isOneListingLeftSection": false,
+                "rowText": "E",
+                "sourceRowKey": "782_725617_21540",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12090,
+                "formattedMinPrice": "TL12,090",
+                "rawMinPriceDealScore": "9.081085112957826",
+                "rawSeatQualityScore": "1.145479668",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500012090,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13697565412
+            },
+            "782_725619": {
+                "isOneListingLeftSection": false,
+                "rowText": "L",
+                "sourceRowKey": "782_725619_21560",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12108,
+                "formattedMinPrice": "TL12,108",
+                "rawMinPriceDealScore": "7.891804995080852",
+                "rawSeatQualityScore": "0.8490867917",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700012108,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914919330
+            },
+            "1219_725635": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "1219_725635_21602",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12229,
+                "formattedMinPrice": "TL12,229",
+                "rawMinPriceDealScore": "8.812799609359296",
+                "rawSeatQualityScore": "1.072246348",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700012229,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925537475
+            },
+            "1219_725630": {
+                "isOneListingLeftSection": false,
+                "rowText": "D",
+                "sourceRowKey": "1219_725630_21591",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 12418,
+                "formattedMinPrice": "TL12,418",
+                "rawMinPriceDealScore": "9.089695241357369",
+                "rawSeatQualityScore": "1.180023687",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 500012418,
+                "popupValue": "9",
+                "popupCategory": "amazingDeal",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13167533305
+            },
+            "782_725604": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "782_725604_21542",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12673,
+                "formattedMinPrice": "TL12,673",
+                "rawMinPriceDealScore": "7.525542516202434",
+                "rawSeatQualityScore": "0.8256920817",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700012673,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13492227093
+            },
+            "782_679029": {
+                "isOneListingLeftSection": false,
+                "rowText": "L",
+                "sourceRowKey": "782_679029_21567",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 12843,
+                "formattedMinPrice": "TL12,843",
+                "rawMinPriceDealScore": "7.395602128866886",
+                "rawSeatQualityScore": "0.8158750592",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700012843,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12926408738
+            },
+            "1219_767810": {
+                "isOneListingLeftSection": false,
+                "rowText": "N",
+                "sourceRowKey": "1219_767810_21619",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 12972,
+                "formattedMinPrice": "TL12,972",
+                "rawMinPriceDealScore": "7.768869269479158",
+                "rawSeatQualityScore": "0.8875641607",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400012972,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13646079899
+            },
+            "1219_725631": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_725631_21592",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 13100,
+                "formattedMinPrice": "TL13,100",
+                "rawMinPriceDealScore": "8.197798483928699",
+                "rawSeatQualityScore": "0.9828465634",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400013100,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13085766308
+            },
+            "782_767786": {
+                "isOneListingLeftSection": false,
+                "rowText": "D",
+                "sourceRowKey": "782_767786_21585",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 13542,
+                "formattedMinPrice": "TL13,542",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "0.7972853585",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700013542,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12949334700
+            },
+            "1219_767808": {
+                "isOneListingLeftSection": false,
+                "rowText": "V",
+                "sourceRowKey": "1219_767808_21613",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 13934,
+                "formattedMinPrice": "TL13,934",
+                "rawMinPriceDealScore": "8.90488626971543",
+                "rawSeatQualityScore": "1.256020529",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400013934,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925817914
+            },
+            "1219_767804": {
+                "isOneListingLeftSection": false,
+                "rowText": "E",
+                "sourceRowKey": "1219_767804_21609",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 14029,
+                "formattedMinPrice": "TL14,029",
+                "rawMinPriceDealScore": "8.512122404061069",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 600014029,
+                "popupCategory": "bestSelling",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12941187547
+            },
+            "1219_725632": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_725632_21595",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 14382,
+                "formattedMinPrice": "TL14,382",
+                "rawMinPriceDealScore": "7.911386595793022",
+                "rawSeatQualityScore": "1.014852058",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700014382,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13520843085
+            },
+            "520_767692": {
+                "isOneListingLeftSection": false,
+                "rowText": "N",
+                "sourceRowKey": "520_767692_21487",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 14429,
+                "formattedMinPrice": "TL14,429",
+                "rawMinPriceDealScore": "7.84236224484378",
+                "rawSeatQualityScore": "1.003626462",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400014429,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12965329574
+            },
+            "782_725618": {
+                "isOneListingLeftSection": false,
+                "rowText": "L",
+                "sourceRowKey": "782_725618_21559",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 15366,
+                "formattedMinPrice": "TL15,366",
+                "rawMinPriceDealScore": "6.867172032338505",
+                "rawSeatQualityScore": "0.8332365695",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400015366,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925746085
+            },
+            "520_1390240": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_1390240_1301464",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 15409,
+                "formattedMinPrice": "TL15,409",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "0.89944678",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400015409,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13172433913
+            },
+            "1219_767806": {
+                "isOneListingLeftSection": false,
+                "rowText": "B",
+                "sourceRowKey": "1219_767806_21611",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 15598,
+                "formattedMinPrice": "TL15,598",
+                "rawMinPriceDealScore": "7.724410218549227",
+                "rawSeatQualityScore": "1.059810501",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700015598,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13699222618
+            },
+            "520_725562": {
+                "isOneListingLeftSection": false,
+                "rowText": "R",
+                "sourceRowKey": "520_725562_21440",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 15686,
+                "formattedMinPrice": "TL15,686",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "0.9077965681",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400015686,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914844897
+            },
+            "782_767783": {
+                "isOneListingLeftSection": false,
+                "rowText": "E",
+                "sourceRowKey": "782_767783_21582",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 15714,
+                "formattedMinPrice": "TL15,714",
+                "rawMinPriceDealScore": "6.851168857426944",
+                "rawSeatQualityScore": "0.8439454676",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700015714,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13278566616
+            },
+            "520_725561": {
+                "isOneListingLeftSection": false,
+                "rowText": "W",
+                "sourceRowKey": "520_725561_21439",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 15744,
+                "formattedMinPrice": "TL15,744",
+                "rawMinPriceDealScore": "8.21522201105297",
+                "rawSeatQualityScore": "1.188314252",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400015744,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914876002
+            },
+            "1246_830174": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "1246_830174_21662",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 15837,
+                "formattedMinPrice": "TL15,837",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700015837,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13051407703
+            },
+            "1219_725638": {
+                "isOneListingLeftSection": false,
+                "rowText": "C",
+                "sourceRowKey": "1219_725638_21605",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 16178,
+                "formattedMinPrice": "TL16,178",
+                "rawMinPriceDealScore": "7.921477808561797",
+                "rawSeatQualityScore": "1.145479668",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400016178,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913359254
+            },
+            "782_725622": {
+                "isOneListingLeftSection": false,
+                "rowText": "T",
+                "sourceRowKey": "782_725622_21563",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 16730,
+                "formattedMinPrice": "TL16,730",
+                "rawMinPriceDealScore": "6.551544866110395",
+                "rawSeatQualityScore": "0.7599232716",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400016730,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13040349754
+            },
+            "782_679026": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "782_679026_21566",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 17017,
+                "formattedMinPrice": "TL17,017",
+                "rawMinPriceDealScore": "6.4940876751239465",
+                "rawSeatQualityScore": "0.7508014163",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700017017,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12918236019
+            },
+            "1219_1177966": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "1219_1177966_982142",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 17558,
+                "formattedMinPrice": "TL17,558",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700017558,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913383270
+            },
+            "520_767693": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_767693_21488",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 17721,
+                "formattedMinPrice": "TL17,721",
+                "rawMinPriceDealScore": "6.683722504801833",
+                "rawSeatQualityScore": "0.8644116932",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400017721,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13172446702
+            },
+            "782_767784": {
+                "isOneListingLeftSection": false,
+                "rowText": "F",
+                "sourceRowKey": "782_767784_21583",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 18321,
+                "formattedMinPrice": "TL18,321",
+                "rawMinPriceDealScore": "6.497305028802313",
+                "rawSeatQualityScore": "0.8101609209",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700018321,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13757829979
+            },
+            "5204_1866231": {
+                "isOneListingLeftSection": false,
+                "rowText": "8",
+                "sourceRowKey": "5204_1866231_3006268",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 20146,
+                "formattedMinPrice": "TL20,146",
+                "rawMinPriceDealScore": "7.92449837824451",
+                "rawSeatQualityScore": "1.430122385",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700020146,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13671011117
+            },
+            "520_725559": {
+                "isOneListingLeftSection": false,
+                "rowText": "T",
+                "sourceRowKey": "520_725559_21437",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 20159,
+                "formattedMinPrice": "TL20,159",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "1.188314252",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400020159,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914219515
+            },
+            "520_725584": {
+                "isOneListingLeftSection": false,
+                "rowText": "U",
+                "sourceRowKey": "520_725584_21491",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 20159,
+                "formattedMinPrice": "TL20,159",
+                "rawMinPriceDealScore": "6.4093420617296175",
+                "rawSeatQualityScore": "0.8543949559",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700020159,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914133253
+            },
+            "520_725558": {
+                "isOneListingLeftSection": false,
+                "rowText": "W",
+                "sourceRowKey": "520_725558_21436",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 20159,
+                "formattedMinPrice": "TL20,159",
+                "rawMinPriceDealScore": "6.926071305364141",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400020159,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914180411
+            },
+            "520_767695": {
+                "isOneListingLeftSection": false,
+                "rowText": "Z",
+                "sourceRowKey": "520_767695_21490",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 20783,
+                "formattedMinPrice": "TL20,783",
+                "rawMinPriceDealScore": "6.4374939066971555",
+                "rawSeatQualityScore": "0.8931961152",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400020783,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914730814
+            },
+            "10397_2408970": {
+                "isOneListingLeftSection": false,
+                "rowText": "8",
+                "sourceRowKey": "10397_2408970_4786431",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 20833,
+                "formattedMinPrice": "TL20,833",
+                "rawMinPriceDealScore": "7.690359383694386",
+                "rawSeatQualityScore": "1.409395973",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400020833,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12940117985
+            },
+            "782_679027": {
+                "isOneListingLeftSection": false,
+                "rowText": "V",
+                "sourceRowKey": "782_679027_21569",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 21208,
+                "formattedMinPrice": "TL21,208",
+                "rawMinPriceDealScore": "6.844212215808744",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700021208,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950765669
+            },
+            "10397_1871831": {
+                "isOneListingLeftSection": false,
+                "rowText": "12",
+                "sourceRowKey": "10397_1871831_3021933",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 21641,
+                "formattedMinPrice": "TL21,641",
+                "rawMinPriceDealScore": "8.8252479275138",
+                "rawSeatQualityScore": "1.915120411",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 600021641,
+                "popupCategory": "bestSelling",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12926823975
+            },
+            "782_725612": {
+                "isOneListingLeftSection": false,
+                "rowText": "N",
+                "sourceRowKey": "782_725612_21550",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 21883,
+                "formattedMinPrice": "TL21,883",
+                "rawMinPriceDealScore": "6.493817129343718",
+                "rawSeatQualityScore": "0.9673966131",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700021883,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13408601561
+            },
+            "520_679020": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_679020_21470",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 21971,
+                "formattedMinPrice": "TL21,971",
+                "rawMinPriceDealScore": "6.8367376390471195",
+                "rawSeatQualityScore": "1.173114884",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400021971,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13172446719
+            },
+            "5204_1866232": {
+                "isOneListingLeftSection": false,
+                "rowText": "8",
+                "sourceRowKey": "5204_1866232_3006269",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 22426,
+                "formattedMinPrice": "TL22,426",
+                "rawMinPriceDealScore": "7.3497779246571575",
+                "rawSeatQualityScore": "1.420450059",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700022426,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950767242
+            },
+            "1245_830173": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "1245_830173_21661",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 22572,
+                "formattedMinPrice": "TL22,572",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700022572,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13016062659
+            },
+            "10397_1871830": {
+                "isOneListingLeftSection": false,
+                "rowText": "12",
+                "sourceRowKey": "10397_1871830_3021932",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 22843,
+                "formattedMinPrice": "TL22,843",
+                "rawMinPriceDealScore": "8.438011297889652",
+                "rawSeatQualityScore": "1.821160679",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400022843,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12938924666
+            },
+            "520_1929950": {
+                "isOneListingLeftSection": false,
+                "rowText": "BB",
+                "sourceRowKey": "520_1929950_3193719",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 24104,
+                "formattedMinPrice": "TL24,104",
+                "rawMinPriceDealScore": "6.167112212905019",
+                "rawSeatQualityScore": "0.9161386575",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700024104,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950793289
+            },
+            "520_725579": {
+                "isOneListingLeftSection": false,
+                "rowText": "DD",
+                "sourceRowKey": "520_725579_21463",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 24104,
+                "formattedMinPrice": "TL24,104",
+                "rawMinPriceDealScore": "6.020898155060353",
+                "rawSeatQualityScore": "0.8618266143",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700024104,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950764331
+            },
+            "520_767694": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "520_767694_21489",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 24960,
+                "formattedMinPrice": "TL24,960",
+                "rawMinPriceDealScore": "5.921765938849994",
+                "rawSeatQualityScore": "0.8581525226",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700024960,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13699204007
+            },
+            "520_767691": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "520_767691_21486",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 25034,
+                "formattedMinPrice": "TL25,034",
+                "rawMinPriceDealScore": "5.993487131320075",
+                "rawSeatQualityScore": "0.8854549231",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700025034,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913291191
+            },
+            "520_725582": {
+                "isOneListingLeftSection": false,
+                "rowText": "S",
+                "sourceRowKey": "520_725582_21466",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 25478,
+                "formattedMinPrice": "TL25,478",
+                "rawMinPriceDealScore": "6.5825489728942115",
+                "rawSeatQualityScore": "1.180023687",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700025478,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12947791503
+            },
+            "7902_2408972": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "7902_2408972_4786433",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 26228,
+                "formattedMinPrice": "TL26,228",
+                "rawMinPriceDealScore": "8.238041410288616",
+                "rawSeatQualityScore": "1.998026056",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400026228,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12939685637
+            },
+            "520_679019": {
+                "isOneListingLeftSection": false,
+                "rowText": "W",
+                "sourceRowKey": "520_679019_21471",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 27899,
+                "formattedMinPrice": "TL27,899",
+                "rawMinPriceDealScore": "5.931872868786403",
+                "rawSeatQualityScore": "0.9636774904",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700027899,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913845634
+            },
+            "7903_2408974": {
+                "isOneListingLeftSection": false,
+                "rowText": "11",
+                "sourceRowKey": "7903_2408974_4786435",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 27966,
+                "formattedMinPrice": "TL27,966",
+                "rawMinPriceDealScore": "7.944095230584949",
+                "rawSeatQualityScore": "1.998026056",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400027966,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13394627956
+            },
+            "520_679024": {
+                "isOneListingLeftSection": false,
+                "rowText": "J",
+                "sourceRowKey": "520_679024_21459",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 28283,
+                "formattedMinPrice": "TL28,283",
+                "rawMinPriceDealScore": "6.021155624876411",
+                "rawSeatQualityScore": "1.012366194",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700028283,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12916509268
+            },
+            "7902_1214646": {
+                "isOneListingLeftSection": false,
+                "rowText": "11",
+                "sourceRowKey": "7902_1214646_1120612",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 28400,
+                "formattedMinPrice": "TL28,400",
+                "rawMinPriceDealScore": "7.870690313507824",
+                "rawSeatQualityScore": "1.998026056",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400028400,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950767011
+            },
+            "520_725566": {
+                "isOneListingLeftSection": false,
+                "rowText": "FF",
+                "sourceRowKey": "520_725566_21447",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 29052,
+                "formattedMinPrice": "TL29,052",
+                "rawMinPriceDealScore": "6.3072892150432995",
+                "rawSeatQualityScore": "1.176546197",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700029052,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13394634035
+            },
+            "520_767686": {
+                "isOneListingLeftSection": false,
+                "rowText": "V",
+                "sourceRowKey": "520_767686_21481",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 29221,
+                "formattedMinPrice": "TL29,221",
+                "rawMinPriceDealScore": "6.57316255755006",
+                "rawSeatQualityScore": "1.347819111",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400029221,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925188017
+            },
+            "520_1390238": {
+                "isOneListingLeftSection": false,
+                "rowText": "V",
+                "sourceRowKey": "520_1390238_1301462",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 29293,
+                "formattedMinPrice": "TL29,293",
+                "rawMinPriceDealScore": "5.616827020550288",
+                "rawSeatQualityScore": "0.9010635415",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700029293,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13523820204
+            },
+            "7903_2274318": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "7903_2274318_4515666",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 29704,
+                "formattedMinPrice": "TL29,704",
+                "rawMinPriceDealScore": "7.817163710567579",
+                "rawSeatQualityScore": "2.067114094",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700029704,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13192807160
+            },
+            "10397_1975591": {
+                "isOneListingLeftSection": false,
+                "rowText": "16",
+                "sourceRowKey": "10397_1975591_3296099",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 29704,
+                "formattedMinPrice": "TL29,704",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "1.721673904",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700029704,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13083516370
+            },
+            "7903_2408975": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "7903_2408975_4786436",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 30790,
+                "formattedMinPrice": "TL30,790",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "1.80457955",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400030790,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12939824889
+            },
+            "520_725577": {
+                "isOneListingLeftSection": false,
+                "rowText": "K",
+                "sourceRowKey": "520_725577_21461",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 31408,
+                "formattedMinPrice": "TL31,408",
+                "rawMinPriceDealScore": "5.518265886583436",
+                "rawSeatQualityScore": "0.9343225313",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700031408,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12916555693
+            },
+            "5204_1214649": {
+                "isOneListingLeftSection": false,
+                "rowText": "15",
+                "sourceRowKey": "5204_1214649_1120615",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 31804,
+                "formattedMinPrice": "TL31,804",
+                "rawMinPriceDealScore": "7.063157537730171",
+                "rawSeatQualityScore": "1.915120411",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700031804,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925072911
+            },
+            "520_1929949": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_1929949_3193718",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 32204,
+                "formattedMinPrice": "TL32,204",
+                "rawMinPriceDealScore": "5.2789343165856994",
+                "rawSeatQualityScore": "0.8866582287",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700032204,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13172446706
+            },
+            "10397_1975593": {
+                "isOneListingLeftSection": false,
+                "rowText": "15",
+                "sourceRowKey": "10397_1975593_3296101",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 32253,
+                "formattedMinPrice": "TL32,253",
+                "rawMinPriceDealScore": "6.481565114620263",
+                "rawSeatQualityScore": "1.420450059",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 600032253,
+                "popupCategory": "bestSelling",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12947791378
+            },
+            "520_767683": {
+                "isOneListingLeftSection": false,
+                "rowText": "K",
+                "sourceRowKey": "520_767683_21478",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 32578,
+                "formattedMinPrice": "TL32,578",
+                "rawMinPriceDealScore": "6.321954869803791",
+                "rawSeatQualityScore": "1.329054823",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400032578,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925282196
+            },
+            "520_725573": {
+                "isOneListingLeftSection": false,
+                "rowText": "EE",
+                "sourceRowKey": "520_725573_21454",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 33373,
+                "formattedMinPrice": "TL33,373",
+                "rawMinPriceDealScore": "6.219762265061304",
+                "rawSeatQualityScore": "1.300280252",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400033373,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13408583298
+            },
+            "5204_1214650": {
+                "isOneListingLeftSection": false,
+                "rowText": "17",
+                "sourceRowKey": "5204_1214650_1120616",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 33759,
+                "formattedMinPrice": "TL33,759",
+                "rawMinPriceDealScore": "6.754834251558214",
+                "rawSeatQualityScore": "1.721673904",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700033759,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12950767804
+            },
+            "5204_1214647": {
+                "isOneListingLeftSection": false,
+                "rowText": "8",
+                "sourceRowKey": "5204_1214647_1120613",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 34383,
+                "formattedMinPrice": "TL34,383",
+                "rawMinPriceDealScore": "6.819019261303392",
+                "rawSeatQualityScore": "1.821160679",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400034383,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12953002342
+            },
+            "7902_1866230": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "7902_1866230_3006267",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 34917,
+                "formattedMinPrice": "TL34,917",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "2.067114094",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700034917,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914225011
+            },
+            "10397_1975590": {
+                "isOneListingLeftSection": false,
+                "rowText": "7",
+                "sourceRowKey": "10397_1975590_3296098",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 35158,
+                "formattedMinPrice": "TL35,158",
+                "rawMinPriceDealScore": "6.8649646018893264",
+                "rawSeatQualityScore": "1.915120411",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 700035158,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12912931755
+            },
+            "7902_1315071": {
+                "isOneListingLeftSection": false,
+                "rowText": "16",
+                "sourceRowKey": "7902_1315071_1226796",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 35783,
+                "formattedMinPrice": "TL35,783",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "2.067114094",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700035783,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12939172115
+            },
+            "10397_1975592": {
+                "isOneListingLeftSection": false,
+                "rowText": "14",
+                "sourceRowKey": "10397_1975592_3296100",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 37082,
+                "formattedMinPrice": "TL37,082",
+                "rawMinPriceDealScore": "6.161669812826105",
+                "rawSeatQualityScore": "1.409395973",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700037082,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13349000632
+            },
+            "520_725571": {
+                "isOneListingLeftSection": false,
+                "rowText": "Z",
+                "sourceRowKey": "520_725571_21452",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 39262,
+                "formattedMinPrice": "TL39,262",
+                "rawMinPriceDealScore": "5.89702771221047",
+                "rawSeatQualityScore": "1.340112792",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700039262,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12925808978
+            },
+            "7902_893751": {
+                "isOneListingLeftSection": false,
+                "rowText": "14",
+                "sourceRowKey": "7902_893751_21681",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 40460,
+                "formattedMinPrice": "TL40,460",
+                "rawMinPriceDealScore": "7.249301074356864",
+                "rawSeatQualityScore": "2.523095144",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400040460,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12924896512
+            },
+            "7902_1214642": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "7902_1214642_1120608",
+                "count": 4,
+                "ticketCount": 16,
+                "rawMinPrice": 42830,
+                "formattedMinPrice": "TL42,830",
+                "rawMinPriceDealScore": "7.668113936094143",
+                "rawSeatQualityScore": "2.896170549",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400042830,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12952975177
+            },
+            "520_725572": {
+                "isOneListingLeftSection": false,
+                "rowText": "CC",
+                "sourceRowKey": "520_725572_21453",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 43027,
+                "formattedMinPrice": "TL43,027",
+                "rawMinPriceDealScore": "5.656088616472951",
+                "rawSeatQualityScore": "1.344131026",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700043027,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13408583296
+            },
+            "7903_1315073": {
+                "isOneListingLeftSection": false,
+                "rowText": "14",
+                "sourceRowKey": "7903_1315073_1226798",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 45779,
+                "formattedMinPrice": "TL45,779",
+                "rawMinPriceDealScore": "6.9",
+                "rawSeatQualityScore": "2.648835373",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 700045779,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12912984008
+            },
+            "520_767688": {
+                "isOneListingLeftSection": false,
+                "rowText": "BB",
+                "sourceRowKey": "520_767688_21483",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 48434,
+                "formattedMinPrice": "TL48,434",
+                "rawMinPriceDealScore": "4.893412824024242",
+                "rawSeatQualityScore": "1.175400666",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700048434,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12932486413
+            },
+            "7903_893759": {
+                "isOneListingLeftSection": false,
+                "rowText": "9",
+                "sourceRowKey": "7903_893759_21693",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 50476,
+                "formattedMinPrice": "TL50,476",
+                "rawMinPriceDealScore": "6.94497952272393",
+                "rawSeatQualityScore": "2.896170549",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700050476,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12953088317
+            },
+            "782_1177964": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "782_1177964_982140",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 56470,
+                "formattedMinPrice": "TL56,470",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700056470,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12890031194
+            },
+            "5204_725534": {
+                "isOneListingLeftSection": false,
+                "rowText": "10",
+                "sourceRowKey": "5204_725534_21686",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 62072,
+                "formattedMinPrice": "TL62,072",
+                "rawMinPriceDealScore": "6.176052520770561",
+                "rawSeatQualityScore": "2.378010265",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 600062072,
+                "popupCategory": "bestSelling",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12927714609
+            },
+            "10397_725530": {
+                "isOneListingLeftSection": false,
+                "rowText": "11",
+                "sourceRowKey": "10397_725530_21698",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 62656,
+                "formattedMinPrice": "TL62,656",
+                "rawMinPriceDealScore": "6.154215530343725",
+                "rawSeatQualityScore": "2.378010265",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400062656,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913773449
+            },
+            "7902_1214643": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "7902_1214643_1120609",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 67744,
+                "formattedMinPrice": "TL67,744",
+                "rawMinPriceDealScore": "5.551492148045114",
+                "rawSeatQualityScore": "2.043624161",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 700067744,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12918031644
+            },
+            "520_725560": {
+                "isOneListingLeftSection": false,
+                "rowText": "M",
+                "sourceRowKey": "520_725560_21438",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 71259,
+                "formattedMinPrice": "TL71,259",
+                "rawMinPriceDealScore": "2.4123140145320585",
+                "rawSeatQualityScore": "0.879239609",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700071259,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12914212827
+            },
+            "7903_1733200": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "7903_1733200_2565517",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 72571,
+                "formattedMinPrice": "TL72,571",
+                "rawMinPriceDealScore": "5.0940136408741",
+                "rawSeatQualityScore": "1.894393999",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 700072571,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12917962825
+            },
+            "1219_725637": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "1219_725637_21604",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 72903,
+                "formattedMinPrice": "TL72,903",
+                "rawMinPriceDealScore": "3.418374838733157",
+                "rawSeatQualityScore": "1.137189104",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700072903,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913259053
+            },
+            "782_767772": {
+                "isOneListingLeftSection": false,
+                "rowText": "A",
+                "sourceRowKey": "782_767772_21571",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 72903,
+                "formattedMinPrice": "TL72,903",
+                "rawMinPriceDealScore": "2.14080337090922",
+                "rawSeatQualityScore": "0.8170765026",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700072903,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913306120
+            },
+            "1219_767809": {
+                "isOneListingLeftSection": false,
+                "rowText": "C",
+                "sourceRowKey": "1219_767809_21616",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 72903,
+                "formattedMinPrice": "TL72,903",
+                "rawMinPriceDealScore": "2.787327658183127",
+                "rawSeatQualityScore": "0.9861695905",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700072903,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913188388
+            },
+            "7902_893755": {
+                "isOneListingLeftSection": false,
+                "rowText": "8",
+                "sourceRowKey": "7902_893755_21682",
+                "count": 2,
+                "ticketCount": 8,
+                "rawMinPrice": 90081,
+                "formattedMinPrice": "TL90,081",
+                "rawMinPriceDealScore": "6.059901118013882",
+                "rawSeatQualityScore": "3.288590604",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 1400090081,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13601454374
+            },
+            "520_1177961": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_1177961_982137",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 94011,
+                "formattedMinPrice": "TL94,011",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700094011,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12890031316
+            },
+            "7903_893760": {
+                "isOneListingLeftSection": false,
+                "rowText": "6",
+                "sourceRowKey": "7903_893760_21694",
+                "count": 3,
+                "ticketCount": 12,
+                "rawMinPrice": 96660,
+                "formattedMinPrice": "TL96,660",
+                "rawMinPriceDealScore": "5.8823186825028735",
+                "rawSeatQualityScore": "3.288590604",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": true,
+                "sectionListingNoteCategory": "vip",
+                "popupSortKey": 850096660,
+                "popupCategory": "premiumAccess",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 13408628959
+            },
+            "7902_1866229": {
+                "isOneListingLeftSection": false,
+                "rowText": "7",
+                "sourceRowKey": "7902_1866229_3006266",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 102654,
+                "formattedMinPrice": "TL102,654",
+                "rawMinPriceDealScore": "4.723339870291941",
+                "rawSeatQualityScore": "2.344848006",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700102654,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12913306112
+            },
+            "520_725570": {
+                "isOneListingLeftSection": false,
+                "sourceRowKey": "520_725570_21451",
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 140777,
+                "formattedMinPrice": "TL140,777",
+                "rawMinPriceDealScore": "1.6392353268855508",
+                "rawSeatQualityScore": "1.350661405",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 700140777,
+                "popupValue": "4",
+                "popupCategory": "oneLeft",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 12924976799
+            }
+        },
+        "ticketClassPopupData": {
+            "1219": {
+                "isOneListingLeftSection": false,
+                "count": 48,
+                "ticketCount": 192,
+                "rawMinPrice": 8995,
+                "formattedMinPrice": "TL8,995",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "782": {
+                "isOneListingLeftSection": false,
+                "count": 18,
+                "ticketCount": 72,
+                "rawMinPrice": 12080,
+                "formattedMinPrice": "TL12,080",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "520": {
+                "isOneListingLeftSection": false,
+                "count": 45,
+                "ticketCount": 180,
+                "rawMinPrice": 14429,
+                "formattedMinPrice": "TL14,429",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "1246": {
+                "isOneListingLeftSection": false,
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 15837,
+                "formattedMinPrice": "TL15,837",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "5204": {
+                "isOneListingLeftSection": false,
+                "count": 8,
+                "ticketCount": 32,
+                "rawMinPrice": 20146,
+                "formattedMinPrice": "TL20,146",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "10397": {
+                "isOneListingLeftSection": false,
+                "count": 13,
+                "ticketCount": 52,
+                "rawMinPrice": 20833,
+                "formattedMinPrice": "TL20,833",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "1245": {
+                "isOneListingLeftSection": false,
+                "count": 1,
+                "ticketCount": 4,
+                "rawMinPrice": 22572,
+                "formattedMinPrice": "TL22,572",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "7902": {
+                "isOneListingLeftSection": false,
+                "count": 17,
+                "ticketCount": 68,
+                "rawMinPrice": 26228,
+                "formattedMinPrice": "TL26,228",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            },
+            "7903": {
+                "isOneListingLeftSection": false,
+                "count": 11,
+                "ticketCount": 44,
+                "rawMinPrice": 27966,
+                "formattedMinPrice": "TL27,966",
+                "hasAisleSeat": false,
+                "hasFirstRow": false,
+                "hasVip": false,
+                "popupSortKey": 0,
+                "popupCategory": "default",
+                "isInstantDownload": false,
+                "isSponsored": false,
+                "listingId": 0
+            }
+        },
+        "bestDealScoreFeatureIdsForQty": [
+            "1219_767815"
+        ],
+        "bestViewScoreFeatureIdsForQty": [],
+        "cheapestFeatureIdsForQty": [
+            "1219_767815",
+            "1219_767815_21626"
+        ],
+        "hiddenGemFeatureIdsForQty": [
+            "1219_767815",
+            "1219_767815_21626"
+        ],
+        "stubhubChoiceFeatureIdsForQty": [],
+        "stubhubChoiceListingIdsForQty": [],
+        "topChoiceFeatureIdsForQty": [],
+        "topChoiceListingIdsForQty": [],
+        "sponsoredFeatureIdsForQty": [],
+        "largestPriceDropSections": [],
+        "availableSpeculativeFeatureIds": [],
+        "isNewOneListingLeft": false,
+        "bestSellingSectionIds": [
+            1871831,
+            767802,
+            1975593,
+            725534,
+            767804
+        ],
+        "venueConfiguration": {
+            "1219_767815": {
+                "sectionId": 767815,
+                "sectionName": "644",
+                "ticketClassId": 1219,
+                "rows": [
+                    21626
+                ],
+                "seats": []
+            },
+            "1219_725625": {
+                "sectionId": 725625,
+                "sectionName": "606",
+                "ticketClassId": 1219,
+                "rows": [
+                    21586
+                ],
+                "seats": []
+            },
+            "1219_767802": {
+                "sectionId": 767802,
+                "sectionName": "631",
+                "ticketClassId": 1219,
+                "rows": [
+                    21607
+                ],
+                "seats": []
+            },
+            "1219_767816": {
+                "sectionId": 767816,
+                "sectionName": "645",
+                "ticketClassId": 1219,
+                "rows": [
+                    21627
+                ],
+                "seats": []
+            },
+            "1219_767803": {
+                "sectionId": 767803,
+                "sectionName": "632",
+                "ticketClassId": 1219,
+                "rows": [
+                    21608
+                ],
+                "seats": []
+            },
+            "1219_725626": {
+                "sectionId": 725626,
+                "sectionName": "607",
+                "ticketClassId": 1219,
+                "rows": [
+                    21587
+                ],
+                "seats": []
+            },
+            "1219_725634": {
+                "sectionId": 725634,
+                "sectionName": "615",
+                "ticketClassId": 1219,
+                "rows": [
+                    21601
+                ],
+                "seats": []
+            },
+            "1219_725628": {
+                "sectionId": 725628,
+                "sectionName": "609",
+                "ticketClassId": 1219,
+                "rows": [
+                    21589
+                ],
+                "seats": []
+            },
+            "1219_725639": {
+                "sectionId": 725639,
+                "sectionName": "620",
+                "ticketClassId": 1219,
+                "rows": [
+                    21606
+                ],
+                "seats": []
+            },
+            "1219_725629": {
+                "sectionId": 725629,
+                "sectionName": "610",
+                "ticketClassId": 1219,
+                "rows": [
+                    21590
+                ],
+                "seats": []
+            },
+            "1219_767814": {
+                "sectionId": 767814,
+                "sectionName": "643",
+                "ticketClassId": 1219,
+                "rows": [
+                    21625
+                ],
+                "seats": []
+            },
+            "1219_767813": {
+                "sectionId": 767813,
+                "sectionName": "642",
+                "ticketClassId": 1219,
+                "rows": [
+                    21624
+                ],
+                "seats": []
+            },
+            "1219_767805": {
+                "sectionId": 767805,
+                "sectionName": "634",
+                "ticketClassId": 1219,
+                "rows": [
+                    21610
+                ],
+                "seats": []
+            },
+            "1219_767812": {
+                "sectionId": 767812,
+                "sectionName": "641",
+                "ticketClassId": 1219,
+                "rows": [
+                    21623
+                ],
+                "seats": []
+            },
+            "1219_767811": {
+                "sectionId": 767811,
+                "sectionName": "640",
+                "ticketClassId": 1219,
+                "rows": [
+                    21622
+                ],
+                "seats": []
+            },
+            "1219_767807": {
+                "sectionId": 767807,
+                "sectionName": "636",
+                "ticketClassId": 1219,
+                "rows": [
+                    21612
+                ],
+                "seats": []
+            },
+            "782_767785": {
+                "sectionId": 767785,
+                "sectionName": "445",
+                "ticketClassId": 782,
+                "rows": [
+                    21584
+                ],
+                "seats": []
+            },
+            "1219_725636": {
+                "sectionId": 725636,
+                "sectionName": "617",
+                "ticketClassId": 1219,
+                "rows": [
+                    21603
+                ],
+                "seats": []
+            },
+            "782_725617": {
+                "sectionId": 725617,
+                "sectionName": "405",
+                "ticketClassId": 782,
+                "rows": [
+                    21540
+                ],
+                "seats": []
+            },
+            "782_725619": {
+                "sectionId": 725619,
+                "sectionName": "421",
+                "ticketClassId": 782,
+                "rows": [
+                    21560
+                ],
+                "seats": []
+            },
+            "1219_725635": {
+                "sectionId": 725635,
+                "sectionName": "616",
+                "ticketClassId": 1219,
+                "rows": [
+                    21602
+                ],
+                "seats": []
+            },
+            "1219_725630": {
+                "sectionId": 725630,
+                "sectionName": "611",
+                "ticketClassId": 1219,
+                "rows": [
+                    21591
+                ],
+                "seats": []
+            },
+            "782_725604": {
+                "sectionId": 725604,
+                "sectionName": "407",
+                "ticketClassId": 782,
+                "rows": [
+                    21542
+                ],
+                "seats": []
+            },
+            "782_679029": {
+                "sectionId": 679029,
+                "sectionName": "428",
+                "ticketClassId": 782,
+                "rows": [
+                    21567
+                ],
+                "seats": []
+            },
+            "1219_767810": {
+                "sectionId": 767810,
+                "sectionName": "639",
+                "ticketClassId": 1219,
+                "rows": [
+                    21619
+                ],
+                "seats": []
+            },
+            "1219_725631": {
+                "sectionId": 725631,
+                "sectionName": "612",
+                "ticketClassId": 1219,
+                "rows": [
+                    21592
+                ],
+                "seats": []
+            },
+            "782_767786": {
+                "sectionId": 767786,
+                "sectionName": "446",
+                "ticketClassId": 782,
+                "rows": [
+                    21585
+                ],
+                "seats": []
+            },
+            "1219_767808": {
+                "sectionId": 767808,
+                "sectionName": "637",
+                "ticketClassId": 1219,
+                "rows": [
+                    21613
+                ],
+                "seats": []
+            },
+            "1219_767804": {
+                "sectionId": 767804,
+                "sectionName": "633",
+                "ticketClassId": 1219,
+                "rows": [
+                    21609
+                ],
+                "seats": []
+            },
+            "1219_725632": {
+                "sectionId": 725632,
+                "sectionName": "613",
+                "ticketClassId": 1219,
+                "rows": [
+                    21595
+                ],
+                "seats": []
+            },
+            "520_767692": {
+                "sectionId": 767692,
+                "sectionName": "146",
+                "ticketClassId": 520,
+                "rows": [
+                    21487
+                ],
+                "seats": []
+            },
+            "782_725618": {
+                "sectionId": 725618,
+                "sectionName": "420",
+                "ticketClassId": 782,
+                "rows": [
+                    21559
+                ],
+                "seats": []
+            },
+            "520_1390240": {
+                "sectionId": 1390240,
+                "sectionName": "144A",
+                "ticketClassId": 520,
+                "rows": [
+                    1301464
+                ],
+                "seats": []
+            },
+            "1219_767806": {
+                "sectionId": 767806,
+                "sectionName": "635",
+                "ticketClassId": 1219,
+                "rows": [
+                    21611
+                ],
+                "seats": []
+            },
+            "520_725562": {
+                "sectionId": 725562,
+                "sectionName": "105",
+                "ticketClassId": 520,
+                "rows": [
+                    21440
+                ],
+                "seats": []
+            },
+            "782_767783": {
+                "sectionId": 767783,
+                "sectionName": "443",
+                "ticketClassId": 782,
+                "rows": [
+                    21582
+                ],
+                "seats": []
+            },
+            "520_725561": {
+                "sectionId": 725561,
+                "sectionName": "104",
+                "ticketClassId": 520,
+                "rows": [
+                    21439
+                ],
+                "seats": []
+            },
+            "1246_830174": {
+                "sectionId": 830174,
+                "sectionName": "Category 2",
+                "ticketClassId": 1246,
+                "rows": [
+                    21662
+                ],
+                "seats": []
+            },
+            "1219_725638": {
+                "sectionId": 725638,
+                "sectionName": "619",
+                "ticketClassId": 1219,
+                "rows": [
+                    21605
+                ],
+                "seats": []
+            },
+            "782_725622": {
+                "sectionId": 725622,
+                "sectionName": "424",
+                "ticketClassId": 782,
+                "rows": [
+                    21563
+                ],
+                "seats": []
+            },
+            "782_679026": {
+                "sectionId": 679026,
+                "sectionName": "427",
+                "ticketClassId": 782,
+                "rows": [
+                    21566
+                ],
+                "seats": []
+            },
+            "1219_1177966": {
+                "sectionId": 1177966,
+                "sectionName": "Level 600",
+                "ticketClassId": 1219,
+                "rows": [
+                    982142
+                ],
+                "seats": []
+            },
+            "520_767693": {
+                "sectionId": 767693,
+                "sectionName": "147",
+                "ticketClassId": 520,
+                "rows": [
+                    21488
+                ],
+                "seats": []
+            },
+            "782_767784": {
+                "sectionId": 767784,
+                "sectionName": "444",
+                "ticketClassId": 782,
+                "rows": [
+                    21583
+                ],
+                "seats": []
+            },
+            "5204_1866231": {
+                "sectionId": 1866231,
+                "sectionName": "PB11",
+                "ticketClassId": 5204,
+                "rows": [
+                    3006268
+                ],
+                "seats": []
+            },
+            "520_725559": {
+                "sectionId": 725559,
+                "sectionName": "102",
+                "ticketClassId": 520,
+                "rows": [
+                    21437
+                ],
+                "seats": []
+            },
+            "520_725584": {
+                "sectionId": 725584,
+                "sectionName": "150",
+                "ticketClassId": 520,
+                "rows": [
+                    21491
+                ],
+                "seats": []
+            },
+            "520_725558": {
+                "sectionId": 725558,
+                "sectionName": "101",
+                "ticketClassId": 520,
+                "rows": [
+                    21436
+                ],
+                "seats": []
+            },
+            "520_767695": {
+                "sectionId": 767695,
+                "sectionName": "149",
+                "ticketClassId": 520,
+                "rows": [
+                    21490
+                ],
+                "seats": []
+            },
+            "10397_2408970": {
+                "sectionId": 2408970,
+                "sectionName": "PD12",
+                "ticketClassId": 10397,
+                "rows": [
+                    4786431
+                ],
+                "seats": []
+            },
+            "782_679027": {
+                "sectionId": 679027,
+                "sectionName": "430",
+                "ticketClassId": 782,
+                "rows": [
+                    21569
+                ],
+                "seats": []
+            },
+            "10397_1871831": {
+                "sectionId": 1871831,
+                "sectionName": "PD6",
+                "ticketClassId": 10397,
+                "rows": [
+                    3021933
+                ],
+                "seats": []
+            },
+            "782_725612": {
+                "sectionId": 725612,
+                "sectionName": "415",
+                "ticketClassId": 782,
+                "rows": [
+                    21550
+                ],
+                "seats": []
+            },
+            "520_679020": {
+                "sectionId": 679020,
+                "sectionName": "129",
+                "ticketClassId": 520,
+                "rows": [
+                    21470
+                ],
+                "seats": []
+            },
+            "5204_1866232": {
+                "sectionId": 1866232,
+                "sectionName": "PB12",
+                "ticketClassId": 5204,
+                "rows": [
+                    3006269
+                ],
+                "seats": []
+            },
+            "1245_830173": {
+                "sectionId": 830173,
+                "sectionName": "Category 1",
+                "ticketClassId": 1245,
+                "rows": [
+                    21661
+                ],
+                "seats": []
+            },
+            "10397_1871830": {
+                "sectionId": 1871830,
+                "sectionName": "PD5",
+                "ticketClassId": 10397,
+                "rows": [
+                    3021932
+                ],
+                "seats": []
+            },
+            "520_1929950": {
+                "sectionId": 1929950,
+                "sectionName": "107 A",
+                "ticketClassId": 520,
+                "rows": [
+                    3193719
+                ],
+                "seats": []
+            },
+            "520_725579": {
+                "sectionId": 725579,
+                "sectionName": "122",
+                "ticketClassId": 520,
+                "rows": [
+                    21463
+                ],
+                "seats": []
+            },
+            "520_767694": {
+                "sectionId": 767694,
+                "sectionName": "148",
+                "ticketClassId": 520,
+                "rows": [
+                    21489
+                ],
+                "seats": []
+            },
+            "520_767691": {
+                "sectionId": 767691,
+                "sectionName": "145",
+                "ticketClassId": 520,
+                "rows": [
+                    21486
+                ],
+                "seats": []
+            },
+            "520_725582": {
+                "sectionId": 725582,
+                "sectionName": "125",
+                "ticketClassId": 520,
+                "rows": [
+                    21466
+                ],
+                "seats": []
+            },
+            "7902_2408972": {
+                "sectionId": 2408972,
+                "sectionName": "PA13",
+                "ticketClassId": 7902,
+                "rows": [
+                    4786433
+                ],
+                "seats": []
+            },
+            "520_679019": {
+                "sectionId": 679019,
+                "sectionName": "130",
+                "ticketClassId": 520,
+                "rows": [
+                    21471
+                ],
+                "seats": []
+            },
+            "7903_2408974": {
+                "sectionId": 2408974,
+                "sectionName": "PC13",
+                "ticketClassId": 7903,
+                "rows": [
+                    4786435
+                ],
+                "seats": []
+            },
+            "520_679024": {
+                "sectionId": 679024,
+                "sectionName": "119A",
+                "ticketClassId": 520,
+                "rows": [
+                    21459
+                ],
+                "seats": []
+            },
+            "7902_1214646": {
+                "sectionId": 1214646,
+                "sectionName": "PA9",
+                "ticketClassId": 7902,
+                "rows": [
+                    1120612
+                ],
+                "seats": []
+            },
+            "520_725566": {
+                "sectionId": 725566,
+                "sectionName": "109",
+                "ticketClassId": 520,
+                "rows": [
+                    21447
+                ],
+                "seats": []
+            },
+            "520_767686": {
+                "sectionId": 767686,
+                "sectionName": "140",
+                "ticketClassId": 520,
+                "rows": [
+                    21481
+                ],
+                "seats": []
+            },
+            "520_1390238": {
+                "sectionId": 1390238,
+                "sectionName": "132A",
+                "ticketClassId": 520,
+                "rows": [
+                    1301462
+                ],
+                "seats": []
+            },
+            "7903_2274318": {
+                "sectionId": 2274318,
+                "sectionName": "PC12",
+                "ticketClassId": 7903,
+                "rows": [
+                    4515666
+                ],
+                "seats": []
+            },
+            "10397_1975591": {
+                "sectionId": 1975591,
+                "sectionName": "PD8",
+                "ticketClassId": 10397,
+                "rows": [
+                    3296099
+                ],
+                "seats": []
+            },
+            "7903_2408975": {
+                "sectionId": 2408975,
+                "sectionName": "PC14",
+                "ticketClassId": 7903,
+                "rows": [
+                    4786436
+                ],
+                "seats": []
+            },
+            "520_725577": {
+                "sectionId": 725577,
+                "sectionName": "120",
+                "ticketClassId": 520,
+                "rows": [
+                    21461
+                ],
+                "seats": []
+            },
+            "5204_1214649": {
+                "sectionId": 1214649,
+                "sectionName": "PB7",
+                "ticketClassId": 5204,
+                "rows": [
+                    1120615
+                ],
+                "seats": []
+            },
+            "520_1929949": {
+                "sectionId": 1929949,
+                "sectionName": "107 B",
+                "ticketClassId": 520,
+                "rows": [
+                    3193718
+                ],
+                "seats": []
+            },
+            "10397_1975593": {
+                "sectionId": 1975593,
+                "sectionName": "PD10",
+                "ticketClassId": 10397,
+                "rows": [
+                    3296101
+                ],
+                "seats": []
+            },
+            "520_767683": {
+                "sectionId": 767683,
+                "sectionName": "137",
+                "ticketClassId": 520,
+                "rows": [
+                    21478
+                ],
+                "seats": []
+            },
+            "520_725573": {
+                "sectionId": 725573,
+                "sectionName": "116",
+                "ticketClassId": 520,
+                "rows": [
+                    21454
+                ],
+                "seats": []
+            },
+            "5204_1214650": {
+                "sectionId": 1214650,
+                "sectionName": "PB8",
+                "ticketClassId": 5204,
+                "rows": [
+                    1120616
+                ],
+                "seats": []
+            },
+            "5204_1214647": {
+                "sectionId": 1214647,
+                "sectionName": "PB5",
+                "ticketClassId": 5204,
+                "rows": [
+                    1120613
+                ],
+                "seats": []
+            },
+            "7902_1866230": {
+                "sectionId": 1866230,
+                "sectionName": "PA12",
+                "ticketClassId": 7902,
+                "rows": [
+                    3006267
+                ],
+                "seats": []
+            },
+            "10397_1975590": {
+                "sectionId": 1975590,
+                "sectionName": "PD7",
+                "ticketClassId": 10397,
+                "rows": [
+                    3296098
+                ],
+                "seats": []
+            },
+            "7902_1315071": {
+                "sectionId": 1315071,
+                "sectionName": "PA10",
+                "ticketClassId": 7902,
+                "rows": [
+                    1226796
+                ],
+                "seats": []
+            },
+            "10397_1975592": {
+                "sectionId": 1975592,
+                "sectionName": "PD9",
+                "ticketClassId": 10397,
+                "rows": [
+                    3296100
+                ],
+                "seats": []
+            },
+            "520_725571": {
+                "sectionId": 725571,
+                "sectionName": "114",
+                "ticketClassId": 520,
+                "rows": [
+                    21452
+                ],
+                "seats": []
+            },
+            "7902_893751": {
+                "sectionId": 893751,
+                "sectionName": "PA3",
+                "ticketClassId": 7902,
+                "rows": [
+                    21681
+                ],
+                "seats": []
+            },
+            "7902_1214642": {
+                "sectionId": 1214642,
+                "sectionName": "PA5",
+                "ticketClassId": 7902,
+                "rows": [
+                    1120608
+                ],
+                "seats": []
+            },
+            "520_725572": {
+                "sectionId": 725572,
+                "sectionName": "115",
+                "ticketClassId": 520,
+                "rows": [
+                    21453
+                ],
+                "seats": []
+            },
+            "7903_1315073": {
+                "sectionId": 1315073,
+                "sectionName": "PC5",
+                "ticketClassId": 7903,
+                "rows": [
+                    1226798
+                ],
+                "seats": []
+            },
+            "520_767688": {
+                "sectionId": 767688,
+                "sectionName": "142",
+                "ticketClassId": 520,
+                "rows": [
+                    21483
+                ],
+                "seats": []
+            },
+            "7903_893759": {
+                "sectionId": 893759,
+                "sectionName": "PC3",
+                "ticketClassId": 7903,
+                "rows": [
+                    21693
+                ],
+                "seats": []
+            },
+            "782_1177964": {
+                "sectionId": 1177964,
+                "sectionName": "Level 400",
+                "ticketClassId": 782,
+                "rows": [
+                    982140
+                ],
+                "seats": []
+            },
+            "5204_725534": {
+                "sectionId": 725534,
+                "sectionName": "PB2",
+                "ticketClassId": 5204,
+                "rows": [
+                    21686
+                ],
+                "seats": []
+            },
+            "10397_725530": {
+                "sectionId": 725530,
+                "sectionName": "PD2",
+                "ticketClassId": 10397,
+                "rows": [
+                    21698
+                ],
+                "seats": []
+            },
+            "7902_1214643": {
+                "sectionId": 1214643,
+                "sectionName": "PA6",
+                "ticketClassId": 7902,
+                "rows": [
+                    1120609
+                ],
+                "seats": []
+            },
+            "520_725560": {
+                "sectionId": 725560,
+                "sectionName": "103",
+                "ticketClassId": 520,
+                "rows": [
+                    21438
+                ],
+                "seats": []
+            },
+            "7903_1733200": {
+                "sectionId": 1733200,
+                "sectionName": "PC6",
+                "ticketClassId": 7903,
+                "rows": [
+                    2565517
+                ],
+                "seats": []
+            },
+            "1219_725637": {
+                "sectionId": 725637,
+                "sectionName": "618",
+                "ticketClassId": 1219,
+                "rows": [
+                    21604
+                ],
+                "seats": []
+            },
+            "782_767772": {
+                "sectionId": 767772,
+                "sectionName": "432",
+                "ticketClassId": 782,
+                "rows": [
+                    21571
+                ],
+                "seats": []
+            },
+            "1219_767809": {
+                "sectionId": 767809,
+                "sectionName": "638",
+                "ticketClassId": 1219,
+                "rows": [
+                    21616
+                ],
+                "seats": []
+            },
+            "7902_893755": {
+                "sectionId": 893755,
+                "sectionName": "PA4",
+                "ticketClassId": 7902,
+                "rows": [
+                    21682
+                ],
+                "seats": []
+            },
+            "520_1177961": {
+                "sectionId": 1177961,
+                "sectionName": "Level 100",
+                "ticketClassId": 520,
+                "rows": [
+                    982137
+                ],
+                "seats": []
+            },
+            "7903_893760": {
+                "sectionId": 893760,
+                "sectionName": "PC4",
+                "ticketClassId": 7903,
+                "rows": [
+                    21694
+                ],
+                "seats": []
+            },
+            "7902_1866229": {
+                "sectionId": 1866229,
+                "sectionName": "PA11",
+                "ticketClassId": 7902,
+                "rows": [
+                    3006266
+                ],
+                "seats": []
+            },
+            "520_725570": {
+                "sectionId": 725570,
+                "sectionName": "113",
+                "ticketClassId": 520,
+                "rows": [
+                    21451
+                ],
+                "seats": []
+            }
+        },
+        "popupPolicyId": "baseline-control",
+        "popupPolicyVersion": "v1",
+        "popupPolicyTreatmentId": "eMJCFDZJEDvf4cL2",
+        "banditVariant": 0,
+        "activeBanditExperiment": 101107,
+        "banditTopLevelCategoryId": 3,
+        "sectionCount": 212
+    },
+    "filterSortSessionId": "39B8BE67-EF71-45E5-86B7-4A4AB40FE51B",
+    "isDirectFromPaidSearch": false,
+    "listingGridDisclosure": "No extra fees",
+    "listingDetailDisclosure": "including all fees and estimated tax",
+    "showPriceBreakdownOnEventDetail": false,
+    "totalCount": 162,
+    "betterValueListingsCount": 0,
+    "currentPage": 1,
+    "pageSize": 10,
+    "isPaginatedEventDetail": true,
+    "itemsRemaining": 152
+}

@@ -124,7 +124,7 @@ function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
 // Cache for resolved short URL paths (short URL → full pathname)
 const resolvedUrlPaths = new Map();
 
-async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = []) {
+async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1) {
   const url = new URL(eventUrl);
 
   // Clean out tracking/session params that can interfere with Viagogo API
@@ -156,7 +156,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
 
   const payload = {
     BetterValueTickets: true,
-    CurrentPage: 1,
+    CurrentPage: page,
     EstimatedFees: true,
     ExcludeSoldListings: false,
     Favorites: false,
@@ -540,6 +540,34 @@ export async function fetchViagogoAvailability({
         skipSectionNameFilter = firstItemSectionId != null && resolvedSet.has(Number(firstItemSectionId));
         if (!skipSectionNameFilter) {
           console.log(`${TAG}    ⚠ API section filtresi çalışmadı (beklenen sectionId=${resolvedSectionIds[0]}, gelen=${firstItemSectionId}) — sectionId bazlı filtreleme kullanılacak`);
+
+          // Check if any item in current page matches target section
+          const hasMatch = items.some(it => it.sectionId != null && resolvedSet.has(Number(it.sectionId)));
+          if (!hasMatch && result.totalCount > items.length) {
+            // No matching items in first page — paginate to find them
+            const maxExtraPages = 5;
+            const pageSize = items.length || 10;
+            const totalPages = Math.min(Math.ceil(result.totalCount / pageSize), maxExtraPages + 1);
+            console.log(`${TAG}    🔄 Hedef section bulunamadı — ${totalPages - 1} ek sayfa taranacak...`);
+
+            for (let page = 2; page <= totalPages; page++) {
+              try {
+                const pageResult = await fetchQuantityPage(eventUrl, qty, resolvedSectionIds, resolvedTicketClassIds, page);
+                const pageItems = pageResult.items || [];
+                if (pageItems.length === 0) break;
+
+                const matchingItems = pageItems.filter(it => it.sectionId != null && resolvedSet.has(Number(it.sectionId)));
+                if (matchingItems.length > 0) {
+                  items = items.concat(matchingItems);
+                  console.log(`${TAG}    ✓ Sayfa ${page}: ${matchingItems.length} eşleşen listing bulundu`);
+                  break; // Found matches, stop paginating
+                }
+              } catch (pageErr) {
+                console.warn(`${TAG}    ⚠ Sayfa ${page} başarısız: ${pageErr.message}`);
+                break;
+              }
+            }
+          }
         }
       }
 
