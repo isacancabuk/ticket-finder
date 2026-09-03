@@ -250,14 +250,19 @@ export async function fetchGigsbergAvailability({
       // FETCHER_CONTRACT: foundPrice must be total price for minSeats tickets.
       const totalPriceEURCents = Math.round(perTicketEUR * minSeats * 100);
 
+      const sectionLabel = item.block ? `${item.category_name ? item.category_name + " - " : ""}${item.block}` : (item.category_name || "");
       if (!bestMatch || totalPriceEURCents < bestMatch.totalPrice) {
         bestMatch = {
           totalPrice: totalPriceEURCents,
           perTicketPrice: Math.round(perTicketEUR * 100),
           block: item.block || null,
           categoryName: item.category_name || null,
+          sectionLabel,
+          sections: new Set([sectionLabel]),
           quantity: item.quantity || minSeats,
         };
+      } else if (bestMatch && totalPriceEURCents === bestMatch.totalPrice && sectionLabel) {
+        bestMatch.sections.add(sectionLabel);
       }
     }
 
@@ -305,7 +310,7 @@ export async function fetchGigsbergAvailability({
         priceExceeded,
         placesCount: sectionListings,
         totalPlacesCount: totalTickets,
-        foundSection: (bestMatch.block ? `${bestMatch.categoryName ? bestMatch.categoryName + " - " : ""}${bestMatch.block}` : bestMatch.categoryName) || [...allMatchedSections].join(", "),
+        foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : (bestMatch.sectionLabel || [...allMatchedSections].join(", ")),
         foundQuantity: bestMatch.quantity,
         gigsbergPrice: bestMatch.totalPrice,
         gigsbergCurrency: "EUR",

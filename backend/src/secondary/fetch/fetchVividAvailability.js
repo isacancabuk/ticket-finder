@@ -178,8 +178,11 @@ export async function fetchVividAvailability({
           totalPriceEurCents,
           perTicketPrice,
           sectionName: sName,
+          sections: new Set([sName]),
           row: t.row || t.r || null,
         };
+      } else if (bestMatch && totalPriceEurCents === bestMatch.totalPriceEurCents && sName) {
+        bestMatch.sections.add(sName);
       }
     }
 
@@ -222,7 +225,7 @@ export async function fetchVividAvailability({
       priceExceeded,
       placesCount: targetSections.length > 0 ? matchedListingsCount : totalTickets,
       totalPlacesCount: totalTickets,
-      foundSection: bestMatch.sectionName || [...matchedSectionNames].join(", "),
+      foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : (bestMatch.sectionName || [...matchedSectionNames].join(", ")),
       vividPrice: bestMatch.totalPriceEurCents,
       vividCurrency: "EUR",
       latencyMs,

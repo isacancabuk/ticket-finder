@@ -625,8 +625,11 @@ export async function fetchViagogoAvailability({
             rawPrice: perTicketRaw,
             currency: perTicketCurrency,
             section: itemSection,
+            sections: new Set([itemSection]),
             quantity: qty,
           };
+        } else if (bestMatch && totalPriceEUR === bestMatch.totalPrice && itemSection) {
+          bestMatch.sections.add(itemSection);
         }
       }
 
@@ -676,10 +679,13 @@ export async function fetchViagogoAvailability({
       const perTicketStr = `${(bestMatch.perTicketPrice / 100).toFixed(2)} EUR`;
       const emoji = priceExceeded ? "💰" : "✅";
       const statusWord = priceExceeded ? "FİYAT AŞILDI" : "BULUNDU";
+      const foundSectionStr = bestMatch.sections.size > 0
+        ? [...bestMatch.sections].join(", ")
+        : (bestMatch.section || [...allMatchedSections].join(", "));
 
       console.log(
         `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr} × ${bestMatch.quantity}) ` +
-          `section=${bestMatch.section || [...allMatchedSections].join(", ")} listings=${sectionListings} toplam=${totalListings} (${elapsed}s)`
+          `section=${foundSectionStr} listings=${sectionListings} toplam=${totalListings} (${elapsed}s)`
       );
 
       return {
@@ -689,7 +695,7 @@ export async function fetchViagogoAvailability({
         priceExceeded,
         placesCount: sectionListings,
         totalPlacesCount: totalListings,
-        foundSection: bestMatch.section || [...allMatchedSections].join(", "),
+        foundSection: foundSectionStr,
         foundQuantity: bestMatch.quantity,
         viagogoPrice: bestMatch.totalPrice,
         viagogoCurrency: bestMatch.currency,

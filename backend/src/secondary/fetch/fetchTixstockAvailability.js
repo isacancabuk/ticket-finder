@@ -174,6 +174,7 @@ export async function fetchTixstockAvailability({
         pricePerTicketRaw * minSeats * 100
       );
 
+      const sectionLabel = itemSection || itemCategory;
       if (
         !bestMatch ||
         totalGroupPriceEURCents < bestMatch.totalGroupPriceEURCents
@@ -181,9 +182,12 @@ export async function fetchTixstockAvailability({
         bestMatch = {
           totalGroupPriceEURCents,
           perTicketEURCents: Math.round(pricePerTicketRaw * 100),
-          foundSection: itemSection || itemCategory,
-          quantityAvailable: availableQty, // Original listing qty (e.g. 4 for 2 seats)
+          foundSection: sectionLabel,
+          sections: new Set([sectionLabel]),
+          quantityAvailable: availableQty,
         };
+      } else if (bestMatch && totalGroupPriceEURCents === bestMatch.totalGroupPriceEURCents && sectionLabel) {
+        bestMatch.sections.add(sectionLabel);
       }
     }
 
@@ -229,7 +233,7 @@ export async function fetchTixstockAvailability({
         priceExceeded,
         placesCount: sectionListingsCount,
         totalPlacesCount,
-        foundSection: bestMatch.foundSection,
+        foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : bestMatch.foundSection,
         foundQuantity: bestMatch.quantityAvailable,
         tixstockPrice: bestMatch.totalGroupPriceEURCents,
         tixstockCurrency: "EUR",

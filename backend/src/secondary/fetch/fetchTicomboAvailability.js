@@ -170,6 +170,7 @@ export async function fetchTicomboAvailability({
   let minFoundTotalPriceCent = null;
   let matchedListingsCount = 0;
   let foundSectionName = null;
+  let foundSections = new Set();
   let foundQuantityVal = null;
 
   for (const item of rawListings) {
@@ -206,11 +207,24 @@ export async function fetchTicomboAvailability({
 
       const secName = (ticket.section || "").trim();
       const catName = (ticket.category || "").trim();
+      let label;
       if (secName && catName && secName.toLowerCase() !== catName.toLowerCase()) {
-        foundSectionName = `${catName} › Section ${secName}`;
+        label = `${catName} › Section ${secName}`;
       } else {
-        foundSectionName = secName || catName || "General Admission";
+        label = secName || catName || "General Admission";
       }
+      foundSectionName = label;
+      foundSections = new Set([label]);
+    } else if (groupPriceCent === minFoundTotalPriceCent) {
+      const secName = (ticket.section || "").trim();
+      const catName = (ticket.category || "").trim();
+      let label;
+      if (secName && catName && secName.toLowerCase() !== catName.toLowerCase()) {
+        label = `${catName} › Section ${secName}`;
+      } else {
+        label = secName || catName || "General Admission";
+      }
+      if (label) foundSections.add(label);
     }
   }
 
@@ -242,7 +256,7 @@ export async function fetchTicomboAvailability({
     priceExceeded: isOverPrice,
     placesCount,
     totalPlacesCount,
-    foundSection: foundSectionName,
+    foundSection: foundSections.size > 1 ? [...foundSections].join(", ") : foundSectionName,
     foundQuantity: foundQuantityVal,
     latencyMs: Date.now() - startTime,
     _sharedPayload: data,

@@ -280,8 +280,11 @@ export async function fetchStubhubAvailability({
           totalPrice: totalPriceCents,
           perTicketPrice: perTicketCents,
           section: sectionName,
+          sections: new Set([sectionName]),
           currency: listing.price?.currency || "EUR",
         };
+      } else if (bestMatch && totalPriceCents === bestMatch.totalPrice && sectionName) {
+        bestMatch.sections.add(sectionName);
       }
     }
 
@@ -301,8 +304,11 @@ export async function fetchStubhubAvailability({
             totalPrice: totalPriceCents,
             perTicketPrice: perTicketCents,
             section: stat.sectionName,
+            sections: new Set([stat.sectionName]),
             currency: stat.minTicketPriceWithCurrency?.currency || "EUR",
           };
+        } else if (bestMatch && totalPriceCents === bestMatch.totalPrice && stat.sectionName) {
+          bestMatch.sections.add(stat.sectionName);
         }
       }
     }
@@ -352,7 +358,7 @@ export async function fetchStubhubAvailability({
         priceExceeded,
         placesCount: effectivePlacesCount,
         totalPlacesCount: totalTickets,
-        foundSection: bestMatch.section || [...matchedSectionNames].join(", "),
+        foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : (bestMatch.section || [...matchedSectionNames].join(", ")),
         stubhubPrice: bestMatch.totalPrice, // Total for all tickets in EUR cents
         stubhubCurrency: "EUR",
         latencyMs,
