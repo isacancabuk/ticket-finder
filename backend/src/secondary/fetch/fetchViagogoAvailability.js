@@ -178,8 +178,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     Seats: "",
     Sections: secStr,
     ShowAllTickets: true,
-    SortBy: "RECOMMENDED",
-    SortDirection: 1,
+    SortBy: "PRICE",
+    SortDirection: 0,
     TicketClasses: tcStr,
   };
 
@@ -578,8 +578,11 @@ export async function fetchViagogoAvailability({
         // 2. If we have resolvedSectionIds but API ignored them → filter by sectionId
         // 3. If no resolvedSectionIds → use name-based matchesSection
         if (targetSections) {
-          if (skipSectionNameFilter) {
-            // API filtered correctly — trust it
+          if (skipSectionNameFilter && resolvedSet) {
+            // API filtered correctly — but still verify sectionId for safety
+            if (item.sectionId != null && !resolvedSet.has(Number(item.sectionId))) {
+              continue;
+            }
           } else if (resolvedSet) {
             // API ignored our filter — use sectionId-based filtering
             if (item.sectionId == null || !resolvedSet.has(Number(item.sectionId))) {
