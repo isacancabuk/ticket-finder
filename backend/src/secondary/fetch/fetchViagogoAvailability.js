@@ -407,9 +407,10 @@ export async function fetchViagogoAvailability({
   let resolvedTicketClassIds = [];
   let hasUnresolvedTargets = false;
 
-  if (targetSections && eventId && venueConfigCache.has(eventId)) {
-    const cachedConfig = venueConfigCache.get(eventId);
-    const resolved = resolveSectionsFromVenueConfig(targetSections, cachedConfig);
+  let activeVenueConfig = eventId && venueConfigCache.has(eventId) ? venueConfigCache.get(eventId) : null;
+
+  if (targetSections && eventId && activeVenueConfig) {
+    const resolved = resolveSectionsFromVenueConfig(targetSections, activeVenueConfig);
     resolvedSectionIds = resolved.sectionIds;
     resolvedTicketClassIds = resolved.ticketClassIds;
     hasUnresolvedTargets = resolvedSectionIds.length < targetSections.length;
@@ -430,11 +431,16 @@ export async function fetchViagogoAvailability({
 
       let result;
       try {
+        // ALWAYS fetch unfiltered (empty sectionIds) first!
+        // Unfiltered requests return venueMapData (venueConfiguration + sectionPopupData)
+        // which contains the exact ground-truth minimum price for EVERY section in the stadium.
+        // Filtered requests (sections=...) suppress venueMapData, force RECOMMENDED sort order,
+        // and return at most 8-10 featured items, hiding cheaper sections (e.g. R, Z, G vs O).
         result = await fetchQuantityPage(
           eventUrl,
           qty,
-          resolvedSectionIds,
-          resolvedTicketClassIds
+          [],
+          []
         );
         successfulFetches++;
       } catch (err) {
@@ -451,152 +457,69 @@ export async function fetchViagogoAvailability({
         console.log(`${TAG}    🎫 Toplam bilet: ${totalListings}`);
       }
 
-      // Cache venue configuration if returned
+      // Cache & resolve venue configuration
       if (result.venueConfig && eventId) {
         venueConfigCache.set(eventId, result.venueConfig);
-        if (targetSections && resolvedSectionIds.length === 0) {
-          const resolved = resolveSectionsFromVenueConfig(targetSections, result.venueConfig);
-          resolvedSectionIds = resolved.sectionIds;
-          resolvedTicketClassIds = resolved.ticketClassIds;
+      }
+      activeVenueConfig = result.venueConfig || (eventId ? venueConfigCache.get(eventId) : null);
 
-          // Check how many target sections were resolved vs total targets
-          const unresolvedCount = targetSections.length - resolvedSectionIds.length;
-          hasUnresolvedTargets = unresolvedCount > 0;
+      if (targetSections && activeVenueConfig) {
+        const resolved = resolveSectionsFromVenueConfig(targetSections, activeVenueConfig);
+        resolvedSectionIds = resolved.sectionIds;
+        resolvedTicketClassIds = resolved.ticketClassIds;
+        const unresolvedCount = targetSections.length - resolvedSectionIds.length;
+        hasUnresolvedTargets = unresolvedCount > 0;
+      }
 
-          // If we just resolved sectionIds on the first iteration, re-fetch with targeted filter
-          if (resolvedSectionIds.length > 0 && i === 0) {
-            console.log(
-              `${TAG}    🎯 Section ID çözümlendi: [${resolvedSectionIds.join(", ")}]${unresolvedCount > 0 ? ` (${unresolvedCount} target çözümlenemedi)` : ""} — Filtrelenmiş biletler çekiliyor...`
-            );
-
-            // Save unfiltered items for name-based matching if some targets weren't resolved
-            const unfilteredItems = unresolvedCount > 0 ? [...items] : [];
-            const unfilteredTotalCount = result.totalCount ?? items.length;
-
-            try {
-              const reResult = await fetchQuantityPage(
-                eventUrl,
-                qty,
-                resolvedSectionIds,
-                resolvedTicketClassIds
-              );
-              items = reResult.items || [];
-              if (reResult.buyerCurrency) buyerCurrency = reResult.buyerCurrency;
-
-              // Check if section filter worked by checking first item's sectionId
-              const resolvedSet = new Set(resolvedSectionIds.map(Number));
-              const firstSid = items.length > 0 ? items[0].sectionId : null;
-              const filterWorked = firstSid != null && resolvedSet.has(Number(firstSid));
-
-              // If section filter didn't work and URL is short format, resolve and retry
-              if (!filterWorked && items.length > 0 && /^\/E-\d+\/?$/.test(new URL(eventUrl).pathname)) {
-                console.log(`${TAG}    ⚠ Section filtresi çalışmadı — URL resolve ediliyor...`);
-                try {
-                  const resolveRes = await fetch(new URL(eventUrl).origin + new URL(eventUrl).pathname, {
-                    method: "GET",
-                    redirect: "follow",
-                    headers: getViagogoHeaders({
-                      Accept: "text/html,application/xhtml+xml",
-                      "User-Agent":
-                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                    }),
-                  });
-                  if (resolveRes.ok && resolveRes.url) {
-                    const resolvedPath = new URL(resolveRes.url).pathname;
-                    const origPath = new URL(eventUrl).pathname;
-                    if (resolvedPath !== origPath) {
-                      // Cache resolved path
-                      const cacheKey = `${new URL(eventUrl).origin}${origPath}`;
-                      resolvedUrlPaths.set(cacheKey, resolvedPath);
-                      console.log(`[viagogo] Short URL resolved: ${resolvedPath}`);
-
-                      // Build full URL and retry
-                      const fullUrl = new URL(eventUrl);
-                      fullUrl.pathname = resolvedPath;
-                      for (const p of ["qid", "iid", "index", "ut", "backUrl", "lt", "lg"]) {
-                        fullUrl.searchParams.delete(p);
-                      }
-                      const retryResult = await fetchQuantityPage(
-                        fullUrl.toString(),
-                        qty,
-                        resolvedSectionIds,
-                        resolvedTicketClassIds
-                      );
-                      items = retryResult.items || [];
-                      if (retryResult.buyerCurrency) buyerCurrency = retryResult.buyerCurrency;
-                      console.log(`${TAG}    ✓ Retry: quantity=${qty} → ${items.length} listing bulundu`);
-                    }
-                  }
-                } catch (resolveErr) {
-                  console.warn(`${TAG}    ⚠ URL resolve/retry başarısız: ${resolveErr.message}`);
-                }
-              }
-            } catch (reErr) {
-              console.warn(`${TAG}    ⚠ Targeted refetch başarısız: ${reErr.message}`);
-            }
-
-            // If some targets weren't resolved, also scan unfiltered items + paginate for name-based matches
-            if (unresolvedCount > 0) {
-              // Add name-matched items from initial unfiltered page
-              for (const uf of unfilteredItems) {
-                const ufSection = uf.section || uf.sectionMapName || "";
-                if (matchesSection(ufSection, targetSections)) {
-                  // Don't duplicate items already in filtered results
-                  const alreadyInItems = items.some(it => it.id === uf.id);
-                  if (!alreadyInItems) {
-                    items.push(uf);
-                  }
-                }
-              }
-
-              // Paginate unfiltered results to find more name-matched items
-              const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 5);
-              for (let page = 2; page <= maxExtraPages; page++) {
-                try {
-                  const pageResult = await fetchQuantityPage(eventUrl, qty, [], [], page);
-                  const pageItems = pageResult.items || [];
-                  if (pageItems.length === 0) break;
-
-                  let foundInPage = 0;
-                  for (const pi of pageItems) {
-                    const piSection = pi.section || pi.sectionMapName || "";
-                    if (matchesSection(piSection, targetSections)) {
-                      const alreadyInItems = items.some(it => it.id === pi.id);
-                      if (!alreadyInItems) {
-                        items.push(pi);
-                        foundInPage++;
-                      }
-                    }
-                  }
-                  if (foundInPage > 0) {
-                    console.log(`${TAG}    🔍 Filtresiz sayfa ${page}: ${foundInPage} ek eşleşen listing bulundu (name-based)`);
-                  }
-                } catch (pageErr) {
-                  console.warn(`${TAG}    ⚠ Filtresiz sayfa ${page} başarısız: ${pageErr.message}`);
-                  break;
-                }
-              }
-              console.log(`${TAG}    ✓ Toplam items (filtered + name-matched): ${items.length}`);
-            }
+      // Fallback: If venue has NO sectionPopupData (no interactive map), try targeted filter
+      if (!result.sectionPopupData && resolvedSectionIds.length > 0 && i === 0) {
+        console.log(`${TAG}    ℹ Venue popupData yok — Section filtreli fetch deneniyor...`);
+        try {
+          const filteredResult = await fetchQuantityPage(
+            eventUrl,
+            qty,
+            resolvedSectionIds,
+            resolvedTicketClassIds
+          );
+          if (filteredResult.items && filteredResult.items.length > 0) {
+            items = filteredResult.items;
+            if (filteredResult.buyerCurrency) buyerCurrency = filteredResult.buyerCurrency;
           }
+        } catch (fErr) {
+          console.warn(`${TAG}    ⚠ Filtered fetch fallback başarısız: ${fErr.message}`);
         }
       }
 
-      // For subsequent quantities (i > 0), if some targets weren't resolved,
-      // also fetch a single unfiltered page and scan by name
-      if (i > 0 && hasUnresolvedTargets && targetSections) {
-        try {
-          const unfilteredResult = await fetchQuantityPage(eventUrl, qty, [], []);
-          const unfilteredItems = unfilteredResult.items || [];
-          for (const uf of unfilteredItems) {
-            const ufSection = uf.section || uf.sectionMapName || "";
-            if (matchesSection(ufSection, targetSections)) {
-              const alreadyInItems = items.some(it => it.id === uf.id);
-              if (!alreadyInItems) items.push(uf);
+      // If some targets weren't in venueConfig (e.g. "OB 17" sub-sections in Karol G),
+      // scan deeper unfiltered pages for name-based matches (which ARE NEWPRICE sorted)
+      if (hasUnresolvedTargets && i === 0) {
+        const unfilteredTotalCount = result.totalCount ?? items.length;
+        const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 3);
+        for (let page = 2; page <= maxExtraPages; page++) {
+          try {
+            const pageResult = await fetchQuantityPage(eventUrl, qty, [], [], page);
+            const pageItems = pageResult.items || [];
+            if (pageItems.length === 0) break;
+
+            let foundInPage = 0;
+            for (const pi of pageItems) {
+              const piSection = pi.section || pi.sectionMapName || "";
+              if (matchesSection(piSection, targetSections)) {
+                const alreadyInItems = items.some((it) => it.id === pi.id);
+                if (!alreadyInItems) {
+                  items.push(pi);
+                  foundInPage++;
+                }
+              }
             }
+            if (foundInPage > 0) {
+              console.log(
+                `${TAG}    🔍 Filtresiz sayfa ${page}: ${foundInPage} ek eşleşen listing bulundu (name-based)`
+              );
+            }
+          } catch {
+            break;
           }
-        } catch (e) {
-          // Ignore — this is a best-effort supplement
         }
       }
 
@@ -675,33 +598,40 @@ export async function fetchViagogoAvailability({
         }
       }
 
-      // Supplement: check sectionPopupData for better prices that items might have missed.
-      // sectionPopupData contains the min price for EVERY section for the current quantity,
-      // whereas items are paginated and may not include all sections.
+      // Check sectionPopupData: contains the exact ground-truth minimum price and listing count
+      // for EVERY section in the stadium for the current quantity.
       const popupData = result.sectionPopupData;
-      const cachedConfig = eventId ? venueConfigCache.get(eventId) : null;
-      if (popupData && resolvedSectionIds.length > 0 && cachedConfig) {
-        const popupResolvedSet = new Set(resolvedSectionIds.map(Number));
+      const configForPopup = activeVenueConfig || (eventId ? venueConfigCache.get(eventId) : null);
+      if (popupData && configForPopup) {
+        const popupResolvedSet = targetSections && resolvedSectionIds.length > 0
+          ? new Set(resolvedSectionIds.map(Number))
+          : null;
+
+        let popupMatchingListings = 0;
+
         for (const [popupKey, popup] of Object.entries(popupData)) {
           if (!popup.rawMinPrice) continue;
           // popupKey format: "{ticketClassId}_{sectionId}"
-          const configEntry = cachedConfig[popupKey];
+          const configEntry = configForPopup[popupKey] ||
+            Object.values(configForPopup).find((c) => String(c.sectionId) === String(popupKey.split("_")[1]));
           if (!configEntry || !configEntry.sectionId) continue;
-          if (!popupResolvedSet.has(Number(configEntry.sectionId))) continue;
+          if (popupResolvedSet && !popupResolvedSet.has(Number(configEntry.sectionId))) continue;
 
           const popupSection = configEntry.sectionName || "";
           const popupRaw = popup.rawMinPrice;
-          const popupCurrency = buyerCurrency || "TRY";
+          const popupCurrency = result.buyerCurrency || buyerCurrency || "TRY";
           const popupPerTicketEUR = await convert(popupRaw * 100, popupCurrency, "EUR");
           if (popupPerTicketEUR == null) continue;
 
           const popupTotalEUR = popupPerTicketEUR * qty;
+          hasAnyMatchingSection = true;
+          allMatchedSections.add(popupSection);
+          popupMatchingListings += (popup.count || 1);
 
           if (!bestMatch || popupTotalEUR < bestMatch.totalPrice) {
-            console.log(`${TAG}    💡 PopupData: daha ucuz fiyat bulundu — ${popupSection} rawPrice=${popupRaw} (${popupCurrency})`);
-            hasAnyMatchingSection = true;
-            allMatchedSections.add(popupSection);
-            sectionListingsForQty = Math.max(sectionListingsForQty, popup.count || 1);
+            console.log(
+              `${TAG}    💡 PopupData: daha ucuz fiyat bulundu — ${popupSection} rawPrice=${popupRaw} (${popupCurrency}) = ${(popupTotalEUR / 100).toFixed(2)} EUR (adet=${popup.count || 1})`
+            );
             bestMatch = {
               totalPrice: popupTotalEUR,
               perTicketPrice: popupPerTicketEUR,
@@ -714,6 +644,10 @@ export async function fetchViagogoAvailability({
           } else if (bestMatch && popupTotalEUR === bestMatch.totalPrice && popupSection) {
             bestMatch.sections.add(popupSection);
           }
+        }
+
+        if (popupMatchingListings > 0) {
+          sectionListingsForQty = Math.max(sectionListingsForQty, popupMatchingListings);
         }
       }
 
