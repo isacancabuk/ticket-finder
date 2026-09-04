@@ -471,9 +471,9 @@ export async function fetchViagogoAvailability({
         hasUnresolvedTargets = unresolvedCount > 0;
       }
 
-      // Fallback: If venue has NO sectionPopupData (no interactive map), try targeted filter
-      if (!result.sectionPopupData && resolvedSectionIds.length > 0 && i === 0) {
-        console.log(`${TAG}    ℹ Venue popupData yok — Section filtreli fetch deneniyor...`);
+      // When resolvedSectionIds are available, fetch targeted listings to ensure we get specific section tickets
+      // (especially for high-priced or specific sections like Section 115 that aren't in the top 50 cheapest items)
+      if (resolvedSectionIds.length > 0 && i === 0) {
         try {
           const filteredResult = await fetchQuantityPage(
             eventUrl,
@@ -482,11 +482,20 @@ export async function fetchViagogoAvailability({
             resolvedTicketClassIds
           );
           if (filteredResult.items && filteredResult.items.length > 0) {
-            items = filteredResult.items;
+            let addedCount = 0;
+            for (const fi of filteredResult.items) {
+              if (!items.some((it) => it.id === fi.id)) {
+                items.push(fi);
+                addedCount++;
+              }
+            }
             if (filteredResult.buyerCurrency) buyerCurrency = filteredResult.buyerCurrency;
+            if (addedCount > 0) {
+              console.log(`${TAG}    🎯 Hedef section filtresinden ${addedCount} ek listing eklendi`);
+            }
           }
         } catch (fErr) {
-          console.warn(`${TAG}    ⚠ Filtered fetch fallback başarısız: ${fErr.message}`);
+          console.warn(`${TAG}    ⚠ Targeted fetch başarısız: ${fErr.message}`);
         }
       }
 
@@ -494,7 +503,7 @@ export async function fetchViagogoAvailability({
       // scan deeper unfiltered pages for name-based matches (which ARE NEWPRICE sorted)
       if (hasUnresolvedTargets && i === 0) {
         const unfilteredTotalCount = result.totalCount ?? items.length;
-        const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 3);
+        const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 5);
         for (let page = 2; page <= maxExtraPages; page++) {
           try {
             const pageResult = await fetchQuantityPage(eventUrl, qty, [], [], page);
@@ -616,7 +625,7 @@ export async function fetchViagogoAvailability({
       }
 
       // Check sectionPopupData: contains the exact ground-truth minimum price and listing count
-      // for EVERY section in the stadium for the current quantity.
+      // for sections in the stadium for the current quantity.
       const popupData = result.sectionPopupData;
       const configForPopup = activeVenueConfig || (eventId ? venueConfigCache.get(eventId) : null);
       if (popupData && configForPopup) {
@@ -632,9 +641,20 @@ export async function fetchViagogoAvailability({
           const configEntry = configForPopup[popupKey] ||
             Object.values(configForPopup).find((c) => String(c.sectionId) === String(popupKey.split("_")[1]));
           if (!configEntry || !configEntry.sectionId) continue;
-          if (popupResolvedSet && !popupResolvedSet.has(Number(configEntry.sectionId))) continue;
 
           const popupSection = configEntry.sectionName || "";
+
+          // STRICT FILTER: If user specified targetSections, ONLY match sections that match targetSections!
+          // Match by resolved sectionId OR by section name. If neither matches, SKIP IT!
+          // This prevents stadium categories (e.g. Category 3, Upper Tier) from matching a specific section query (e.g. "115").
+          if (targetSections) {
+            const matchesById = popupResolvedSet && popupResolvedSet.has(Number(configEntry.sectionId));
+            const matchesByName = matchesSection(popupSection, targetSections);
+            if (!matchesById && !matchesByName) {
+              continue;
+            }
+          }
+
           const popupRaw = popup.rawMinPrice;
           const popupCurrency = result.buyerCurrency || buyerCurrency || "TRY";
           const popupPerTicketEUR = await convert(popupRaw * 100, popupCurrency, "EUR");
