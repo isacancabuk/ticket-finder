@@ -152,6 +152,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   url.searchParams.set("seats", "");
   url.searchParams.set("seatTypes", "");
   url.searchParams.set("listingQty", "");
+  url.searchParams.set("sortBy", "NEWPRICE");
+  url.searchParams.set("sortDirection", "0");
 
   const payload = {
     BetterValueTickets: true,
