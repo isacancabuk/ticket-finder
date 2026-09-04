@@ -471,9 +471,10 @@ export async function fetchViagogoAvailability({
         hasUnresolvedTargets = unresolvedCount > 0;
       }
 
-      // When resolvedSectionIds are available, fetch targeted listings to ensure we get specific section tickets
-      // (especially for high-priced or specific sections like Section 115 that aren't in the top 50 cheapest items)
-      if (resolvedSectionIds.length > 0 && i === 0) {
+      // When resolvedSectionIds are available, fetch targeted listings for EACH quantity to ensure we get
+      // specific section tickets for that exact quantity (e.g. qty=1 might have 1 ticket at price X,
+      // while qty=2 has a pair of tickets at price Y)
+      if (resolvedSectionIds.length > 0) {
         try {
           const filteredResult = await fetchQuantityPage(
             eventUrl,
@@ -490,7 +491,7 @@ export async function fetchViagogoAvailability({
               }
             }
             if (filteredResult.buyerCurrency) buyerCurrency = filteredResult.buyerCurrency;
-            if (addedCount > 0) {
+            if (addedCount > 0 && i === 0) {
               console.log(`${TAG}    🎯 Hedef section filtresinden ${addedCount} ek listing eklendi`);
             }
           }
@@ -624,8 +625,12 @@ export async function fetchViagogoAvailability({
         }
       }
 
-      // Check sectionPopupData: contains the exact ground-truth minimum price and listing count
+      // Check sectionPopupData: contains ground-truth listing counts and section presence
       // for sections in the stadium for the current quantity.
+      // NOTE: popupData.rawMinPrice is NEVER used to set bestMatch because it does NOT guarantee
+      // that the listing can be purchased at the current `qty` (e.g. a 2-ticket bundle will appear
+      // in popupData even when checking qty=1, which would falsely report a per-ticket price as a 1-ticket purchase).
+      // Real purchasing availability and total pricing must always come from verified `items`.
       const popupData = result.sectionPopupData;
       const configForPopup = activeVenueConfig || (eventId ? venueConfigCache.get(eventId) : null);
       if (popupData && configForPopup) {
@@ -655,32 +660,9 @@ export async function fetchViagogoAvailability({
             }
           }
 
-          const popupRaw = popup.rawMinPrice;
-          const popupCurrency = result.buyerCurrency || buyerCurrency || "TRY";
-          const popupPerTicketEUR = await convert(popupRaw * 100, popupCurrency, "EUR");
-          if (popupPerTicketEUR == null) continue;
-
-          const popupTotalEUR = popupPerTicketEUR * qty;
           hasAnyMatchingSection = true;
           allMatchedSections.add(popupSection);
           popupMatchingListings += (popup.count || 1);
-
-          if (!bestMatch || popupTotalEUR < bestMatch.totalPrice) {
-            console.log(
-              `${TAG}    💡 PopupData: daha ucuz fiyat bulundu — ${popupSection} rawPrice=${popupRaw} (${popupCurrency}) = ${(popupTotalEUR / 100).toFixed(2)} EUR (adet=${popup.count || 1})`
-            );
-            bestMatch = {
-              totalPrice: popupTotalEUR,
-              perTicketPrice: popupPerTicketEUR,
-              rawPrice: popupRaw,
-              currency: popupCurrency,
-              section: popupSection,
-              sections: new Set([popupSection]),
-              quantity: qty,
-            };
-          } else if (bestMatch && popupTotalEUR === bestMatch.totalPrice && popupSection) {
-            bestMatch.sections.add(popupSection);
-          }
         }
 
         if (popupMatchingListings > 0) {
