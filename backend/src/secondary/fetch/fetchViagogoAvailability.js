@@ -178,7 +178,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     Seats: "",
     Sections: secStr,
     ShowAllTickets: true,
-    SortBy: "PRICE",
+    SortBy: "NEWPRICE",
     SortDirection: 0,
     TicketClasses: tcStr,
   };
