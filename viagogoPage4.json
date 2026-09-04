@@ -1,0 +1,1769 @@
+{
+    "items": [
+        {
+            "id": 12526724128,
+            "eventId": 161036720,
+            "section": "ORA 5",
+            "sectionId": 2365673,
+            "sectionMapName": "ORA 5",
+            "sectionType": 2,
+            "row": "F",
+            "seat": "6_7",
+            "seatFromInternal": "6",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 1,
+                "dealScore": "2.4998886767461714",
+                "seatQualityScore": "0.94788788"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 26404,
+            "ticketClassName": "Oriental Alta",
+            "maxQuantity": 2,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 73,
+                    "listingNoteContentId": 1288629,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": 106,
+                    "listingNoteContentId": 1683691,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 1683692,
+                    "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over."
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 73
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 15s accompanied by an adult",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 106
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700542,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row F",
+            "isSpeculativeRow": true,
+            "rawPrice": 35096,
+            "price": "TL35,096",
+            "formattedTotalPrice": "TL70,192",
+            "ticketTypeId": 1,
+            "ticketTypeName": "Print-at-Home ticket",
+            "ticketTypeGroupId": 2,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "COP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 600000.0000,
+            "faceValueCurrencyCode": "COP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26404_2365673/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "127 days ago",
+            "formattedDealScore": "2.4",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "BO4BPEK0R5%2ftAebFqkei90IOGe6O6CYLMUlZIXurPfc%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-04-29T21:48:20.4200000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.4297559261322021",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12526724128,
+            "canBeRelisted": false,
+            "listingImpressionId": "0F933893-3B3E-415B-B243-EF4D44638B4E",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12527075029,
+            "eventId": 161036720,
+            "section": "Oriental Baja",
+            "sectionId": 2391249,
+            "sectionMapName": "Oriental Baja",
+            "sectionType": 3,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 0
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 26375,
+            "ticketClassName": "Oriental Baja",
+            "maxQuantity": 2,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4743184,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 22634,
+            "price": "TL22,634",
+            "formattedTotalPrice": "TL45,268",
+            "ticketTypeId": 0,
+            "ticketTypeName": "Physical ticket",
+            "ticketTypeGroupId": 1,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 400.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26375_2391249/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "127 days ago",
+            "formattedDealScore": "0.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": true,
+            "isUnmappedSection": false,
+            "aipHash": "OMIeg0Wrr2zJ3eJW7QFhCNuXQN1nt6QPMpnk38SaLj8%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-04-29T22:24:00.4700000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.5193122625350952",
+            "isZoneTicketClass": true,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12527075029,
+            "canBeRelisted": false,
+            "listingImpressionId": "32001A59-C7A4-4530-82A7-E4DE4183937A",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12957733585,
+            "eventId": 161036720,
+            "section": "Occidental Baja",
+            "sectionId": 2391251,
+            "sectionMapName": "Occidental Baja",
+            "sectionType": 3,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 0
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2,
+                4
+            ],
+            "ticketClass": 26376,
+            "ticketClassName": "Occidental Baja",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4743186,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 30047,
+            "price": "TL30,047",
+            "formattedTotalPrice": "TL60,094",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "COP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 800000.0000,
+            "faceValueCurrencyCode": "COP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26376_2391251/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "89 days ago",
+            "formattedDealScore": "0.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": true,
+            "isUnmappedSection": false,
+            "aipHash": "k8DEZ9Vxm4JT2xK%2fBVwLNhBvLcaeQUdFyg2nQQNVLyk%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-06-07T02:42:34.0130000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.6026636362075806",
+            "isZoneTicketClass": true,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12957733585,
+            "canBeRelisted": false,
+            "listingImpressionId": "9B9D26D6-1C70-4FA4-823F-E77E41FFF2B8",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12578488255,
+            "eventId": 161036720,
+            "section": "Oriental Alta",
+            "sectionId": 2394721,
+            "sectionMapName": "Oriental Alta",
+            "sectionType": 3,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 4,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 0
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                4
+            ],
+            "ticketClass": 26404,
+            "ticketClassName": "Oriental Alta",
+            "maxQuantity": 4,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": 73,
+                    "listingNoteContentId": 1288629,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 73
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4754468,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 25206,
+            "price": "TL25,206",
+            "formattedTotalPrice": "TL50,412",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 250.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26404_2394721/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "122 days ago",
+            "formattedDealScore": "0.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": true,
+            "isUnmappedSection": false,
+            "aipHash": "uF%2bqLq0lSVc1WvtZhhdQpMk8r4oQsCzqBD58TTNFWvI%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "4 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-05-04T20:04:28.7030000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.6181071996688843",
+            "isZoneTicketClass": true,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12578488255,
+            "canBeRelisted": false,
+            "listingImpressionId": "652BC966-81C8-48B4-959D-FEF4FE4B6D1D",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13225606542,
+            "eventId": 161036720,
+            "section": "Norte Alta",
+            "sectionId": 2394723,
+            "sectionMapName": "Norte Alta",
+            "sectionType": 3,
+            "row": "P",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 3,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 0
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                3
+            ],
+            "ticketClass": 26377,
+            "ticketClassName": "Norte Alta",
+            "maxQuantity": 3,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 165,
+                    "listingNoteContentId": 2444685,
+                    "formattedListingNoteContent": "Preferred Seating",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 2444686,
+                    "formattedListingNoteDescription": "Preferred Seating"
+                },
+                {
+                    "listingNoteId": 2249,
+                    "listingNoteContentId": 4167477,
+                    "formattedListingNoteContent": "Reserved Seating",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 4167478,
+                    "formattedListingNoteDescription": "Reserved Seating"
+                },
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": 1013,
+                    "listingNoteContentId": 2446467,
+                    "formattedListingNoteContent": "Food and Beverages Available for Purchase",
+                    "listingNoteTypeId": 4,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 2446468,
+                    "formattedListingNoteDescription": "Food and Beverages Available for Purchase"
+                },
+                {
+                    "listingNoteId": 1004,
+                    "listingNoteContentId": 2446449,
+                    "formattedListingNoteContent": "Chairback seating",
+                    "listingNoteTypeId": 4,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 2446450,
+                    "formattedListingNoteDescription": "Chairback seating"
+                },
+                {
+                    "listingNoteId": 138,
+                    "listingNoteContentId": 2444629,
+                    "formattedListingNoteContent": "Paperless Tickets",
+                    "listingNoteTypeId": 4,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 2444630,
+                    "formattedListingNoteDescription": "Paperless Tickets. Instructions for entry will be included in order confirmation email."
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 8,
+                    "formattedListingNoteContent": "Food & beverage options",
+                    "displayOrder": 8,
+                    "showsRawNoteText": false
+                },
+                {
+                    "listingNoteBucketId": 11,
+                    "formattedListingNoteContent": "Preferred Seating",
+                    "displayOrder": 11,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 165
+                },
+                {
+                    "listingNoteBucketId": 11,
+                    "formattedListingNoteContent": "Reserved Seating",
+                    "displayOrder": 11,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 2249
+                },
+                {
+                    "listingNoteBucketId": 15,
+                    "formattedListingNoteContent": "Chairback seating",
+                    "displayOrder": 15,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 1004
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 0,
+                    "formattedListingNoteContent": "Paperless Tickets",
+                    "displayOrder": 30,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 138
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4754470,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row P",
+            "isSpeculativeRow": true,
+            "rawPrice": 17610,
+            "price": "TL17,610",
+            "formattedTotalPrice": "TL35,220",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 106.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26377_2394723/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "63 days ago",
+            "formattedDealScore": "0.0",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": true,
+            "isUnmappedSection": false,
+            "aipHash": "H5PU%2bEHUOpE4azE9WeJLYAecAmEa7epwsnsiyFYMXvI%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "3 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-07-03T04:34:08.4230000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.7008353471755981",
+            "isZoneTicketClass": true,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13225606542,
+            "canBeRelisted": false,
+            "listingImpressionId": "2F9F06FA-CABA-44A1-A606-039FEB87C87C",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12819072451,
+            "eventId": 161036720,
+            "section": "OB 17",
+            "sectionId": 2365618,
+            "sectionMapName": "OB 17",
+            "sectionType": 2,
+            "row": "M",
+            "seat": "54_59",
+            "seatFromInternal": "54",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 6,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 1,
+                "dealScore": "2.499678259770084",
+                "seatQualityScore": "1.225621792"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                4,
+                6
+            ],
+            "ticketClass": 26375,
+            "ticketClassName": "Oriental Baja",
+            "maxQuantity": 6,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700487,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row M",
+            "isSpeculativeRow": true,
+            "rawPrice": 49701,
+            "price": "TL49,701",
+            "formattedTotalPrice": "TL99,402",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 700.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26375_2365618/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "101 days ago",
+            "formattedDealScore": "2.4",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "EZMZkSO4aAnSR5QjJIZU1TOj%2bWe5n0EDlGpyJlYl6NM%3d",
+            "isMLBVerified": false,
+            "createdDateTime": "2026-05-26T06:57:43.8430000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.7047964334487915",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12819072451,
+            "canBeRelisted": false,
+            "listingImpressionId": "4F0E5F1E-EE67-4476-8BBA-9455EE8F72FA",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12712533002,
+            "eventId": 161036720,
+            "section": "NA 4",
+            "sectionId": 2365648,
+            "sectionMapName": "NA 4",
+            "sectionType": 2,
+            "row": "D",
+            "seat": "122_123",
+            "seatFromInternal": "122",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 3,
+                "dealScore": "6.7343149227300385",
+                "seatQualityScore": "0.94788788"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 26377,
+            "ticketClassName": "Norte Alta",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700517,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row D",
+            "isSpeculativeRow": true,
+            "rawPrice": 15493,
+            "price": "TL15,493",
+            "formattedTotalPrice": "TL30,986",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "COP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 750000.0000,
+            "faceValueCurrencyCode": "COP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26377_2365648/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "110 days ago",
+            "formattedDealScore": "6.7",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "fQXpnLyL%2bjvFgUcyuSN57QbYyKrVsI2W0EtWpOTiTlY%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-05-16T19:13:15.8100000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.7186130285263062",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12712533002,
+            "canBeRelisted": false,
+            "listingImpressionId": "2DCB8431-FE27-4CD9-88E5-6EDE310EB81F",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 13686021779,
+            "eventId": 161036720,
+            "section": "NA 4",
+            "sectionId": 2365648,
+            "sectionMapName": "NA 4",
+            "sectionType": 2,
+            "row": "Q",
+            "seat": "155_156",
+            "seatFromInternal": "155",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 3,
+                "dealScore": "6.791428680013765",
+                "seatQualityScore": "0.94788788"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 26377,
+            "ticketClassName": "Norte Alta",
+            "maxQuantity": 2,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700517,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row Q",
+            "isSpeculativeRow": true,
+            "rawPrice": 15221,
+            "price": "TL15,221",
+            "formattedTotalPrice": "TL30,442",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "COP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 400000.0000,
+            "faceValueCurrencyCode": "COP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26377_2365648/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "19 days ago",
+            "formattedDealScore": "6.8",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "PMHFEUZNDqY%2b0XR5T5QbHcTWPY%2b3uBx9VgvG0B1MSI8%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-08-15T16:58:02.9130000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.7340984344482422",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 13686021779,
+            "canBeRelisted": false,
+            "listingImpressionId": "A768863C-2BBA-4F10-A8D4-0441E595E3D1",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12627620961,
+            "eventId": 161036720,
+            "section": "ORA 2",
+            "sectionId": 2365670,
+            "sectionMapName": "ORA 2",
+            "sectionType": 2,
+            "row": "",
+            "seat": "_",
+            "seatFromInternal": "",
+            "hasSeatDetails": false,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 2,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 1,
+                "dealScore": "2.49",
+                "seatQualityScore": "0.999013028"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                2
+            ],
+            "ticketClass": 26404,
+            "ticketClassName": "Oriental Alta",
+            "maxQuantity": 2,
+            "lastTicketInSectionMessage": {
+                "message": "Last tickets",
+                "disclaimer": "Last remaining listing of 2 tickets in this section currently available for sale on our site",
+                "hasValue": true
+            },
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": 73,
+                    "listingNoteContentId": 1288629,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Under 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 73
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700539,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row",
+            "isSpeculativeRow": true,
+            "rawPrice": 35096,
+            "price": "TL35,096",
+            "formattedTotalPrice": "TL70,192",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "COP",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 600000.0000,
+            "faceValueCurrencyCode": "COP",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26404_2365670/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "118 days ago",
+            "formattedDealScore": "2.4",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "BO4BPEK0R5%2ftAebFqkei90IOGe6O6CYLMUlZIXurPfc%3d",
+            "isMLBVerified": false,
+            "ticketsRemainingMessage": {
+                "message": "2 tickets remaining in this listing",
+                "hasValue": true,
+                "featureTrackingKey": "f5867983-73f4-43dd-b049-0f619cd32191"
+            },
+            "createdDateTime": "2026-05-09T07:46:06.8170000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.791649580001831",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12627620961,
+            "canBeRelisted": false,
+            "listingImpressionId": "A26EA810-9DCF-4FB1-BE4C-FDB26F6D1B34",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        },
+        {
+            "id": 12819108908,
+            "eventId": 161036720,
+            "section": "OB 10",
+            "sectionId": 2365611,
+            "sectionMapName": "OB 10",
+            "sectionType": 2,
+            "row": "R",
+            "seat": "19_24",
+            "seatFromInternal": "19",
+            "hasSeatDetails": true,
+            "hasSeatDetailsExpansion": false,
+            "availableTickets": 6,
+            "formattedFees": "",
+            "inventoryListingScore": {
+                "starRating": 1,
+                "dealScore": "2.4991887954187537",
+                "seatQualityScore": "1.016975918"
+            },
+            "showRecentlySold": false,
+            "showPartnershipLogo": false,
+            "showClearView": true,
+            "availableQuantities": [
+                1,
+                2,
+                4,
+                6
+            ],
+            "ticketClass": 26375,
+            "ticketClassName": "Oriental Baja",
+            "maxQuantity": 6,
+            "hasListingNotes": true,
+            "listingNotes": [
+                {
+                    "listingNoteId": 74,
+                    "listingNoteContentId": 1288630,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "listingNoteTypeId": 2,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "formattedListingNoteDescription": ""
+                },
+                {
+                    "listingNoteId": -1,
+                    "listingNoteContentId": 3338094,
+                    "formattedListingNoteContent": "Clear view",
+                    "listingNoteTypeId": 3,
+                    "showToBuyer": true,
+                    "hideInMock": false,
+                    "siteAddedListingNote": false,
+                    "aisleListingNoteWithSplit": false,
+                    "listingNoteDescriptionContentId": 3338095,
+                    "formattedListingNoteDescription": "You'll have an unrestricted view of the show."
+                }
+            ],
+            "listingNoteBuckets": [
+                {
+                    "listingNoteBucketId": 24,
+                    "formattedListingNoteContent": "Over 18 Ticket",
+                    "displayOrder": 24,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": 74
+                },
+                {
+                    "listingNoteBucketId": 27,
+                    "formattedListingNoteContent": "Clear view",
+                    "displayOrder": 8,
+                    "showsRawNoteText": true,
+                    "sourceListingNoteId": -1
+                }
+            ],
+            "rowId": 4700480,
+            "isUsersListing": false,
+            "isPreUploaded": false,
+            "rowContent": "Row R",
+            "isSpeculativeRow": true,
+            "rawPrice": 49701,
+            "price": "TL49,701",
+            "formattedTotalPrice": "TL99,402",
+            "ticketTypeId": 10,
+            "ticketTypeName": "Mobile Transfer ticket",
+            "ticketTypeGroupId": 3,
+            "listingTypeId": 1,
+            "listingCurrencyCode": "USD",
+            "buyerCurrencyCode": "TRY",
+            "faceValue": 750.0000,
+            "faceValueCurrencyCode": "USD",
+            "vfsUrl": "https://img.vggcdn.net/img/vfsimage2/808171/26375_2365611/0.jpg?im=Resize=(500,271)&v=101",
+            "formattedActiveSince": "101 days ago",
+            "formattedDealScore": "2.4",
+            "isSeatedTogether": true,
+            "showVfsInListing": false,
+            "hideSeatAndRowInfo": false,
+            "isUnmappedSection": false,
+            "aipHash": "EZMZkSO4aAnSR5QjJIZU1TOj%2bWe5n0EDlGpyJlYl6NM%3d",
+            "isMLBVerified": false,
+            "createdDateTime": "2026-05-26T07:02:42.4300000Z",
+            "showCheapestTag": false,
+            "showBestDealTag": false,
+            "showBestDealInSectionTag": false,
+            "showFanFavoriteTag": false,
+            "showBestViewTag": false,
+            "showTopChoiceTag": false,
+            "topChoiceBucket": 0,
+            "isMostAffordable": false,
+            "listingRankingScore": "-1.8710849285125732",
+            "isZoneTicketClass": false,
+            "isSponsored": false,
+            "isSponsoredSecondary": false,
+            "isMirrorListing": false,
+            "crossSellSource": 0,
+            "isCheapestListing": false,
+            "isFavorite": false,
+            "aggregateFavorites": 0,
+            "listingId": 12819108908,
+            "canBeRelisted": false,
+            "listingImpressionId": "FB4BD3E9-FD0A-450C-BBD3-D20EE2864855",
+            "isBetterValueListing": false,
+            "hasRowLevelVfs": false,
+            "isDealScoreEligibleForDisplay": true,
+            "listingHighlightData": {
+                "highlightSiteMessagesWithType": [
+                    {
+                        "message": "Popular Pick",
+                        "qualifier": "7 people viewed this event in the past hour",
+                        "hasValue": true,
+                        "messageType": "NumberOfViewsSocialProofBased"
+                    }
+                ],
+                "listingNoteIdsReplacedByHighlight": []
+            }
+        }
+    ],
+    "quantity": 2,
+    "isInitialQuantityChange": false,
+    "sortBy": "RECOMMENDED",
+    "sections": "",
+    "venueConfigId": 0,
+    "sectionIds": [],
+    "seats": "",
+    "rows": "",
+    "ticketClasses": "",
+    "rowIds": [],
+    "seatIds": [],
+    "ticketClassIds": [],
+    "priceRange": "0,100",
+    "listingNotes": "",
+    "sortDirection": 1,
+    "listingNoteIds": [],
+    "ticketTypeGroups": "",
+    "ticketTypeGroupIds": [],
+    "inventoryUpdates": {},
+    "priceOption": "",
+    "sectionViews": 0,
+    "estimatedFees": true,
+    "instantDelivery": false,
+    "favorites": false,
+    "newListingsOnly": false,
+    "priceDropListingsOnly": false,
+    "priceDropSeenListings": {},
+    "betterValueTickets": true,
+    "sellerAllListingHidden": false,
+    "sellerSomeListingHidden": false,
+    "sellerTotalListings": 0,
+    "sellerListingHiddenPreUploadable": false,
+    "minPrice": 9937,
+    "maxPrice": 37488634,
+    "averagePrice": 0,
+    "gridMinPrice": 0,
+    "gridMaxPrice": 0,
+    "minPriceWithFilters": 0,
+    "maxPriceWithFilters": 0,
+    "cheapestFeatureIdsForQty": [
+        "26377_2365646",
+        "26377_2365646_4700515"
+    ],
+    "formattedMinPrice": "TL9,937.00",
+    "formattedMaxPrice": "TL37,488,634.00",
+    "highPricePercentage": "100",
+    "lowPrice": "9937",
+    "highPrice": "37488634",
+    "xTicketsAtCheapestPrice": 2,
+    "eventId": 161036720,
+    "isGeneralAdmissionOnly": false,
+    "isParkingEvent": false,
+    "hasSeatQualityScore": true,
+    "sellerListingNotes": [
+        {
+            "listingNoteId": -2,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Front row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -3,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Second row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": -4,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Third row of section",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 74,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Over 18 Ticket",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 111,
+            "listingNoteTypeId": 5,
+            "formattedListingNoteContent": "Event Organiser",
+            "formattedListingNoteDescription": "the seller is an organiser of the event or a person acting on behalf of an organiser of the event",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 72,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Standing Only",
+            "formattedListingNoteDescription": "These tickets are standing only.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2243,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Full view of stage",
+            "formattedListingNoteDescription": "Full view of stage",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 165,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Preferred Seating",
+            "formattedListingNoteDescription": "Preferred Seating",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2249,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Reserved Seating",
+            "formattedListingNoteDescription": "Reserved Seating",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1013,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Food and Beverages Available for Purchase",
+            "formattedListingNoteDescription": "Food and Beverages Available for Purchase",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1004,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Chairback seating",
+            "formattedListingNoteDescription": "Chairback seating",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 138,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Paperless Tickets",
+            "formattedListingNoteDescription": "Paperless Tickets. Instructions for entry will be included in order confirmation email.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 73,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Under 18 Ticket",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 106,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Under 15s accompanied by an adult",
+            "formattedListingNoteDescription": "Children under 15 must be accompanied by an adult aged 18 or over.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 832,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Tickets give you access to a private VIP bar",
+            "formattedListingNoteDescription": "Tickets give you access to a private VIP bar",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 87,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "No Under 14s",
+            "formattedListingNoteDescription": "No one under the age of 14 years old are allowed to use these tickets to access the event",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2260,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Alcoholic beverages available for purchase",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1138,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "General Admission - Access to all public areas",
+            "formattedListingNoteDescription": "General Admission - Access to all public areas",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 174,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "VIP Club Access w/ private entrance & restrooms",
+            "formattedListingNoteDescription": "Tickets grant access to VIP private entrance, VIP club access and VIP private restrooms.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 808,
+            "listingNoteTypeId": 4,
+            "formattedListingNoteContent": "Standing room only (SRO)",
+            "formattedListingNoteDescription": "Standing room only (SRO)",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 1706,
+            "listingNoteTypeId": 2,
+            "formattedListingNoteContent": "Standing 16+",
+            "formattedListingNoteDescription": "Must be over 16 to be in standing area",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 2246,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "VIP Experience",
+            "formattedListingNoteDescription": "VIP Experience",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 93,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Access to VIP Lounge",
+            "formattedListingNoteDescription": "Included with the ticket is access to the VIP lounge in the venue.",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 21,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Front row",
+            "formattedListingNoteDescription": "",
+            "hasAvailableListings": false
+        },
+        {
+            "listingNoteId": 11,
+            "listingNoteTypeId": 3,
+            "formattedListingNoteContent": "Includes VIP pass",
+            "formattedListingNoteDescription": "A VIP pass gives you great privileges that other ticket holders don't have!",
+            "hasAvailableListings": false
+        }
+    ],
+    "totalFilteredListings": 44,
+    "ticketsLeftForEventMessage": {
+        "message": "33 tickets remaining for this event matching your filters",
+        "hasValue": true,
+        "featureTrackingKey": "0c43b47d-8f91-4f1a-bd40-3d6215a9cd46"
+    },
+    "excludeSoldListings": false,
+    "removeObstructedView": false,
+    "hasFlexiblePricing": false,
+    "hasFlashSaleCarousel": false,
+    "filterSortSessionId": "E1DCB2C7-AF56-4616-9BF7-C553BB766937",
+    "isDirectFromPaidSearch": false,
+    "listingGridDisclosure": "No extra fees",
+    "listingDetailDisclosure": "including all fees and estimated tax",
+    "showPriceBreakdownOnEventDetail": false,
+    "totalCount": 44,
+    "betterValueListingsCount": 0,
+    "currentPage": 4,
+    "pageSize": 10,
+    "isPaginatedEventDetail": true,
+    "itemsRemaining": 4
+}

@@ -403,12 +403,14 @@ export async function fetchViagogoAvailability({
   // Retrieve cached or initial sectionIds & ticketClassIds
   let resolvedSectionIds = [];
   let resolvedTicketClassIds = [];
+  let hasUnresolvedTargets = false;
 
   if (targetSections && eventId && venueConfigCache.has(eventId)) {
     const cachedConfig = venueConfigCache.get(eventId);
     const resolved = resolveSectionsFromVenueConfig(targetSections, cachedConfig);
     resolvedSectionIds = resolved.sectionIds;
     resolvedTicketClassIds = resolved.ticketClassIds;
+    hasUnresolvedTargets = resolvedSectionIds.length < targetSections.length;
   }
 
   let successfulFetches = 0;
@@ -455,11 +457,20 @@ export async function fetchViagogoAvailability({
           resolvedSectionIds = resolved.sectionIds;
           resolvedTicketClassIds = resolved.ticketClassIds;
 
+          // Check how many target sections were resolved vs total targets
+          const unresolvedCount = targetSections.length - resolvedSectionIds.length;
+          hasUnresolvedTargets = unresolvedCount > 0;
+
           // If we just resolved sectionIds on the first iteration, re-fetch with targeted filter
           if (resolvedSectionIds.length > 0 && i === 0) {
             console.log(
-              `${TAG}    🎯 Section ID çözümlendi: [${resolvedSectionIds.join(", ")}] — Filtrelenmiş biletler çekiliyor...`
+              `${TAG}    🎯 Section ID çözümlendi: [${resolvedSectionIds.join(", ")}]${unresolvedCount > 0 ? ` (${unresolvedCount} target çözümlenemedi)` : ""} — Filtrelenmiş biletler çekiliyor...`
             );
+
+            // Save unfiltered items for name-based matching if some targets weren't resolved
+            const unfilteredItems = unresolvedCount > 0 ? [...items] : [];
+            const unfilteredTotalCount = result.totalCount ?? items.length;
+
             try {
               const reResult = await fetchQuantityPage(
                 eventUrl,
@@ -521,7 +532,69 @@ export async function fetchViagogoAvailability({
             } catch (reErr) {
               console.warn(`${TAG}    ⚠ Targeted refetch başarısız: ${reErr.message}`);
             }
+
+            // If some targets weren't resolved, also scan unfiltered items + paginate for name-based matches
+            if (unresolvedCount > 0) {
+              // Add name-matched items from initial unfiltered page
+              for (const uf of unfilteredItems) {
+                const ufSection = uf.section || uf.sectionMapName || "";
+                if (matchesSection(ufSection, targetSections)) {
+                  // Don't duplicate items already in filtered results
+                  const alreadyInItems = items.some(it => it.id === uf.id);
+                  if (!alreadyInItems) {
+                    items.push(uf);
+                  }
+                }
+              }
+
+              // Paginate unfiltered results to find more name-matched items
+              const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 5);
+              for (let page = 2; page <= maxExtraPages; page++) {
+                try {
+                  const pageResult = await fetchQuantityPage(eventUrl, qty, [], [], page);
+                  const pageItems = pageResult.items || [];
+                  if (pageItems.length === 0) break;
+
+                  let foundInPage = 0;
+                  for (const pi of pageItems) {
+                    const piSection = pi.section || pi.sectionMapName || "";
+                    if (matchesSection(piSection, targetSections)) {
+                      const alreadyInItems = items.some(it => it.id === pi.id);
+                      if (!alreadyInItems) {
+                        items.push(pi);
+                        foundInPage++;
+                      }
+                    }
+                  }
+                  if (foundInPage > 0) {
+                    console.log(`${TAG}    🔍 Filtresiz sayfa ${page}: ${foundInPage} ek eşleşen listing bulundu (name-based)`);
+                  }
+                } catch (pageErr) {
+                  console.warn(`${TAG}    ⚠ Filtresiz sayfa ${page} başarısız: ${pageErr.message}`);
+                  break;
+                }
+              }
+              console.log(`${TAG}    ✓ Toplam items (filtered + name-matched): ${items.length}`);
+            }
           }
+        }
+      }
+
+      // For subsequent quantities (i > 0), if some targets weren't resolved,
+      // also fetch a single unfiltered page and scan by name
+      if (i > 0 && hasUnresolvedTargets && targetSections) {
+        try {
+          const unfilteredResult = await fetchQuantityPage(eventUrl, qty, [], []);
+          const unfilteredItems = unfilteredResult.items || [];
+          for (const uf of unfilteredItems) {
+            const ufSection = uf.section || uf.sectionMapName || "";
+            if (matchesSection(ufSection, targetSections)) {
+              const alreadyInItems = items.some(it => it.id === uf.id);
+              if (!alreadyInItems) items.push(uf);
+            }
+          }
+        } catch (e) {
+          // Ignore — this is a best-effort supplement
         }
       }
 
@@ -538,69 +611,22 @@ export async function fetchViagogoAvailability({
         console.log(`${TAG}    📋 İlk listing section'ları: ${sampleSections.join(" | ")}`);
       }
 
-      // Check if the API actually respected our section filter.
-      // Some URL formats (e.g. short /E-xxx) cause the API to ignore section params,
-      // returning listings from ALL sections. In that case, fall back to sectionId-based matching.
+      // Build sectionId lookup set for fast item filtering
       const resolvedSet = resolvedSectionIds.length > 0
         ? new Set(resolvedSectionIds.map(Number))
         : null;
-      let skipSectionNameFilter = false;
-      if (resolvedSet && items.length > 0) {
-        const firstItemSectionId = items[0].sectionId;
-        skipSectionNameFilter = firstItemSectionId != null && resolvedSet.has(Number(firstItemSectionId));
-        if (!skipSectionNameFilter) {
-          console.log(`${TAG}    ⚠ API section filtresi çalışmadı (beklenen sectionId=${resolvedSectionIds[0]}, gelen=${firstItemSectionId}) — sectionId bazlı filtreleme kullanılacak`);
-
-          // Check if any item in current page matches target section
-          const hasMatch = items.some(it => it.sectionId != null && resolvedSet.has(Number(it.sectionId)));
-          if (!hasMatch && result.totalCount > items.length) {
-            // No matching items in first page — paginate to find them
-            const maxExtraPages = 5;
-            const pageSize = items.length || 10;
-            const totalPages = Math.min(Math.ceil(result.totalCount / pageSize), maxExtraPages + 1);
-            console.log(`${TAG}    🔄 Hedef section bulunamadı — ${totalPages - 1} ek sayfa taranacak...`);
-
-            for (let page = 2; page <= totalPages; page++) {
-              try {
-                const pageResult = await fetchQuantityPage(eventUrl, qty, resolvedSectionIds, resolvedTicketClassIds, page);
-                const pageItems = pageResult.items || [];
-                if (pageItems.length === 0) break;
-
-                const matchingItems = pageItems.filter(it => it.sectionId != null && resolvedSet.has(Number(it.sectionId)));
-                if (matchingItems.length > 0) {
-                  items = items.concat(matchingItems);
-                  console.log(`${TAG}    ✓ Sayfa ${page}: ${matchingItems.length} eşleşen listing bulundu`);
-                  break; // Found matches, stop paginating
-                }
-              } catch (pageErr) {
-                console.warn(`${TAG}    ⚠ Sayfa ${page} başarısız: ${pageErr.message}`);
-                break;
-              }
-            }
-          }
-        }
-      }
 
       for (const item of items) {
         const itemSection = item.section || item.sectionMapName || "";
 
         // Section filter strategy:
-        // 1. If API correctly filtered by sectionId → skip all section checks
-        // 2. If we have resolvedSectionIds but API ignored them → filter by sectionId
-        // 3. If no resolvedSectionIds → use name-based matchesSection
+        // Accept item if it matches by sectionId OR by name-based matchesSection.
+        // This handles cases where some target sections aren't in venueConfig
+        // (e.g. "OB 17" sub-sections that only appear as item names, not in venueConfiguration).
         if (targetSections) {
-          if (skipSectionNameFilter && resolvedSet) {
-            // API filtered correctly — but still verify sectionId for safety
-            if (item.sectionId != null && !resolvedSet.has(Number(item.sectionId))) {
-              continue;
-            }
-          } else if (resolvedSet) {
-            // API ignored our filter — use sectionId-based filtering
-            if (item.sectionId == null || !resolvedSet.has(Number(item.sectionId))) {
-              continue;
-            }
-          } else if (!matchesSection(itemSection, targetSections)) {
-            // No resolved IDs — fall back to name-based matching
+          const matchesBySectionId = resolvedSet && item.sectionId != null && resolvedSet.has(Number(item.sectionId));
+          const matchesByName = matchesSection(itemSection, targetSections);
+          if (!matchesBySectionId && !matchesByName) {
             continue;
           }
         }
