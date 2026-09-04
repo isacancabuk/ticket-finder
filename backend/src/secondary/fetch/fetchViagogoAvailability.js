@@ -528,18 +528,35 @@ export async function fetchViagogoAvailability({
       // Evaluate listings
       let sectionListingsForQty = 0;
 
-      // Log first few items' section names for debugging
-      if (items.length > 0 && i === 0) {
-        const sampleSections = items.slice(0, 3).map(it => 
-          `"${it.section || ''}" / "${it.sectionMapName || ''}" / sectionId=${it.sectionId || '?'}`
-        );
-        console.log(`${TAG}    📋 İlk listing section'ları: ${sampleSections.join(" | ")}`);
-      }
-
       // Build sectionId lookup set for fast item filtering
       const resolvedSet = resolvedSectionIds.length > 0
         ? new Set(resolvedSectionIds.map(Number))
         : null;
+
+      // Log resolved target sections and matched items on first iteration
+      if (i === 0) {
+        if (targetSections && resolvedSectionIds.length > 0) {
+          console.log(`${TAG}    🗺️ Harita: ${resolvedSectionIds.length}/${targetSections.length} hedef bölüm haritada eşleşti`);
+        }
+        if (targetSections) {
+          const matchedSample = items
+            .filter((it) => {
+              const byId = resolvedSet && it.sectionId != null && resolvedSet.has(Number(it.sectionId));
+              const byName = matchesSection(it.section || it.sectionMapName || "", targetSections);
+              return byId || byName;
+            })
+            .slice(0, 3)
+            .map((it) => `"${it.section || ''}"`);
+          if (matchedSample.length > 0) {
+            console.log(`${TAG}    📋 Sayfa 1 eşleşenleri: ${matchedSample.join(" | ")}`);
+          }
+        } else if (items.length > 0) {
+          const sampleSections = items
+            .slice(0, 3)
+            .map((it) => `"${it.section || ''}" (id=${it.sectionId || '?'})`);
+          console.log(`${TAG}    📋 İlk listing'ler: ${sampleSections.join(" | ")}`);
+        }
+      }
 
       for (const item of items) {
         const itemSection = item.section || item.sectionMapName || "";
