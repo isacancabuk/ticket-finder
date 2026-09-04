@@ -132,10 +132,30 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     url.searchParams.delete(p);
   }
 
-  // Short URL resolution is handled post-POST via res.url (see below)
-  // If we already resolved this short URL before, apply the cached path
+  // Resolve short event URL (/E-xxx) to full SEO pathname before POSTing.
+  // Viagogo's API silently IGNORES section/ticketClass filters on short /E-xxx URLs!
   if (/^\/E-\d+\/?$/.test(url.pathname)) {
-    const cacheKey = `${url.origin}${url.pathname}`;
+    const origShortPath = url.pathname.replace(/\/$/, "");
+    const cacheKey = `${url.origin}${origShortPath}`;
+    if (!resolvedUrlPaths.has(cacheKey)) {
+      try {
+        const headRes = await fetch(`${url.origin}${origShortPath}`, {
+          method: "GET",
+          redirect: "manual",
+          headers: getViagogoHeaders({
+            Accept: "text/html,application/xhtml+xml",
+          }),
+        });
+        const loc = headRes.headers.get("location");
+        if (loc) {
+          const resolvedPath = new URL(loc, url.origin).pathname;
+          resolvedUrlPaths.set(cacheKey, resolvedPath);
+          console.log(`[viagogo] 🔗 Short URL resolved: ${origShortPath} → ${resolvedPath}`);
+        }
+      } catch (err) {
+        console.warn(`[viagogo] ⚠ Short URL resolution failed: ${err.message}`);
+      }
+    }
     if (resolvedUrlPaths.has(cacheKey)) {
       url.pathname = resolvedUrlPaths.get(cacheKey);
     }
