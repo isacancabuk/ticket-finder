@@ -123,7 +123,7 @@ if (mode === "shop_it_harvester") {
   import("./primary/fetchers/shop-it-harvester.js").catch(console.error);
 }
 if (mode === "all"|| mode === "viagogo") {
-  startSecondaryScheduler("viagogo", 15 * 1000);
+  startSecondaryScheduler("viagogo", 10 * 1000);
 }
 if (mode === "all"|| mode === "stubhub") {
   startSecondaryScheduler("stubhub", 15 * 1000);

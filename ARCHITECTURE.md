@@ -82,7 +82,7 @@ The Secondary market system tracks reseller marketplaces (**Viagogo** and **Stub
    - If a user adds a StubHub URL for an existing `orderNo`, the record is updated in place, enabling side-by-side site price tracking on a single UI card.
 
 2. **Independent Schedulers:**
-   - `startSecondaryScheduler("viagogo", 15000)` checks queries having a non-null `eventUrl`.
+   - `startSecondaryScheduler("viagogo", 10000)` checks queries having a non-null `eventUrl`.
    - `startSecondaryScheduler("stubhub", 15000)` checks queries having a non-null `stubhubEventUrl`.
    - Schedulers execute in parallel without blocking each other.
 
