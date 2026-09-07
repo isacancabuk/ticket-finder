@@ -62,12 +62,17 @@ function extractEventId(eventUrl) {
  *
  * Gigsberg returns:
  *   item.category_name  — e.g. "Upper Tier", "Lower Tier", "Floor"
- *   item.block          — e.g. "C2", "A1", null
- *   item.category.blocks — e.g. ["C2","D2","E2",...]
+ *   item.block          — e.g. "C2", "A1", "116", or null
  *
- * User can select:
- *   - A category: "Upper Tier" → match all listings in that category
- *   - A block: "C2" → match only listings with that block
+ * User can select / specify:
+ *   - A block code: "116", "C2", "Block 116"
+ *   - A combined category + block: "Lower Tier › 116", "Lower Tier - 116", "Lower Tier 116"
+ *   - A general category: "Lower Tier", "Upper Tier", "Floor"
+ *
+ * CRITICAL RULE:
+ * Listings with item.block === null are unassigned / general category tickets.
+ * They MUST NOT match when the user is searching for a specific block (e.g. 116),
+ * because an unassigned ticket does not guarantee the requested block.
  *
  * @param {object} item - Listing object from Gigsberg API
  * @param {string[]} targetSections - Array of uppercased target section codes
@@ -78,20 +83,54 @@ function matchesSection(item, targetSections) {
 
   const categoryName = (item.category_name || "").toUpperCase().trim();
   const block = (item.block || "").toUpperCase().trim();
+  const cleanBlock = block.replace(/^(?:BLOCK|SECTION)\s+/i, "");
+
+  const combinedDash = block ? `${categoryName} - ${block}` : categoryName;
+  const combinedSpace = block ? `${categoryName} ${block}` : categoryName;
+  const combinedArrow = block ? `${categoryName} › ${block}` : categoryName;
 
   for (const target of targetSections) {
-    // Direct category match: "UPPER TIER", "FLOOR 1"
-    if (categoryName === target) return true;
+    const t = target.toUpperCase().trim();
+    const cleanTarget = t.replace(/^(?:BLOCK|SECTION)\s+/i, "");
 
-    // Direct block match: "MIDDLE", "LEFT", "C2"
-    if (block && block === target) return true;
+    // 1. Direct block match: "116", "C2", "BLOCK 116"
+    // (Only if the listing actually has a specified block!)
+    if (block) {
+      if (
+        block === t ||
+        cleanBlock === cleanTarget ||
+        `BLOCK ${block}` === t ||
+        `SECTION ${block}` === t
+      ) {
+        return true;
+      }
+    }
 
-    // Block is within target category's blocks array
-    if (
-      Array.isArray(item.category?.blocks) &&
-      item.category.blocks.some((b) => b.toUpperCase() === target)
-    ) {
+    // 2. Direct category match: "LOWER TIER", "UPPER TIER"
+    // (User explicitly searched for the broad category)
+    if (categoryName && categoryName === t) {
       return true;
+    }
+
+    // 3. Combined category + block match:
+    // "Lower Tier › 116", "Lower Tier - 116", "Lower Tier 116"
+    if (block) {
+      if (
+        combinedDash === t ||
+        combinedSpace === t ||
+        combinedArrow === t ||
+        combinedDash.replace(/\s+/g, " ") === t.replace(/\s+/g, " ")
+      ) {
+        return true;
+      }
+      const normalizedTarget = t.replace(/[-›>–—/]+/g, " ").replace(/\s+/g, " ").trim();
+      const normalizedCombined = `${categoryName} ${block}`.replace(/\s+/g, " ").trim();
+      if (normalizedTarget === normalizedCombined) {
+        return true;
+      }
+      if (normalizedTarget.endsWith(` ${block}`) && normalizedTarget.startsWith(categoryName)) {
+        return true;
+      }
     }
   }
 
