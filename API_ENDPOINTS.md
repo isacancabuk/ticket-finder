@@ -197,6 +197,34 @@ This document maps all external and region-specific API endpoints queried by the
 
 ---
 
+## 🟣 Gigsberg (Secondary Market)
+
+### 1. Keyword Event Search API
+- **File:** [gigsbergSearch.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/search/gigsbergSearch.js)
+- **Endpoint:** `https://server.gigsberg.com/searchbar?keyword={query}` (`GET`) & RSC category page `https://www.gigsberg.com{categoryPath}?_rsc=1p5pl` (`GET`).
+- **Response:** Extracts event rows and URLs with `show-{id}`.
+
+### 2. General Search API (Country → City → Events)
+- **File:** [gigsbergGeneralSearch.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/generalSearch/gigsbergGeneralSearch.js)
+- **Endpoints:**
+  - `GET https://server.gigsberg.com/countries?pageNumber=1&pageSize=99999`
+  - `GET https://server.gigsberg.com/cities?countryId={id}&pageSize=99999&pageNumber=1`
+  - `GET https://server.gigsberg.com/events/search?countryId=X&cityId=Y&fromDate=...&toDate=...&pageNumber=1&pageSize=32`
+- **Headers:** `x-website-domain: www.gigsberg.com`, browser headers.
+
+### 3. Inventory Availability API
+- **File:** [fetchGigsbergAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchGigsbergAvailability.js)
+- **Endpoint:** `POST https://server.gigsberg.com/listings/external-search`
+- **Headers:** Browser headers + `Cookie: gigsbergEventsCookie` from `SecondaryCookies.env`.
+- **Payload:** `{"event_id": eventId, "page": 1, "per_page": 50, "currency_code": "EUR", "number_of_tickets": minSeats}`
+- **Response:** JSON containing `listings.items`. Each item contains `proceeds` (base seller price), `price` (all-inclusive per-ticket buyer checkout price including `buyer_fee`, `seller_fee`, `handling_fee`), `quantity`, and `quantity_options`. Per-ticket price (`item.price`) is multiplied by `minSeats` to return total group price in EUR cents matching the final checkout charge.
+
+### 4. Section Manifest API
+- **File:** [fetchGigsbergManifestSections.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/manifest/fetchGigsbergManifestSections.js)
+- **Endpoint:** Scrapes Gigsberg event page HTML to extract `seatingPlanCategories` and classifies them using `classifyManifestSection.js`.
+
+---
+
 ## 🛠️ Utility Services
 
 ### 1. Price Map Fetcher

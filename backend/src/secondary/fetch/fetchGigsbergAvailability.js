@@ -163,7 +163,7 @@ async function fetchListings(eventId, minSeats) {
  * Key behaviors:
  * - number_of_tickets = minSeats → Gigsberg filters server-side (only returns
  *   listings that can provide minSeats consecutive seats).
- * - proceeds = per-ticket price in EUR → foundPrice = proceeds × minSeats (EUR cents)
+ * - price = per-ticket price in EUR (including service/handling fees) → foundPrice = price × minSeats (EUR cents)
  * - section = null → evaluate all listings (best price across entire event)
  * - section = "Upper Tier" → only listings where category_name matches
  * - section = "C2" → only listings where block matches
@@ -242,8 +242,32 @@ export async function fetchGigsbergAvailability({
       const matchedSection = item.block || item.category_name || "Unknown";
       allMatchedSections.add(matchedSection);
 
-      // proceeds = per-ticket price in EUR (Gigsberg always returns EUR)
-      const perTicketEUR = item.proceeds;
+      // Check quantity options if present (ensure minSeats consecutive seats can be purchased)
+      if (
+        Array.isArray(item.quantity_options) &&
+        item.quantity_options.length > 0 &&
+        !item.quantity_options.includes(minSeats)
+      ) {
+        continue;
+      }
+      if (item.quantity != null && item.quantity < minSeats) {
+        continue;
+      }
+
+      // ── Price per ticket in EUR ──
+      // Gigsberg API returns:
+      // - item.price: Final per-ticket price including all service fees (buyer_fee + seller_fee + handling_fee).
+      //               This matches the exact checkout charge.
+      // - item.proceeds: Base seller ticket price before buyer service charges.
+      // We prioritize item.price (or proceeds + fees) so checkout service fees are fully included.
+      let perTicketEUR = item.price;
+      if (perTicketEUR == null || perTicketEUR <= 0) {
+        const feeSum = (item.buyer_fee || 0) + (item.seller_fee || 0) + (item.handling_fee || 0);
+        perTicketEUR = (item.proceeds || 0) + feeSum;
+      }
+      if (perTicketEUR == null || perTicketEUR <= 0) {
+        perTicketEUR = item.proceeds;
+      }
       if (perTicketEUR == null || perTicketEUR <= 0) continue;
 
       // ── CRITICAL: foundPrice = per-ticket × minSeats (EUR cents) ──

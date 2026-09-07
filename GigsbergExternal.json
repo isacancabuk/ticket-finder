@@ -1,0 +1,66 @@
+{
+    "listings": {
+        "items": [
+            {
+                "id": 3446699,
+                "event_id": 243085,
+                "country_id": 710,
+                "block": "105",
+                "row": "14",
+                "date": "2026-09-11",
+                "quantity": 4,
+                "quantity_no_presented": 4,
+                "tickets_sold": 0,
+                "ticket_type_label": "MOBILE_TICKET",
+                "ticket_type_id": 3,
+                "uploaded": 0,
+                "listing_split_type": "dont_leave_one",
+                "seat_start": 168,
+                "seat_end": 171,
+                "currency": 2,
+                "currency_symbol": "€",
+                "currency_code": "EUR",
+                "face_value": 116,
+                "face_value_currency_symbol": "$",
+                "face_value_currency_code": "USD",
+                "category_id": 21,
+                "category_name": "Lower Tier",
+                "restrictions": [],
+                "seat_info": "168 - 171",
+                "seller_id": 451345,
+                "seller_name": "AGH Investments LLC",
+                "is_trader": true,
+                "proceeds": 317.82,
+                "price": 424.03,
+                "buyer_fee": 81.62,
+                "seller_fee": 22.25,
+                "handling_fee": 2.34,
+                "currencyId": 2,
+                "isUkCompliance": false,
+                "fans_side": null,
+                "team_side": null,
+                "mobile_ticket_app_id": null,
+                "mobile_ticket_app_name": null,
+                "is_seller_pro": 1,
+                "is_instant_download": false,
+                "is_primary_seller": false,
+                "quantity_options": [
+                    1,
+                    2,
+                    4
+                ],
+                "max_seated_together": null
+            }
+        ],
+        "page": 1
+    },
+    "totalTickets": 4,
+    "shouldCache": true,
+    "allInclusive": false,
+    "peakListingCount": 274,
+    "scarcityBanner": {
+        "enabled": true,
+        "type": "percentage",
+        "value": 1
+    }
+}
