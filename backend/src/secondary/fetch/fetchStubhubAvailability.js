@@ -228,8 +228,7 @@ export async function fetchStubhubAvailability({
   );
 
   try {
-    const qtyParam = String(minSeats || 1);
-    const data = await fetchInventoryAPI(eventId, { quantity: qtyParam });
+    const data = await fetchInventoryAPI(eventId, { quantity: "" });
 
     let listings = data.listing || [];
     const sectionStats = data.sectionStats || [];
@@ -256,18 +255,12 @@ export async function fetchStubhubAvailability({
       }
     }
 
-    // ── Targeted section fetch if section exists in sectionStats but not in top 100 listings ──
-    const hasListingsMatchingTarget = targetSections
-      ? listings.some((l) => matchesSection(l.sectionName, targetSections))
-      : listings.length > 0;
-
-    if (targetSections && !hasListingsMatchingTarget && matchedSectionIds.size > 0) {
-      console.log(
-        `${TAG} 🎯 Section (${[...matchedSectionNames].join(", ")}) genel ilk 100 dışında, hedefe yönelik sectionIdList sorgulanıyor...`
-      );
+    // ── Targeted section fetch: ALWAYS fetch sectionIdList when targets are matched ──
+    // This guarantees we get ALL specific listings (all splitVectors/quantities) for target sections
+    if (targetSections && matchedSectionIds.size > 0 && matchedSectionIds.size <= 25) {
       try {
         const targetedData = await fetchInventoryAPI(eventId, {
-          quantity: qtyParam,
+          quantity: "",
           sectionIdList: [...matchedSectionIds].join(","),
         });
         if (targetedData.listing && targetedData.listing.length > 0) {
@@ -275,12 +268,12 @@ export async function fetchStubhubAvailability({
         }
       } catch (secErr) {
         console.warn(
-          `${TAG} ⚠️ sectionIdList sorgusu başarısız: ${secErr.message}, sectionStats fallback kullanılacak`
+          `${TAG} ⚠️ sectionIdList sorgusu başarısız: ${secErr.message}, genel listingler kullanılacak`
         );
       }
     }
 
-    // ── Evaluate individual listings for price + minSeats ──
+    // ── Evaluate individual listings for price + quantities ──
     let bestMatch = null;
     let hasAnyMatchingSection = matchedSectionNames.size > 0;
     let matchedListingCount = 0;
@@ -295,10 +288,18 @@ export async function fetchStubhubAvailability({
       matchedSectionNames.add(sectionName);
       matchedListingCount++;
 
-      // minSeats filter via splitVector
-      if (minSeats > 1 && !supportsQuantity(listing.splitVector, minSeats)) {
+      // Evaluate what quantities this listing's splitVector can satisfy:
+      // must be >= minSeats and <= minSeats + 3 (e.g. if minSeats=1, can evaluate 1, 2, 3, 4)
+      const candidateQuantities = (listing.splitVector || [])
+        .map(Number)
+        .filter((q) => q >= minSeats && q <= minSeats + 3);
+
+      if (candidateQuantities.length === 0) {
         continue;
       }
+
+      // Smallest valid quantity for this listing gives the cheapest total purchase cost for this listing
+      const bestQty = Math.min(...candidateQuantities);
 
       // Price extraction — bundledPrice includes fees
       const priceAmount = listing.price?.amount;
@@ -317,7 +318,7 @@ export async function fetchStubhubAvailability({
         }
       }
 
-      const totalPriceCents = perTicketEURCents * minSeats;
+      const totalPriceCents = perTicketEURCents * bestQty;
 
       if (!bestMatch || totalPriceCents < bestMatch.totalPrice) {
         bestMatch = {
@@ -327,6 +328,7 @@ export async function fetchStubhubAvailability({
           section: sectionName,
           sections: new Set([sectionName]),
           currency: listingCurrency,
+          quantity: bestQty,
         };
       } else if (bestMatch && totalPriceCents === bestMatch.totalPrice && sectionName) {
         bestMatch.sections.add(sectionName);
@@ -362,6 +364,7 @@ export async function fetchStubhubAvailability({
             section: stat.sectionName,
             sections: new Set([stat.sectionName]),
             currency: statCurrency,
+            quantity: minSeats,
           };
         } else if (bestMatch && totalPriceCents === bestMatch.totalPrice && stat.sectionName) {
           bestMatch.sections.add(stat.sectionName);
@@ -388,6 +391,7 @@ export async function fetchStubhubAvailability({
         foundSection: null,
         stubhubPrice: null,
         stubhubCurrency: rawCurrency,
+        foundQuantity: null,
         latencyMs,
       };
     }
@@ -404,10 +408,12 @@ export async function fetchStubhubAvailability({
         bestMatch.currency !== "EUR"
           ? ` [${(bestMatch.rawPrice / 100).toFixed(2)} ${bestMatch.currency}/bilet]`
           : "";
+      const qtyBadge =
+        bestMatch.quantity !== minSeats ? ` (${bestMatch.quantity}'li bilet)` : "";
       const emoji = priceExceeded ? "💰" : "✅";
       const statusWord = priceExceeded ? "FİYAT AŞILDI" : "BULUNDU";
       console.log(
-        `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr}${rawStr} × ${minSeats}) ` +
+        `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr}${rawStr} × ${bestMatch.quantity}${qtyBadge}) ` +
           `section=${[...matchedSectionNames].join(", ")} listings=${effectivePlacesCount} toplam=${totalTickets} (${elapsed}s)`
       );
 
@@ -421,6 +427,7 @@ export async function fetchStubhubAvailability({
         foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : (bestMatch.section || [...matchedSectionNames].join(", ")),
         stubhubPrice: bestMatch.totalPrice, // Total for all tickets in EUR cents
         stubhubCurrency: bestMatch.currency || rawCurrency,
+        foundQuantity: bestMatch.quantity,
         latencyMs,
       };
     }
@@ -439,6 +446,7 @@ export async function fetchStubhubAvailability({
       foundSection: [...matchedSectionNames].join(", "),
       stubhubPrice: null,
       stubhubCurrency: rawCurrency,
+      foundQuantity: null,
       latencyMs,
     };
   } catch (err) {
