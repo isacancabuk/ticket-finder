@@ -113,7 +113,7 @@ function matchesSection(item, targetSections) {
     }
 
     // 3. Combined category + block match:
-    // "Lower Tier › 116", "Lower Tier - 116", "Lower Tier 116"
+    // e.g. "Lower Tier › 116", "Lower Tier - 116", "Lower Tier 116", "Grada Inferior B1", "Grada Inferior 1 B1"
     if (block) {
       if (
         combinedDash === t ||
@@ -128,13 +128,71 @@ function matchesSection(item, targetSections) {
       if (normalizedTarget === normalizedCombined) {
         return true;
       }
-      if (normalizedTarget.endsWith(` ${block}`) && normalizedTarget.startsWith(categoryName)) {
-        return true;
+
+      // Check if target ends with block code and prefix matches category
+      // (e.g. target="GRADA INFERIOR B1" and category="Grada Inferior 1" with block="B1")
+      for (const b of [block, cleanBlock]) {
+        if (!b) continue;
+        const bSuffix = ` ${b}`;
+        if (normalizedTarget === b || normalizedTarget.endsWith(bSuffix)) {
+          const prefix = normalizedTarget.endsWith(bSuffix)
+            ? normalizedTarget.slice(0, normalizedTarget.length - bSuffix.length).trim()
+            : "";
+          if (!prefix) return true;
+
+          const catClean = categoryName.replace(/[-›>–—/]+/g, " ").replace(/\s+/g, " ").trim();
+          const catNoTrailingNum = catClean.replace(/\s+\d+$/, "").trim();
+          const prefixNoTrailingNum = prefix.replace(/\s+\d+$/, "").trim();
+
+          if (
+            catClean === prefix ||
+            catNoTrailingNum === prefix ||
+            catClean === prefixNoTrailingNum ||
+            catNoTrailingNum === prefixNoTrailingNum ||
+            catClean.startsWith(prefix) ||
+            prefix.startsWith(catNoTrailingNum)
+          ) {
+            return true;
+          }
+        }
       }
     }
   }
 
   return false;
+}
+
+/**
+ * Fetch total stadium-wide tickets across all quantities (Quantity: Any).
+ * Returns the absolute total ticket count matching FETCHER_CONTRACT.md rules.
+ *
+ * @param {number} eventId
+ * @returns {Promise<number|null>}
+ */
+async function fetchTotalTicketsAny(eventId) {
+  try {
+    const payload = {
+      event_id: eventId,
+      page: 1,
+      per_page: 1,
+      currency_code: "EUR",
+    };
+
+    const res = await fetch(`${GIGSBERG_API_BASE}/listings/external-search`, {
+      method: "POST",
+      headers: {
+        ...API_HEADERS,
+        Cookie: EVENTS_COOKIE,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.totalTickets ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -152,6 +210,9 @@ async function fetchListings(eventId, minSeats) {
   const MAX_PAGES = 5; // Safety limit: 5 × 50 = 250 items max
   let allItems = [];
   let totalTickets = 0;
+
+  // Run stadium-wide total tickets query in parallel with page 1
+  const totalAnyPromise = fetchTotalTicketsAny(eventId);
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     const payload = {
@@ -184,7 +245,8 @@ async function fetchListings(eventId, minSeats) {
     const items = data?.listings?.items || [];
 
     if (page === 1) {
-      totalTickets = data?.totalTickets ?? 0;
+      const anyTotal = await totalAnyPromise;
+      totalTickets = anyTotal ?? data?.totalTickets ?? 0;
     }
 
     allItems = allItems.concat(items);

@@ -198,15 +198,20 @@ function buildSectionsFromCategories(categories) {
       .filter(Boolean);
 
     for (const block of blocks) {
-      // Skip generic/duplicate names like "Floor" if category is also "Floor"
-      const blockKey = block;
-      if (!seen.has(blockKey)) {
-        seen.add(blockKey);
+      // Distinct per-category block key so blocks shared across categories
+      // (e.g. Grada Superior 1 › B1 and Grada Inferior 1 › B1) are both preserved
+      const fullKey = `${catName} › ${block}`;
+      if (!seen.has(fullKey)) {
+        seen.add(fullKey);
         const displayName =
           block.toLowerCase() === catName.toLowerCase()
             ? catName
             : `${catName} › ${block}`;
-        sections.push({ code: block, name: displayName });
+        const code =
+          block.toLowerCase() === catName.toLowerCase()
+            ? catName
+            : `${catName} - ${block}`;
+        sections.push({ code, name: displayName });
       }
     }
   }
@@ -238,13 +243,18 @@ function buildSectionsFromMetaCategories(categories) {
     // Add individual blocks
     const blocks = Array.isArray(cat.blocks) ? cat.blocks : [];
     for (const block of blocks) {
-      if (!seen.has(block)) {
-        seen.add(block);
+      const fullKey = `${catName} › ${block}`;
+      if (!seen.has(fullKey)) {
+        seen.add(fullKey);
         const displayName =
           block.toLowerCase() === catName.toLowerCase()
             ? catName
             : `${catName} › ${block}`;
-        sections.push({ code: block, name: displayName });
+        const code =
+          block.toLowerCase() === catName.toLowerCase()
+            ? catName
+            : `${catName} - ${block}`;
+        sections.push({ code, name: displayName });
       }
     }
   }
