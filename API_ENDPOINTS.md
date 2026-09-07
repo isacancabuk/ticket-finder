@@ -216,8 +216,8 @@ This document maps all external and region-specific API endpoints queried by the
 - **File:** [fetchGigsbergAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchGigsbergAvailability.js)
 - **Endpoint:** `POST https://server.gigsberg.com/listings/external-search`
 - **Headers:** Browser headers + `Cookie: gigsbergEventsCookie` from `SecondaryCookies.env`.
-- **Payload:** `{"event_id": eventId, "page": 1, "per_page": 50, "currency_code": "EUR", "number_of_tickets": minSeats}`
-- **Response:** JSON containing `listings.items`. Each item contains `proceeds` (base seller price), `price` (all-inclusive per-ticket buyer checkout price including `buyer_fee`, `seller_fee`, `handling_fee`), `quantity`, and `quantity_options`. Per-ticket price (`item.price`) is multiplied by `minSeats` to return total group price in EUR cents matching the final checkout charge.
+- **Payload:** `{"event_id": eventId, "page": 1, "per_page": 500, "currency_code": "EUR", "number_of_tickets": minSeats}`
+- **Response:** JSON containing `listings.items`. Each item contains `proceeds` (base seller price), `price` (all-inclusive per-ticket buyer checkout price including `buyer_fee`, `seller_fee`, `handling_fee`), `quantity`, and `quantity_options`. Per-ticket price (`item.price`) is multiplied by `minSeats` to return total group price in EUR cents matching the final checkout charge. Uses `per_page: 500` to fetch complete stadium inventories in 1-2 calls without truncation.
 
 ### 4. Section Manifest API
 - **File:** [fetchGigsbergManifestSections.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/manifest/fetchGigsbergManifestSections.js)

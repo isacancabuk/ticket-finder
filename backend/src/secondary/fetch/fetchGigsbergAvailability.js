@@ -206,8 +206,8 @@ async function fetchTotalTicketsAny(eventId) {
  * @returns {Promise<{items: Array, totalTickets: number}>}
  */
 async function fetchListings(eventId, minSeats) {
-  const PER_PAGE = 50;
-  const MAX_PAGES = 5; // Safety limit: 5 × 50 = 250 items max
+  const PER_PAGE = 500;
+  const MAX_PAGES = 5; // 5 × 500 = 2500 items max (covers entire large stadiums in 1-2 calls)
   let allItems = [];
   let totalTickets = 0;
 
@@ -248,6 +248,8 @@ async function fetchListings(eventId, minSeats) {
       const anyTotal = await totalAnyPromise;
       totalTickets = anyTotal ?? data?.totalTickets ?? 0;
     }
+
+    if (items.length === 0) break;
 
     allItems = allItems.concat(items);
 
