@@ -967,7 +967,7 @@ export default function SecondaryQueryModal({ query, onClose, onRefresh }) {
                               <td style={{ fontWeight: 600 }}>{formatPrice(log.foundPrice, "EUR")}</td>
                               <td style={{ fontWeight: 600 }}>
                                 {log.foundSection || "–"}
-                                {log.foundQuantity && parseInt(log.foundQuantity, 10) !== parseInt(query.minSeats, 10) && (
+                                {log.foundQuantity && parseInt(log.foundQuantity, 10) !== parseInt(query.minSeats, 10) && log.site !== "gigsberg" && (
                                   <span style={{ marginLeft: 4, fontSize: "0.8em", opacity: 0.7 }}>({log.foundQuantity}'li)</span>
                                 )}
                               </td>

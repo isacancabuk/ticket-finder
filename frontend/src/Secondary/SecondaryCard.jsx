@@ -343,7 +343,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
                 ⏰ TARİH GEÇTİ
               </span>
             )}
-            {foundQuantity && foundQuantity !== minSeats && (
+            {foundQuantity && foundQuantity !== minSeats && bestSite !== "gigsberg" && (
               <span className={styles.foundQuantityBadge}>
                 ({(() => {
                   const n = parseInt(foundQuantity, 10);
