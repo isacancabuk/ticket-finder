@@ -61,11 +61,27 @@ function matchesSection(item, targetSections, groupMap) {
 
 /**
  * Quantity / Seat Split matching logic for Vivid Seats listings.
- * Any listing with total available tickets >= minSeats is eligible.
+ * Vivid provides an `m` field (split vector / purchasing mask, e.g. "1,3", "2", "1,2,4").
+ * Returns candidate quantities >= minSeats that can be purchased, capped at minSeats + 3.
+ *
+ * @param {object} item - Ticket listing
+ * @param {number} minSeats - Requested seats
+ * @returns {number[]} Allowed purchase quantities satisfying minSeats
  */
-function matchesMinSeats(item, minSeats) {
-  const qty = parseInt(item.q || item.quantity || "0", 10);
-  return qty >= minSeats;
+function getCandidateQuantities(item, minSeats) {
+  let splitOptions = [];
+  if (typeof item.m === "string" && item.m.trim()) {
+    splitOptions = item.m
+      .split(",")
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => !isNaN(n) && n > 0);
+  } else {
+    const totalQty = parseInt(item.q || item.quantity || "0", 10);
+    if (totalQty >= minSeats) {
+      splitOptions = [totalQty];
+    }
+  }
+  return splitOptions.filter((q) => q >= minSeats && q <= minSeats + 3);
 }
 
 /**
@@ -152,11 +168,15 @@ export async function fetchVividAvailability({
 
     for (const t of tickets) {
       if (!matchesSection(t, targetSections, groupMap)) continue;
-      if (!matchesMinSeats(t, minSeats)) continue;
+
+      const candidates = getCandidateQuantities(t, minSeats);
+      if (candidates.length === 0) continue;
 
       matchedListingsCount++;
       const sName = t.sectionName || t.s || "Unknown";
       matchedSectionNames.add(sName);
+
+      const bestQty = Math.min(...candidates);
 
       // Price per ticket in EUR: prefer direct all-in price from localPrices.aip
       let perTicketPrice = 0;
@@ -165,13 +185,13 @@ export async function fetchVividAvailability({
       if (t.localPrices && (t.localPrices.aip || t.localPrices.p)) {
         perTicketPrice = parseFloat(t.localPrices.aip || t.localPrices.p || "0");
         if (perTicketPrice <= 0) continue;
-        totalPriceEurCents = Math.round(perTicketPrice * minSeats * 100);
+        totalPriceEurCents = Math.round(perTicketPrice * bestQty * 100);
       } else {
         // Fallback: convert native price to EUR via FX service
         const perTicketNative = parseFloat(t.aip || t.p || "0");
         if (perTicketNative <= 0) continue;
         perTicketPrice = perTicketNative;
-        const totalGroupPriceNativeCents = Math.round(perTicketNative * minSeats * 100);
+        const totalGroupPriceNativeCents = Math.round(perTicketNative * bestQty * 100);
         totalPriceEurCents = await convert(
           totalGroupPriceNativeCents,
           "USD",
@@ -188,6 +208,7 @@ export async function fetchVividAvailability({
           sectionName: sName,
           sections: new Set([sName]),
           row: t.row || t.r || null,
+          quantity: bestQty,
         };
       } else if (bestMatch && totalPriceEurCents === bestMatch.totalPriceEurCents && sName) {
         bestMatch.sections.add(sName);
@@ -210,6 +231,7 @@ export async function fetchVividAvailability({
         placesCount: targetSections.length > 0 ? 0 : totalTickets,
         totalPlacesCount: totalTickets,
         foundSection: null,
+        foundQuantity: null,
         vividPrice: null,
         vividCurrency: "EUR",
         latencyMs,
@@ -225,7 +247,7 @@ export async function fetchVividAvailability({
       : (bestMatch.sectionName || [...matchedSectionNames].join(", "));
 
     console.log(
-      `${TAG} ${emoji} Result: ${statusWord} — total=${totalStr} (minSeats=${minSeats}) ` +
+      `${TAG} ${emoji} Result: ${statusWord} — total=${totalStr} (qty=${bestMatch.quantity} minSeats=${minSeats}) ` +
         `section=${foundSectionStr} matched=${matchedListingsCount} totalTickets=${totalTickets} (${elapsed}s)`
     );
 
@@ -237,6 +259,7 @@ export async function fetchVividAvailability({
       placesCount: targetSections.length > 0 ? matchedListingsCount : totalTickets,
       totalPlacesCount: totalTickets,
       foundSection: foundSectionStr,
+      foundQuantity: bestMatch.quantity,
       vividPrice: bestMatch.totalPriceEurCents,
       vividCurrency: "EUR",
       latencyMs,
