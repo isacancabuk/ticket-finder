@@ -3,7 +3,6 @@ import {
   getVividHeaders,
   updateVividCookiesFromResponse,
   VIVID_BASE,
-  VIVID_TAX_MULTIPLIER,
 } from "../shared/vividCookieStore.js";
 
 /**
@@ -109,7 +108,7 @@ export async function fetchVividAvailability({
     };
   }
 
-  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=USD`;
+  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=EUR`;
 
   try {
     const headers = getVividHeaders({ Referer: eventUrl });
@@ -159,19 +158,28 @@ export async function fetchVividAvailability({
       const sName = t.sectionName || t.s || "Unknown";
       matchedSectionNames.add(sName);
 
-      // Price per ticket in native currency (aip = all-in price, p = price)
-      const perTicketPrice = parseFloat(t.aip || t.p || "0");
-      if (perTicketPrice <= 0) continue;
+      // Price per ticket in EUR: prefer direct all-in price from localPrices.aip
+      let perTicketPrice = 0;
+      let totalPriceEurCents = null;
 
-      const totalGroupPriceNative = perTicketPrice * minSeats * VIVID_TAX_MULTIPLIER;
-      const totalGroupPriceNativeCents = Math.round(totalGroupPriceNative * 100);
+      if (t.localPrices && (t.localPrices.aip || t.localPrices.p)) {
+        perTicketPrice = parseFloat(t.localPrices.aip || t.localPrices.p || "0");
+        if (perTicketPrice <= 0) continue;
+        totalPriceEurCents = Math.round(perTicketPrice * minSeats * 100);
+      } else {
+        // Fallback: convert native price to EUR via FX service
+        const perTicketNative = parseFloat(t.aip || t.p || "0");
+        if (perTicketNative <= 0) continue;
+        perTicketPrice = perTicketNative;
+        const totalGroupPriceNativeCents = Math.round(perTicketNative * minSeats * 100);
+        totalPriceEurCents = await convert(
+          totalGroupPriceNativeCents,
+          "USD",
+          "EUR"
+        );
+      }
 
-      // Convert to EUR cents for uniform maxPrice & profit calculations
-      const totalPriceEurCents = await convert(
-        totalGroupPriceNativeCents,
-        "USD",
-        "EUR"
-      );
+      if (totalPriceEurCents == null || totalPriceEurCents <= 0) continue;
 
       if (!bestMatch || totalPriceEurCents < bestMatch.totalPriceEurCents) {
         bestMatch = {
@@ -212,10 +220,13 @@ export async function fetchVividAvailability({
     const totalStr = `${(bestMatch.totalPriceEurCents / 100).toFixed(2)} EUR`;
     const emoji = priceExceeded ? "💰" : "✅";
     const statusWord = priceExceeded ? "PRICE EXCEEDED" : "FOUND";
+    const foundSectionStr = bestMatch.sections.size > 1
+      ? [...bestMatch.sections].join(", ")
+      : (bestMatch.sectionName || [...matchedSectionNames].join(", "));
 
     console.log(
       `${TAG} ${emoji} Result: ${statusWord} — total=${totalStr} (minSeats=${minSeats}) ` +
-        `section=${[...matchedSectionNames].join(", ")} matched=${matchedListingsCount} totalTickets=${totalTickets} (${elapsed}s)`
+        `section=${foundSectionStr} matched=${matchedListingsCount} totalTickets=${totalTickets} (${elapsed}s)`
     );
 
     return {
@@ -225,7 +236,7 @@ export async function fetchVividAvailability({
       priceExceeded,
       placesCount: targetSections.length > 0 ? matchedListingsCount : totalTickets,
       totalPlacesCount: totalTickets,
-      foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : (bestMatch.sectionName || [...matchedSectionNames].join(", ")),
+      foundSection: foundSectionStr,
       vividPrice: bestMatch.totalPriceEurCents,
       vividCurrency: "EUR",
       latencyMs,

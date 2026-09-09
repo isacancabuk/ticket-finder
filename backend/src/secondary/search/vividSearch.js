@@ -52,7 +52,7 @@ async function vividSuggestSearch(query) {
  * Step 2 — Productions (Events) API
  * ====================================================================== */
 async function vividEvents(performerId, dateFrom = null, dateTo = null) {
-  let url = `${VIVID_BASE}/hermes/api/v1/productions?page=1&pageSize=100&performerId=${performerId}&currency=USD&countryCode=TR`;
+  let url = `${VIVID_BASE}/hermes/api/v1/productions?page=1&pageSize=100&performerId=${performerId}&currency=EUR&countryCode=TR`;
 
   if (dateFrom && dateTo) {
     const startDate = dateFrom.slice(0, 10);
@@ -102,7 +102,10 @@ function normalizeEvent(item) {
   const cc = venue.countryCode || "";
 
   let ticketMessage = null;
-  if (item.minPrice != null) {
+  const eurMinPrice = item.localPrices?.minPrice || item.localPrices?.minAipPrice;
+  if (eurMinPrice != null) {
+    ticketMessage = `From €${Math.round(eurMinPrice)}`;
+  } else if (item.minPrice != null) {
     ticketMessage = `From $${item.minPrice}`;
   } else if (item.listingCount) {
     ticketMessage = `${item.listingCount} listings`;

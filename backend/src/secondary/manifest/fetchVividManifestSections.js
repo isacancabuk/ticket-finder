@@ -37,7 +37,7 @@ export async function fetchVividManifestSections({ eventUrl }) {
     return { success: false, error: "Could not extract productionId from eventUrl" };
   }
 
-  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=USD`;
+  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=EUR`;
 
   try {
     const headers = getVividHeaders({ Referer: eventUrl });
