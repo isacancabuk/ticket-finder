@@ -249,14 +249,14 @@ export async function fetchTicomboAvailability({
     const candidateUrls = [];
     if (filterQuery) {
       candidateUrls.push(
-        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`,
+        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`,
         `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`
       );
     }
 
     // Broad fallback candidate URLs (stadium-wide)
     candidateUrls.push(
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true&quantity=${minSeats}`,
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true`
