@@ -61,6 +61,13 @@ const TICOMBO_CATEGORIES = new Set([
   "UPPER",
   "LOWER",
   "FLOOR",
+  "FRONT STAGE",
+  "GRADA",
+  "GRADA INFERIOR",
+  "GRADA SUPERIOR",
+  "PISTA",
+  "TERRAZA",
+  "GARDEN",
   "PLATINUM",
   "PRESTIGE",
   "VIP",
@@ -70,12 +77,14 @@ const TICOMBO_CATEGORIES = new Set([
   "CATEGORY 1",
   "CATEGORY 2",
   "CATEGORY OR",
+  "GENERAL ADMISSION",
+  "STANDING",
 ]);
 
 /**
  * Builds Ticombo-native filter query parameters (&sections=... or &categories=...)
  * based on user-provided section string to query Ticombo database-indexed listings directly.
- * Fully supports multi-section searches (e.g. "414, 415", "414 415", "Upper 414, Upper 415").
+ * Fully supports multi-section searches (e.g. "414, 415", "Upper 414, Upper 415").
  */
 export function buildTicomboFilterQuery(sectionStr) {
   if (!sectionStr) return "";
@@ -90,15 +99,32 @@ export function buildTicomboFilterQuery(sectionStr) {
   for (const part of parts) {
     const raw = part.trim();
     if (!raw) continue;
-    const clean = raw.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/i, "").trim();
-    const withoutTier = clean.replace(/^(UPPER|LOWER|FLOOR)\s+/i, "").trim();
 
-    if (TICOMBO_CATEGORIES.has(clean.toUpperCase())) {
-      categoryNames.push(clean);
-    } else if (withoutTier) {
-      sectionCodes.push(withoutTier);
+    // Check if raw input is directly a recognized category e.g. "Front Stage" or "Upper"
+    if (TICOMBO_CATEGORIES.has(raw.toUpperCase())) {
+      categoryNames.push(raw);
+      continue;
+    }
+
+    // Clean delimiters e.g. "Front Stage › Section A" -> "Front Stage Section A"
+    const cleanedDelim = raw.replace(/[-–—›>]/g, " ").trim();
+
+    // Strip category prefixes e.g. "Front Stage A" -> "A", "Upper 414" -> "414"
+    const withoutCategory = cleanedDelim
+      .replace(/^(UPPER|LOWER|FLOOR|FRONT STAGE|GRADA INFERIOR|GRADA SUPERIOR|GRADA|PISTA)\s+/i, "")
+      .trim();
+
+    // Strip section/block prefix e.g. "Section A" -> "A", "Block 102" -> "102"
+    const sectionOnly = withoutCategory
+      .replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/i, "")
+      .trim();
+
+    if (sectionOnly) {
+      sectionCodes.push(sectionOnly);
+    } else if (withoutCategory) {
+      sectionCodes.push(withoutCategory);
     } else {
-      sectionCodes.push(clean);
+      sectionCodes.push(raw);
     }
   }
 
@@ -110,8 +136,8 @@ export function buildTicomboFilterQuery(sectionStr) {
   }
 
   if (categoryNames.length > 0) {
-    // e.g. "Upper, Lower" -> "categories=1:Upper%2C1:Lower"
-    const val = categoryNames.map((c) => `1:${c}`).join(",");
+    // e.g. "Upper, Lower" -> "categories=1:Upper|4:Upper|1:Lower|4:Lower"
+    const val = categoryNames.map((c) => `1:${c}|4:${c}`).join("|");
     return `&categories=${encodeURIComponent(val)}`;
   }
 
