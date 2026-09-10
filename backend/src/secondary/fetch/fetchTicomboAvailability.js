@@ -70,6 +70,44 @@ function parseTargetSections(sectionStr) {
 }
 
 /**
+ * Verifies whether a listing allows purchasing `minSeats` tickets
+ * according to Ticombo's splitType rules:
+ * - 0 (Any): Can buy any quantity from 1 to amount.
+ * - 1 (None): Can only buy the entire batch (amount === minSeats).
+ * - 2 (PreventSingle): Cannot leave exactly 1 ticket unsold (remaining !== 1).
+ * - 3 (Multiples): Must buy in multiples of quantityStep.
+ */
+export function canPurchaseQuantity(ticket, minSeats) {
+  const amount = ticket.amount || 1;
+  const splitType = ticket.splitType ?? 0;
+  const step = ticket.quantityStep || 1;
+
+  if (amount < minSeats) return false;
+  if (amount === minSeats) return true;
+
+  // Bo.None = 1: Must buy all tickets together
+  if (splitType === 1) {
+    return false;
+  }
+
+  // Bo.PreventSingle = 2: Cannot leave exactly 1 ticket alone
+  if (splitType === 2) {
+    const remaining = amount - minSeats;
+    return remaining !== 1;
+  }
+
+  // Bo.Multiples = 3: Multiples of quantityStep
+  if (splitType === 3) {
+    if (minSeats % step !== 0) return false;
+    const remaining = amount - minSeats;
+    return remaining % step === 0;
+  }
+
+  // Bo.Any = 0
+  return true;
+}
+
+/**
  * Main Ticombo Availability Fetcher
  *
  * @param {object} params
@@ -118,13 +156,15 @@ export async function fetchTicomboAvailability({
   // Step 1 — Fetch raw listings API if not supplied in _sharedData
   if (!data) {
     const candidateUrls = [
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&sort=lowestprice&allInPricing=true&platform=tc_de`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=50&allInPricing=true`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true&quantity=${minSeats}`,
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true`,
     ];
 
     let lastErrorStatus = null;
     let lastErrorText = "";
+    let successfulUrl = null;
 
     for (let i = 0; i < candidateUrls.length; i++) {
       const url = candidateUrls[i];
@@ -135,6 +175,7 @@ export async function fetchTicomboAvailability({
 
         if (res.ok) {
           data = await res.json();
+          successfulUrl = url;
           break;
         }
 
@@ -159,6 +200,41 @@ export async function fetchTicomboAvailability({
         latencyMs: Date.now() - startTime,
       };
     }
+
+    // Step 1.5 — Cursor-based pagination to collect additional listings across all pages
+    if (successfulUrl && data.payload && data.meta?.cursor?.next) {
+      const allListings = [...data.payload];
+      let cursor = data.meta.cursor.next;
+      let pageCount = 1;
+      const MAX_PAGES = 8; // Fetch up to 8 pages (~640 listings)
+
+      while (cursor && pageCount < MAX_PAGES) {
+        pageCount++;
+        try {
+          const nextUrl = `${successfulUrl}&page=${encodeURIComponent(cursor)}`;
+          const headers = getTicomboHeaders();
+          const res = await fetch(nextUrl, { method: "GET", headers });
+          updateTicomboCookiesFromResponse(res);
+
+          if (res.ok) {
+            const pageData = await res.json();
+            const pageItems = pageData.payload || [];
+            if (pageItems.length === 0) break;
+            allListings.push(...pageItems);
+            cursor = pageData.meta?.cursor?.next || null;
+          } else {
+            break;
+          }
+        } catch {
+          break;
+        }
+      }
+
+      data = {
+        ...data,
+        payload: allListings,
+      };
+    }
   }
 
   const rawListings = data.payload || [];
@@ -179,17 +255,30 @@ export async function fetchTicomboAvailability({
     const ticket = item.ticket || {};
     const listingAmount = ticket.amount || 1;
 
-    // Track total event ticket count
+    // Track total event ticket count (stadium-wide)
     totalPlacesCount += listingAmount;
 
-    // Filter by minSeats availability
-    if (listingAmount < minSeats) continue;
+    // Track section-specific ticket count
+    const isSecMatch = matchesSection(item, targetSections);
+    if (isSecMatch) {
+      sectionPlacesCount += listingAmount;
+    }
 
-    // Filter by section match
-    if (!matchesSection(item, targetSections)) continue;
+    // Check reservations (active carts/holds)
+    const nowMs = Date.now();
+    const reservedCount = (item.reservations || [])
+      .filter((r) => !r.expiresAt || new Date(r.expiresAt).getTime() > nowMs)
+      .reduce((sum, r) => sum + (r.amount || 0), 0);
+    const effectiveAmount = Math.max(0, listingAmount - reservedCount);
+    if (effectiveAmount < minSeats) continue;
 
-    // Section-specific listing ticket count
-    sectionPlacesCount += listingAmount;
+    // Filter by split rules (cannot buy 2 tickets from a 3-ticket listing with PreventSingle)
+    const effectiveTicket = { ...ticket, amount: effectiveAmount };
+    if (!canPurchaseQuantity(effectiveTicket, minSeats)) continue;
+
+    // Must match targeted section(s)
+    if (!isSecMatch) continue;
+
     matchedListingsCount++;
 
     // Calculate buyer all-in per-ticket price in EUR
@@ -203,7 +292,7 @@ export async function fetchTicomboAvailability({
 
     if (minFoundTotalPriceCent === null || groupPriceCent < minFoundTotalPriceCent) {
       minFoundTotalPriceCent = groupPriceCent;
-      foundQuantityVal = listingAmount;
+      foundQuantityVal = minSeats;
 
       const secName = (ticket.section || "").trim();
       const catName = (ticket.category || "").trim();

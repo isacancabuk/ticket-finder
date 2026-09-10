@@ -1,0 +1,3300 @@
+{
+    "error": false,
+    "payload": [
+        {
+            "_id": "6a9bc7048121e5802835c8b2",
+            "listingId": "v-4m-01kny2se6k4zcghjfp01wp4497",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 175,
+                    "currency": "EUR"
+                },
+                "originalEur": 175,
+                "selling": {
+                    "value": 1578.99,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1578.99,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8469",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b846a",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b846b",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910341052a4f7b3b8468"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 902.28,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c896",
+            "listingId": "v-4m-01knsf4cn9rgjj7ebt3ykvt57y",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "416",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8380",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8381",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8382",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b837f"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c89f",
+            "listingId": "v-4m-01knsf4h5nwjmd1ae9btvepn66",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "407",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c7",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c8",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c9",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83c6"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c89d",
+            "listingId": "v-4m-01knsf4hcr7taka6em3n0fe9kb",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "409",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83b7",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83b8",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83b9",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83b6"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c89b",
+            "listingId": "v-4m-01knsf4hm7ddzk3ryp1vm9c89q",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "413",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "413",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "413",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "413",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "413",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83a7",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83a8",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83a9",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83a6"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c899",
+            "listingId": "v-4m-01knsf4hvpqc82t3mn9ejbq0bz",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "415",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "415",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "415",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "415",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "415",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8397",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8398",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8399",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b8396"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c898",
+            "listingId": "v-4m-01knsf4hzfxcjst1gtzbvvk0c6",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1634.61,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1634.61,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "406",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8390",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8391",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8392",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b838f"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 653.84,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a835c8415ee84c890feb591",
+            "listingId": "e3-sh71QxnteeUK",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "currency": "EUR",
+                    "value": 745
+                },
+                "originalEur": 745,
+                "selling": {
+                    "currency": "EUR",
+                    "value": 1717
+                },
+                "sellingEur": 1717,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Floor",
+                "section": "A",
+                "row": "18",
+                "seating": [
+                    {
+                        "section": "A",
+                        "category": "Floor",
+                        "row": "18",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "A",
+                        "category": "Floor",
+                        "row": "18",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "e-tickets",
+                "splitType": 1,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC",
+                "hidden": null
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": false,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "deliveryFeeGroups": [],
+                        "_id": "6a835c8415ee84c890feb597"
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "deliveryFeeGroups": [],
+                        "_id": "6a835c8415ee84c890feb598"
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "deliveryFeeGroups": [],
+                        "_id": "6a835c8415ee84c890feb599"
+                    }
+                },
+                "methods": [
+                    "download"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": "2026-09-12T17:30:00.000Z",
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "expressDelivery": {},
+                "_id": "6a835c8415ee84c890feb596"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 230.47,
+            "rel": {
+                "user": {
+                    "userId": "eu-central-1:a67b5585-160f-c3b8-bf15-76b413caf369",
+                    "firstName": "sevan",
+                    "displayName": "SEATIKS",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/88716a4f-2f1a-4d4b-9cc1-208c2d94a878.png",
+                    "trustedSeller": true,
+                    "trustedType": "trusted",
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 4.88,
+                            "received": 77
+                        },
+                        "sells": {
+                            "count": 2397
+                        },
+                        "newCustomer": false,
+                        "responseMedianTime": 541
+                    },
+                    "hasPriceRecommendedByTicomboBadge": false,
+                    "representative": null,
+                    "acctId": "8ac9a4ca8a6a0ac3018a835da91f6725",
+                    "userType": "C",
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                },
+                "vUser": null
+            },
+            "rels": {
+                "event": {
+                    "safeUrlName": "celine-dion-2609121935",
+                    "name": "Celine Dion",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:a67b5585-160f-c3b8-bf15-76b413caf369"
+                },
+                "source": "external",
+                "ims": {
+                    "timeSlots": []
+                }
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c8b7",
+            "listingId": "v-4m-01kxgn6m1na9gednj8hm1zhvaa",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 1000,
+                    "currency": "EUR"
+                },
+                "originalEur": 1000,
+                "selling": {
+                    "value": 1740.7,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1740.7,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "VIP",
+                "section": "214",
+                "row": "",
+                "seating": [
+                    {
+                        "section": "214",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "214",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "214",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "214",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 2,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "VIP Lounge Access, VIP Entrance, Tickets give you access to a private VIP bar, Includes unlimited drinks (beer, wine and liquor), Dedicated hospitality hosts",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b84fd",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b84fe",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b84ff",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910341052a4f7b3b84fc"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 174.07,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Chaya",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": true,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 5,
+                            "received": 5
+                        },
+                        "sells": {
+                            "count": 113
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4944552e2-d5f6-469d-8918-0917c755645c"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6aa1605d6d63276aa2781cd9",
+            "listingId": "v-4m-01m235z7m9h5dn3hjbyxjcvekg",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 1000,
+                    "currency": "EUR"
+                },
+                "originalEur": 1000,
+                "selling": {
+                    "value": 1740.7,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1740.7,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "VIP",
+                "section": "",
+                "row": "",
+                "seating": [
+                    {
+                        "section": "",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "VIP",
+                        "row": "",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 2,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "VIP Lounge Access, Includes unlimited drinks (beer, wine and liquor), Tickets give you access to a private VIP bar, VIP Entrance, Dedicated hospitality hosts",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8628",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8629",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b862a",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910341052a4f7b3b8627"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 174.07,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Chaya",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": true,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 5,
+                            "received": 5
+                        },
+                        "sells": {
+                            "count": 113
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4944552e2-d5f6-469d-8918-0917c755645c"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6aa27e37ae46e8251dc8e9fb",
+            "listingId": "m1-L0XP7wOcWOmi",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "currency": "EUR",
+                    "value": 750
+                },
+                "originalEur": 750,
+                "selling": {
+                    "currency": "EUR",
+                    "value": 1750
+                },
+                "sellingEur": 1750,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Floor",
+                "section": "K",
+                "seating": [
+                    {
+                        "section": "K",
+                        "category": "Floor",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "K",
+                        "category": "Floor",
+                        "row": "",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": null,
+                "isCritical": false,
+                "extras": {
+                    "restrictedView": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "additionalInfo": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "timeframe": 10,
+                "readytoship": false,
+                "instantDownload": false,
+                "unespecifiedshipment": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa27e37ae46e8251dc8ea01",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa27e37ae46e8251dc8ea02",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa27e37ae46e8251dc8ea03",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": "2026-09-12T17:30:00.000Z",
+                "inHandDate": "2026-09-11T09:51:36.935Z",
+                "expressDelivery": {},
+                "_id": "6aa27e37ae46e8251dc8ea00"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 233.33,
+            "rel": {
+                "user": {
+                    "userId": "eu-central-1:fe1ee9f2-3bcf-421f-9ef4-8337cbd1bbac",
+                    "firstName": "OKAN",
+                    "displayName": "RS",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/2b446dc1-868c-4033-829a-0303538603bb.png",
+                    "trustedSeller": true,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 5,
+                            "received": 14
+                        },
+                        "sells": {
+                            "count": 231
+                        },
+                        "newCustomer": false,
+                        "responseMedianTime": 94
+                    },
+                    "hasPriceRecommendedByTicomboBadge": false,
+                    "representative": null,
+                    "acctId": "acct_1EFJdyCf9CqKZITn",
+                    "userType": "P",
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                },
+                "vUser": null
+            },
+            "rels": {
+                "event": {
+                    "safeUrlName": "celine-dion-2609121935",
+                    "name": "Celine Dion",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:fe1ee9f2-3bcf-421f-9ef4-8337cbd1bbac"
+                },
+                "source": "user",
+                "ims": {
+                    "timeSlots": []
+                }
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c895",
+            "listingId": "v-4m-01knsf4ctcz23jttx3sq0d8tnp",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1776.75,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1776.75,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "416",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "416",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8377",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8378",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8379",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b8376"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 710.7,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c894",
+            "listingId": "v-4m-01knsf4cxz8648s6xc4jrwh2k6",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1776.75,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1776.75,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "405",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "405",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "405",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8370",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8371",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8372",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b836f"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 710.7,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c892",
+            "listingId": "v-4m-01knsf4d5n65h7rwjb8fhmfpxa",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1776.75,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1776.75,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "417",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "417",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "417",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8360",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8361",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8362",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b835f"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 710.7,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c897",
+            "listingId": "v-4m-01knsf4j32ftsj0t1exxxsjvfc",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1776.75,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1776.75,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "406",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "406",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8387",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8388",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b8389",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b8386"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 710.7,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c8ad",
+            "listingId": "v-4m-01knvstntd1whpvgfxf1ejvmq8",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 255,
+                    "currency": "EUR"
+                },
+                "originalEur": 255,
+                "selling": {
+                    "value": 1776.75,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1776.75,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Lower",
+                "section": "",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "",
+                        "category": "Lower",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "Lower",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "Lower",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "",
+                        "category": "Lower",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8443",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8444",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910341052a4f7b3b8445",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910341052a4f7b3b8442"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 696.76,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "69d8d6f375bbcfb0b8bc138d",
+            "listingId": "m1-GbrLZWVK7ipL",
+            "price": {
+                "allowProposals": true,
+                "original": {
+                    "currency": "EUR",
+                    "value": 506
+                },
+                "originalEur": 506,
+                "selling": {
+                    "value": 1785,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1785,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Lower",
+                "section": "102",
+                "row": null,
+                "seating": [
+                    {
+                        "section": "102",
+                        "category": "Lower",
+                        "row": "",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "102",
+                        "category": "Lower",
+                        "row": "",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": true,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "Block 102",
+                "extras": {
+                    "restrictedView": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "additionalInfo": null
+            },
+            "privacy": {
+                "type": "PUBLIC",
+                "hidden": null
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "timeframe": 10,
+                "readytoship": true,
+                "instantDownload": false,
+                "unespecifiedshipment": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": null,
+                        "deliveryFeeGroups": [],
+                        "_id": "69d8d6f375bbcfb0b8bc1393"
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": null,
+                        "deliveryFeeGroups": [],
+                        "_id": "69d8d6f375bbcfb0b8bc1394"
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": null,
+                        "deliveryFeeGroups": [],
+                        "_id": "69d8d6f375bbcfb0b8bc1395"
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": "2026-09-12T17:30:00.000Z",
+                "inHandDate": "2026-09-01T22:00:00.000Z",
+                "expressDelivery": {
+                    "durationInHours": 1
+                },
+                "_id": "69d8d6f375bbcfb0b8bc1392"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 352.77,
+            "rel": {
+                "user": {
+                    "userId": "eu-central-1:3c8d1c1f-0d2e-40b8-96d2-5dd83f001502",
+                    "firstName": "sandra",
+                    "displayName": "CedEvents",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/2c60683b-f434-442d-b7ec-7b704a3691b8.jpeg",
+                    "trustedSeller": true,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 4.92,
+                            "received": 13
+                        },
+                        "sells": {
+                            "count": 160
+                        },
+                        "newCustomer": false,
+                        "responseMedianTime": 24.5
+                    },
+                    "hasPriceRecommendedByTicomboBadge": false,
+                    "representative": null,
+                    "acctId": "acct_1NfmqZIJuFzEOZw0",
+                    "userType": "P",
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                },
+                "vUser": null
+            },
+            "rels": {
+                "event": {
+                    "safeUrlName": "celine-dion-2609121935",
+                    "name": "Celine Dion",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:3c8d1c1f-0d2e-40b8-96d2-5dd83f001502"
+                },
+                "source": "user",
+                "ims": {
+                    "timeSlots": []
+                }
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c8a1",
+            "listingId": "v-4m-01knsf4gyk0ctmpvpzcdd3kkhk",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1792.2,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1792.2,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "414",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "414",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "414",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "414",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "414",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 4,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d7",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d8",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d9",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83d6"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 716.88,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c8a0",
+            "listingId": "v-4m-01knsf4h23g78gf1353pmmc822",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1792.2,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1792.2,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "407",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "407",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d0",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d1",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83d2",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83cf"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 716.88,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        },
+        {
+            "_id": "6a9bc7048121e5802835c89e",
+            "listingId": "v-4m-01knsf4h963rgfp0v4c671b0sz",
+            "price": {
+                "allowProposals": false,
+                "original": {
+                    "value": 250,
+                    "currency": "EUR"
+                },
+                "originalEur": 250,
+                "selling": {
+                    "value": 1792.2,
+                    "currency": "EUR"
+                },
+                "sellingEur": 1792.2,
+                "commissionRate": 30
+            },
+            "eventId": "32feb17a-8c06-468e-b8ce-86336c8dbacd",
+            "ticket": {
+                "category": "Upper",
+                "section": "409",
+                "row": ".",
+                "seating": [
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    },
+                    {
+                        "section": "409",
+                        "category": "Upper",
+                        "row": ".",
+                        "seatNo": ""
+                    }
+                ],
+                "seatNumbers": null,
+                "amount": 2,
+                "type": "m-tickets",
+                "splitType": 0,
+                "quantityStep": 1,
+                "spectatorStand": "",
+                "seatAllocationType": "fixed",
+                "isInPossesion": false,
+                "listWithoutTicketUpload": false
+            },
+            "concession": {
+                "note": "",
+                "extras": {
+                    "restrictedView": false,
+                    "childConcession": false,
+                    "wheelchairOnly": false,
+                    "alcoholFree": false,
+                    "standingOnly": false,
+                    "ticketAndHotel": false,
+                    "aisleSeat": false,
+                    "studentConcession": false,
+                    "parkingIncluded": false
+                },
+                "fanSection": null
+            },
+            "privacy": {
+                "type": "PUBLIC"
+            },
+            "delivery": {
+                "city": "Nanterre",
+                "country": "France",
+                "zip": "92000",
+                "pos": null,
+                "pickupAllowed": false,
+                "readytoship": true,
+                "instantDownload": false,
+                "deliveryFees": {
+                    "local": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c0",
+                        "deliveryFeeGroups": []
+                    },
+                    "national": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c1",
+                        "deliveryFeeGroups": []
+                    },
+                    "international": {
+                        "currency": "EUR",
+                        "value": 0,
+                        "_id": "6aa2910241052a4f7b3b83c2",
+                        "deliveryFeeGroups": []
+                    }
+                },
+                "methods": [
+                    "mobile"
+                ],
+                "fulfilmentProofUrls": [],
+                "shipmentStatus": "Pending Shipment",
+                "deliveriesExpiresAt": null,
+                "inHandDate": "2026-09-10T00:00:00.000Z",
+                "instructions": null,
+                "instructionsUrl": null,
+                "_id": "6aa2910241052a4f7b3b83bf"
+            },
+            "status": "ACTIVE",
+            "facePercentage": 716.88,
+            "rel": {
+                "user": null,
+                "vUser": {
+                    "firstName": "Royal",
+                    "userType": "C",
+                    "urlPicture": "https://ticombo-avatars.s3.eu-central-1.amazonaws.com/source/ims-tx-v1.jpg",
+                    "trustedSeller": false,
+                    "stats": {
+                        "reviews": {
+                            "receivedAvgScore": 0,
+                            "received": 0
+                        },
+                        "sells": {
+                            "count": 52
+                        },
+                        "newCustomer": false
+                    },
+                    "representative": {
+                        "name": "Wtx"
+                    },
+                    "preferences": {
+                        "proposalConfig": null
+                    }
+                }
+            },
+            "rels": {
+                "event": {
+                    "name": "Celine Dion",
+                    "startDate": "2026-09-12T17:30:00.000Z",
+                    "endDate": null,
+                    "timezone": "Europe/Paris",
+                    "safeUrlName": "celine-dion-2609121935",
+                    "restrictions": {
+                        "countries": {
+                            "deny": []
+                        }
+                    }
+                }
+            },
+            "metadata": {
+                "user": {
+                    "userId": "eu-central-1:6f8cd202-0247-4eeb-86dc-81ab3932d2fa",
+                    "vUserId": "x-ti-4fb92d2d8-05b8-4028-881d-fd20964ecf2e"
+                },
+                "source": "tixstock",
+                "ims": {}
+            },
+            "restrictions": {
+                "allowSales": true
+            },
+            "reservations": [],
+            "listingTerms": null
+        }
+    ],
+    "meta": {
+        "time": 1789038997872,
+        "total": 275,
+        "cursor": {
+            "next": "8.92.68.0.0.0.0.9",
+            "previous": "8.92.68.0.0.0.0.7"
+        }
+    }
+}
