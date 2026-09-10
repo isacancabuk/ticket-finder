@@ -90,12 +90,26 @@ function getDisplayStatus(query) {
   return "finding";
 }
 
+function sanitizeTicomboUrl(url) {
+  if (!url || typeof url !== "string") return url;
+  if (!url.includes("ticombo.com")) return url;
+  const uuidMatch = url.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+  if (!uuidMatch) return url;
+  const cleanPath = url.split("?")[0].replace(/^https?:\/\/[^\/]+/, "");
+  const segments = cleanPath.split("/").filter(Boolean);
+  if (segments.length === 4 && segments[1]?.endsWith("-tickets") && !segments[2]?.endsWith("-tickets")) {
+    const lang = segments[0] || "en";
+    return `https://www.ticombo.com/${lang}/discover/event/${uuidMatch[1]}?quantity=0`;
+  }
+  return url;
+}
+
 function getDisplayEventUrl(query, activeSite) {
   if (!query) return null;
   if (activeSite === "stubhub" && query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
   if (activeSite === "gigsberg" && query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
   if (activeSite === "vivid" && query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
-  if (activeSite === "ticombo" && query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (activeSite === "ticombo" && query.ticomboEventUrl) return { url: sanitizeTicomboUrl(query.ticomboEventUrl), label: "Ticombo Sayfası ↗" };
   if (activeSite === "tixstock" && query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
   if (activeSite === "viagogo" && query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
 
@@ -104,7 +118,7 @@ function getDisplayEventUrl(query, activeSite) {
   if (query.eventUrl) return { url: query.eventUrl, label: "Etkinlik Sayfası ↗" };
   if (query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
   if (query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
-  if (query.ticomboEventUrl) return { url: query.ticomboEventUrl, label: "Ticombo Sayfası ↗" };
+  if (query.ticomboEventUrl) return { url: sanitizeTicomboUrl(query.ticomboEventUrl), label: "Ticombo Sayfası ↗" };
   if (query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
 
   return null;

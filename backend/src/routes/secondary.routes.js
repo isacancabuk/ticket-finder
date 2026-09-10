@@ -28,6 +28,7 @@ import {
   fetchGigsbergExploreEvents,
 } from "../secondary/generalSearch/gigsbergGeneralSearch.js";
 import { parseExpireDate, isDateExpired } from "../shared/dateUtils.js";
+import { sanitizeTicomboEventUrl } from "../secondary/shared/ticomboUrl.js";
 
 const router = Router();
 
@@ -266,7 +267,13 @@ router.get("/queries", async (_req, res) => {
     const queries = await prisma.secondaryQuery.findMany({
       orderBy: { createdAt: "desc" },
     });
-    res.json(queries);
+    const sanitized = queries.map((q) => {
+      if (q.ticomboEventUrl) {
+        q.ticomboEventUrl = sanitizeTicomboEventUrl(q.ticomboEventUrl);
+      }
+      return q;
+    });
+    res.json(sanitized);
   } catch (err) {
     console.error("[secondary/queries] Error:", err.message);
     res.status(500).json({ error: "Failed to fetch queries" });
@@ -348,7 +355,7 @@ router.post("/queries", requireAuth, async (req, res) => {
           updateData.tixstockTotalPlacesCount = null;
           updateData.tixstockError = null;
         } else if (isTicombo) {
-          updateData.ticomboEventUrl = eventUrl;
+          updateData.ticomboEventUrl = sanitizeTicomboEventUrl(eventUrl);
           updateData.ticomboSection = section || null;
           updateData.ticomboPrice = null;
           updateData.ticomboCurrency = null;
@@ -437,7 +444,7 @@ router.post("/queries", requireAuth, async (req, res) => {
     } else if (isTicombo) {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
-      createData.ticomboEventUrl = eventUrl;
+      createData.ticomboEventUrl = sanitizeTicomboEventUrl(eventUrl);
       createData.ticomboSection = section || null;
     } else if (isVivid) {
       createData.eventUrl = "";  // Viagogo URL empty
@@ -606,7 +613,7 @@ router.patch("/queries/:id", requireAuth, async (req, res) => {
   if (vividSection !== undefined) updateData.vividSection = vividSection || null;
   if (vividEventUrl !== undefined) updateData.vividEventUrl = vividEventUrl || "";
   if (ticomboSection !== undefined) updateData.ticomboSection = ticomboSection || null;
-  if (ticomboEventUrl !== undefined) updateData.ticomboEventUrl = ticomboEventUrl || "";
+  if (ticomboEventUrl !== undefined) updateData.ticomboEventUrl = sanitizeTicomboEventUrl(ticomboEventUrl) || "";
   if (minSeats !== undefined) {
     const ms = parseInt(minSeats, 10);
     if (!isNaN(ms) && ms >= 1) updateData.minSeats = ms;

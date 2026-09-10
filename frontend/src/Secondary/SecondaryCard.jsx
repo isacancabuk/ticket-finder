@@ -140,13 +140,26 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const rawCC = (eventCountry || "").toLowerCase();
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
 
+  const cleanTicomboUrl = (url) => {
+    if (!url || typeof url !== "string") return url;
+    if (!url.includes("ticombo.com")) return url;
+    const m = url.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+    if (!m) return url;
+    const p = url.split("?")[0].replace(/^https?:\/\/[^\/]+/, "").split("/").filter(Boolean);
+    if (p.length === 4 && p[1]?.endsWith("-tickets") && !p[2]?.endsWith("-tickets")) {
+      return `https://www.ticombo.com/${p[0] || "en"}/discover/event/${m[1]}?quantity=0`;
+    }
+    return url;
+  };
+  const safeTicomboUrl = cleanTicomboUrl(ticomboEventUrl);
+
   // Best link: prefer the site with the best price, fallback to any available
-  const bestLink = bestSite === "tixstock" ? (tixstockEventUrl || ticomboEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "ticombo"  ? (ticomboEventUrl  || tixstockEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "vivid"    ? (vividEventUrl    || tixstockEventUrl || ticomboEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "gigsberg" ? (gigsbergEventUrl || tixstockEventUrl || ticomboEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "stubhub"  ? (stubhubEventUrl  || tixstockEventUrl || ticomboEventUrl || eventUrl)
-    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || ticomboEventUrl || tixstockEventUrl);
+  const bestLink = bestSite === "tixstock" ? (tixstockEventUrl || safeTicomboUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "ticombo"  ? (safeTicomboUrl  || tixstockEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "vivid"    ? (vividEventUrl    || tixstockEventUrl || safeTicomboUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "gigsberg" ? (gigsbergEventUrl || tixstockEventUrl || safeTicomboUrl || stubhubEventUrl || eventUrl)
+    : bestSite === "stubhub"  ? (stubhubEventUrl  || tixstockEventUrl || safeTicomboUrl || eventUrl)
+    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || safeTicomboUrl || tixstockEventUrl);
 
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;

@@ -19,6 +19,7 @@ import {
   reloadTicomboCookiesFromDisk,
   TICOMBO_BASE,
 } from "../shared/ticomboCookieStore.js";
+import { buildTicomboEventUrl } from "../shared/ticomboUrl.js";
 
 // Re-export geocodeCity from shared for route convenience
 export { geocodeCity } from "../shared/geocodeCity.js";
@@ -174,11 +175,7 @@ export async function fetchTicomboExploreEvents(
       }
     }
 
-    // Build event URL: https://www.ticombo.com/en/music-tickets/{safeUrlName}/{eventId}?quantity=0
-    // Must include eventId UUID for manifest fetcher to extract it
-    const eventUrl = item.eventId && item.safeUrlName
-      ? `${TICOMBO_BASE}/en/${item.category || "events"}-tickets/${item.safeUrlName}/${item.eventId}?quantity=0`
-      : "";
+    const eventUrl = buildTicomboEventUrl(item);
 
     // Get thumbnail image
     const imageUrl =

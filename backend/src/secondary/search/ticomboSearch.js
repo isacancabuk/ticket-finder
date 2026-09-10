@@ -3,6 +3,7 @@ import {
   updateTicomboCookiesFromResponse,
   TICOMBO_BASE,
 } from "../shared/ticomboCookieStore.js";
+import { buildTicomboEventUrl } from "../shared/ticomboUrl.js";
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
 function countryCodeToFlag(cc) {
@@ -156,15 +157,11 @@ function normalizeEvent(item) {
     ticketMessage = `${ticketCount} tickets`;
   }
 
-  const safeUrlName = item.safeUrlName || item.translations?.[0]?.safeUrlName || "event";
-  const eventId = item.eventId || item._id || item.id;
-  const eventUrl = eventId
-    ? `${TICOMBO_BASE}/en/music-tickets/${safeUrlName}/${eventId}?quantity=0`
-    : `${TICOMBO_BASE}/en/discover/${safeUrlName}`;
+  const eventUrl = buildTicomboEventUrl(item);
 
   return {
     id: item.eventId,
-    name: item.name || "Muse",
+    name: item.name || "",
     month,
     day,
     dayOfWeek,
