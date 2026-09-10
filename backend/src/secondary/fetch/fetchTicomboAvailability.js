@@ -28,6 +28,7 @@ function matchesSection(item, targetSections) {
   const ticket = item.ticket || {};
   const listingSec = (ticket.section || "").toUpperCase().trim();
   const listingCat = (ticket.category || "").toUpperCase().trim();
+  const fullListingStr = `${listingCat} ${listingSec}`.trim();
 
   const seatingSecs = (ticket.seating || []).map((s) => (s.section || "").toUpperCase().trim()).filter(Boolean);
   const seatingCats = (ticket.seating || []).map((s) => (s.category || "").toUpperCase().trim()).filter(Boolean);
@@ -35,24 +36,86 @@ function matchesSection(item, targetSections) {
   for (const target of targetSections) {
     if (!target) continue;
 
-    // 1. Direct match
-    if (listingSec === target || listingCat === target) return true;
+    // 1. Direct match or combined Category + Section match
+    if (listingSec === target || listingCat === target || fullListingStr === target) return true;
     if (seatingSecs.includes(target) || seatingCats.includes(target)) return true;
 
     // 2. Segment match (word-boundary aware)
     if (listingSec && containsAsSegment(listingSec, target)) return true;
     if (listingCat && containsAsSegment(listingCat, target)) return true;
+    if (fullListingStr && containsAsSegment(fullListingStr, target)) return true;
     if (seatingSecs.some((s) => containsAsSegment(s, target)) || seatingCats.some((c) => containsAsSegment(c, target))) return true;
 
-    // 3. Clean leading prefixes like "SECTION ", "SECTOR ", "BLOCK ", "VAK "
-    const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/, "").trim();
-    if (targetClean && targetClean !== "SECTION") {
+    // 3. Clean leading prefixes like "SECTION ", "SECTOR ", "BLOCK ", "VAK ", "UPPER ", "LOWER ", "FLOOR "
+    const targetClean = target.replace(/^(SECTION|SECTOR|BLOCK|VAK|UPPER|LOWER|FLOOR)\s+/i, "").trim();
+    if (targetClean && targetClean !== target) {
       if (listingSec === targetClean || containsAsSegment(listingSec, targetClean)) return true;
       if (seatingSecs.some((s) => s === targetClean || containsAsSegment(s, targetClean))) return true;
     }
   }
 
   return false;
+}
+
+const TICOMBO_CATEGORIES = new Set([
+  "UPPER",
+  "LOWER",
+  "FLOOR",
+  "PLATINUM",
+  "PRESTIGE",
+  "VIP",
+  "VIP 3",
+  "DIAMOND",
+  "CARRE OR",
+  "CATEGORY 1",
+  "CATEGORY 2",
+  "CATEGORY OR",
+]);
+
+/**
+ * Builds Ticombo-native filter query parameters (&sections=... or &categories=...)
+ * based on user-provided section string to query Ticombo database-indexed listings directly.
+ * Fully supports multi-section searches (e.g. "414, 415", "414 415", "Upper 414, Upper 415").
+ */
+export function buildTicomboFilterQuery(sectionStr) {
+  if (!sectionStr) return "";
+
+  const parts = String(sectionStr).includes(",")
+    ? String(sectionStr).split(",")
+    : [String(sectionStr)];
+
+  const sectionCodes = [];
+  const categoryNames = [];
+
+  for (const part of parts) {
+    const raw = part.trim();
+    if (!raw) continue;
+    const clean = raw.replace(/^(SECTION|SECTOR|BLOCK|VAK)\s+/i, "").trim();
+    const withoutTier = clean.replace(/^(UPPER|LOWER|FLOOR)\s+/i, "").trim();
+
+    if (TICOMBO_CATEGORIES.has(clean.toUpperCase())) {
+      categoryNames.push(clean);
+    } else if (withoutTier) {
+      sectionCodes.push(withoutTier);
+    } else {
+      sectionCodes.push(clean);
+    }
+  }
+
+  if (sectionCodes.length > 0) {
+    // Combine all requested section codes with pipe (|)
+    // e.g. "414, 415" -> "1:414|4:414|1:415|4:415"
+    const val = sectionCodes.map((s) => `1:${s}|4:${s}`).join("|");
+    return `&sections=${encodeURIComponent(val)}`;
+  }
+
+  if (categoryNames.length > 0) {
+    // e.g. "Upper, Lower" -> "categories=1:Upper%2C1:Lower"
+    const val = categoryNames.map((c) => `1:${c}`).join(",");
+    return `&categories=${encodeURIComponent(val)}`;
+  }
+
+  return "";
 }
 
 /**
@@ -155,12 +218,23 @@ export async function fetchTicomboAvailability({
 
   // Step 1 — Fetch raw listings API if not supplied in _sharedData
   if (!data) {
-    const candidateUrls = [
+    const filterQuery = buildTicomboFilterQuery(section);
+
+    const candidateUrls = [];
+    if (filterQuery) {
+      candidateUrls.push(
+        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`,
+        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`
+      );
+    }
+
+    // Broad fallback candidate URLs (stadium-wide)
+    candidateUrls.push(
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
       `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true&quantity=${minSeats}`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true`,
-    ];
+      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true`
+    );
 
     let lastErrorStatus = null;
     let lastErrorText = "";
@@ -174,7 +248,12 @@ export async function fetchTicomboAvailability({
         updateTicomboCookiesFromResponse(res);
 
         if (res.ok) {
-          data = await res.json();
+          const json = await res.json();
+          // If targeted filter returned 0 listings, fall back to broad search
+          if (filterQuery && i < 2 && (!json.payload || json.payload.length === 0)) {
+            continue;
+          }
+          data = json;
           successfulUrl = url;
           break;
         }
