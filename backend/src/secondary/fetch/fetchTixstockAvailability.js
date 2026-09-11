@@ -99,6 +99,68 @@ function matchesSectionOrCategory(itemSection, itemCategory, targetSections) {
 }
 
 /**
+ * Determine the smallest purchasable quantity for this listing that is >= minSeats.
+ * Follows TixStock's split rules (reverse-engineered from tx-trade bundle):
+ * - "No Preferences", "Single Tickets", "Single Seats": buyer can buy any quantity 1..maxQty.
+ * - "All Together": buyer is forced to buy all maxQty tickets.
+ * - "Avoid Leaving One Ticket": buyer cannot leave exactly 1 ticket behind.
+ * - "Sell In Multiples": buyer must buy in multiples of splitQuantity (default: 2).
+ *
+ * @param {number} availableQty - Total tickets available
+ * @param {string} splitType - Seller's split rule
+ * @param {number} splitQuantity - Multiplier for "Sell In Multiples"
+ * @param {number} minSeats - Target consecutive seats requested
+ * @param {number} displayQuantity - Max display quantity if restricted
+ * @returns {number|null} effectiveQty - The actual quantity to purchase, or null if cannot fulfill
+ */
+function getEffectivePurchaseQuantity(
+  availableQty,
+  splitType,
+  splitQuantity,
+  minSeats,
+  displayQuantity
+) {
+  let maxQty = availableQty;
+  if (displayQuantity && displayQuantity > 0 && displayQuantity < availableQty) {
+    maxQty = displayQuantity;
+  }
+  if (maxQty < minSeats) return null;
+
+  const st = (splitType || "").trim();
+
+  // 1. "All Together": Buyer must buy all available tickets
+  if (st === "All Together") {
+    return maxQty;
+  }
+
+  // 2. "Avoid Leaving One Ticket": Cannot leave exactly 1 ticket
+  if (st === "Avoid Leaving One Ticket") {
+    // If buying minSeats leaves exactly 1 ticket, buyer cannot buy minSeats
+    if (maxQty - minSeats === 1) {
+      if (maxQty >= minSeats + 1) {
+        return minSeats + 1;
+      }
+      return null;
+    }
+    return minSeats;
+  }
+
+  // 3. "Sell In Multiples": Must buy in multiples of splitQuantity (default: 2)
+  if (st === "Sell In Multiples") {
+    const mult = splitQuantity > 0 ? splitQuantity : 2;
+    const qty = Math.ceil(minSeats / mult) * mult;
+    if (qty <= maxQty) {
+      return qty;
+    }
+    return null;
+  }
+
+  // 4. "No Preferences", "Single Tickets", "Single Seats", or default:
+  // Can buy any quantity 1..maxQty -> buys exactly minSeats
+  return minSeats;
+}
+
+/**
  * Extract TixStock event ID from eventUrl or ID string
  * @param {string} input 
  * @returns {string|null}
@@ -183,10 +245,21 @@ export async function fetchTixstockAvailability({
     for (const item of listings) {
       const availableQty =
         item.number_of_tickets_for_sale?.quantity_available ?? 0;
+      const displayQty =
+        item.number_of_tickets_for_sale?.display_quantity ?? 0;
+      const splitType = item.ticket?.split_type || "No Preferences";
+      const splitQuantity =
+        item.number_of_tickets_for_sale?.split_quantity ?? 0;
 
-      // Quantity Check: Seller must have at least minSeats available
-      // (If minSeats=2 and seller has 4 or 6 tickets, this listing is VALID!)
-      if (availableQty < minSeats) continue;
+      // Quantity Check: Determine effective purchase quantity based on split rules
+      const effectiveQty = getEffectivePurchaseQuantity(
+        availableQty,
+        splitType,
+        splitQuantity,
+        minSeats,
+        displayQty
+      );
+      if (!effectiveQty) continue;
 
       const itemSection = item.seat_details?.section || "";
       const itemCategory = item.seat_details?.category || "";
@@ -216,9 +289,9 @@ export async function fetchTixstockAvailability({
       const TIXSTOCK_BUYER_FEE_MULTIPLIER = 1.03;
       const buyerPricePerTicket = pricePerTicketRaw * TIXSTOCK_BUYER_FEE_MULTIPLIER;
 
-      // Calculate TOTAL GROUP PRICE for minSeats in EUR cents
+      // Calculate TOTAL GROUP PRICE for effective purchase quantity in EUR cents
       const totalGroupPriceEURCents = Math.round(
-        buyerPricePerTicket * minSeats * 100
+        buyerPricePerTicket * effectiveQty * 100
       );
 
       const sectionLabel =
@@ -235,6 +308,7 @@ export async function fetchTixstockAvailability({
           foundSection: sectionLabel,
           sections: new Set([sectionLabel]),
           quantityAvailable: availableQty,
+          effectiveQty,
         };
       } else if (bestMatch && totalGroupPriceEURCents === bestMatch.totalGroupPriceEURCents && sectionLabel) {
         bestMatch.sections.add(sectionLabel);
@@ -270,10 +344,12 @@ export async function fetchTixstockAvailability({
       const perTicketStr = `${(bestMatch.perTicketEURCents / 100).toFixed(2)} EUR`;
       const emoji = priceExceeded ? "💰" : "✅";
       const statusWord = priceExceeded ? "FİYAT AŞILDI" : "BULUNDU";
+      const forcedBundleNote =
+        bestMatch.effectiveQty !== minSeats ? ` (${bestMatch.effectiveQty}'li zorunlu paket)` : "";
 
       console.log(
-        `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr} × ${minSeats}) ` +
-          `section=${bestMatch.foundSection} (satıcı adedi: ${bestMatch.quantityAvailable}) listings=${sectionListingsCount} toplam=${totalPlacesCount} (${elapsed}s)`
+        `${TAG} ${emoji} Sonuç: ${statusWord} — toplam=${totalStr} (bilet başı=${perTicketStr} × ${bestMatch.effectiveQty}${forcedBundleNote}) ` +
+          `section=${bestMatch.foundSection} (stok: ${bestMatch.quantityAvailable}) listings=${sectionListingsCount} toplam=${totalPlacesCount} (${elapsed}s)`
       );
 
       return {
@@ -284,7 +360,7 @@ export async function fetchTixstockAvailability({
         placesCount: sectionListingsCount,
         totalPlacesCount,
         foundSection: bestMatch.sections.size > 1 ? [...bestMatch.sections].join(", ") : bestMatch.foundSection,
-        foundQuantity: bestMatch.quantityAvailable,
+        foundQuantity: bestMatch.effectiveQty !== minSeats ? bestMatch.effectiveQty : null,
         tixstockPrice: bestMatch.totalGroupPriceEURCents,
         tixstockCurrency: "EUR",
         latencyMs,
