@@ -15,7 +15,7 @@ const PROXY_PORT = 3851;
 
 // Stade de France bilet seçim sayfası
 const STDEFRANCE_TARGET_URL =
-  "https://billets.stadefrance.com/selection/event/date?productId=10229913747730";
+  "https://billets.stadefrance.com/selection/event/date?productId=10229932878647&lang=en";
 
 // Cookie refresh every Nth keep-alive tick (HTTP touch to keep server-side session alive)
 const COOKIE_REFRESH_EVERY_N_TICKS = 2; // HTTP refresh every 2nd keep-alive (≈5-8 min)

@@ -20,7 +20,7 @@ function extractSectionsFromSvg(svgText) {
   if (!svgText) return [];
   const textMatches = svgText.match(/<text[^>]*>([\s\S]*?)<\/text>/gi) || [];
   const labels = textMatches
-    .map((t) => t.replace(/<[^>]+>/g, "").trim())
+    .map((t) => t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
     .filter((txt) => txt.length > 0 && txt.length < 40);
 
   // Exclude stage/generic terms if any

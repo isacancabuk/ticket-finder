@@ -149,7 +149,9 @@ router.get("/manifest-sections", async (req, res) => {
         eventId: parsed.eventId,
       });
     } else if (parsed.domain === "STDEFRANCE") {
-      result = await fetchStDefranceManifestSections();
+      result = await fetchStDefranceManifestSections({
+        eventId: parsed.eventId,
+      });
     }
 
     if (!result.success) {

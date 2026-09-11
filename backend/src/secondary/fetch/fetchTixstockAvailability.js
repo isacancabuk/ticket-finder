@@ -34,23 +34,64 @@ function containsAsSegment(str, sub) {
 function matchesSectionOrCategory(itemSection, itemCategory, targetSections) {
   if (!targetSections || targetSections.length === 0) return true;
 
-  const secUpper = (itemSection || "").toUpperCase().trim();
-  const catUpper = (itemCategory || "").toUpperCase().trim();
+  const secUpper = (itemSection || "").replace(/\s+/g, " ").toUpperCase().trim();
+  const catUpper = (itemCategory || "").replace(/\s+/g, " ").toUpperCase().trim();
+  const combinedUpper =
+    catUpper && secUpper && catUpper !== secUpper ? `${catUpper} ${secUpper}`.trim() : "";
+  const combinedReverse =
+    catUpper && secUpper && catUpper !== secUpper ? `${secUpper} ${catUpper}`.trim() : "";
+
+  // Helper: Is this string a tier/floor category? (e.g. "PLANTA 6", "TIER 2", "LEVEL 4", "CAT 1")
+  const isTierCategory = (str) =>
+    /^(PLANTA|TIER|LEVEL|PISO|ETAGE|KAT|GRADA|CAT|CATEGORY)\b/i.test(str);
 
   for (const target of targetSections) {
     if (!target) continue;
 
-    // Exact or segment match against section
-    if (secUpper && (secUpper === target || containsAsSegment(secUpper, target))) return true;
+    // Normalize target (collapse internal newlines and extra spaces)
+    const normTarget = target.replace(/\s+/g, " ").trim();
+    if (!normTarget) continue;
 
-    // Exact or segment match against category
-    if (catUpper && (catUpper === target || containsAsSegment(catUpper, target))) return true;
+    const isPureNumber = /^\d+$/.test(normTarget);
 
-    // Clean "SECTION 104" -> "104"
-    const targetClean = target.replace(/^SECTION\s+/, "").trim();
-    if (targetClean) {
-      if (secUpper && (secUpper === targetClean || containsAsSegment(secUpper, targetClean))) return true;
-      if (catUpper && (catUpper === targetClean || containsAsSegment(catUpper, targetClean))) return true;
+    // 1. Exact match against section, category, or combined (e.g. "Front Stage" + "A" -> "Front Stage A")
+    if (secUpper && secUpper === normTarget) return true;
+    if (catUpper && catUpper === normTarget) return true;
+    if (combinedUpper && combinedUpper === normTarget) return true;
+    if (combinedReverse && combinedReverse === normTarget) return true;
+
+    // 2. Segment match (contains as a whole word)
+    // If target is a standalone number (e.g. "6"), do NOT match tier categories like "PLANTA 6"
+    if (secUpper) {
+      const skipTierSec = isPureNumber && isTierCategory(secUpper);
+      if (!skipTierSec && containsAsSegment(secUpper, normTarget)) return true;
+    }
+
+    if (catUpper) {
+      const skipTierCat = isPureNumber && isTierCategory(catUpper);
+      if (!skipTierCat && containsAsSegment(catUpper, normTarget)) return true;
+    }
+
+    // Combined segment match (only for non-pure-number targets)
+    if (combinedUpper && !isPureNumber) {
+      if (containsAsSegment(combinedUpper, normTarget)) return true;
+    }
+
+    // 3. Clean "SECTION 104" -> "104"
+    const targetClean = normTarget.replace(/^SECTION\s+/, "").trim();
+    if (targetClean && targetClean !== normTarget) {
+      const isCleanPureNumber = /^\d+$/.test(targetClean);
+      if (secUpper) {
+        const skipTierSec = isCleanPureNumber && isTierCategory(secUpper);
+        if (secUpper === targetClean || (!skipTierSec && containsAsSegment(secUpper, targetClean))) return true;
+      }
+      if (catUpper) {
+        const skipTierCat = isCleanPureNumber && isTierCategory(catUpper);
+        if (catUpper === targetClean || (!skipTierCat && containsAsSegment(catUpper, targetClean))) return true;
+      }
+      if (combinedUpper && !isCleanPureNumber) {
+        if (combinedUpper === targetClean || containsAsSegment(combinedUpper, targetClean)) return true;
+      }
     }
   }
 
@@ -105,12 +146,13 @@ export async function fetchTixstockAvailability({
   const targetSections = section
     ? section
         .split(/[,;]+/)
-        .map((s) => s.trim().toUpperCase())
+        .map((s) => s.replace(/\s+/g, " ").trim().toUpperCase())
         .filter(Boolean)
     : null;
 
+  const sectionClean = (section || "ALL").replace(/\s+/g, " ").trim();
   console.log(
-    `${TAG} 🚀 Kontrol başlıyor — section=${section || "ALL"} minSeats=${minSeats} maxPrice=${maxPrice ?? "∞"}`
+    `${TAG} 🚀 Kontrol başlıyor — section=${sectionClean} minSeats=${minSeats} maxPrice=${maxPrice ?? "∞"}`
   );
 
   try {
@@ -174,7 +216,10 @@ export async function fetchTixstockAvailability({
         pricePerTicketRaw * minSeats * 100
       );
 
-      const sectionLabel = itemSection || itemCategory;
+      const sectionLabel =
+        itemCategory && itemSection && itemSection.length <= 2 && itemSection !== itemCategory
+          ? `${itemCategory} ${itemSection}`
+          : itemSection || itemCategory || "General";
       if (
         !bestMatch ||
         totalGroupPriceEURCents < bestMatch.totalGroupPriceEURCents

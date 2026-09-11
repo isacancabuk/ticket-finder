@@ -12,7 +12,9 @@
  *
  * @returns {Promise<{ success: boolean, sections?: Array<{code: string, name: string}>, error?: string }>}
  */
-export async function fetchStDefranceManifestSections() {
+export async function fetchStDefranceManifestSections(opts = {}) {
+  const productId = opts?.eventId || "10229932878647";
+
   // Static category list — always available
   const categories = [
     { code: "Gold", name: "🏷️ Gold (Carré Or) — €216" },
@@ -41,7 +43,7 @@ export async function fetchStDefranceManifestSections() {
         .join("; ");
 
       // First get performanceId from the page
-      const pageUrl = "https://billets.stadefrance.com/selection/event/date?productId=10229913747730";
+      const pageUrl = `https://billets.stadefrance.com/selection/event/date?productId=${productId}&lang=en`;
       const pageRes = await gotScraping({
         url: pageUrl,
         headers: {
@@ -62,7 +64,7 @@ export async function fetchStDefranceManifestSections() {
 
           const availUrl =
             `https://billets.stadefrance.com/tnwr/v1/secure/seatmap/availability` +
-            `?perfId=${performanceId}&productId=10229913747730` +
+            `?perfId=${performanceId}&productId=${productId}` +
             `&isSeasonTicketMode=false&advantageId=&withPriceRange=true` +
             `&ppid=&reservationIdx=&crossSellId=&baseOperationIdsString=`;
 
