@@ -207,13 +207,18 @@ export async function fetchTixstockAvailability({
           : itemCategory || itemSection || "General";
       allMatchedSections.add(sectionNameDisplay);
 
-      // proceed_price.amount is PER-TICKET price in EUR
+      // proceed_price.amount is PER-TICKET seller proceed price in EUR.
+      // tx-trade applies a standard 3% B2B buyer fee / commission on checkout.
+      // Matching Viagogo, StubHub, and Gigsberg all-inclusive buyer checkout pricing.
       const pricePerTicketRaw = parseFloat(item.proceed_price?.amount || 0);
       if (isNaN(pricePerTicketRaw) || pricePerTicketRaw <= 0) continue;
 
+      const TIXSTOCK_BUYER_FEE_MULTIPLIER = 1.03;
+      const buyerPricePerTicket = pricePerTicketRaw * TIXSTOCK_BUYER_FEE_MULTIPLIER;
+
       // Calculate TOTAL GROUP PRICE for minSeats in EUR cents
       const totalGroupPriceEURCents = Math.round(
-        pricePerTicketRaw * minSeats * 100
+        buyerPricePerTicket * minSeats * 100
       );
 
       const sectionLabel =
@@ -226,7 +231,7 @@ export async function fetchTixstockAvailability({
       ) {
         bestMatch = {
           totalGroupPriceEURCents,
-          perTicketEURCents: Math.round(pricePerTicketRaw * 100),
+          perTicketEURCents: Math.round(buyerPricePerTicket * 100),
           foundSection: sectionLabel,
           sections: new Set([sectionLabel]),
           quantityAvailable: availableQty,

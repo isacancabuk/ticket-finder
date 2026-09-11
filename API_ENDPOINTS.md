@@ -31,6 +31,7 @@ This document maps all external and region-specific API endpoints queried by the
 | **VIAGOGO** (Secondary) | Availability | `{eventUrl}?quantity={qty}` | [fetchViagogoAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchViagogoAvailability.js) | `GET` |
 | **STUBHUB** (Secondary) | Event Search | `/bfx/api/search/catalog/v2/events` | [stubhubSearch.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/search/stubhubSearch.js) | `GET` |
 | **STUBHUB** (Secondary) | Inventory API | `/bfx/api/search/inventory/v2/listings` | [fetchStubhubAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchStubhubAvailability.js) | `GET` |
+| **TIXSTOCK** (Secondary) | Inventory Feed | `/v1/tickets/feed?event_id={eventId}` | [fetchTixstockAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchTixstockAvailability.js) | `GET` |
 | **FX** (Exchange rates) | Frankfurter API | `https://api.frankfurter.dev/v1/latest` | [fxService.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/shared/fxService.js) | `GET` |
 | **Telegram** | Notifications | `https://api.telegram.org/bot{token}/sendMessage` | [sendTelegramMessage.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/primary/services/sendTelegramMessage.js) | `POST` |
 
@@ -222,6 +223,26 @@ This document maps all external and region-specific API endpoints queried by the
 ### 4. Section Manifest API
 - **File:** [fetchGigsbergManifestSections.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/manifest/fetchGigsbergManifestSections.js)
 - **Endpoint:** Scrapes Gigsberg event page HTML to extract `seatingPlanCategories` and classifies them using `classifyManifestSection.js`.
+
+---
+
+## 🟡 TixStock (Secondary Market)
+
+### 1. Event Search API (via Algolia Public Search API)
+- **Files:** [tixstockSearch.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/search/tixstockSearch.js) & [tixstockGeneralSearch.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/generalSearch/tixstockGeneralSearch.js)
+- **Endpoint:** `https://f7og3i0bkj-dsn.algolia.net/1/indexes/*/queries` (`POST`)
+- **Headers:** Algolia App ID (`F7OG3I0BKJ`) and API key (`d30249901497557fd15833ffb79a02a6`).
+- **Response:** Hits array with event ID (`01k...`), name, venue, datetime, and country.
+
+### 2. Inventory Availability Feed API
+- **File:** [fetchTixstockAvailability.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/fetch/fetchTixstockAvailability.js)
+- **Endpoint:** `https://pf.tixstock.com/v1/tickets/feed?event_id={eventId}&min_quantity=1&per_page=100&page=1&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR` (`GET`)
+- **Headers:** `Authorization: Bearer 192e09f27640f0e79b195e871f`, `Origin: https://my.tixstock.com`, `Referer: https://my.tixstock.com/`.
+- **Response:** JSON list containing ticket items with `proceed_price.amount` (base seller price in EUR). Multiplied by `1.03` (standard 3% B2B buyer fee / commission on tx-trade) and `minSeats` to return total group price in EUR cents matching the checkout charge. Supports composite category + section matching and tier filtering.
+
+### 3. Section Manifest API
+- **File:** [fetchTixstockManifestSections.js](file:///Users/isacancabuk/ticketmasteruk/backend/src/secondary/manifest/fetchTixstockManifestSections.js)
+- **Endpoint:** Extracts categories and sections from Feed API meta (`category_section_stats`) and parses SVG vector maps with normalized whitespace.
 
 ---
 
