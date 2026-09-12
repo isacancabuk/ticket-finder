@@ -115,6 +115,7 @@ model CheckResult {
   latencyMs     Int?
 
   @@index([queryId])
+  @@index([queryId, checkedAt(sort: Desc)])
 }
 
 model SecondaryQuery {
@@ -241,4 +242,5 @@ model SecondaryCheckResult {
   latencyMs     Int?
 
   @@index([queryId])
+  @@index([queryId, site, checkedAt(sort: Desc)])
 }

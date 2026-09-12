@@ -8,6 +8,7 @@ import secondaryRoutes from "./routes/secondary.routes.js";
 import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
 import { initFansaleSession } from "./primary/utils/fansaleBrowserProvider.js";
+import { startLogMaintenance } from "./shared/logMaintenanceService.js";
 import {
   getNextUKQueryToRun,
   getNextNonUKQueryToRun,
@@ -53,6 +54,9 @@ if (mode === "all" || mode === "uk_api") {
   app.listen(PORT, HOST, () => {
     console.log(`Backend API running on port ${PORT} (host: ${HOST})`);
   });
+
+  // Start periodic log maintenance (downsampling & cleanup) — every 6 hours
+  startLogMaintenance();
 }
 
 console.log(`Starting schedulers for mode: ${mode}`);
