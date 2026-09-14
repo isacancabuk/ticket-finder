@@ -12,20 +12,28 @@ import {
  * @param {string} params.eventUrl - Full Viagogo event URL
  * @returns {Promise<{success: boolean, sections: Array<{name: string, category: string|null}>, error: string|null}>}
  */
+function extractEventId(eventUrl) {
+  if (!eventUrl) return null;
+  const m = eventUrl.match(/E-(\d+)/i) || eventUrl.match(/\/event\/(\d+)/i);
+  return m ? m[1] : null;
+}
+
 export async function fetchViagogoManifestSections({ eventUrl }) {
   if (!eventUrl) {
     return { success: false, sections: [], error: "eventUrl is required" };
   }
 
   try {
-    const url = new URL(eventUrl);
+    const eventId = extractEventId(eventUrl);
+    const targetUrl = eventId ? `https://www.stubhub.com/event/${eventId}` : eventUrl;
+    const url = new URL(targetUrl);
     // Ensure we request quantity=1 just to load the initial page data
     if (!url.searchParams.has("quantity")) {
       url.searchParams.set("quantity", "1");
     }
 
     const res = await fetch(url.toString(), {
-      headers: getViagogoHeaders({ Referer: eventUrl }),
+      headers: getViagogoHeaders({ Referer: url.toString() }),
       redirect: "follow",
     });
 

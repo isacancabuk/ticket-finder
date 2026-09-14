@@ -230,7 +230,9 @@ router.get("/manifest-sections", async (req, res) => {
     let result;
     if (site === "tixstock" || eventUrl.includes("tixstock") || eventUrl.includes("tx-trade")) {
       result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
-    } else if (site === "stubhub" || eventUrl.includes("stubhub.")) {
+    } else if (site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("/E-") || eventUrl.includes("E-") || eventUrl.includes("stubhub.com")) {
+      result = await fetchViagogoManifestSections({ eventUrl });
+    } else if (site === "stubhub" || eventUrl.includes("stubhub.ie") || eventUrl.includes("stubhub.")) {
       result = await fetchStubhubManifestSections({ eventUrl });
     } else if (site === "gigsberg" || eventUrl.includes("gigsberg.")) {
       result = await fetchGigsbergManifestSections({ eventUrl });
@@ -238,8 +240,6 @@ router.get("/manifest-sections", async (req, res) => {
       result = await fetchVividManifestSections({ eventUrl });
     } else if (site === "ticombo" || eventUrl.includes("ticombo.")) {
       result = await fetchTicomboManifestSections({ eventUrl });
-    } else if (site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("/E-") || eventUrl.includes("E-")) {
-      result = await fetchViagogoManifestSections({ eventUrl });
     } else if (eventId && !eventUrl) {
       // Fallback: if only eventId is given without URL, assume TixStock
       result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
@@ -307,7 +307,8 @@ router.post("/queries", requireAuth, async (req, res) => {
   }
 
   // Detect which site this URL belongs to
-  const isStubHub = eventUrl.includes("stubhub.");
+  const isViagogo = req.body.site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("stubhub.com") || /E-\d+/i.test(eventUrl);
+  const isStubHub = !isViagogo && (eventUrl.includes("stubhub.ie") || (eventUrl.includes("stubhub.") && req.body.site === "stubhub"));
   const isGigsberg = eventUrl.includes("gigsberg.");
   const isVivid = eventUrl.includes("vividseats.");
   const isTicombo = eventUrl.includes("ticombo.");

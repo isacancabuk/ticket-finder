@@ -102,6 +102,8 @@ export function getViagogoCookieString() {
 /** Update cookie store from incoming Set-Cookie headers and persist to disk */
 export function updateViagogoCookiesFromResponse(res) {
   if (!res || !res.headers) return;
+  // NEVER accept cookies from 4xx/5xx responses (especially 403 Forbidden DataDome challenge cookies)
+  if (res.status >= 400) return;
 
   let setCookies = [];
   if (typeof res.headers.getSetCookie === "function") {
@@ -148,9 +150,12 @@ export function updateViagogoCookiesFromResponse(res) {
  * ====================================================================== */
 export const BROWSER_HEADERS = {
   "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   Accept: "*/*",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
+  "Accept-Language": "en-US,en;q=0.9,tr;q=0.8",
+  "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"macOS"',
   "Sec-Fetch-Dest": "empty",
   "Sec-Fetch-Mode": "cors",
   "Sec-Fetch-Site": "same-origin",

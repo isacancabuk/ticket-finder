@@ -195,7 +195,7 @@ function normalizeEvent(item) {
     venue: item.venueName || "",
     ticketPercentage,
     ticketMessage: merchMsg,
-    eventUrl: item.url || null,
+    eventUrl: item.eventId ? `https://www.stubhub.com/event/${item.eventId}` : (item.url || null),
     isTbd: item.isTbd || false,
     countdown: item.eventCountdownMessage || null,
     eventDate: parsedDate || "",

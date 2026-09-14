@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { apiFetch } from "../api";
 import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./SecondaryQueryModal.module.css";
+import { toStubhubRedirectUrl } from "./utils/urlHelpers";
 
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
 
@@ -125,11 +126,11 @@ function getDisplayEventUrl(query, activeSite) {
   if (activeSite === "vivid" && query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
   if (activeSite === "ticombo" && query.ticomboEventUrl) return { url: sanitizeTicomboUrl(query.ticomboEventUrl), label: "Ticombo Sayfası ↗" };
   if (activeSite === "tixstock" && query.tixstockEventUrl) return { url: query.tixstockEventUrl, label: "TixStock Sayfası ↗" };
-  if (activeSite === "viagogo" && query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
+  if (activeSite === "viagogo" && query.eventUrl) return { url: toStubhubRedirectUrl(query.eventUrl, query.minSeats), label: "ViaGogo Sayfası ↗" };
 
   // Fallback to any present site URL
   if (query.stubhubEventUrl) return { url: query.stubhubEventUrl, label: "StubHub Sayfası ↗" };
-  if (query.eventUrl) return { url: query.eventUrl, label: "ViaGogo Sayfası ↗" };
+  if (query.eventUrl) return { url: toStubhubRedirectUrl(query.eventUrl, query.minSeats), label: "ViaGogo Sayfası ↗" };
   if (query.gigsbergEventUrl) return { url: query.gigsbergEventUrl, label: "Gigsberg Sayfası ↗" };
   if (query.vividEventUrl) return { url: query.vividEventUrl, label: "Vivid Sayfası ↗" };
   if (query.ticomboEventUrl) return { url: sanitizeTicomboUrl(query.ticomboEventUrl), label: "Ticombo Sayfası ↗" };

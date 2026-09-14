@@ -123,18 +123,39 @@ function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
 // Cache for resolved short URL paths (short URL → full pathname)
 const resolvedUrlPaths = new Map();
 
-async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1) {
-  const url = new URL(eventUrl);
+/**
+ * Normalize any Viagogo URL (viagogo.nl, viagogo.com, /E-xxx, etc.)
+ * to an equivalent stubhub.com event URL.
+ */
+function normalizeToStubhubUrl(eventUrl) {
+  if (!eventUrl) return eventUrl;
+  const eventId = extractEventId(eventUrl);
+  if (eventId) {
+    // If it's already a full stubhub.com URL with SEO slug, keep its pathname
+    try {
+      const parsed = new URL(eventUrl);
+      if (parsed.hostname.includes("stubhub.com") && parsed.pathname.includes("/event/")) {
+        return eventUrl;
+      }
+    } catch {}
+    return `https://www.stubhub.com/event/${eventId}`;
+  }
+  return eventUrl;
+}
 
-  // Clean out tracking/session params that can interfere with Viagogo API
+async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1) {
+  const targetUrlStr = normalizeToStubhubUrl(eventUrl);
+  const url = new URL(targetUrlStr);
+
+  // Clean out tracking/session params that can interfere with API
   const TRACKING_PARAMS = ["qid", "iid", "index", "ut", "backUrl", "lt", "lg"];
   for (const p of TRACKING_PARAMS) {
     url.searchParams.delete(p);
   }
 
-  // Resolve short event URL (/E-xxx) to full SEO pathname before POSTing.
-  // Viagogo's API silently IGNORES section/ticketClass filters on short /E-xxx URLs!
-  if (/^\/E-\d+\/?$/.test(url.pathname)) {
+  // Resolve short event URL (/event/xxx or /E-xxx) to full SEO pathname before POSTing.
+  // StubHub/Viagogo API silently IGNORES section/ticketClass filters on short URLs!
+  if (/^\/(event\/\d+|E-\d+)\/?$/i.test(url.pathname)) {
     const origShortPath = url.pathname.replace(/\/$/, "");
     const cacheKey = `${url.origin}${origShortPath}`;
     if (!resolvedUrlPaths.has(cacheKey)) {
@@ -150,10 +171,10 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
         if (loc) {
           const resolvedPath = new URL(loc, url.origin).pathname;
           resolvedUrlPaths.set(cacheKey, resolvedPath);
-          console.log(`[viagogo] 🔗 Short URL resolved: ${origShortPath} → ${resolvedPath}`);
+          console.log(`[viagogo] 🔗 StubHub short URL resolved: ${origShortPath} → ${resolvedPath}`);
         }
       } catch (err) {
-        console.warn(`[viagogo] ⚠ Short URL resolution failed: ${err.message}`);
+        console.warn(`[viagogo] ⚠ StubHub URL resolution failed: ${err.message}`);
       }
     }
     if (resolvedUrlPaths.has(cacheKey)) {
@@ -189,7 +210,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     ListingNotes: "",
     Method: "IndexSh",
     NewListingsOnly: false,
-    PageSize: 50,
+    PageSize: 10,
     PriceDropListingsOnly: false,
     PriceOption: "",
     PriceRange: "",
@@ -209,6 +230,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   try {
     const postHeaders = getViagogoHeaders({
       "Content-Type": "application/json",
+      Accept: "application/json, text/plain, */*",
       Referer: url.toString(),
       Origin: url.origin,
       "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
@@ -229,12 +251,12 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
 
     updateViagogoCookiesFromResponse(res);
 
-    // Cache resolved URL path from redirect (short /E-xxx → full path)
+    // Cache resolved URL path from redirect (short /event/xxx or /E-xxx → full path)
     if (res.url) {
       try {
         const finalUrl = new URL(res.url);
-        const origPath = new URL(eventUrl).pathname.replace(/\/$/, "");
-        if (finalUrl.pathname !== origPath && /^\/E-\d+\/?$/.test(origPath)) {
+        const origPath = new URL(targetUrlStr).pathname.replace(/\/$/, "");
+        if (finalUrl.pathname !== origPath && /^\/(event\/\d+|E-\d+)\/?$/i.test(origPath)) {
           const cacheKey = `${finalUrl.origin}${origPath}`;
           if (!resolvedUrlPaths.has(cacheKey)) {
             resolvedUrlPaths.set(cacheKey, finalUrl.pathname);

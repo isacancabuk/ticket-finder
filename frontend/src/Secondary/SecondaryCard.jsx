@@ -3,6 +3,7 @@ import { useAuth } from "../AuthContext";
 import { apiFetch } from "../api";
 import styles from "../Shared/Card.module.css";
 import "/node_modules/flag-icons/css/flag-icons.min.css";
+import { toStubhubRedirectUrl } from "./utils/urlHelpers";
 
 import SecondaryLogo from "../assets/secondaryLogo.png";
 import ViagogoLogo from "../assets/ViaGogo.png";
@@ -152,14 +153,15 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
     return url;
   };
   const safeTicomboUrl = cleanTicomboUrl(ticomboEventUrl);
+  const safeViagogoUrl = toStubhubRedirectUrl(eventUrl, query.minSeats);
 
   // Best link: prefer the site with the best price, fallback to any available
-  const bestLink = bestSite === "tixstock" ? (tixstockEventUrl || safeTicomboUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "ticombo"  ? (safeTicomboUrl  || tixstockEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "vivid"    ? (vividEventUrl    || tixstockEventUrl || safeTicomboUrl || gigsbergEventUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "gigsberg" ? (gigsbergEventUrl || tixstockEventUrl || safeTicomboUrl || stubhubEventUrl || eventUrl)
-    : bestSite === "stubhub"  ? (stubhubEventUrl  || tixstockEventUrl || safeTicomboUrl || eventUrl)
-    : (eventUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || safeTicomboUrl || tixstockEventUrl);
+  const bestLink = bestSite === "tixstock" ? (tixstockEventUrl || safeTicomboUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || safeViagogoUrl)
+    : bestSite === "ticombo"  ? (safeTicomboUrl  || tixstockEventUrl || vividEventUrl || gigsbergEventUrl || stubhubEventUrl || safeViagogoUrl)
+    : bestSite === "vivid"    ? (vividEventUrl    || tixstockEventUrl || safeTicomboUrl || gigsbergEventUrl || stubhubEventUrl || safeViagogoUrl)
+    : bestSite === "gigsberg" ? (gigsbergEventUrl || tixstockEventUrl || safeTicomboUrl || stubhubEventUrl || safeViagogoUrl)
+    : bestSite === "stubhub"  ? (stubhubEventUrl  || tixstockEventUrl || safeTicomboUrl || safeViagogoUrl)
+    : (safeViagogoUrl || stubhubEventUrl || gigsbergEventUrl || vividEventUrl || safeTicomboUrl || tixstockEventUrl);
 
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
