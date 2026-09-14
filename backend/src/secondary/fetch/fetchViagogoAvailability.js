@@ -143,6 +143,53 @@ function normalizeToStubhubUrl(eventUrl) {
   return eventUrl;
 }
 
+function extractSearchQueryFromUrl(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    const segments = u.pathname.split("/").filter(Boolean);
+    const eIdx = segments.findIndex((s) => /^E-\d+$/i.test(s));
+    if (eIdx > 0) {
+      const targetSeg = segments[eIdx - 1];
+      const cleaned = targetSeg
+        .replace(/(-Kaartjes|-Tickets|-billets|-tickets)/gi, "")
+        .replace(/-/g, " ")
+        .trim();
+      if (cleaned.length > 2) return cleaned;
+    }
+  } catch {}
+  return "";
+}
+
+async function resolveStubhubSeoPath(eventId, origUrlStr = "") {
+  const keyword = extractSearchQueryFromUrl(origUrlStr);
+  const query = keyword ? encodeURIComponent(keyword) : eventId;
+  const searchUrl = `https://www.stubhub.com/search?q=${query}`;
+  try {
+    const res = await fetch(searchUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const scriptMatch = html.match(/<script\s+id=["']index-data["'][^>]*>([\s\S]*?)<\/script>/i);
+      if (scriptMatch) {
+        const data = JSON.parse(scriptMatch[1]);
+        const items = data.eventGrids?.["0"]?.items || data.performerGridSurface?.primaryCountryGrid?.items || [];
+        const match = items.find((x) => String(x.eventId) === String(eventId));
+        if (match && match.url) {
+          const path = new URL(match.url, "https://www.stubhub.com").pathname;
+          return path;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(`[viagogo] Search-based SEO resolution failed: ${err.message}`);
+  }
+  return null;
+}
+
 async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1) {
   const targetUrlStr = normalizeToStubhubUrl(eventUrl);
   const url = new URL(targetUrlStr);
@@ -159,6 +206,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     const origShortPath = url.pathname.replace(/\/$/, "");
     const cacheKey = `${url.origin}${origShortPath}`;
     if (!resolvedUrlPaths.has(cacheKey)) {
+      const eventId = extractEventId(eventUrl);
       try {
         const headRes = await fetch(`${url.origin}${origShortPath}`, {
           method: "GET",
@@ -171,10 +219,19 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
         if (loc) {
           const resolvedPath = new URL(loc, url.origin).pathname;
           resolvedUrlPaths.set(cacheKey, resolvedPath);
-          console.log(`[viagogo] 🔗 StubHub short URL resolved: ${origShortPath} → ${resolvedPath}`);
+          console.log(`[viagogo] 🔗 StubHub short URL resolved via redirect: ${origShortPath} → ${resolvedPath}`);
         }
       } catch (err) {
         console.warn(`[viagogo] ⚠ StubHub URL resolution failed: ${err.message}`);
+      }
+
+      // Fallback: If redirect returned 403 or no location, resolve via StubHub public search
+      if (!resolvedUrlPaths.has(cacheKey) && eventId) {
+        const searchPath = await resolveStubhubSeoPath(eventId, eventUrl);
+        if (searchPath) {
+          resolvedUrlPaths.set(cacheKey, searchPath);
+          console.log(`[viagogo] 🔗 StubHub short URL resolved via search: ${origShortPath} → ${searchPath}`);
+        }
       }
     }
     if (resolvedUrlPaths.has(cacheKey)) {

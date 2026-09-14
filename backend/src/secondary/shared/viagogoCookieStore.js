@@ -56,25 +56,13 @@ function readSessionCookie() {
   }
 }
 
-/** Load cookies: SecondaryCookies.env takes precedence if modified or on reload */
+/** Load cookies: SecondaryCookies.env takes absolute precedence whenever present */
 function initCookieStore() {
   let envCookie = readEnvCookie();
   let sessionCookie = readSessionCookie();
 
-  let rawCookie = envCookie;
-
-  // If session file exists and is strictly newer than env file, use session
-  if (sessionCookie && existsSync(sessionFilePath) && existsSync(envFilePath)) {
-    try {
-      const envMtime = statSync(envFilePath).mtimeMs;
-      const sessionMtime = statSync(sessionFilePath).mtimeMs;
-      if (sessionMtime > envMtime + 1000) {
-        rawCookie = sessionCookie;
-      }
-    } catch {}
-  } else if (!rawCookie && sessionCookie) {
-    rawCookie = sessionCookie;
-  }
+  // Always prioritize SecondaryCookies.env if present
+  let rawCookie = envCookie || sessionCookie;
 
   // Parse rawCookie into cookieMap
   if (rawCookie) {
