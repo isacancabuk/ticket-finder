@@ -166,11 +166,11 @@ async function resolveStubhubSeoPath(eventId, origUrlStr = "") {
   const searchUrl = `https://www.stubhub.com/search?q=${query}`;
   try {
     const res = await fetch(searchUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      headers: getViagogoHeaders({
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      },
+      }),
     });
+    updateViagogoCookiesFromResponse(res);
     if (res.ok) {
       const html = await res.text();
       const scriptMatch = html.match(/<script\s+id=["']index-data["'][^>]*>([\s\S]*?)<\/script>/i);
@@ -215,6 +215,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
             Accept: "text/html,application/xhtml+xml",
           }),
         });
+        updateViagogoCookiesFromResponse(headRes);
         const loc = headRes.headers.get("location");
         if (loc) {
           const resolvedPath = new URL(loc, url.origin).pathname;
@@ -481,10 +482,11 @@ export async function fetchViagogoAvailability({
         .filter(Boolean)
     : null;
 
-  const quantitiesToCheck = [];
-  for (let q = minSeats; q <= minSeats + 3; q++) {
-    quantitiesToCheck.push(q);
-  }
+  // Check exclusively the requested minSeats quantity.
+  // StubHub's API Quantity parameter returns all listings that can satisfy this quantity
+  // (e.g. 2-packs, 4-packs with split=2, GA). Checking minSeats+1, minSeats+2, etc.
+  // generates 4x redundant burst requests and triggers DataDome anti-bot blocks.
+  const quantitiesToCheck = [minSeats];
 
   const eventId = extractEventId(eventUrl);
   const TAG = `[viagogo:${eventId ? `E-${eventId}` : eventUrl.slice(-20)}]`;
@@ -523,7 +525,7 @@ export async function fetchViagogoAvailability({
       const qty = quantitiesToCheck[i];
 
       if (i > 0) {
-        await sleep(1000);
+        await sleep(1500);
       }
 
       console.log(`${TAG}    📡 quantity=${qty} kontrol ediliyor...`);
@@ -570,11 +572,19 @@ export async function fetchViagogoAvailability({
         hasUnresolvedTargets = unresolvedCount > 0;
       }
 
-      // When resolvedSectionIds are available, fetch targeted listings for EACH quantity to ensure we get
-      // specific section tickets for that exact quantity (e.g. qty=1 might have 1 ticket at price X,
-      // while qty=2 has a pair of tickets at price Y)
-      if (resolvedSectionIds.length > 0) {
+      // When resolvedSectionIds are available, check if we actually need a targeted fetch:
+      // If the unfiltered response already returned listings matching targetSections,
+      // we already have verified listings for the user's sections.
+      // Only do a targeted fetch if NO items matching targetSections were found in the unfiltered response.
+      const alreadyHasMatchingTarget = targetSections && items.some((it) => {
+        const byId = resolvedSectionIds.length > 0 && it.sectionId != null && resolvedSectionIds.map(Number).includes(Number(it.sectionId));
+        const byName = matchesSection(it.section || it.sectionMapName || "", targetSections);
+        return byId || byName;
+      });
+
+      if (resolvedSectionIds.length > 0 && !alreadyHasMatchingTarget) {
         try {
+          await sleep(1500); // 1.5s delay to prevent burst detection
           const filteredResult = await fetchQuantityPage(
             eventUrl,
             qty,
@@ -590,7 +600,7 @@ export async function fetchViagogoAvailability({
               }
             }
             if (filteredResult.buyerCurrency) buyerCurrency = filteredResult.buyerCurrency;
-            if (addedCount > 0 && i === 0) {
+            if (addedCount > 0) {
               console.log(`${TAG}    🎯 Hedef section filtresinden ${addedCount} ek listing eklendi`);
             }
           }
@@ -601,11 +611,13 @@ export async function fetchViagogoAvailability({
 
       // If some targets weren't in venueConfig (e.g. "OB 17" sub-sections in Karol G),
       // scan deeper unfiltered pages for name-based matches (which ARE NEWPRICE sorted)
-      if (hasUnresolvedTargets && i === 0) {
+      // Only do this if we STILL haven't found any matching targets
+      if (hasUnresolvedTargets && !alreadyHasMatchingTarget && i === 0) {
         const unfilteredTotalCount = result.totalCount ?? items.length;
-        const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 5);
+        const maxExtraPages = Math.min(Math.ceil(unfilteredTotalCount / 50), 3);
         for (let page = 2; page <= maxExtraPages; page++) {
           try {
+            await sleep(1500);
             const pageResult = await fetchQuantityPage(eventUrl, qty, [], [], page);
             const pageItems = pageResult.items || [];
             if (pageItems.length === 0) break;
@@ -625,6 +637,7 @@ export async function fetchViagogoAvailability({
               console.log(
                 `${TAG}    🔍 Filtresiz sayfa ${page}: ${foundInPage} ek eşleşen listing bulundu (name-based)`
               );
+              break;
             }
           } catch {
             break;

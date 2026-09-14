@@ -56,8 +56,16 @@ function readSessionCookie() {
   }
 }
 
+let lastEnvMtime = 0;
+
 /** Load cookies: SecondaryCookies.env takes absolute precedence whenever present */
 function initCookieStore() {
+  if (existsSync(envFilePath)) {
+    try {
+      const stats = statSync(envFilePath);
+      lastEnvMtime = stats.mtimeMs;
+    } catch {}
+  }
   let envCookie = readEnvCookie();
   let sessionCookie = readSessionCookie();
 
@@ -78,8 +86,35 @@ function initCookieStore() {
   }
 }
 
+/** Check if SecondaryCookies.env has changed on disk and reload if so */
+function syncEnvCookieIfNeeded() {
+  if (!existsSync(envFilePath)) return;
+  try {
+    const stats = statSync(envFilePath);
+    if (stats.mtimeMs > lastEnvMtime) {
+      lastEnvMtime = stats.mtimeMs;
+      const envCookie = readEnvCookie();
+      if (envCookie) {
+        envCookie.split(";").forEach((c) => {
+          const parts = c.trim().split("=");
+          if (parts[0]) {
+            const k = parts[0].trim();
+            if (!IGNORED_COOKIE_KEYS.has(k)) {
+              cookieMap.set(k, parts.slice(1).join("="));
+            }
+          }
+        });
+        console.log(`[viagogo-store] 🔄 SecondaryCookies.env güncellendi, cookie'ler yeniden yüklendi (${cookieMap.size} adet)`);
+      }
+    }
+  } catch (err) {
+    console.warn("[viagogo-store] Failed to sync SecondaryCookies.env:", err.message);
+  }
+}
+
 /** Get formatted cookie string for outgoing requests */
 export function getViagogoCookieString() {
+  syncEnvCookieIfNeeded();
   const pairs = [];
   for (const [k, v] of cookieMap.entries()) {
     pairs.push(`${k}=${v}`);
@@ -144,9 +179,9 @@ export const BROWSER_HEADERS = {
   "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
   "sec-ch-ua-mobile": "?0",
   "sec-ch-ua-platform": '"macOS"',
-  "Sec-Fetch-Dest": "empty",
-  "Sec-Fetch-Mode": "cors",
-  "Sec-Fetch-Site": "same-origin",
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "same-origin",
 };
 
 /** Get headers object with up-to-date Viagogo cookies included */
