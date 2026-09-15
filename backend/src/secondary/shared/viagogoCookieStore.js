@@ -115,10 +115,9 @@ function syncEnvCookieIfNeeded() {
 /** Get formatted cookie string for outgoing requests */
 export function getViagogoCookieString() {
   syncEnvCookieIfNeeded();
-  if (!cookieMap.has("currency")) {
-    cookieMap.set("currency", "EUR");
-  }
-  if (!cookieMap.has("wsp")) {
+  // Enforce EUR currency so StubHub/Viagogo always return prices natively in EUR without FX spread
+  cookieMap.set("currency", "EUR");
+  if (!cookieMap.has("wsp") || !cookieMap.get("wsp")?.includes("EUR")) {
     cookieMap.set("wsp", "eyJfX3R5cGUiOiJWaWFnb2dvLklkZW50aXR5U2VydmljZS5Qcm9maWxlLCBWaWFnb2dvLklkZW50aXR5U2VydmljZSIsImMiOiJFVVIifQ2");
   }
   const pairs = [];
