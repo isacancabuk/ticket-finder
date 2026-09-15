@@ -114,12 +114,21 @@ export function buildSecondaryTelegramMessage(query) {
   }
 
   // Best link
-  const bestLink = query.bestSite === "tixstock" ? query.tixstockEventUrl
+  const rawBestLink = query.bestSite === "tixstock" ? query.tixstockEventUrl
     : query.bestSite === "ticombo" ? query.ticomboEventUrl
     : query.bestSite === "vivid" ? query.vividEventUrl
     : query.bestSite === "gigsberg" ? query.gigsbergEventUrl
     : query.bestSite === "stubhub" ? query.stubhubEventUrl
     : query.eventUrl;
+
+  let bestLink = rawBestLink;
+  if (rawBestLink && (query.bestSite === "viagogo" || rawBestLink.includes("viagogo") || rawBestLink.includes("stubhub.com"))) {
+    const m = rawBestLink.match(/E-(\d+)/i) || rawBestLink.match(/\/event\/(\d+)/i);
+    if (m && m[1]) {
+      const qParam = minSeats ? `&quantity=${minSeats}` : "";
+      bestLink = `https://www.stubhub.com/event/${m[1]}?estimatedFees=true${qParam}`;
+    }
+  }
 
   if (bestLink) {
     lines.push(``);

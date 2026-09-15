@@ -9,13 +9,27 @@
 export function toStubhubRedirectUrl(url, quantity = null) {
   if (!url || typeof url !== "string") return url;
 
-  // If already a stubhub.com URL, just ensure quantity if provided
+  // If already a stubhub.com URL, ensure quantity and estimatedFees=true
   if (url.includes("stubhub.com")) {
-    if (quantity && !url.includes("quantity=")) {
-      const joinChar = url.includes("?") ? "&" : "?";
-      return `${url}${joinChar}quantity=${quantity}`;
+    try {
+      const u = new URL(url);
+      if (quantity && !u.searchParams.has("quantity")) {
+        u.searchParams.set("quantity", String(quantity));
+      }
+      u.searchParams.set("estimatedFees", "true");
+      return u.toString();
+    } catch {
+      let res = url;
+      if (quantity && !res.includes("quantity=")) {
+        const joinChar = res.includes("?") ? "&" : "?";
+        res += `${joinChar}quantity=${quantity}`;
+      }
+      if (!res.includes("estimatedFees=")) {
+        const joinChar = res.includes("?") ? "&" : "?";
+        res += `${joinChar}estimatedFees=true`;
+      }
+      return res;
     }
-    return url;
   }
 
   // Extract numeric event ID (e.g. E-160790811 or /event/160790811)
@@ -28,8 +42,12 @@ export function toStubhubRedirectUrl(url, quantity = null) {
         targetQty = u.searchParams.get("quantity");
       } catch {}
     }
-    const qParam = targetQty ? `?quantity=${targetQty}` : "";
-    return `https://www.stubhub.com/event/${m[1]}${qParam}`;
+    const params = new URLSearchParams();
+    if (targetQty) {
+      params.set("quantity", String(targetQty));
+    }
+    params.set("estimatedFees", "true");
+    return `https://www.stubhub.com/event/${m[1]}?${params.toString()}`;
   }
 
   return url;
