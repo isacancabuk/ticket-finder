@@ -241,6 +241,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   }
 
   url.searchParams.set("quantity", String(quantity));
+  url.searchParams.set("estimatedFees", "true");
+  url.searchParams.set("currency", "EUR");
 
   const secStr = sectionIds.length > 0 ? sectionIds.join(",") : "";
   const tcStr = ticketClassIds.length > 0 ? ticketClassIds.join(",") : "";
@@ -256,6 +258,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
 
   const payload = {
     BetterValueTickets: true,
+    BuyerCurrencyCode: "EUR",
+    CurrencyCode: "EUR",
     CurrentPage: page,
     EstimatedFees: true,
     ExcludeSoldListings: false,
@@ -554,7 +558,9 @@ export async function fetchViagogoAvailability({
       if (result.buyerCurrency) buyerCurrency = result.buyerCurrency;
 
       if (totalListings === 0) {
-        totalListings = result.availableTickets ?? result.totalCount ?? items.length;
+        // Prioritize totalCount / totalFilteredListings (the listing count matching the website)
+        // rather than stadium-wide seat totals, so trend charts remain stable and consistent.
+        totalListings = result.totalCount ?? result.totalFilteredListings ?? result.availableTickets ?? items.length;
         console.log(`${TAG}    🎫 Toplam bilet: ${totalListings}`);
       }
 

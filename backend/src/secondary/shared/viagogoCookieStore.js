@@ -115,6 +115,12 @@ function syncEnvCookieIfNeeded() {
 /** Get formatted cookie string for outgoing requests */
 export function getViagogoCookieString() {
   syncEnvCookieIfNeeded();
+  if (!cookieMap.has("currency")) {
+    cookieMap.set("currency", "EUR");
+  }
+  if (!cookieMap.has("wsp")) {
+    cookieMap.set("wsp", "eyJfX3R5cGUiOiJWaWFnb2dvLklkZW50aXR5U2VydmljZS5Qcm9maWxlLCBWaWFnb2dvLklkZW50aXR5U2VydmljZSIsImMiOiJFVVIifQ2");
+  }
   const pairs = [];
   for (const [k, v] of cookieMap.entries()) {
     pairs.push(`${k}=${v}`);
