@@ -92,14 +92,64 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
       sections.push({ code: name, name });
     };
 
-    // 1. Extract from venueConfiguration (stadium map)
+    // 1. Extract ALL venue sections from stadium map (geoJsonUrl)
+    // GeoJSON contains complete stadium geometry including sold-out / unavailable sections.
+    if (indexData?.geoJsonUrl) {
+      try {
+        const geoRes = await fetch(indexData.geoJsonUrl, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (geoRes.ok) {
+          const geoJson = await geoRes.json();
+          const secFeatures = geoJson.sources?.section_text?.features || [];
+          for (const f of secFeatures) {
+            addSection(f.properties?.text);
+          }
+          const zoneFeatures = geoJson.sources?.zone_text?.features || [];
+          for (const f of zoneFeatures) {
+            addSection(f.properties?.text);
+          }
+        }
+      } catch (err) {
+        console.warn(`[viagogo-manifest] GeoJSON map fetch skipped: ${err.message}`);
+      }
+    }
+
+    // 2. Fallback: Extract from SVG Map (svgMapUrl) if GeoJSON yielded no sections
+    if (sections.length === 0 && indexData?.svgMapUrl) {
+      try {
+        const svgRes = await fetch(indexData.svgMapUrl, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (svgRes.ok) {
+          const svgText = await svgRes.text();
+          const textMatches = [...svgText.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/gi)];
+          for (const m of textMatches) {
+            const cleanText = m[1].replace(/<[^>]+>/g, "").trim();
+            addSection(cleanText);
+          }
+        }
+      } catch (err) {
+        console.warn(`[viagogo-manifest] SVG map fetch skipped: ${err.message}`);
+      }
+    }
+
+    // 3. Extract from ticketClasses (categories like Upper Tier, Lower Tier, Floor, etc.)
+    const ticketClasses = indexData?.ticketClasses || [];
+    if (Array.isArray(ticketClasses)) {
+      for (const tc of ticketClasses) {
+        addSection(tc.name);
+      }
+    }
+
+    // 4. Extract from venueConfiguration (stadium map active inventory)
     if (venueConfig && typeof venueConfig === "object") {
       for (const entry of Object.values(venueConfig)) {
         addSection(entry.sectionName);
       }
     }
 
-    // 2. Extract from active listing items in grid
+    // 5. Extract from active listing items in grid
     const items = indexData?.grid?.items || indexData?.items || [];
     if (Array.isArray(items)) {
       for (const item of items) {
@@ -110,7 +160,7 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
       }
     }
 
-    // 3. Extract from ticketTypeGroups
+    // 6. Extract from ticketTypeGroups
     const groups = indexData?.ticketTypeGroups || [];
     if (Array.isArray(groups)) {
       for (const group of groups) {
@@ -119,7 +169,7 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
       }
     }
 
-    // 4. Extract from GA section descriptions
+    // 7. Extract from GA section descriptions
     const gaDescs = indexData?.gaSectionDescriptions;
     if (gaDescs && typeof gaDescs === "object") {
       for (const val of Object.values(gaDescs)) {
@@ -127,7 +177,7 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
       }
     }
 
-    // 5. Fallback for General Admission only events
+    // 8. Fallback for General Admission only events
     if (sections.length === 0 && indexData?.isGeneralAdmissionOnly) {
       addSection("General Admission");
       addSection("Standing");
