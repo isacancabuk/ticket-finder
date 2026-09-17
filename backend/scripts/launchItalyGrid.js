@@ -210,10 +210,10 @@ end tell
   const terminalBottom = startY + terminalHeight;
 
   // Chrome window positioning (matches France):
-  // Starts at chromeY = 65 so that terminal's title bar (y: 25..65) remains clickable even when Chrome is focused.
-  // Height extends to near dock (y: 65..1080), leaving the bottom portion visible beneath the terminal.
-  const chromeY = 65;
-  const chromeHeight = Math.max(400, dBottom - chromeY - 25);
+  // Starts at chromeY = 100 so that terminal's title bar and upper area (y: 25..100) remain easily clickable even when Chrome is focused.
+  // Shortened height (-120px) leaves ample clearance above dock so macOS never shifts the window upward.
+  const chromeY = 100;
+  const chromeHeight = Math.max(350, dBottom - chromeY - 120);
 
   // Left Chrome: covers Col 1 + left half of Col 2 = 50% width
   const leftChromeX = startX;
