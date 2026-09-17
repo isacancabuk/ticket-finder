@@ -161,15 +161,34 @@ function getEffectivePurchaseQuantity(
 }
 
 /**
- * Extract TixStock event ID from eventUrl or ID string
+ * Extract TixStock event ID from eventUrl or ID string.
+ * Supports:
+ * - Direct ULIDs (26 chars starting with 01, e.g. 01k..., 01m..., 01j..., 01n...)
+ * - URLs: https://tx-trade.com/events/<id> or https://my.tixstock.com/events/<id>
+ * - Algolia objectID format: App\Models\Event::<id>
+ *
  * @param {string} input 
  * @returns {string|null}
  */
-function extractTixstockEventId(input) {
+export function extractTixstockEventId(input) {
   if (!input) return null;
-  const match = input.match(/01k[a-z0-9]+/i);
-  if (match) return match[0];
-  if (!input.includes("/") && input.length > 10) return input.trim();
+  const str = String(input).trim();
+
+  // 1. Path format: /events/<id>
+  const urlMatch = str.match(/\/events\/([0-9a-zA-Z]+)/i);
+  if (urlMatch) return urlMatch[1];
+
+  // 2. ULID pattern: 26 alphanumeric chars starting with 01
+  const ulidMatch = str.match(/\b(01[0-9a-zA-Z]{24})\b/i);
+  if (ulidMatch) return ulidMatch[1];
+
+  // 3. Fallback: Any 01[a-z0-9] token of at least 15 chars
+  const fallback01 = str.match(/01[a-z0-9]{15,}/i);
+  if (fallback01) return fallback01[0];
+
+  // 4. Plain ID without slashes
+  if (!str.includes("/") && str.length >= 10) return str;
+
   return null;
 }
 
@@ -218,7 +237,7 @@ export async function fetchTixstockAvailability({
   );
 
   try {
-    const feedUrl = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=1&per_page=100&page=1&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
+    const feedUrl = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=1&per_page=250&page=1&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
 
     const res = await fetch(feedUrl, { headers: HEADERS });
     if (!res.ok) {
@@ -234,8 +253,27 @@ export async function fetchTixstockAvailability({
     }
 
     const feedData = await res.json();
-    const listings = feedData.data || [];
+    let listings = feedData.data || [];
     const totalPlacesCount = feedData.meta?.total_tickets ?? listings.length;
+    const lastPage = Math.min(feedData.meta?.last_page || 1, 4);
+
+    if (lastPage > 1) {
+      const pagePromises = [];
+      for (let p = 2; p <= lastPage; p++) {
+        const pageUrl = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=1&per_page=250&page=${p}&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
+        pagePromises.push(
+          fetch(pageUrl, { headers: HEADERS })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+        );
+      }
+      const pageResults = await Promise.all(pagePromises);
+      for (const pData of pageResults) {
+        if (pData?.data?.length) {
+          listings = listings.concat(pData.data);
+        }
+      }
+    }
 
     let bestMatch = null;
     let sectionListingsCount = 0;

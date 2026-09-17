@@ -116,7 +116,7 @@ The Secondary market system tracks reseller marketplaces (**Viagogo** and **Stub
 - Backend startup via `npm run dev` triggers `start.js`, which presents a **3-level interactive CLI menu**:
   - **Level 1 (Category):** Tüm Sistem (All) / Primary / Secondary
   - **Level 2 (Type):** Scheduler / Harvester (for Primary)
-  - **Level 3 (Mode):** Specific mode (e.g. `uk_api`, `non_uk`, `de`, `fr`, `fifa`, `viagogo`, `stubhub`, `fifa_cookie`, etc.) with `↩️ Geri` navigation at every level.
+  - **Level 3 (Mode):** Specific mode (e.g. `api`, `uk`, `uk_api`, `non_uk`, `de`, `fr`, `fifa`, `viagogo`, `stubhub`, `fifa_cookie`, etc.) with `↩️ Geri` navigation at every level.
 - Schedulers avoid overlapping ticks via `isRunning` locks.
 - Primary scheduler uses `getNextQueryToRun.js` quadratic priority scoring: `score = seconds × (1 + priority²)`.
 

@@ -11,7 +11,10 @@
     "harvester:fifa": "node src/fetchers/test-puppeteer.js",
     "harvester:shop": "node src/fetchers/shop-it-harvester.js",
     "harvester:ticketone": "node src/fetchers/ticketone-harvester.js",
-    "grid:secondary": "node scripts/launchSecondaryGrid.js"
+    "grid:primary": "node scripts/launchPrimaryGrid.js",
+    "grid:secondary": "node scripts/launchSecondaryGrid.js",
+    "api": "RUN_MODE=api node src/index.js",
+    "uk": "RUN_MODE=uk node src/index.js"
   },
   "keywords": [],
   "author": "",

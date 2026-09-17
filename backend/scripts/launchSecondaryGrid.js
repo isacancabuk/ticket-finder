@@ -102,8 +102,8 @@ tell application "iTerm"
   activate
   set newWindow to (create window with default profile)
   
-  -- Maximize window to fill screen (under macOS menu bar)
-  set bounds of newWindow to {0, 25, dRight, dBottom}
+  -- Maximize window to fill screen (offset by 20px from left, under macOS menu bar)
+  set bounds of newWindow to {20, 25, dRight, dBottom}
   set winId to (id of newWindow as string)
   
   -- Top-Left

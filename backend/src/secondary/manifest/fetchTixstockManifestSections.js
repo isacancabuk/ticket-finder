@@ -1,4 +1,5 @@
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
+import { extractTixstockEventId } from "../fetch/fetchTixstockAvailability.js";
 
 const TIXSTOCK_FEED_BASE = "https://pf.tixstock.com/v1/tickets/feed";
 
@@ -40,11 +41,10 @@ function extractSectionsFromSvg(svgText) {
  * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string}>, error?: string}>}
  */
 export async function fetchTixstockManifestSections({ eventId, eventUrl, mapUrl }) {
-  // Extract eventId from eventUrl if passed as parameter or path
+  // Extract eventId using robust ULID / URL extractor
   const targetEventId =
-    eventId ||
-    (eventUrl && eventUrl.match(/01k[a-z0-9]+/i)?.[0]) ||
-    (eventUrl && !eventUrl.includes("/") ? eventUrl : null);
+    extractTixstockEventId(eventId) ||
+    extractTixstockEventId(eventUrl);
 
   if (!targetEventId) {
     return { success: false, error: "eventId or eventUrl containing eventId is required" };

@@ -13,6 +13,7 @@ import { fetchGigsbergManifestSections } from "../secondary/manifest/fetchGigsbe
 import { fetchVividManifestSections } from "../secondary/manifest/fetchVividManifestSections.js";
 import { fetchTicomboManifestSections } from "../secondary/manifest/fetchTicomboManifestSections.js";
 import { fetchTixstockManifestSections } from "../secondary/manifest/fetchTixstockManifestSections.js";
+import { extractTixstockEventId } from "../secondary/fetch/fetchTixstockAvailability.js";
 import { runSecondaryQuery } from "../secondary/scheduler/runSecondaryQuery.js";
 import {
   geocodeCity,
@@ -348,6 +349,7 @@ router.post("/queries", requireAuth, async (req, res) => {
 
         if (isTixstock) {
           updateData.tixstockEventUrl = eventUrl;
+          updateData.tixstockEventId = extractTixstockEventId(eventUrl);
           updateData.tixstockSection = section || null;
           updateData.tixstockPrice = null;
           updateData.tixstockCurrency = null;
@@ -441,6 +443,7 @@ router.post("/queries", requireAuth, async (req, res) => {
       createData.eventUrl = "";  // Viagogo URL empty
       createData.section = null;
       createData.tixstockEventUrl = eventUrl;
+      createData.tixstockEventId = extractTixstockEventId(eventUrl);
       createData.tixstockSection = section || null;
     } else if (isTicombo) {
       createData.eventUrl = "";  // Viagogo URL empty

@@ -3,6 +3,7 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { launchSecondaryGrid } from './scripts/launchSecondaryGrid.js';
+import { launchPrimaryGrid } from './scripts/launchPrimaryGrid.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,19 +17,19 @@ const __dirname = path.dirname(__filename);
 
 const PRIMARY_SCHEDULERS = [
   {
-    name: '🌐 Tüm Primary Schedulerlar',
-    value: 'all',
-    description: 'API Sunucusu + UK, Non-UK, DE, ES, NL, MX, FR, FIFA, Fansale, FIFA Shop, StDefrance, Italy',
-  },
-  {
-    name: '🇬🇧 UK Scheduler + API Sunucusu',
-    value: 'uk_api',
-    description: 'UK sorgularını çalıştırır ve arayüz için API sunucusunu başlatır.',
+    name: '🇬🇧 UK Scheduler',
+    value: 'uk',
+    description: 'Sadece Ticketmaster UK sorgularını çalıştırır. (30sn aralıkla)',
   },
   {
     name: '🇪🇺 Non-UK Scheduler',
     value: 'non_uk',
     description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (6sn aralıkla)',
+  },
+  {
+    name: '🇲🇽 MX Scheduler',
+    value: 'mx',
+    description: 'MX sorgularını çalıştırır. (30sn aralıkla)',
   },
   {
     name: '🇩🇪 DE Scheduler',
@@ -46,16 +47,6 @@ const PRIMARY_SCHEDULERS = [
     description: 'Ticketmaster NL sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
-    name: '🇲🇽 MX Scheduler',
-    value: 'mx',
-    description: 'MX sorgularını çalıştırır. (30sn aralıkla)',
-  },
-  {
-    name: '🇫🇷 FR Scheduler',
-    value: 'fr',
-    description: 'FR sorgularını çalıştırır. (15sn aralıkla)',
-  },
-  {
     name: '⚽ FIFA Scheduler',
     value: 'fifa',
     description: 'FIFA WC26 sorgularını çalıştırır. (60sn + jitter aralıkla)',
@@ -71,6 +62,11 @@ const PRIMARY_SCHEDULERS = [
     description: 'Fansale.it oturumunu açar ve sorgulama başlatır. (60sn + jitter aralıkla)',
   },
   {
+    name: '🇫🇷 FR Scheduler',
+    value: 'fr',
+    description: 'FR sorgularını çalıştırır. (15sn aralıkla)',
+  },
+  {
     name: '🏟️ Stade de France Scheduler',
     value: 'stdefrance',
     description: 'Stade de France sorgularını çalıştırır. (60sn + jitter aralıkla)',
@@ -84,16 +80,6 @@ const PRIMARY_SCHEDULERS = [
 
 const PRIMARY_HARVESTERS = [
   {
-    name: '⚽ FIFA Cookie Harvester',
-    value: 'fifa_cookie',
-    description: 'Puppeteer ile FIFA çerezlerini günceller.',
-  },
-  {
-    name: '🛒 FIFA Shop Cookie Harvester',
-    value: 'fifa_shop_cookie',
-    description: 'Puppeteer ile FIFA Shop çerezlerini günceller.',
-  },
-  {
     name: '🇫🇷 FR Cookie Harvester',
     value: 'fr_cookie',
     description: 'Puppeteer ile Ticketmaster FR çerezlerini günceller.',
@@ -102,6 +88,16 @@ const PRIMARY_HARVESTERS = [
     name: '🏟️ Stade de France Cookie Harvester',
     value: 'stdefrance_cookie',
     description: 'Puppeteer ile Stade de France çerezlerini günceller.',
+  },
+  {
+    name: '⚽ FIFA Cookie Harvester',
+    value: 'fifa_cookie',
+    description: 'Puppeteer ile FIFA çerezlerini günceller.',
+  },
+  {
+    name: '🛒 FIFA Shop Cookie Harvester',
+    value: 'fifa_shop_cookie',
+    description: 'Puppeteer ile FIFA Shop çerezlerini günceller.',
   },
   {
     name: '🎫 TicketOne Harvester (Port 3849)',
@@ -158,9 +154,14 @@ async function selectMode() {
     message: '📂 Kategori seçin:',
     choices: [
       {
-        name: '🚀 Tüm Sistem (Her Şey)',
-        value: 'all',
-        description: 'API + Tüm Primary Schedulerlar + Tüm Secondary Schedulerlar',
+        name: '🌐 API Sunucusu (Port 4000)',
+        value: 'api',
+        description: 'Arayüz için sadece Express API sunucusunu başlatır.',
+      },
+      {
+        name: '🪟 🔶 Primary Avrupa Tabanlı Schedulerları Aç (iTerm2 3x2 Grid)',
+        value: 'launch_primary_grid',
+        description: 'Yeni bir iTerm2 penceresinde 3x2 bölünmüş ekranda 6 primary scheduler\'ı (UK, Non-UK, MX, DE, ES, NL) otomatik başlatır.',
       },
       {
         name: '🪟 🔷 Tüm Secondary Schedulerları Aç (iTerm2 3x2 Grid)',
@@ -180,7 +181,7 @@ async function selectMode() {
     ],
   });
 
-  if (category === 'all' || category === 'launch_secondary_grid') return category;
+  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid') return category;
 
   // ── Level 2: Primary ──
   if (category === 'primary') {
@@ -251,6 +252,15 @@ async function selectMode() {
 
 async function start() {
   const answer = await selectMode();
+
+  if (answer === 'launch_primary_grid') {
+    try {
+      await launchPrimaryGrid();
+    } catch (err) {
+      console.error('\n❌ Başlatma hatası:', err.message);
+    }
+    process.exit(0);
+  }
 
   if (answer === 'launch_secondary_grid') {
     try {

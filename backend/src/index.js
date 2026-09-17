@@ -50,7 +50,7 @@ const PORT = process.env.PORT || 4000;
 const HOST = "0.0.0.0";
 const mode = process.env.RUN_MODE || "all";
 
-if (mode === "all" || mode === "uk_api") {
+if (mode === "all" || mode === "api") {
   app.listen(PORT, HOST, () => {
     console.log(`Backend API running on port ${PORT} (host: ${HOST})`);
   });
@@ -59,9 +59,11 @@ if (mode === "all" || mode === "uk_api") {
   startLogMaintenance();
 }
 
-console.log(`Starting schedulers for mode: ${mode}`);
+if (mode !== "api") {
+  console.log(`Starting schedulers for mode: ${mode}`);
+}
 
-if (mode === "all" || mode === "uk_api") {
+if (mode === "all" || mode === "uk") {
   startScheduler("uk", getNextUKQueryToRun, 30 * 1000);
 }
 if (mode === "all" || mode === "non_uk") {

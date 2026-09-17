@@ -2,7 +2,7 @@
  * Log Maintenance Service — Downsampling & Cleanup
  *
  * Periodically compacts old check-result logs to reduce database bloat.
- * Runs every 6 hours when the API server is active (mode = "all" or "uk_api").
+ * Runs every 6 hours when the API server is active (mode = "all" or "api").
  *
  * Three-step pipeline:
  *   1. Garbage cleanup  — delete worthless rows older than 3 days
