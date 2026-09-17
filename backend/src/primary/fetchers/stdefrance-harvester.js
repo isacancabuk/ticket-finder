@@ -1,5 +1,7 @@
 import { connect } from "puppeteer-real-browser";
 import { writeFile, readFile, rename } from "fs/promises";
+import fs from "fs";
+import path from "path";
 import express from "express";
 import { Mutex } from "async-mutex";
 
@@ -8,7 +10,22 @@ const COOKIE_CHECK_INTERVAL_MS = 15 * 1000;    // Check readiness every 15s
 const KEEP_ALIVE_BASE_MS = 150 * 1000;          // Keep-alive base interval: 2.5min
 const KEEP_ALIVE_JITTER_MS = 90 * 1000;         // Keep-alive jitter: up to +90s (so 2.5–4min)
 
+const ISOLATED_SESSION_DIR = path.resolve("stdefrance-session-puppeteer");
 const COOKIE_FILE = "stdefrance-cookies.json";
+
+function clearCrashState(sessionDir) {
+  try {
+    const prefPath = path.join(sessionDir, "Default", "Preferences");
+    if (fs.existsSync(prefPath)) {
+      const data = JSON.parse(fs.readFileSync(prefPath, "utf-8"));
+      if (data.profile) {
+        data.profile.exit_type = "Normal";
+        data.profile.exited_cleanly = true;
+      }
+      fs.writeFileSync(prefPath, JSON.stringify(data));
+    }
+  } catch {}
+}
 
 // Proxy server port
 const PROXY_PORT = 3851;
@@ -683,10 +700,50 @@ async function main() {
   console.log("─── DATADOME CAPTCHA ÇIKARSA BROWSER'DA ÇÖZ ───");
   console.log("─── Bilet seçim sayfası yüklenene kadar bekle ───\n");
 
+  clearCrashState(ISOLATED_SESSION_DIR);
+  const windowPos = process.env.CHROME_WINDOW_POS || "-2400,-2400";
+  const args = [
+    "--test-type",
+    "--hide-crash-restore-bubble",
+    "--disable-session-crashed-bubble",
+    `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+    `--window-position=${windowPos}`,
+  ];
+  if (process.env.CHROME_WINDOW_SIZE) {
+    args.push(`--window-size=${process.env.CHROME_WINDOW_SIZE}`);
+  }
+
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
+    args,
   });
+
+  if (process.env.CHROME_WINDOW_POS && process.env.CHROME_WINDOW_SIZE) {
+    try {
+      const [left, top] = process.env.CHROME_WINDOW_POS.split(",").map(Number);
+      const [width, height] = process.env.CHROME_WINDOW_SIZE.split(",").map(Number);
+      const session = await page.target().createCDPSession();
+      const { windowId } = await session.send("Browser.getWindowForTarget");
+      await session.send("Browser.setWindowBounds", {
+        windowId,
+        bounds: { left, top, width, height, windowState: "normal" },
+      });
+      await session.detach();
+      console.log(`[HARVESTER-STDEFRANCE] 📐 Chrome penceresi konumlandırıldı: ${left},${top} (${width}x${height})`);
+    } catch (e) {
+      console.warn(`[HARVESTER-STDEFRANCE] ⚠️ Window bounds ayarlanamadı: ${e.message}`);
+    }
+  }
+
+  const cleanup = async () => {
+    try {
+      if (browser) await browser.close();
+    } catch {}
+    process.exit(0);
+  };
+  process.on("SIGINT", cleanup);
+  process.on("SIGTERM", cleanup);
 
   try {
     console.log(`Navigating to Stade de France ticket page…\n`);

@@ -26,7 +26,10 @@ async function launchBrowser(visible = false) {
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
-    customArgs: [
+    args: [
+      "--test-type",
+      "--hide-crash-restore-bubble",
+      "--disable-session-crashed-bubble",
       `--user-data-dir=${ISOLATED_SESSION_DIR}`,
       windowPosition,
     ],

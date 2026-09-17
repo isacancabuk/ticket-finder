@@ -107,7 +107,10 @@ async function harvestFromBrowser(eventId = null) {
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
-    customArgs: [
+    args: [
+      "--test-type",
+      "--hide-crash-restore-bubble",
+      "--disable-session-crashed-bubble",
       `--user-data-dir=${ISOLATED_SESSION_DIR}`,
       "--window-position=-2400,-2400", // Off-screen: prevents macOS focus stealing
     ]

@@ -13,6 +13,8 @@
     "harvester:ticketone": "node src/fetchers/ticketone-harvester.js",
     "grid:primary": "node scripts/launchPrimaryGrid.js",
     "grid:secondary": "node scripts/launchSecondaryGrid.js",
+    "grid:italy": "node scripts/launchItalyGrid.js",
+    "grid:france": "node scripts/launchFranceGrid.js",
     "api": "RUN_MODE=api node src/index.js",
     "uk": "RUN_MODE=uk node src/index.js"
   },

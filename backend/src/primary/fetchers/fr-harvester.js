@@ -1,5 +1,6 @@
 import { connect } from "puppeteer-real-browser";
 import { writeFile, rename } from "fs/promises";
+import fs from "fs";
 import path from "path";
 
 // ── Configuration ─────────────────────────────────────────────────────
@@ -9,6 +10,20 @@ const KEEP_ALIVE_JITTER_MS = 30 * 1000;         // Keep-alive jitter: up to +30s
 const COOKIE_REFRESH_EVERY_N_TICKS = 3;         // In-page HTTP touch every 3rd keep-alive tick (~3-4.5 min)
 const ISOLATED_SESSION_DIR = path.resolve("fr-session-puppeteer");
 const COOKIE_FILE = "fr-cookies.json";
+
+function clearCrashState(sessionDir) {
+  try {
+    const prefPath = path.join(sessionDir, "Default", "Preferences");
+    if (fs.existsSync(prefPath)) {
+      const data = JSON.parse(fs.readFileSync(prefPath, "utf-8"));
+      if (data.profile) {
+        data.profile.exit_type = "Normal";
+        data.profile.exited_cleanly = true;
+      }
+      fs.writeFileSync(prefPath, JSON.stringify(data));
+    }
+  } catch {}
+}
 
 // Canonical Ticketmaster FR Target URL
 const TARGET_URL = "https://www.ticketmaster.fr/fr/manifestation/celine-dion-billet/idmanif/655006";
@@ -374,15 +389,50 @@ async function main() {
   console.log(`  Layer 2: In-page lightweight HTTP touch every ${COOKIE_REFRESH_EVERY_N_TICKS} ticks (~${(KEEP_ALIVE_BASE_MS * COOKIE_REFRESH_EVERY_N_TICKS / 60000).toFixed(1)} min)`);
   console.log("  Layer 3: Zero full page reloads to prevent Akamai bans and Queue-it triggers\n");
 
-  console.log("─── LAUNCHING CHROMIUM (LÜTFEN TARAYICI PENCERESİNİ KAPATMAYIN) ───\n");
+  clearCrashState(ISOLATED_SESSION_DIR);
+  const windowPos = process.env.CHROME_WINDOW_POS || "-2400,-2400";
+  const args = [
+    "--test-type",
+    "--hide-crash-restore-bubble",
+    "--disable-session-crashed-bubble",
+    `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+    `--window-position=${windowPos}`,
+  ];
+  if (process.env.CHROME_WINDOW_SIZE) {
+    args.push(`--window-size=${process.env.CHROME_WINDOW_SIZE}`);
+  }
 
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
-    customArgs: [
-      `--user-data-dir=${ISOLATED_SESSION_DIR}`
-    ]
+    args,
   });
+
+  if (process.env.CHROME_WINDOW_POS && process.env.CHROME_WINDOW_SIZE) {
+    try {
+      const [left, top] = process.env.CHROME_WINDOW_POS.split(",").map(Number);
+      const [width, height] = process.env.CHROME_WINDOW_SIZE.split(",").map(Number);
+      const session = await page.target().createCDPSession();
+      const { windowId } = await session.send("Browser.getWindowForTarget");
+      await session.send("Browser.setWindowBounds", {
+        windowId,
+        bounds: { left, top, width, height, windowState: "normal" },
+      });
+      await session.detach();
+      console.log(`[HARVESTER-FR] 📐 Chrome penceresi konumlandırıldı: ${left},${top} (${width}x${height})`);
+    } catch (e) {
+      console.warn(`[HARVESTER-FR] ⚠️ Window bounds ayarlanamadı: ${e.message}`);
+    }
+  }
+
+  const cleanup = async () => {
+    try {
+      if (browser) await browser.close();
+    } catch {}
+    process.exit(0);
+  };
+  process.on("SIGINT", cleanup);
+  process.on("SIGTERM", cleanup);
 
   try {
     const userAgent = await page.evaluate(() => navigator.userAgent);

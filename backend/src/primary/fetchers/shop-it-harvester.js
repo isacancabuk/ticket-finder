@@ -1,10 +1,25 @@
 import { connect } from "puppeteer-real-browser";
 import express from "express";
 import path from "path";
+import fs from "fs";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const PROXY_PORT = 3850;
 const ISOLATED_SESSION_DIR = path.resolve("shop-it-session-puppeteer");
+
+function clearCrashState(sessionDir) {
+  try {
+    const prefPath = path.join(sessionDir, "Default", "Preferences");
+    if (fs.existsSync(prefPath)) {
+      const data = JSON.parse(fs.readFileSync(prefPath, "utf-8"));
+      if (data.profile) {
+        data.profile.exit_type = "Normal";
+        data.profile.exited_cleanly = true;
+      }
+      fs.writeFileSync(prefPath, JSON.stringify(data));
+    }
+  } catch {}
+}
 
 // Cache TTL'leri
 const SHOP_CACHE_AGE_MS = 90 * 60 * 1000; // 1.5 saat — Shop IT session
@@ -37,17 +52,44 @@ async function ensureBrowser() {
   }
 
   console.log("[HARVESTER-IT-SHOP] 🌐 Chromium başlatılıyor...");
+  clearCrashState(ISOLATED_SESSION_DIR);
+  const windowPos = process.env.CHROME_WINDOW_POS || "-2400,-2400";
+  const args = [
+    "--test-type",
+    "--hide-crash-restore-bubble",
+    "--disable-session-crashed-bubble",
+    `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+    `--window-position=${windowPos}`,
+  ];
+  if (process.env.CHROME_WINDOW_SIZE) {
+    args.push(`--window-size=${process.env.CHROME_WINDOW_SIZE}`);
+  }
+
   const result = await connect({
     headless: false,
     turnstile: true,
-    customArgs: [
-      `--user-data-dir=${ISOLATED_SESSION_DIR}`,
-      "--window-position=-2400,-2400",
-    ],
+    args,
   });
 
   browser = result.browser;
   page = result.page;
+
+  if (process.env.CHROME_WINDOW_POS && process.env.CHROME_WINDOW_SIZE) {
+    try {
+      const [left, top] = process.env.CHROME_WINDOW_POS.split(",").map(Number);
+      const [width, height] = process.env.CHROME_WINDOW_SIZE.split(",").map(Number);
+      const session = await page.target().createCDPSession();
+      const { windowId } = await session.send("Browser.getWindowForTarget");
+      await session.send("Browser.setWindowBounds", {
+        windowId,
+        bounds: { left, top, width, height, windowState: "normal" },
+      });
+      await session.detach();
+      console.log(`[HARVESTER-IT-SHOP] 📐 Chrome penceresi konumlandırıldı: ${left},${top} (${width}x${height})`);
+    } catch (e) {
+      console.warn(`[HARVESTER-IT-SHOP] ⚠️ Window bounds ayarlanamadı: ${e.message}`);
+    }
+  }
 
   const ua = await page.evaluate(() => navigator.userAgent);
   console.log(`[HARVESTER-IT-SHOP] ✅ Browser aktif — UA: ${ua.substring(0, 60)}...`);
@@ -489,6 +531,15 @@ async function main() {
   app.listen(PROXY_PORT, () => {
     console.log(`[HARVESTER-IT-SHOP] 🚀 Proxy sunucusu Port ${PROXY_PORT} üzerinde dinliyor`);
   });
+
+  const cleanup = async () => {
+    try {
+      if (browser) await browser.close();
+    } catch {}
+    process.exit(0);
+  };
+  process.on("SIGINT", cleanup);
+  process.on("SIGTERM", cleanup);
 }
 
 main().catch((err) => {

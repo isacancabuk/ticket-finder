@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { launchSecondaryGrid } from './scripts/launchSecondaryGrid.js';
 import { launchPrimaryGrid } from './scripts/launchPrimaryGrid.js';
+import { launchItalyGrid } from './scripts/launchItalyGrid.js';
+import { launchFranceGrid } from './scripts/launchFranceGrid.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -169,6 +171,16 @@ async function selectMode() {
         description: 'Yeni bir iTerm2 penceresinde 3x2 bölünmüş ekranda 6 secondary scheduler\'ı otomatik başlatır.',
       },
       {
+        name: '🪟 🇫🇷 France Sistemi Aç (iTerm2 1x4 + 2 Chrome)',
+        value: 'launch_france_grid',
+        description: 'Üstte 1x4 terminal (FR Harvester, FR Sched, SdF Sched, SdF Harvester), arkada 2 Chrome açar.',
+      },
+      {
+        name: '🪟 🇮🇹 Italy Sistemi Aç (iTerm2 1x3 + 2 Chrome)',
+        value: 'launch_italy_grid',
+        description: 'Üstte 1x3 terminal (Shop IT, Italy Scheduler, TicketOne), arkada 2 Chrome penceresi açar.',
+      },
+      {
         name: '🔶 Primary (Birincil Pazar)',
         value: 'primary',
         description: 'Ticketmaster domain schedulerları ve harvesterları',
@@ -181,7 +193,7 @@ async function selectMode() {
     ],
   });
 
-  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid') return category;
+  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid' || category === 'launch_italy_grid' || category === 'launch_france_grid') return category;
 
   // ── Level 2: Primary ──
   if (category === 'primary') {
@@ -271,9 +283,27 @@ async function start() {
     process.exit(0);
   }
 
+  if (answer === 'launch_italy_grid') {
+    try {
+      await launchItalyGrid();
+    } catch (err) {
+      console.error('\n❌ Başlatma hatası:', err.message);
+    }
+    process.exit(0);
+  }
+
+  if (answer === 'launch_france_grid') {
+    try {
+      await launchFranceGrid();
+    } catch (err) {
+      console.error('\n❌ Başlatma hatası:', err.message);
+    }
+    process.exit(0);
+  }
+
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

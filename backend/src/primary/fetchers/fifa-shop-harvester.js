@@ -789,6 +789,11 @@ async function main() {
     customConfig: {
       userDataDir: shopSessionDir,
     },
+    args: [
+      "--test-type",
+      "--hide-crash-restore-bubble",
+      "--disable-session-crashed-bubble",
+    ],
   });
 
   // Create the mutex for request serialization
