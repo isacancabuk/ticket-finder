@@ -1,45 +1,12 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-
-/* ======================================================================
- * Cookie Loading (Optional fallback)
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-function getViagogoCookies() {
-  let searchCookie = "";
-  try {
-    const raw = readFileSync(cookieFilePath, "utf-8");
-    for (const line of raw.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx === -1) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      let val = trimmed.slice(eqIdx + 1).trim();
-      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-      if (key === "searchCookie") searchCookie = val;
-    }
-  } catch {}
-
-  return searchCookie;
-}
+import {
+  getViagogoHeaders,
+  updateViagogoCookiesFromResponse,
+} from "../shared/viagogoCookieStore.js";
 
 /* ======================================================================
  * Constants & Helpers
  * ====================================================================== */
-const VIAGOGO_BASE = "https://www.viagogo.nl";
-
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
-  Accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-};
+const STUBHUB_SEARCH_BASE = "https://www.stubhub.com/secure/search";
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
 function countryCodeToFlag(cc) {
@@ -100,18 +67,19 @@ function parseViagogoDate(formattedDate) {
  * Fetch Search Events via Direct HTML Search Page (GET)
  * ====================================================================== */
 async function viagogoSearchGet(query) {
-  const searchCookie = getViagogoCookies();
-  const searchUrl = `${VIAGOGO_BASE}/search?q=${encodeURIComponent(query)}`;
-
-  const headers = { ...BROWSER_HEADERS };
-  if (searchCookie) headers.Cookie = searchCookie;
+  const searchUrl = `${STUBHUB_SEARCH_BASE}?q=${encodeURIComponent(query)}`;
+  const headers = getViagogoHeaders({
+    Accept:
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+  });
 
   const res = await fetch(searchUrl, { headers });
+  updateViagogoCookiesFromResponse(res);
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    console.error(`[viagogo] Search GET returned ${res.status}:`, text.slice(0, 300));
-    throw new Error(`Viagogo search returned ${res.status}`);
+    console.error(`[stubhub-search] Search GET returned ${res.status}:`, text.slice(0, 300));
+    throw new Error(`StubHub search returned ${res.status}`);
   }
 
   const html = await res.text();
@@ -120,7 +88,7 @@ async function viagogoSearchGet(query) {
   );
 
   if (!scriptMatch || !scriptMatch[1]) {
-    console.warn("[viagogo] Could not find index-data script in search page HTML.");
+    console.warn("[stubhub-search] Could not find index-data script in search page HTML.");
     return [];
   }
 
@@ -139,7 +107,7 @@ async function viagogoSearchGet(query) {
     const restItems = pg.restGrid?.items || [];
     return [...primaryItems, ...restItems];
   } catch (err) {
-    console.error("[viagogo] Failed to parse index-data JSON:", err.message);
+    console.error("[stubhub-search] Failed to parse index-data JSON:", err.message);
     return [];
   }
 }
@@ -181,6 +149,19 @@ function normalizeEvent(item) {
   const country = locParts.slice(1).join(", ") || item.countryName || "";
   const parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
 
+  // Use full clean StubHub SEO URL if available, stripping tracking query params
+  let cleanUrl = null;
+  if (item.url) {
+    try {
+      const u = new URL(item.url, "https://www.stubhub.com");
+      cleanUrl = `${u.origin}${u.pathname}`;
+    } catch {
+      cleanUrl = item.url;
+    }
+  } else if (item.eventId) {
+    cleanUrl = `https://www.stubhub.com/event/${item.eventId}`;
+  }
+
   return {
     id: item.eventId,
     name: item.name,
@@ -195,7 +176,7 @@ function normalizeEvent(item) {
     venue: item.venueName || "",
     ticketPercentage,
     ticketMessage: merchMsg,
-    eventUrl: item.eventId ? `https://www.stubhub.com/event/${item.eventId}` : (item.url || null),
+    eventUrl: cleanUrl,
     isTbd: item.isTbd || false,
     countdown: item.eventCountdownMessage || null,
     eventDate: parsedDate || "",
