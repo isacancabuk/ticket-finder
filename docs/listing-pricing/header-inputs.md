@@ -27,13 +27,15 @@ Kullanıcı tüm girdileri tek seferde girmek yerine, her aşamada o adıma odak
 
 ---
 
-### Adım Hiyerarşisi:
-- **Adım 0 (2.0):** Yeni İlan / İlan Düzenle (İşlem Tipi Seçimi - `create` / `edit`)
-- **Adım 1 (2.1):** Etkinlik Tipi Seçimi (`eventType`: Konser, Futbol)
-- **Adım 2 (2.2):** Etkinlik Seçimi (`eventName`, `eventDate`, ...)
-- **Adım 3 (2.3):** Kategori ve Section Seçimi (`category`, `sections`, `minSeats`)
-- **Adım 4 (2.4):** İlan Fiyat Bilgileri (`listingPrices`)
-- **Adım 5 (2.5):** Operasyonel Sorumlu / Broker Tanımı (`brooker`)
+
+> ### Adım Hiyerarşisi:
+> - **Adım 0 (2.0):** Yeni İlan / İlan Düzenle (İşlem Tipi Seçimi - `create` / `edit`)
+> - **Adım 1 (2.1):** Etkinlik Tipi Seçimi (`eventType`: Konser, Futbol)
+> - **Adım 2 (2.2):** Etkinlik Seçimi (`eventName`, `eventDate`, ...)
+> - **Adım 3 (2.3):** İlgili etkinliğin diğer sitelerdeki karşılığının listesi ve Onayı
+> - **Adım 4 (2.4):** Kategori ve Section Seçimi (`category`, `sections`, `minSeats`)
+> - **Adım 5 (2.5):** İlan Fiyat Bilgileri (`listingPrices`)
+> - **Adım 6 (2.6):** Operasyonel Sorumlu / Broker Tanımı (`brooker`)
 
 ---
 
@@ -179,4 +181,192 @@ async function searchEvents(searchQuery) {
 
 ---
 
-## 2.2 Etkinlik Seçimi (eventName, eventDate, ...) 
+## 2.2 Etkinlik Seçimi (eventName, eventDate, ...)
+Önceki adımdan seçilen event type'a göre iki farklı senaryo üzerinden değerlendirebiliriz. 
+
+---
+
+### 2.2.A (`eventType === "CONCERT"`) Konser Tipli Biletler İçin Etkinlik Seçimi 
+Konser aramalarında backend tarafındaki `viagogoSearch.js` servisi çalışır ve doğrudan `stubhub.com` altyapısını sorgular.
+
+> #### Arama ve Tarih Filtreleme Mekanizması
+> - Kullanıcı etkinlik/sanatçı adını (örneğin `"Muse"`) girer.
+> - Opsiyonel olarak başlangıç ve bitiş tarih aralığı (`dateFrom`, `dateTo`) seçilebilir.
+> - Eğer tarih seçilmediyse, etkinlikler en yakın tarihten ileriye doğru kronolojik olarak sıralanır.
+> - Eğer tarih aralığı girildiyse, yalnızca seçilen aralıktaki konserler filtrelenerek listelenir.
+
+<details>
+<summary><b>💻 Konser Arama ve Tarih Filtreleme API İsteği (React / JS Pseudo Code)</b></summary>
+
+```jsx
+// 1. Arama Form State'i (Adım 2.2.A)
+const [searchQuery, setSearchQuery] = useState(""); // Örn: "Muse"
+const [dateFrom, setDateFrom] = useState(null);     // Örn: "2026-11-01" (Opsiyonel)
+const [dateTo, setDateTo] = useState(null);         // Örn: "2026-12-31" (Opsiyonel)
+const [isSearching, setIsSearching] = useState(false);
+const [searchResults, setSearchResults] = useState([]);
+
+// 2. Arama Tetikleyici Fonksiyonu
+const handleSearchConcerts = async () => {
+  if (!searchQuery.trim()) return;
+
+  setIsSearching(true);
+  try {
+    // Konser tipi için her zaman "viagogo" (stubhub.com / viagogoSearch.js altyapısı) kullanılır
+    let url = `/api/secondary/search?query=${encodeURIComponent(searchQuery.trim())}&site=viagogo&page=1`;
+
+    // Tarih aralığı opsiyoneldir; seçildiyse parametre olarak eklenir
+    // Tarih seçilmezse backend etkinlikleri en yakından uzağa kronolojik olarak döner
+    if (dateFrom && dateTo) {
+      url += `&dateFrom=${encodeURIComponent(dateFrom)}&dateTo=${encodeURIComponent(dateTo)}`;
+    }
+
+    const res = await apiFetch(url);
+    const data = await res.json();
+
+    // Dönen etkinlik listesi bir sonraki listeleme parçacığına aktarılmak üzere state'e kaydedilir
+    setSearchResults(data.events || []);
+  } catch (error) {
+    console.error("Konser arama hatası:", error);
+  } finally {
+    setIsSearching(false);
+  }
+};
+```
+
+</details>
+
+
+Etkinlikler, kullanıcının görsel olarak kolayca ayırt edebilmesi ve seçim yapabilmesi için **Secondary** sayfamızdaki arama sonuçları yapısıyla birebir aynı şekilde listelenir. 
+> 📌 **Geliştirici Referansı:**  
+> Arama sonuçlarının listeleme ve kart render mimarisi için [`frontend/src/Secondary/SecondaryHeader.jsx`](file:///Users/isacancabuk/ticketmasteruk/frontend/src/Secondary/SecondaryHeader.jsx#L1015-L1080) içerisindeki `resultsContainer` bloğu ve ilgili [`SecondaryHeader.module.css`](file:///Users/isacancabuk/ticketmasteruk/frontend/src/Secondary/SecondaryHeader.module.css) stilleri baz alınmalıdır.
+
+İlgili seçim yapılır eventName, eventDate, eventLocation(Şehir), eventCountry, viagogoEventUrl, viagogoEventId verileri elde edilir. Eğer eventLocation eventName içinde geçmiyorsa eventFullName değişkeni eventName + eventLocation olarak oluşturulur.
+
+#### Etkinlik Seçimi ve `eventFullName` Türetme Kuralı
+Kullanıcı listeden bir etkinliğe tıkladığında şu veriler elde edilir:
+- `eventName`: Etkinlik / Sanatçı adı (Örn: `"Muse"`)
+- `eventDate`: Etkinlik tarihi (`YYYY-MM-DD`, Örn: `"2026-11-24"`)
+- `eventLocation` (`city`): Etkinliğin gerçekleşeceği şehir (Örn: `"Düsseldorf"`)
+- `eventCountry`: Ülke kodu / bayrağı (Örn: `"DE"`)
+- `viagogoEventUrl`: Temiz StubHub SEO URL'i (Örn: `https://www.stubhub.com/muse-dusseldorf-tickets-11-24-2026/event/...`)
+- `viagogoEventId`: StubHub / Viagogo benzersiz etkinlik ID'si (Örn: `161354440`)
+
+> **Önemli İsim Kuralı (`eventFullName`):**
+> Kullanıcı arayüzünde ve bildirimlerde görünecek tam isim oluşturulurken; eğer şehir adı (`eventLocation`), ana etkinlik adının (`eventName`) içinde zaten geçmiyorsa, otomatik olarak `eventName + " " + eventLocation` formatına dönüştürülür.
+> * Örnek 1: `eventName`: `"Muse"`, `eventLocation`: `"Düsseldorf"` $\rightarrow$ `eventFullName`: `"Muse Düsseldorf"`
+> * Örnek 2: `eventName`: `"Coldplay London"`, `eventLocation`: `"London"` $\rightarrow$ Şehir zaten geçtiği için `eventFullName`: `"Coldplay London"`
+
+#### Önizleme, Düzenleme ve Onay Aşaması
+Etkinlik seçildikten sonra arayüzde bir onay kartı açılır:
+- `eventFullName` ve `eventDate` alanları düzenlenebilir inputlar olarak gösterilir.
+- Kullanıcı dilerse ismi özelleştirebilir (örneğin `"Muse Düsseldorf - 2. Gün"` yapabilir).
+- **"Onayla ve Devam Et"** tıklandığında Adım 3'e (`category`, `sections`, `minSeats`) ilerlenir.
+- **"Temizle / Değiştir"** tıklandığında seçim sıfırlanarak tekrar arama listesine dönülür.
+
+#### Örnek Senaryo Akışı:
+```text
+1. "Konser" seçimi yapılır.
+2. Arama kutusuna "Muse" yazılır.
+   ├─ Tarih girilmediyse: Bugünden sonraki tüm Muse konserleri kronolojik listelenir.
+   └─ Tarih girildiyse (örn: 2026-11-01 / 2026-11-30): Yalnızca Kasım 2026 konserleri listelenir.
+3. Listeden "24.11.2026 Düsseldorf, Germany — Muse" kartına tıklanır.
+   ├─ eventName: "Muse"
+   ├─ eventLocation: "Düsseldorf"
+   └─ eventFullName: "Muse Düsseldorf" olarak otomatik türetilir.
+4. Onay Ekranı açılır:
+   ├─ Etkinlik Adı: [ Muse Düsseldorf ] (Düzenlenebilir input)
+   ├─ Etkinlik Tarihi: [ 2026-11-24 ] (Düzenlenebilir date input)
+   └─ [Onayla ve İlerle] Butonu -> Adım 3'e (2.3 İlgili etkinliğin diğer sitelerdeki karşılığının listesi ve Onayı) yönlendirir.
+```
+
+### 2.2.B (`eventType === "FOOTBALL"`) Futbol Tipli Biletler İçin Etkinlik Seçimi
+Futbol aramalarında backend tarafındaki `stubhubSearch.js` servisi çalışır ve doğrudan `stubhub.ie` altyapısını sorgular.
+
+> #### Arama ve Tarih Filtreleme Mekanizması
+> - Kullanıcı etkinlik/sanatçı adını (örneğin `"Bayern"`) girer. Bayern Münich takımının tüm maçları listelenir.
+> - Opsiyonel olarak başlangıç ve bitiş tarih aralığı (`dateFrom`, `dateTo`) seçilebilir.
+> - Eğer tarih seçilmediyse, etkinlikler en yakın tarihten ileriye doğru kronolojik olarak sıralanır.
+> - Eğer tarih aralığı girildiyse, yalnızca seçilen aralıktaki konserler filtrelenerek listelenir.
+
+<details>
+<summary><b>💻 Futbol Arama ve Tarih Filtreleme API İsteği (React / JS Pseudo Code)</b></summary>
+
+```jsx
+// 1. Arama Form State'i (Adım 2.2.B)
+const [searchQuery, setSearchQuery] = useState(""); // Örn: "Bayern" veya "Real Madrid"
+const [dateFrom, setDateFrom] = useState(null);     // Örn: "2026-10-01" (Opsiyonel)
+const [dateTo, setDateTo] = useState(null);         // Örn: "2026-10-31" (Opsiyonel)
+const [isSearching, setIsSearching] = useState(false);
+const [searchResults, setSearchResults] = useState([]);
+// 2. Futbol Maçı Arama Tetikleyici Fonksiyonu
+const handleSearchFootball = async () => {
+  if (!searchQuery.trim()) return;
+  setIsSearching(true);
+  try {
+    // Futbol tipi için her zaman "stubhub" (stubhub.ie / stubhubSearch.js altyapısı) kullanılır
+    let url = `/api/secondary/search?query=${encodeURIComponent(searchQuery.trim())}&site=stubhub&page=1`;
+    // Tarih aralığı opsiyoneldir; seçildiyse parametre olarak eklenir
+    // Tarih seçilmezse backend maçları en yakından uzağa kronolojik olarak döner
+    if (dateFrom && dateTo) {
+      url += `&dateFrom=${encodeURIComponent(dateFrom)}&dateTo=${encodeURIComponent(dateTo)}`;
+    }
+    const res = await apiFetch(url);
+    const data = await res.json();
+    // Dönen maç listesi bir sonraki listeleme parçacığına aktarılmak üzere state'e kaydedilir
+    setSearchResults(data.events || []);
+  } catch (error) {
+    console.error("Futbol maç arama hatası:", error);
+  } finally {
+    setIsSearching(false);
+  }
+};
+```
+
+</details>
+
+---
+
+Etkinlikler, kullanıcının görsel olarak kolayca ayırt edebilmesi ve seçim yapabilmesi için **Secondary** sayfamızdaki arama sonuçları yapısıyla birebir aynı şekilde listelenir. 
+
+> 📌 **Geliştirici Referansı:**  
+> Arama sonuçlarının listeleme ve kart render mimarisi için [`frontend/src/Secondary/SecondaryHeader.jsx`](file:///Users/isacancabuk/ticketmasteruk/frontend/src/Secondary/SecondaryHeader.jsx#L1015-L1080) içerisindeki `resultsContainer` bloğu ve ilgili [`SecondaryHeader.module.css`](file:///Users/isacancabuk/ticketmasteruk/frontend/src/Secondary/SecondaryHeader.module.css) stilleri baz alınmalıdır.
+
+
+İlgili seçim yapılır eventName, eventDate, eventLocation(Şehir), eventCountry, stubhubEventUrl, stubhubEventId verileri elde edilir. Eğer eventLocation eventName içinde geçmiyorsa eventFullName değişkeni eventFullName==eventName olarak oluşturulur.
+
+#### Etkinlik Seçimi 
+Kullanıcı listeden bir etkinliğe tıkladığında şu veriler elde edilir:
+- `eventName`: Etkinlik / Sanatçı adı (Örn: `"Bayern Munich vs Borussia Dortmund"`)
+- `eventDate`: Etkinlik tarihi (`YYYY-MM-DD`, Örn: `"2026-11-24"`)
+- `eventLocation` (`city`): Etkinliğin gerçekleşeceği şehir (Örn: `"Düsseldorf"`)
+- `eventCountry`: Ülke kodu / bayrağı (Örn: `"DE"`)
+- `stubhubEventUrl`: Temiz StubHub SEO URL'i (Örn: `ttps://www.stubhub.ie/fc-bayern-munich-vs-rb-leipzig-tickets-allianz-arena-17-10-2026/event/...`)
+- `stubhubEventId`: StubHub benzersiz etkinlik ID'si (Örn: `107198249`)
+
+eventFullName == eventName olarak türetilir.
+
+---
+
+#### Önizleme, Düzenleme ve Onay Aşaması
+Etkinlik seçildikten sonra arayüzde bir onay kartı açılır:
+- `eventFullName` ve `eventDate` alanları düzenlenebilir inputlar olarak gösterilir.
+- Kullanıcı dilerse ismi özelleştirebilir (örneğin `"Bayern Munich vs Borussia Dortmund - München"` yapabilir).
+- **"Onayla ve Devam Et"** tıklandığında Adım 3'e (`category`, `sections`, `minSeats`) ilerlenir.
+- **"Temizle / Değiştir"** tıklandığında seçim sıfırlanarak tekrar arama listesine dönülür.
+
+#### Örnek Senaryo Akışı:
+1. "Futbol" seçimi yapılır.
+2. Arama kutusuna "Bayern" yazılır.
+   ├─ Tarih girilmediyse: Bugünden sonraki tüm Bayern maçları kronolojik listelenir.
+   └─ Tarih girildiyse (örn: 2026-11-01 / 2026-11-30): Yalnızca Kasım 2026 maçları listelenir.
+3. Listeden "24.11.2026 München, Germany — Bayern Munich vs Borussia Dortmund" kartına tıklanır.
+   ├─ eventName: "Bayern Munich vs Borussia Dortmund"
+   ├─ eventLocation: "München"
+   └─ eventFullName: "Bayern Munich vs Borussia Dortmund" (eventFullName == eventName kuralı).
+4. Onay Ekranı açılır:
+   ├─ Etkinlik Adı: [ Bayern Munich vs Borussia Dortmund ] (Düzenlenebilir input)
+   ├─ Etkinlik Tarihi: [ 2026-11-24 ] (Düzenlenebilir date input)
+   └─ [Onayla ve İlerle] Butonu -> Adım 3'e (2.3 İlgili etkinliğin diğer sitelerdeki karşılığının listesi ve Onayı) yönlendirir.
+
+## 2.3 İlgili etkinliğin diğer sitelerdeki karşılığının listesi ve Onayı

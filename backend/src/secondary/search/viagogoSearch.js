@@ -147,7 +147,25 @@ function normalizeEvent(item) {
   const locParts = (item.formattedVenueLocation || "").split(", ");
   const city = locParts[0] || item.venueCity || "";
   const country = locParts.slice(1).join(", ") || item.countryName || "";
-  const parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
+  // 1. Try exact timestamp with venue timezone offset first
+  let parsedDate = null;
+  const rawTs = item.eventMetadata?.common?.eventStartDateTime;
+  const numTs = typeof rawTs === "number" ? rawTs : Number(rawTs);
+  if (numTs && numTs > 0) {
+    const offsetMs = Number(item.eventMetadata?.common?.venueTimeZoneOffset || 0);
+    const localDate = new Date(numTs + offsetMs);
+    if (!isNaN(localDate.getTime())) {
+      const yyyy = localDate.getUTCFullYear();
+      const mm = String(localDate.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(localDate.getUTCDate()).padStart(2, "0");
+      parsedDate = `${yyyy}-${mm}-${dd}`;
+    }
+  }
+
+  // 2. Fallback to parsing formatted date string
+  if (!parsedDate) {
+    parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
+  }
 
   // Use full clean StubHub SEO URL if available, stripping tracking query params
   let cleanUrl = null;

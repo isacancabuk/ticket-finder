@@ -1,0 +1,2274 @@
+{
+  "marketplaceDisclosure": {
+    "message": "StubHub is the world's top destination for ticket buyers and resellers. Prices may be higher or lower than face value.",
+    "hasValue": true,
+    "featureTrackingKey": "600a2caa-8d75-4744-bae9-00f55110c0d9"
+  },
+  "header": {
+    "navigationBarLinks": {
+      "topLevelCategories": [
+        {
+          "id": 2,
+          "url": "/sports-tickets/category/28",
+          "title": "Sports"
+        },
+        {
+          "id": 3,
+          "url": "/concert-tickets/category/1",
+          "title": "Concerts"
+        },
+        {
+          "id": 1,
+          "url": "/theater-and-arts-tickets/category/174",
+          "title": "Theater"
+        }
+      ],
+      "cities": [
+        {
+          "id": 0,
+          "text": "Atlanta",
+          "url": "https://www.stubhub.com/atlanta-tickets/geography/670/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Chicago",
+          "url": "https://www.stubhub.com/chicago-tickets/geography/666/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Los Angeles Metro",
+          "url": "https://www.stubhub.com/los-angeles-metro-tickets/geography/10/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "New York Metro",
+          "url": "https://www.stubhub.com/new-york-metro-tickets/geography/664/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "SF Bay Area",
+          "url": "https://www.stubhub.com/sf-bay-area-tickets/geography/81/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Boston",
+          "url": "https://www.stubhub.com/boston-tickets/geography/674/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Houston",
+          "url": "https://www.stubhub.com/houston-tickets/geography/694/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Las Vegas",
+          "url": "https://www.stubhub.com/las-vegas-tickets/geography/689/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Denver",
+          "url": "https://www.stubhub.com/denver-tickets/geography/678/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Detroit",
+          "url": "https://www.stubhub.com/detroit-tickets/geography/676/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Nashville",
+          "url": "https://www.stubhub.com/nashville-tickets/geography/700/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Miami / S. Florida",
+          "url": "https://www.stubhub.com/miami-s-florida-tickets/geography/669/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Philadelphia",
+          "url": "https://www.stubhub.com/philadelphia-tickets/geography/522/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Seattle",
+          "url": "https://www.stubhub.com/seattle-tickets/geography/693/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Portland",
+          "url": "https://www.stubhub.com/portland-tickets/geography/704/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        },
+        {
+          "id": 0,
+          "text": "Toronto",
+          "url": "https://www.stubhub.com/toronto-tickets/geography/5869/",
+          "minPrice": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isVenue": false
+        }
+      ]
+    },
+    "profileUrl": {
+      "id": 0,
+      "text": "Sign In",
+      "url": "https://www.stubhub.com/secure/login?ReturnUrl=http%3a%2f%2fwww.stubhub.com%2fsecure%2fsearch%3fq%3dmuse",
+      "minPrice": 0,
+      "isFavorite": false,
+      "aggregateFavorites": 0,
+      "isVenue": false
+    },
+    "marketplaceDisclosure": {
+      "message": "StubHub is the world's top destination for ticket buyers and resellers. Prices may be higher or lower than face value.",
+      "hasValue": true,
+      "featureTrackingKey": "600a2caa-8d75-4744-bae9-00f55110c0d9"
+    },
+    "navigationCategories": [
+      {
+        "id": 2,
+        "url": "/sports-tickets/category/28",
+        "title": "Sports",
+        "viewAllContent": "View More Sports"
+      },
+      {
+        "id": 3,
+        "url": "/concert-tickets/category/1",
+        "title": "Concerts",
+        "viewAllContent": "View More Concerts"
+      },
+      {
+        "id": 1,
+        "url": "/theater-and-arts-tickets/category/174",
+        "title": "Theater",
+        "viewAllContent": "View More Theater"
+      },
+      {
+        "id": 1023,
+        "url": "/music-festival-tickets/category/490277",
+        "title": "Festivals",
+        "subCategoryLinks": [
+          {
+            "id": 28786,
+            "url": "/bottlerock-napa-valley-tickets/grouping/730404",
+            "title": "BottleRock Napa Valley",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 11298,
+            "url": "/cma-fest-tickets/grouping/127128",
+            "title": "CMA Fest",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 4612,
+            "url": "/coachella-music-festival-tickets/grouping/11247",
+            "title": "Coachella Music Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 101547,
+            "url": "/dreamville-festival-tickets/grouping/50006213",
+            "title": "Dreamville Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 150035352,
+            "url": "/joni-jam-tickets/grouping/150035352",
+            "title": "Joni Jam",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 178989,
+            "url": "/lovers-friends-festival-tickets/grouping/50545504",
+            "title": "Lovers & Friends Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 42621,
+            "url": "/rolling-loud-tickets/grouping/1500769",
+            "title": "Rolling Loud",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 10522,
+            "url": "/stagecoach-country-music-festival-tickets/grouping/136038",
+            "title": "Stagecoach Country Music Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 25217,
+            "url": "/summerfest-tickets/grouping/1502755",
+            "title": "Summerfest",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 29319,
+            "url": "/tortuga-music-festival-tickets/grouping/730400",
+            "title": "Tortuga Music Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 150036808,
+            "url": "/two-step-inn-festival-tickets/grouping/150036808",
+            "title": "Two Step Inn Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 126817,
+            "url": "/under-the-big-sky-festival-tickets/grouping/50028243",
+            "title": "Under The Big Sky Festival",
+            "viewAllContent": "View More Festivals"
+          },
+          {
+            "id": 422662,
+            "url": "/when-we-were-young-tickets/grouping/1521332",
+            "title": "When We Were Young",
+            "viewAllContent": "View More Festivals"
+          }
+        ],
+        "viewAllContent": "View More Festivals"
+      }
+    ]
+  },
+  "footer": {
+    "countries": [
+      {
+        "url": "http://www.viagogo.com/ba",
+        "countryCode": "ba"
+      },
+      {
+        "countryName": "Argentina",
+        "url": "https://www.viagogo.com/ar",
+        "countryCode": "ar"
+      },
+      {
+        "countryName": "Argentina",
+        "url": "http://www.stubhub.com/ar",
+        "countryCode": "ar"
+      },
+      {
+        "countryName": "Australia",
+        "url": "https://www.viagogo.com/au",
+        "countryCode": "au"
+      },
+      {
+        "countryName": "Austria",
+        "url": "https://www.viagogo.at",
+        "countryCode": "at"
+      },
+      {
+        "countryName": "Bahrain",
+        "url": "https://www.viagogo.com/bh",
+        "countryCode": "bh"
+      },
+      {
+        "countryName": "Belarus",
+        "url": "http://www.viagogo.com/by",
+        "countryCode": "by"
+      },
+      {
+        "countryName": "Belgium",
+        "url": "https://www.viagogo.be",
+        "countryCode": "be"
+      },
+      {
+        "countryName": "Bolivia",
+        "url": "https://www.viagogo.com/bo",
+        "countryCode": "bo"
+      },
+      {
+        "countryName": "Brazil",
+        "url": "https://www.viagogo.com/br",
+        "countryCode": "br"
+      },
+      {
+        "countryName": "Brazil",
+        "url": "http://www.stubhub.com/br",
+        "countryCode": "br"
+      },
+      {
+        "countryName": "Canada",
+        "url": "https://www.viagogo.ca",
+        "countryCode": "ca"
+      },
+      {
+        "countryName": "Canada",
+        "url": "https://www.stubhub.ca",
+        "countryCode": "ca"
+      },
+      {
+        "countryName": "Chile",
+        "url": "https://www.viagogo.com/cl",
+        "countryCode": "cl"
+      },
+      {
+        "countryName": "Chile",
+        "url": "http://www.stubhub.com/cl",
+        "countryCode": "cl"
+      },
+      {
+        "countryName": "China",
+        "url": "https://www.viagogo.com/cn",
+        "countryCode": "cn"
+      },
+      {
+        "countryName": "Colombia",
+        "url": "https://www.viagogo.com/co",
+        "countryCode": "co"
+      },
+      {
+        "countryName": "Colombia",
+        "url": "http://www.stubhub.com/co",
+        "countryCode": "co"
+      },
+      {
+        "countryName": "Costa Rica",
+        "url": "https://www.viagogo.com/cr",
+        "countryCode": "cr"
+      },
+      {
+        "countryName": "Croatia",
+        "url": "https://www.viagogo.com/hr",
+        "countryCode": "hr"
+      },
+      {
+        "countryName": "Czech Republic",
+        "url": "https://www.viagogo.com/cz",
+        "countryCode": "cz"
+      },
+      {
+        "countryName": "Denmark",
+        "url": "https://www.viagogo.dk",
+        "countryCode": "dk"
+      },
+      {
+        "countryName": "Dominican Republic",
+        "url": "https://www.viagogo.com/do",
+        "countryCode": "do"
+      },
+      {
+        "countryName": "Ecuador",
+        "url": "https://www.viagogo.com/ec",
+        "countryCode": "ec"
+      },
+      {
+        "countryName": "Ecuador",
+        "url": "http://www.stubhub.com/ec",
+        "countryCode": "ec"
+      },
+      {
+        "countryName": "Finland",
+        "url": "https://www.viagogo.com/fi",
+        "countryCode": "fi"
+      },
+      {
+        "countryName": "France",
+        "url": "https://www.viagogo.fr",
+        "countryCode": "fr"
+      },
+      {
+        "countryName": "Germany",
+        "url": "https://www.viagogo.de",
+        "countryCode": "de"
+      },
+      {
+        "countryName": "Greece",
+        "url": "https://www.viagogo.gr",
+        "countryCode": "gr"
+      },
+      {
+        "countryName": "Holland",
+        "url": "https://www.viagogo.nl",
+        "countryCode": "nl"
+      },
+      {
+        "countryName": "Hong Kong",
+        "url": "https://www.viagogo.com/hk",
+        "countryCode": "hk"
+      },
+      {
+        "countryName": "India",
+        "url": "https://www.viagogo.com/in",
+        "countryCode": "in"
+      },
+      {
+        "countryName": "India",
+        "url": "http://www.stubhub.com/in",
+        "countryCode": "in"
+      },
+      {
+        "countryName": "Indonesia",
+        "url": "https://www.viagogo.com/id",
+        "countryCode": "id"
+      },
+      {
+        "countryName": "Indonesia",
+        "url": "http://www.stubhub.com/id",
+        "countryCode": "id"
+      },
+      {
+        "countryName": "Israel",
+        "url": "https://www.viagogo.com/il",
+        "countryCode": "il"
+      },
+      {
+        "countryName": "Italy",
+        "url": "https://www.viagogo.it",
+        "countryCode": "it"
+      },
+      {
+        "countryName": "Japan",
+        "url": "https://www.viagogo.jp",
+        "countryCode": "jp"
+      },
+      {
+        "countryName": "Japan",
+        "url": "http://www.stubhub.com/jp",
+        "countryCode": "jp"
+      },
+      {
+        "countryName": "Kazakhstan",
+        "url": "http://www.viagogo.com/kz",
+        "countryCode": "kh"
+      },
+      {
+        "countryName": "Kuwait",
+        "url": "https://www.viagogo.com/kw",
+        "countryCode": "kw"
+      },
+      {
+        "countryName": "Luxembourg",
+        "url": "https://www.viagogo.lu",
+        "countryCode": "lu"
+      },
+      {
+        "countryName": "Malaysia",
+        "url": "https://www.viagogo.com/my",
+        "countryCode": "my"
+      },
+      {
+        "countryName": "Malaysia",
+        "url": "http://www.stubhub.com/my",
+        "countryCode": "my"
+      },
+      {
+        "countryName": "Mexico",
+        "url": "https://www.viagogo.com.mx",
+        "countryCode": "mx"
+      },
+      {
+        "countryName": "Montenegro",
+        "url": "http://www.viagogo.com/me",
+        "countryCode": "me"
+      },
+      {
+        "countryName": "New Zealand",
+        "url": "https://www.viagogo.com/nz",
+        "countryCode": "nz"
+      },
+      {
+        "countryName": "New Zealand",
+        "url": "http://www.stubhub.com/nz",
+        "countryCode": "nz"
+      },
+      {
+        "countryName": "Norway",
+        "url": "https://www.viagogo.com/no",
+        "countryCode": "no"
+      },
+      {
+        "countryName": "Panamá",
+        "url": "https://www.viagogo.com/pa",
+        "countryCode": "pa"
+      },
+      {
+        "countryName": "Paraguay",
+        "url": "https://www.viagogo.com/py",
+        "countryCode": "py"
+      },
+      {
+        "countryName": "Peru",
+        "url": "https://www.viagogo.com/pe",
+        "countryCode": "pe"
+      },
+      {
+        "countryName": "Peru",
+        "url": "http://www.stubhub.com/pe",
+        "countryCode": "pe"
+      },
+      {
+        "countryName": "Philippines",
+        "url": "https://www.viagogo.com/ph",
+        "countryCode": "ph"
+      },
+      {
+        "countryName": "Philippines",
+        "url": "http://www.stubhub.com/ph",
+        "countryCode": "ph"
+      },
+      {
+        "countryName": "Poland",
+        "url": "https://www.viagogo.pl",
+        "countryCode": "pl"
+      },
+      {
+        "countryName": "Portugal",
+        "url": "https://www.viagogo.pt",
+        "countryCode": "pt"
+      },
+      {
+        "countryName": "Puerto Rico",
+        "url": "https://www.viagogo.com/pr",
+        "countryCode": "pr"
+      },
+      {
+        "countryName": "Qatar",
+        "url": "https://www.viagogo.com/qa",
+        "countryCode": "qa"
+      },
+      {
+        "countryName": "Rep. of Ireland",
+        "url": "https://www.viagogo.ie",
+        "countryCode": "ie"
+      },
+      {
+        "countryName": "Romania",
+        "url": "https://www.viagogo.com/ro",
+        "countryCode": "ro"
+      },
+      {
+        "countryName": "Russia",
+        "url": "https://www.viagogo.com/ru",
+        "countryCode": "ru"
+      },
+      {
+        "countryName": "Saudi Arabia",
+        "url": "https://www.viagogo.com/sa",
+        "countryCode": "sa"
+      },
+      {
+        "countryName": "Singapore",
+        "url": "https://www.viagogo.com/sg",
+        "countryCode": "sg"
+      },
+      {
+        "countryName": "Singapore",
+        "url": "http://www.stubhub.com/sg",
+        "countryCode": "sg"
+      },
+      {
+        "countryName": "Slovakia",
+        "url": "https://www.viagogo.com/sk",
+        "countryCode": "sk"
+      },
+      {
+        "countryName": "Slovenia",
+        "url": "https://www.viagogo.com/si",
+        "countryCode": "si"
+      },
+      {
+        "countryName": "South Africa",
+        "url": "https://www.viagogo.co.za",
+        "countryCode": "za"
+      },
+      {
+        "countryName": "South Africa",
+        "url": "http://www.stubhub.com/za",
+        "countryCode": "za"
+      },
+      {
+        "countryName": "South Korea",
+        "url": "https://www.viagogo.com/kr",
+        "countryCode": "kr"
+      },
+      {
+        "countryName": "South Korea",
+        "url": "http://www.stubhub.com/kr",
+        "countryCode": "kr"
+      },
+      {
+        "countryName": "Spain",
+        "url": "https://www.viagogo.es",
+        "countryCode": "es"
+      },
+      {
+        "countryName": "Srbija",
+        "url": "https://www.viagogo.com/rs",
+        "countryCode": "rs"
+      },
+      {
+        "countryName": "Sweden",
+        "url": "https://www.viagogo.se",
+        "countryCode": "se"
+      },
+      {
+        "countryName": "Switzerland",
+        "url": "https://www.viagogo.ch",
+        "countryCode": "ch"
+      },
+      {
+        "countryName": "Taiwan",
+        "url": "https://www.viagogo.com/tw",
+        "countryCode": "tw"
+      },
+      {
+        "countryName": "Taiwan",
+        "url": "http://www.stubhub.com/tw",
+        "countryCode": "tw"
+      },
+      {
+        "countryName": "Thailand",
+        "url": "https://www.viagogo.com/th",
+        "countryCode": "th"
+      },
+      {
+        "countryName": "Turkey",
+        "url": "https://www.viagogo.com.tr",
+        "countryCode": "tr"
+      },
+      {
+        "countryName": "Turkey",
+        "url": "http://www.stubhub.com/tr",
+        "countryCode": "tr"
+      },
+      {
+        "countryName": "Ukraine",
+        "url": "https://www.viagogo.com/ua",
+        "countryCode": "ua"
+      },
+      {
+        "countryName": "United Arab Emirates",
+        "url": "https://www.viagogo.com/ae",
+        "countryCode": "ae"
+      },
+      {
+        "countryName": "United Kingdom",
+        "url": "https://www.viagogo.co.uk",
+        "countryCode": "gb"
+      },
+      {
+        "countryName": "United States",
+        "url": "https://www.viagogo.com",
+        "countryCode": "us"
+      },
+      {
+        "countryName": "United States",
+        "url": "https://www.stubhub.com",
+        "countryCode": "us"
+      },
+      {
+        "countryName": "Uruguay",
+        "url": "https://www.viagogo.com/uy",
+        "countryCode": "uy"
+      },
+      {
+        "countryName": "Uruguay",
+        "url": "http://www.stubhub.com/uy",
+        "countryCode": "uy"
+      },
+      {
+        "countryName": "Venezuela",
+        "url": "https://www.viagogo.com/ve",
+        "countryCode": "ve"
+      },
+      {
+        "countryName": "worldwide",
+        "url": "https://www.viagogo.com/ww",
+        "countryCode": "ww"
+      },
+      {
+        "countryName": "България",
+        "url": "https://www.viagogo.com/bg",
+        "countryCode": "bg"
+      }
+    ],
+    "companyLinks": [
+      {
+        "id": 0,
+        "text": "About Us",
+        "url": "/about",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Open Distribution",
+        "url": "/opendistribution",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Affiliate Program",
+        "url": "/affiliates",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Investors",
+        "url": "https://investors.stubhub.com",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Newsroom",
+        "url": "https://newsroom.stubhub.com/",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Careers",
+        "url": "/careers",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      }
+    ],
+    "supportLinks": [
+      {
+        "id": 0,
+        "text": "Help Center",
+        "url": "/helpCenter",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      },
+      {
+        "id": 0,
+        "text": "Gift Cards",
+        "url": "/gift-cards",
+        "minPrice": 0,
+        "isFavorite": false,
+        "aggregateFavorites": 0,
+        "isVenue": false
+      }
+    ],
+    "getLocationSettingsUrl": "/secure/Browse/DefaultMaster/GetLocationSettings"
+  },
+  "eventGrids": {
+    "0": {
+      "items": [
+        {
+          "eventId": 161357013,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-nanterre-tickets-11-27-2026/event/161357013/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Fri",
+          "formattedDate": "Nov 27",
+          "formattedTime": "7:00 PM",
+          "formattedDateWithoutYear": "Nov 27",
+          "formattedDateWithDayOfWeek": "Friday, November 27",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 28086,
+          "venueName": "Plenitude Arena (formerly Paris La Defense Arena)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "NANTERRE, France",
+          "countryCode": "FR",
+          "userDistanceFromVenue": "2974872.9276",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "fastSellingEventMessage": {
+            "message": "Selling fast",
+            "disclaimer": "Top 10% of fastest-selling Muse events on our site based on daily sales in the past 7 days",
+            "hasValue": true,
+            "featureTrackingKey": "5e1b3d03-c118-465f-b9eb-7e7af50e9289",
+            "isSpecificToGrid": false
+          },
+          "venueCity": "NANTERRE",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "France",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795802400000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161353411,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-london-tickets-11-15-2026/event/161353411/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Sun",
+          "formattedDate": "Nov 15",
+          "formattedTime": "6:00 PM",
+          "formattedDateWithoutYear": "Nov 15",
+          "formattedDateWithDayOfWeek": "Sunday, November 15",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1364,
+          "venueName": "The O2",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "London, United Kingdom",
+          "countryCode": "GB",
+          "userDistanceFromVenue": "3204015.0475",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "London",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T09:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "United Kingdom",
+          "eventMetadata": {
+            "common": {
+              "eventStartDateTime": 1794765600000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161354457,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-amsterdam-tickets-11-29-2026/event/161354457/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Sun",
+          "formattedDate": "Nov 29",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Nov 29",
+          "formattedDateWithDayOfWeek": "Sunday, November 29",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 15873,
+          "venueName": "Ziggo Dome",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Amsterdam, Netherlands",
+          "countryCode": "NL",
+          "userDistanceFromVenue": "2916878.0168",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Amsterdam",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "holidayMessage": {
+            "message": "Thanksgiving weekend",
+            "hasValue": true,
+            "tagKind": "Neutral",
+            "theme": "calendar"
+          },
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Netherlands",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795978800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161354440,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-berlin-tickets-11-18-2026/event/161354440/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Wed",
+          "formattedDate": "Nov 18",
+          "formattedTime": "7:30 PM",
+          "formattedDateWithoutYear": "Nov 18",
+          "formattedDateWithDayOfWeek": "Wednesday, November 18",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 5555,
+          "venueName": "Uber Arena (formerly Mercedes-Benz Arena)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Berlin, Germany",
+          "countryCode": "DE",
+          "userDistanceFromVenue": "2428576.1664",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Berlin",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Germany",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795026600000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161353412,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-london-tickets-11-16-2026/event/161353412/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Mon",
+          "formattedDate": "Nov 16",
+          "formattedTime": "6:30 PM",
+          "formattedDateWithoutYear": "Nov 16",
+          "formattedDateWithDayOfWeek": "Monday, November 16",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1364,
+          "venueName": "The O2",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "London, United Kingdom",
+          "countryCode": "GB",
+          "userDistanceFromVenue": "3204015.0475",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "London",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T09:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "United Kingdom",
+          "eventMetadata": {
+            "common": {
+              "eventStartDateTime": 1794853800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161354444,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-amsterdam-tickets-11-30-2026/event/161354444/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Mon",
+          "formattedDate": "Nov 30",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Nov 30",
+          "formattedDateWithDayOfWeek": "Monday, November 30",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 15873,
+          "venueName": "Ziggo Dome",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Amsterdam, Netherlands",
+          "countryCode": "NL",
+          "userDistanceFromVenue": "2916878.0168",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Amsterdam",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Netherlands",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1796065200000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161388987,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-milan-tickets-11-21-2026/event/161388987/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Sat",
+          "formattedDate": "Nov 21",
+          "formattedTime": "8:30 PM",
+          "formattedDateWithoutYear": "Nov 21",
+          "formattedDateWithDayOfWeek": "Saturday, November 21",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 150177453,
+          "venueName": "MSG Arena (Milano Santagiulia Ice Hockey Arena)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Milan, Italy",
+          "countryCode": "IT",
+          "userDistanceFromVenue": "2365749.5165",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Milan",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Italy",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795289400000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161374304,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-montpellier-tickets-12-4-2026/event/161374304/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Fri",
+          "formattedDate": "Dec 04",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Dec 04",
+          "formattedDateWithDayOfWeek": "Friday, December 04",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 11088,
+          "venueName": "Sud de France Arena - Montpellier",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Montpellier, France",
+          "countryCode": "FR",
+          "userDistanceFromVenue": "2746421.0387",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Montpellier",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "France",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1796410800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161388977,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-milan-tickets-11-20-2026/event/161388977/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Fri",
+          "formattedDate": "Nov 20",
+          "formattedTime": "8:30 PM",
+          "formattedDateWithoutYear": "Nov 20",
+          "formattedDateWithDayOfWeek": "Friday, November 20",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 150177453,
+          "venueName": "MSG Arena (Milano Santagiulia Ice Hockey Arena)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Milan, Italy",
+          "countryCode": "IT",
+          "userDistanceFromVenue": "2365749.5165",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Milan",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Italy",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795203000000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161363476,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-dusseldorf-tickets-11-25-2026/event/161363476/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Wed",
+          "formattedDate": "Nov 25",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Nov 25",
+          "formattedDateWithDayOfWeek": "Wednesday, November 25",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1043,
+          "venueName": "ISS Dome (PSD Bank Dome)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Düsseldorf, Germany",
+          "countryCode": "DE",
+          "userDistanceFromVenue": "2752052.9992",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Düsseldorf",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Germany",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795633200000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161374302,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-montpellier-tickets-12-3-2026/event/161374302/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Thu",
+          "formattedDate": "Dec 03",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Dec 03",
+          "formattedDateWithDayOfWeek": "Thursday, December 03",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 11088,
+          "venueName": "Sud de France Arena - Montpellier",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Montpellier, France",
+          "countryCode": "FR",
+          "userDistanceFromVenue": "2746421.0387",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Montpellier",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "France",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1796324400000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161353426,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-manchester-tickets-11-13-2026/event/161353426/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Fri",
+          "formattedDate": "Nov 13",
+          "formattedTime": "7:30 PM",
+          "formattedDateWithoutYear": "Nov 13",
+          "formattedDateWithDayOfWeek": "Friday, November 13",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 150047068,
+          "venueName": "Co-op Live",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Manchester, United Kingdom",
+          "countryCode": "GB",
+          "userDistanceFromVenue": "3410700.5929",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Manchester",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T09:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "United Kingdom",
+          "eventMetadata": {
+            "common": {
+              "eventStartDateTime": 1794598200000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161353425,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-manchester-tickets-11-12-2026/event/161353425/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Thu",
+          "formattedDate": "Nov 12",
+          "formattedTime": "7:30 PM",
+          "formattedDateWithoutYear": "Nov 12",
+          "formattedDateWithDayOfWeek": "Thursday, November 12",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 150047068,
+          "venueName": "Co-op Live",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Manchester, United Kingdom",
+          "countryCode": "GB",
+          "userDistanceFromVenue": "3410700.5929",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Manchester",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T09:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "United Kingdom",
+          "eventMetadata": {
+            "common": {
+              "eventStartDateTime": 1794511800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161354438,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-zurich-tickets-12-8-2026/event/161354438/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Tue",
+          "formattedDate": "Dec 08",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Dec 08",
+          "formattedDateWithDayOfWeek": "Tuesday, December 08",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1320,
+          "venueName": "Hallenstadion",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Zürich, Switzerland",
+          "countryCode": "CH",
+          "userDistanceFromVenue": "2478664.6063",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Zürich",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Switzerland",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1796756400000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161362894,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-dusseldorf-tickets-11-24-2026/event/161362894/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Tue",
+          "formattedDate": "Nov 24",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Nov 24",
+          "formattedDateWithDayOfWeek": "Tuesday, November 24",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1043,
+          "venueName": "ISS Dome (PSD Bank Dome)",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Düsseldorf, Germany",
+          "countryCode": "DE",
+          "userDistanceFromVenue": "2752052.9992",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Düsseldorf",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Germany",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1795546800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161354437,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse",
+          "url": "https://www.stubhub.com/muse-zurich-tickets-12-7-2026/event/161354437/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Mon",
+          "formattedDate": "Dec 07",
+          "formattedTime": "8:00 PM",
+          "formattedDateWithoutYear": "Dec 07",
+          "formattedDateWithDayOfWeek": "Monday, December 07",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 1320,
+          "venueName": "Hallenstadion",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Zürich, Switzerland",
+          "countryCode": "CH",
+          "userDistanceFromVenue": "2478664.6063",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Zürich",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "onSaleDateTimeData": {
+            "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+            "formattedDate": "Jun 17",
+            "formattedTime": "10:00AM",
+            "isOnSaleToday": false
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Switzerland",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1796670000000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 160959561,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Muse Tribute",
+          "url": "https://www.stubhub.com/muse-tribute-bordeaux-tickets-3-19-2027/event/160959561/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Fri",
+          "formattedDate": "Mar 19 2027",
+          "formattedTime": "8:00 PM",
+          "formattedDateYear": "2027",
+          "formattedDateWithoutYear": "Mar 19",
+          "formattedDateWithDayOfWeek": "Friday, March 19",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 6990,
+          "venueName": "Rock School Barbey",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Bordeaux, France",
+          "countryCode": "FR",
+          "userDistanceFromVenue": "3115602.9692",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Muse Tribute tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": false,
+          "venueCity": "Bordeaux",
+          "soldOutMessage": {
+            "message": "No tickets available for now",
+            "disclaimer": "",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "eventAvailabilityState": 1,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "notificationModalContent": {
+            "hasValue": true,
+            "eventGridItemMessage": "No tickets available for now",
+            "notificationModalFormContent": "Be the first to know if Muse Tribute tickets are available.",
+            "notificationModalConfirmationContent": "We'll send you an email if tickets for this event are available.",
+            "featureTrackingKey": "ec6a6f2b-d90b-4030-b391-c3e1c38dd520"
+          },
+          "isRefetchedGlobalEvent": false,
+          "countryName": "France",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1805482800000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 160361897,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "The Muse Experience - Muse Tribute",
+          "url": "https://www.stubhub.com/muse-tribute-munster-tickets-1-23-2027/event/160361897/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Sat",
+          "formattedDate": "Jan 23 2027",
+          "formattedTime": "8:30 PM",
+          "formattedDateYear": "2027",
+          "formattedDateWithoutYear": "Jan 23",
+          "formattedDateWithDayOfWeek": "Saturday, January 23",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 150009906,
+          "venueName": "RARE GUITAR",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Münster, Germany",
+          "countryCode": "DE",
+          "userDistanceFromVenue": "2733088.8638",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new The Muse Experience - Muse Tribute tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Münster",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "isRefetchedGlobalEvent": false,
+          "countryName": "Germany",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "3600000",
+              "eventStartDateTime": 1800732600000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161840286,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Find Your Muse Open Mic",
+          "url": "https://www.stubhub.com/find-your-muse-open-mic-charlotte-tickets-10-5-2026/event/161840286/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Mon",
+          "formattedDate": "Oct 05",
+          "formattedTime": "7:30 PM",
+          "formattedDateWithoutYear": "Oct 05",
+          "formattedDateWithDayOfWeek": "Monday, October 05",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 31352,
+          "venueName": "The Evening Muse",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Charlotte, NC, USA",
+          "countryCode": "US",
+          "userDistanceFromVenue": "9630393.9368",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Find Your Muse Open Mic tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Charlotte",
+          "venueStateProvince": "NC",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "isRefetchedGlobalEvent": false,
+          "countryName": "USA",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "-14400000",
+              "eventStartDateTime": 1791243000000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        },
+        {
+          "eventId": 161840712,
+          "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+          "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+          "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+          "indexName": "stubhub",
+          "name": "Find Your Muse Open Mic",
+          "url": "https://www.stubhub.com/find-your-muse-open-mic-charlotte-tickets-9-28-2026/event/161840712/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+          "dayOfWeek": "Mon",
+          "formattedDate": "Sep 28",
+          "formattedTime": "7:30 PM",
+          "formattedDateWithoutYear": "Sep 28",
+          "formattedDateWithDayOfWeek": "Monday, September 28",
+          "isTbd": false,
+          "isDateConfirmed": true,
+          "isTimeConfirmed": true,
+          "eventState": 1,
+          "venueId": 31352,
+          "venueName": "The Evening Muse",
+          "allowPublicPurchase": true,
+          "formattedVenueLocation": "Charlotte, NC, USA",
+          "countryCode": "US",
+          "userDistanceFromVenue": "9630393.9368",
+          "formattedDistanceInMiles": "",
+          "formattedRescheduledFromDate": "",
+          "notificationSignupLinkMessage": {
+            "message": "Join the list",
+            "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+            "hasValue": true,
+            "featureTrackingKey": ""
+          },
+          "notificationSignupModalMessage": {
+            "message": "Sign up to be informed whenever new Find Your Muse Open Mic tickets become available",
+            "hasValue": true,
+            "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+          },
+          "hasActiveListings": true,
+          "venueCity": "Charlotte",
+          "venueStateProvince": "NC",
+          "soldOutMessage": {
+            "hasValue": false
+          },
+          "eventAvailabilityState": 0,
+          "isFavorite": false,
+          "aggregateFavorites": 0,
+          "isParkingEvent": false,
+          "isRefetchedGlobalEvent": false,
+          "countryName": "USA",
+          "eventMetadata": {
+            "common": {
+              "venueTimeZoneOffset": "-14400000",
+              "eventStartDateTime": 1790638200000
+            }
+          },
+          "isUnderHundred": false,
+          "isMultidayEvent": false
+        }
+      ],
+      "totalCount": 10000,
+      "pageIndex": 0,
+      "pageSize": 20,
+      "remaining": 0
+    }
+  },
+  "sortedBy": 3,
+  "gridFilterTypes": [
+    0
+  ],
+  "performersAndVenues": {
+    "searchResultVenueData": [],
+    "searchResultPerformerData": []
+  },
+  "searchKeyword": "muse",
+  "topSearchResults": {
+    "entityType": 5,
+    "entityTypeDescription": "",
+    "searchResults": [
+      {
+        "subtitle": "Concert Tickets",
+        "iconName": "Concert",
+        "id": 4211,
+        "objectId": "1:4211",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 0,
+        "title": "Muse",
+        "url": "/muse-tickets/performer/27293?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://media.stubhubstatic.com/stubhub-v2-catalog/d_defaultLogo.jpg/q_auto:low,f_auto,c_thumb,g_auto,w_108,h_108/categories/4211/6583897",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 1
+        },
+        "numberRelationships": 16
+      },
+      {
+        "subtitle": "Venue",
+        "iconName": "Venue",
+        "id": 31352,
+        "objectId": "3:31352",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 1,
+        "title": "The Evening Muse",
+        "url": "/_V-31352?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://img.vggcdn.net/img/v/v3/31352/400x600.jpeg?v=1",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 3
+        },
+        "numberRelationships": 67
+      },
+      {
+        "subtitle": "Venue",
+        "iconName": "Venue",
+        "id": 150176031,
+        "objectId": "3:150176031",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 2,
+        "title": "Muse",
+        "url": "/_V-150176031?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://img.vggcdn.net/img/v/v3/150176031/400x600.jpeg?v=1",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 3
+        }
+      },
+      {
+        "subtitle": "Theater Tickets",
+        "iconName": "Theater",
+        "id": 421195,
+        "objectId": "1:421195",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 3,
+        "title": "Kandy Muse",
+        "url": "/kandy-muse-tickets/performer/138421927?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://media.stubhubstatic.com/stubhub-v2-catalog/d_defaultLogo.jpg/q_auto:low,f_auto,c_thumb,g_auto,w_108,h_108/categories/1/SHTheater-Fallback1",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 1
+        },
+        "numberRelationships": 1
+      },
+      {
+        "subtitle": "Theater Tickets",
+        "iconName": "Theater",
+        "id": 150319171,
+        "objectId": "1:150319171",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 4,
+        "title": "Muse Tribute",
+        "url": "/muse-tribute-tickets/performer/150319171?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://media.stubhubstatic.com/stubhub-v2-catalog/d_defaultLogo.jpg/q_auto:low,f_auto,c_thumb,g_auto,w_108,h_108/categories/1/SHTheater-Fallback2",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 1
+        },
+        "numberRelationships": 11
+      },
+      {
+        "subtitle": "Venue",
+        "iconName": "Venue",
+        "id": 150066087,
+        "objectId": "3:150066087",
+        "queryId": "af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3",
+        "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+        "indexId": "stubhub",
+        "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+        "rank": 5,
+        "title": "Museu de Arte Moderna do Rio de Janeiro",
+        "url": "/_V-150066087?agqi=af3a8645-4c24-4ef5-a0ee-eb4cebbb86f3&agi=stubhub&agut=0b400622-7024-45e2-97c1-90e53318fd7a",
+        "isSelected": false,
+        "searchGroupResultDetails": {
+          "imageUrl": "https://img.vggcdn.net/img/v/v3/150066087/400x600.jpeg?v=1",
+          "eventDateTimeFormatted": {
+            "unixTimestamp": -62135596800000,
+            "day": "1",
+            "shortDate": "January 1",
+            "monthFull": "January",
+            "monthShort": "Jan",
+            "year": "1",
+            "time": "12:00 AM"
+          },
+          "entityType": 3
+        },
+        "numberRelationships": 9
+      }
+    ]
+  },
+  "privacyPolicyMessage": {
+    "message": "By signing up, you acknowledge and accept our <a href=\"/secure/help/privacy\" target=\"_blank\">privacy policy</a> and consent to receiving emails.",
+    "hasValue": true,
+    "featureTrackingKey": "78470674-5dda-4334-bc34-b1a8c79fc5ff"
+  },
+  "cookiePolicyMessage": {
+    "message": "This site uses cookies to provide you with a great user experience. To find out more, read our <a href=\"/help/cookies\" target=\"_blank\">cookie policy</a>.",
+    "hasValue": true,
+    "featureTrackingKey": "d9fbe51f-0162-425f-b17b-d49224cb92cb"
+  },
+  "sellSearch": false,
+  "appName": "viagogo-find",
+  "sortOptions": [
+    3,
+    0
+  ],
+  "searchGuid": "31f31698-ab43-4de0-a415-eff2d31121b7",
+  "auth": "XEJKVVxDRVRbQ0lUV007MBlNOCwINwE8PkdKUSwQBBweTSIgK0weED0\\u002BMFZeNCQTKDAlJi4AGwJQ",
+  "isExploreMode": false
+}

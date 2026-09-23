@@ -1,0 +1,75 @@
+"eventGrids": {
+    "0": {
+        "items": [
+            {
+                "eventId": 161357013,
+                "queryId": "a23a0977-60ca-4313-8510-1a460ba16b0f",
+                "invocationId": "3ae1fe29-4a10-46fc-9157-a40beb742d4b",
+                "userToken": "0b400622-7024-45e2-97c1-90e53318fd7a",
+                "indexName": "stubhub",
+                "name": "Muse",
+                "url": "https://www.stubhub.com/muse-nanterre-tickets-11-27-2026/event/161357013/?qid=a23a0977-60ca-4313-8510-1a460ba16b0f&iid=3ae1fe29-4a10-46fc-9157-a40beb742d4b&index=stubhub&ut=0b400622-7024-45e2-97c1-90e53318fd7a",
+                "dayOfWeek": "Fri",
+                "formattedDate": "Nov 27",
+                "formattedTime": "7:00 PM",
+                "formattedDateWithoutYear": "Nov 27",
+                "formattedDateWithDayOfWeek": "Friday, November 27",
+                "isTbd": false,
+                "isDateConfirmed": true,
+                "isTimeConfirmed": true,
+                "eventState": 1,
+                "venueId": 28086,
+                "venueName": "Plenitude Arena (formerly Paris La Defense Arena)",
+                "allowPublicPurchase": true,
+                "formattedVenueLocation": "NANTERRE, France",
+                "countryCode": "FR",
+                "userDistanceFromVenue": "2974872.9276",
+                "formattedDistanceInMiles": "",
+                "formattedRescheduledFromDate": "",
+                "notificationSignupLinkMessage": {
+                    "message": "Join the list",
+                    "disclaimer": "Sign up to stay in the know and be notified when there are new tickets available for this event.",
+                    "hasValue": true,
+                    "featureTrackingKey": ""
+                },
+                "notificationSignupModalMessage": {
+                    "message": "Sign up to be informed whenever new Muse tickets become available",
+                    "hasValue": true,
+                    "featureTrackingKey": "e3e87858-5eef-4d8c-9e51-73aa7e179bde"
+                },
+                "hasActiveListings": true,
+                "fastSellingEventMessage": {
+                    "message": "Selling fast",
+                    "disclaimer": "Top 10% of fastest-selling Muse events on our site based on daily sales in the past 7 days",
+                    "hasValue": true,
+                    "featureTrackingKey": "5e1b3d03-c118-465f-b9eb-7e7af50e9289",
+                    "isSpecificToGrid": false
+                },
+                "venueCity": "NANTERRE",
+                "soldOutMessage": {
+                    "hasValue": false
+                },
+                "eventAvailabilityState": 0,
+                "isFavorite": false,
+                "aggregateFavorites": 0,
+                "isParkingEvent": false,
+                "onSaleDateTimeData": {
+                    "onSaleDateTime": "2026-06-17T08:00:00.0000000Z",
+                    "formattedDate": "Jun 17",
+                    "formattedTime": "10:00AM",
+                    "isOnSaleToday": false
+                },
+                "isRefetchedGlobalEvent": false,
+                "countryName": "France",
+                "eventMetadata": {
+                    "common": {
+                        "venueTimeZoneOffset": "3600000",
+                        "eventStartDateTime": 1795802400000
+                    }
+                },
+                "isUnderHundred": false,
+                "isMultidayEvent": false
+            }
+        ]
+    }
+}
