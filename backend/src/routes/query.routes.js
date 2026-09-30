@@ -28,6 +28,7 @@ import {
   calculateProfitLoss,
 } from "../primary/utils/enrichQueryResponse.js";
 import { parseExpireDate, isDateExpired } from "../shared/dateUtils.js";
+import { fetchTicketmasterEvents } from "../primary/search/ticketmasterSearch.js";
 
 const router = express.Router();
 
@@ -972,6 +973,31 @@ router.post("/auto-expire", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("[auto-expire] Error:", err.message);
     res.status(500).json({ error: "Dahili sunucu hatası" });
+  }
+});
+
+// ── Ticketmaster Event Search Endpoint ────
+router.get("/search-events", async (req, res) => {
+  try {
+    const query = (req.query.query || req.query.q || "").trim();
+    const page = Math.max(1, parseInt(req.query.page || "1", 10));
+    const dateFrom = req.query.dateFrom || null;
+    const dateTo = req.query.dateTo || null;
+    const domain = req.query.domain || "co.uk";
+
+    if (!query) {
+      return res.status(400).json({ error: "query parametresi zorunludur" });
+    }
+
+    const result = await fetchTicketmasterEvents(query, page, {
+      dateFrom,
+      dateTo,
+      preferredDomain: domain,
+    });
+    res.json(result);
+  } catch (err) {
+    console.error("[ticketmaster/search-events] Error:", err.message);
+    res.status(502).json({ error: "Ticketmaster etkinlik araması başarısız oldu: " + err.message });
   }
 });
 

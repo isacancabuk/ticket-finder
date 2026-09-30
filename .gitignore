@@ -32,3 +32,5 @@ backend/vivid-session.json
 backend/ticombo-session.json
 backend/viagogo-session.json
 
+# Documentation
+docs/
