@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import AppLayout from "./Shared/AppLayout";
 import { PrimaryLayout } from "./Primary/PrimaryLayout";
 import SecondaryLayout from "./Secondary/SecondaryLayout";
+import PricingPage from "./Pricing/PricingPage";
 import { apiFetch } from "./api";
 
 // Loader: fetch all queries from backend
@@ -127,6 +128,10 @@ const router = createBrowserRouter([
       {
         path: "/secondary",
         element: <SecondaryLayout />,
+      },
+      {
+        path: "/pricing",
+        element: <PricingPage />,
       },
     ],
   },

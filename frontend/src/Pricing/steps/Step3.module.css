@@ -1,0 +1,436 @@
+/* Adım 3 — Platform eşleştirme kartları (renkler .modal --accent değişkenlerinden) */
+
+/* ── Özet & kaynak ── */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.summaryMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.summaryTitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.summaryMeta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.refreshBtn:not(:disabled):hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.refreshBtn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.sourceRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  min-width: 0;
+}
+
+.sourceLabel {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sourceUrl {
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sourceUrl:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: -8px;
+}
+
+/* ── Kartlar ── */
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  /* Opak yüzey: Input'un yukarı kayan etiketi kartla aynı renkte olsun */
+  --card-surface: color-mix(in srgb, #ffffff 45%, var(--bg-modal));
+  --bg-input-label: var(--card-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-card);
+  border-left: 3px solid var(--border-card);
+  background: var(--card-surface);
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+:root[data-theme="dark"] .card {
+  --card-surface: color-mix(in srgb, #18181b 45%, var(--bg-modal));
+}
+
+.cardEnabled {
+  border-left-color: var(--accent);
+}
+
+.cardDisabled .cardBody,
+.cardDisabled .platformName {
+  opacity: 0.6;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.platformName {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.kind {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pillLoading {
+  background: var(--badge-bg-default);
+  color: var(--text-muted);
+}
+
+.pillFound {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.pillManual {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pillMissing {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--text-secondary);
+}
+
+.pillError {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--text-danger);
+}
+
+:root[data-theme="dark"] .pillFound {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+/* Dahil Et anahtarı */
+.toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggleTrack {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--border-input);
+  transition: background 0.15s ease;
+}
+
+.toggleTrack::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.toggle input:checked + .toggleTrack {
+  background: var(--accent);
+}
+
+.toggle input:checked + .toggleTrack::after {
+  transform: translateX(14px);
+}
+
+.toggle input:focus-visible + .toggleTrack {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toggle input:disabled + .toggleTrack {
+  opacity: 0.5;
+}
+
+/* ── Kart gövdesi ── */
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.matchInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.matchName {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.matchMeta {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.dateWarn {
+  color: var(--text-warning);
+  font-weight: 600;
+}
+
+/* Açılır liste (SelectField) */
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px; /* altındaki URL input'unun yüzen etiketi için nefes payı */
+}
+
+.selectLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 46px;
+  padding: 0 42px 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-input);
+  background: var(--bg-modal);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  text-overflow: ellipsis;
+}
+
+.select:hover {
+  border-color: var(--accent);
+}
+
+.select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.selectChevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.selectWrap:hover .selectChevron {
+  color: var(--accent);
+}
+
+.hint,
+.hintError {
+  font-size: 12.5px;
+  margin-top: -8px;
+}
+
+.hint {
+  color: var(--text-muted);
+}
+
+.hintError {
+  color: var(--text-danger);
+}
+
+.loadingRow,
+.errorRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.errorRow {
+  justify-content: space-between;
+  color: var(--text-danger);
+}
+
+.linkBtn {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-input);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── FR seans seçici ── */
+.seanceBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--accent);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.seanceBox:has(> .spinner) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.seanceTitle {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.seanceError {
+  border-color: var(--text-danger);
+  color: var(--text-danger);
+}
+
+.seanceFallback {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 767px) {
+  .cardHeader {
+    flex-wrap: wrap;
+  }
+
+  .kind {
+    display: none;
+  }
+
+  .sourceRow {
+    flex-wrap: wrap;
+  }
+}

@@ -6,6 +6,7 @@ import LogoLight from "../assets/LogoLight.png";
 import LogoDark from "../assets/LogoDark.png";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
+import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
 import styles from "./Sidebar.module.css";
 
 export default function Sidebar() {
@@ -21,7 +22,8 @@ export default function Sidebar() {
   const [loading, setLoading] = useState(false);
 
   const isSecondary = location.pathname.startsWith("/secondary");
-  const isPrimary = !isSecondary;
+  const isPricing = location.pathname.startsWith("/pricing");
+  const isPrimary = !isSecondary && !isPricing;
 
   const logoSrc = theme === "dark" ? LogoLight : LogoDark;
 
@@ -91,6 +93,22 @@ export default function Sidebar() {
             />
           </div>
           <span className={styles.navLabel}>Secondary</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/pricing")}
+          className={`${styles.navItem} ${isPricing ? `${styles.navItemActive} ${styles.navItemPricingActive}` : ""}`}
+          id="nav-btn-pricing"
+        >
+          <div className={styles.navIconWrapper}>
+            <img
+              src={PricingMenuLogo}
+              alt="İlan Fiyatlandırma"
+              className={styles.navIcon}
+            />
+          </div>
+          <span className={styles.navLabel}>İlan Fiyatlandırma</span>
         </button>
       </nav>
 

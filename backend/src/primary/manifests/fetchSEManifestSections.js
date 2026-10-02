@@ -1,6 +1,7 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
+import { getWithRetry, annotateLevelEnriched, fallbackOnlyResult } from "./euManifestHelpers.js";
 
 const TM_SE_COOKIE = process.env.TM_SE_COOKIE || "";
 
@@ -85,10 +86,8 @@ export async function fetchSEManifestSections({ eventId, domain = "se" }) {
   const url = `https://availability.ticketmaster.${domain}/api/v2/TM_SE/manifest/${eventId}`;
 
   try {
-    const res = await axios.get(url, {
-      headers: headersSE,
-      timeout: 10000,
-    });
+    // Bot koruması (403) / geçici hatalarda bir kez daha dener
+    const res = await getWithRetry(url, headersSE);
 
     const data = res.data;
 
@@ -169,10 +168,14 @@ export async function fetchSEManifestSections({ eventId, domain = "se" }) {
       }
     }
 
-    const sorted = sortManifestSections(enrichedSections);
+    const sorted = sortManifestSections(annotateLevelEnriched(enrichedSections, levels));
 
     return { success: true, sections: sorted };
   } catch (err) {
+    // Birincil manifest erişilemedi → cookie'siz pubapi fallback ile devam et
+    const fallbackOnly = await fallbackOnlyResult("SE", eventId, "se-manifest", err, sortManifestSections);
+    if (fallbackOnly) return fallbackOnly;
+
     const normalized = normalizeError(err);
     return {
       success: false,

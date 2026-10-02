@@ -18,13 +18,23 @@ function countryCodeToFlag(cc) {
     : "🏳️";
 }
 
+/** Entity type → events endpoint filter parameter */
+const ENTITY_EVENT_PARAM = {
+  artist: "artistIds",
+  team: "teamIds",
+};
+
+const NON_FOOTBALL_TEAM_RE = /\b(basket\w*|baloncesto|handball|balonmano|volley\w*|women|femenino|frauen|feminine|ladies)\b/i;
+
 /* ======================================================================
  * Step 1 — Search Artist / Entity
  * ====================================================================== */
 async function ticomboSuggestSearch(query) {
+  // No type filter: `type=artist` returns unrelated popular artists for team names
+  // (e.g. "Bayern" → Oasis). Football clubs are `team` entities.
   const url = `${TICOMBO_BASE}/prod/discovery/search/entities?keyword=${encodeURIComponent(
     query
-  )}&action=explore&type=artist&page=1&limit=15`;
+  )}&action=explore&page=1&limit=15`;
 
   const headers = getTicomboHeaders();
   const res = await fetch(url, { method: "GET", headers });
@@ -37,29 +47,34 @@ async function ticomboSuggestSearch(query) {
   }
 
   const data = await res.json();
-  const artist = data.payload?.results?.[0];
+  const candidates = (data.payload?.results || []).filter((r) => ENTITY_EVENT_PARAM[r.type]);
+  // "Real Madrid" → prefer the football club over "Real Madrid Baloncesto" / "... Women",
+  // unless the user explicitly searched for one of those
+  const isSideTeam = (name) => NON_FOOTBALL_TEAM_RE.test(name || "") && !NON_FOOTBALL_TEAM_RE.test(query);
+  const entity = candidates.find((r) => !isSideTeam(r.name)) || candidates[0];
 
-  if (!artist) {
+  if (!entity) {
     return null;
   }
 
   return {
-    entityId: artist.entityId || artist.id,
-    artistName: artist.name,
+    entityId: entity.entityId || entity.id,
+    entityParam: ENTITY_EVENT_PARAM[entity.type],
+    artistName: entity.name,
   };
 }
 
 /* ======================================================================
  * Step 2 — Fetch Events API
  * ====================================================================== */
-async function ticomboEvents(entityId, dateFrom = null, dateTo = null) {
-  let url = `${TICOMBO_BASE}/prod/discovery/search/events?lean=list&artistIds=${entityId}&allInPricing=true&page=1&limit=120&sort=upcoming`;
+async function ticomboEvents(entityId, entityParam = "artistIds", dateFrom = null, dateTo = null) {
+  let url = `${TICOMBO_BASE}/prod/discovery/search/events?lean=list&${entityParam}=${entityId}&allInPricing=true&page=1&limit=120&sort=upcoming`;
 
   if (dateFrom && dateTo) {
     try {
       const localStartDate = new Date(`${dateFrom.slice(0, 10)}T00:00:00.000Z`).getTime();
       const localEndDate = new Date(`${dateTo.slice(0, 10)}T23:59:59.059Z`).getTime();
-      url = `${TICOMBO_BASE}/prod/discovery/search/events?keyword=&lean=list&artistIds=${entityId}&localStartDate=${localStartDate}&localEndDate=${localEndDate}&allInPricing=true&page=1&limit=120&sort=upcoming`;
+      url = `${TICOMBO_BASE}/prod/discovery/search/events?keyword=&lean=list&${entityParam}=${entityId}&localStartDate=${localStartDate}&localEndDate=${localEndDate}&allInPricing=true&page=1&limit=120&sort=upcoming`;
     } catch {
       // Fallback to standard URL without timestamp parameters if date parsing fails
     }
@@ -124,20 +139,20 @@ function normalizeEvent(item) {
   let dayOfWeek = "";
   let time = "TBA";
 
+  // date.start is venue-local wall time with a "Z" suffix (date.from is the real UTC),
+  // so read its components as UTC to avoid shifting by the server's timezone.
   const dateRaw = item.date?.start || item.date?.from;
+  let eventDate = "";
   if (dateRaw) {
-    try {
-      const d = new Date(dateRaw);
-      if (!isNaN(d.getTime())) {
-        month = d.toLocaleString("en", { month: "short" }).toUpperCase();
-        day = String(d.getDate());
-        dayOfWeek = d.toLocaleString("en", { weekday: "short" });
-        if (!item.date?.tbdTime) {
-          time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-        }
+    const d = new Date(dateRaw);
+    if (!isNaN(d.getTime())) {
+      eventDate = d.toISOString().slice(0, 10);
+      month = d.toLocaleString("en", { month: "short", timeZone: "UTC" }).toUpperCase();
+      day = String(d.getUTCDate());
+      dayOfWeek = d.toLocaleString("en", { weekday: "short", timeZone: "UTC" });
+      if (!item.date?.tbdTime) {
+        time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
       }
-    } catch {
-      // Use fallback
     }
   }
 
@@ -176,6 +191,7 @@ function normalizeEvent(item) {
     eventUrl,
     isTbd: Boolean(item.date?.tbdTime || item.date?.tbdDate),
     countdown: null,
+    eventDate,
   };
 }
 
@@ -199,7 +215,7 @@ export async function fetchTicomboEvents(query, page = 1, options = {}) {
     };
   }
 
-  const items = await ticomboEvents(artistInfo.entityId, dateFrom, dateTo);
+  const items = await ticomboEvents(artistInfo.entityId, artistInfo.entityParam, dateFrom, dateTo);
 
   const totalCount = items.length;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);

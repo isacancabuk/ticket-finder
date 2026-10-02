@@ -82,14 +82,23 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
     const seen = new Set();
     const sections = [];
 
-    const addSection = (rawName) => {
+    // ticketClassId → category name (e.g. 265 → "Lower Tier"); GeoJSON ids are "{ticketClassId}_{sectionId}"
+    const classNameById = new Map();
+    for (const tc of indexData?.ticketClasses || []) {
+      const id = tc?.ticketClassId ?? tc?.id;
+      if (id != null && tc?.name) classNameById.set(String(id), tc.name.trim());
+    }
+
+    // `category` / `isCategory` are extra hints for the listing-pricing wizard;
+    // the Secondary SectionPicker only uses code + name.
+    const addSection = (rawName, extra = {}) => {
       if (!rawName || typeof rawName !== "string") return;
       const name = rawName.trim();
       if (!name) return;
       const key = name.toUpperCase();
       if (seen.has(key)) return;
       seen.add(key);
-      sections.push({ code: name, name });
+      sections.push({ code: name, name, ...extra });
     };
 
     // 1. Extract ALL venue sections from stadium map (geoJsonUrl)
@@ -101,13 +110,22 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
         });
         if (geoRes.ok) {
           const geoJson = await geoRes.json();
+          const zoneFeatures = geoJson.sources?.zone_text?.features || [];
+          // Zones without a ticketClass entry (no listings yet) still carry a readable label
+          for (const f of zoneFeatures) {
+            const id = f.properties?.id != null ? String(f.properties.id) : null;
+            const text = (f.properties?.text || "").trim();
+            if (id && text && !classNameById.has(id)) classNameById.set(id, text);
+          }
           const secFeatures = geoJson.sources?.section_text?.features || [];
           for (const f of secFeatures) {
-            addSection(f.properties?.text);
+            const classId = String(f.properties?.id || "").split("_")[0];
+            addSection(f.properties?.text, { category: classNameById.get(classId) || null });
           }
-          const zoneFeatures = geoJson.sources?.zone_text?.features || [];
           for (const f of zoneFeatures) {
-            addSection(f.properties?.text);
+            const id = f.properties?.id != null ? String(f.properties.id) : null;
+            const category = (id && classNameById.get(id)) || f.properties?.text;
+            addSection(f.properties?.text, { category, isCategory: true });
           }
         }
       } catch (err) {
@@ -138,7 +156,7 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
     const ticketClasses = indexData?.ticketClasses || [];
     if (Array.isArray(ticketClasses)) {
       for (const tc of ticketClasses) {
-        addSection(tc.name);
+        addSection(tc.name, { category: tc.name, isCategory: true });
       }
     }
 
@@ -153,10 +171,11 @@ export async function fetchViagogoManifestSections({ eventUrl }) {
     const items = indexData?.grid?.items || indexData?.items || [];
     if (Array.isArray(items)) {
       for (const item of items) {
-        addSection(item.section);
-        addSection(item.rawSectionName);
-        addSection(item.sectionName);
-        addSection(item.ticketClassName);
+        const category = item.ticketClassName || null;
+        addSection(item.section, { category });
+        addSection(item.rawSectionName, { category });
+        addSection(item.sectionName, { category });
+        addSection(item.ticketClassName, { category, isCategory: true });
       }
     }
 

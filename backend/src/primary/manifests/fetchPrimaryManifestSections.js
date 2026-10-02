@@ -1,0 +1,74 @@
+import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
+import { fetchBEManifestSections } from "./fetchBEManifestSections.js";
+import { fetchCHManifestSections } from "./fetchCHManifestSections.js";
+import { fetchDEManifestSections } from "./fetchDEManifestSections.js";
+import { fetchESManifestSections } from "./fetchESManifestSections.js";
+import { fetchFIFAManifestSections } from "./fetchFIFAManifestSections.js";
+import { fetchMXManifestSections } from "./fetchMXManifestSections.js";
+import { fetchNLManifestSections } from "./fetchNLManifestSections.js";
+import { fetchPLManifestSections } from "./fetchPLManifestSections.js";
+import { fetchSEManifestSections } from "./fetchSEManifestSections.js";
+import { fetchUKManifestSections } from "./fetchUKManifestSections.js";
+import { fetchFRManifestSections } from "./fetchFRManifestSections.js";
+import { fetchITManifestSections } from "./fetchITManifestSections.js";
+import { fetchTicketOneManifestSections } from "./fetchTicketOneManifestSections.js";
+import { fetchANDREManifestSections } from "./fetchANDREManifestSections.js";
+import { fetchHUManifestSections } from "./fetchHUManifestSections.js";
+import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js";
+import { fetchStDefranceManifestSections } from "./fetchStDefranceManifestSections.js";
+
+const SUPPORTED_DOMAINS = [
+  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR",
+  "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE",
+];
+
+/**
+ * Primary event URL → domain-specific manifest service.
+ * Shared by GET /api/queries/manifest-sections and the listing-pricing wizard.
+ *
+ * @param {object} opts
+ * @param {string} opts.url - Primary event URL (Ticketmaster, FIFA, TicketOne, ...)
+ * @param {string} [opts.seanceId] - Ticketmaster FR séance id
+ * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string}>, error?: string, status?: number}>}
+ *   `status` is set for client errors (400) so routes can map it directly.
+ */
+export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
+  let parsed;
+  try {
+    parsed = parseTicketmasterUrl(url);
+  } catch (err) {
+    return { success: false, status: 400, error: err.message };
+  }
+
+  if (!SUPPORTED_DOMAINS.includes(parsed.domain) && parsed.site !== "TICKETONE") {
+    return {
+      success: false,
+      status: 400,
+      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+    };
+  }
+
+  const { domain, site, eventId } = parsed;
+
+  if (domain === "DE") return fetchDEManifestSections({ eventId, domain: "de" });
+  if (domain === "ES") return fetchESManifestSections({ eventId, domain: "es" });
+  if (domain === "UK") return fetchUKManifestSections({ eventId });
+  if (domain === "NL") return fetchNLManifestSections({ eventId, domain: "nl" });
+  if (domain === "PL") return fetchPLManifestSections({ eventId, domain: "pl" });
+  if (domain === "BE") return fetchBEManifestSections({ eventId, domain: "be" });
+  if (domain === "SE") return fetchSEManifestSections({ eventId, domain: "se" });
+  if (domain === "CH") return fetchCHManifestSections({ eventId, domain: "ch" });
+  if (domain === "MX") return fetchMXManifestSections({ eventId });
+  if (domain === "FR") return fetchFRManifestSections({ eventId, seanceId, eventUrl: url });
+  if (domain === "FIFA" || domain === "FIFA_SHOP") {
+    return fetchFIFAManifestSections({ eventId, variant: parsed.variant || "resale" });
+  }
+  if (domain === "IT" && site === "FANSALE") return fetchFansaleManifestSections({ eventId, eventUrl: url });
+  if (domain === "IT" && site === "TICKETONE") return fetchTicketOneManifestSections({ eventId, eventUrl: url });
+  if (domain === "IT") return fetchITManifestSections({ eventId, eventUrl: url });
+  if (domain === "ANDRE") return fetchANDREManifestSections({ eventId });
+  if (domain === "HU") return fetchHUManifestSections({ eventId });
+  if (domain === "STDEFRANCE") return fetchStDefranceManifestSections({ eventId });
+
+  return { success: false, status: 400, error: `Desteklenmeyen domain: ${domain}` };
+}

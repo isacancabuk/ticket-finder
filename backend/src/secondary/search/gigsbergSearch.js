@@ -265,6 +265,9 @@ function normalizeEvent(item) {
     eventUrl: item.url ? `${GIGSBERG_BASE}${item.url}` : null,
     isTbd: false,
     countdown: null,
+    eventDate: /^\d{2}\/\d{2}\/\d{4}$/.test(item.eventDate || "")
+      ? item.eventDate.split("/").reverse().join("-")
+      : "",
   };
 }
 

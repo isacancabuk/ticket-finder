@@ -1,0 +1,450 @@
+/* Wizard adım içerikleri — renkler ListingWizardModal .modal üzerindeki --accent değişkenlerinden gelir */
+
+.stepRoot {
+  --bg-input-label: var(--bg-modal);
+  --control-h: 53.6px; /* Shared/Input yüksekliği (onay kartındaki tarih alanı buna hizalanır) */
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stepIntro {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Shared/Input'un mavi aktif kenarlığını bu modalda turuncu yapar */
+.stepRoot .accentInput input:is(:focus, :not(:placeholder-shown)) {
+  border-color: var(--accent);
+}
+
+/* ═══════════════ Adım 1: Etkinlik tipi kartları ═══════════════ */
+.typeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.typeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 220px;
+  padding: 32px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.typeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 1px solid var(--border-card);
+  background: var(--bg-modal);
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.typeTitle {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.typeCard:hover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
+}
+
+.typeCard:hover .typeIcon {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.typeCardSelected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.typeCardSelected .typeIcon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ═══════════════ Adım 2: Arama çubuğu ═══════════════ */
+/* align-items: stretch → kaynak kutusu ve butonlar input ile aynı yükseklikte */
+.searchBar {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sourceBox,
+.dateBtn,
+.searchBtn {
+  box-sizing: border-box;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sourceBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 12px;
+  border: 2px solid var(--border-input);
+  color: var(--text-primary);
+}
+
+.sourceBoxLogo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 220px;
+}
+
+.dateBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 148px;
+  padding: 0 14px;
+  border: 2px solid var(--border-input);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.dateBtn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.dateBtnActive {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dateBtnClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.dateBtnClear:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: var(--text-danger);
+}
+
+.searchBtn {
+  min-width: 96px;
+  padding: 0 24px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.searchBtn:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.searchBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ═══════════════ Adım 2: Sonuçlar ═══════════════ */
+.hint {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-card);
+  border-radius: 12px;
+}
+
+.errorText {
+  color: var(--text-danger);
+}
+
+.resultsHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: -6px;
+}
+
+.resultsTitle {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.resultsCount {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* Tarih rozetindeki gün şeridi — Secondary'de yeşil, bu modalda açık turuncu */
+.stepRoot .dayBadge {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+:root[data-theme="dark"] .stepRoot .dayBadge {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.pageInfo {
+  min-width: 64px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ═══════════════ Adım 2: Onay kartı ═══════════════ */
+.confirmCard {
+  /* Opak yüzey: floating label arka planı ve input zemini kartla aynı renkte olsun */
+  --card-surface: color-mix(in srgb, var(--accent) 10%, var(--bg-modal));
+  --bg-input-label: var(--card-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1.5px solid var(--accent);
+  background: var(--card-surface);
+}
+
+.confirmHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.confirmHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.confirmKicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.confirmHint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.confirmActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.linkBtn,
+.clearBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.linkBtn {
+  border: 1.5px solid var(--accent);
+  background: var(--bg-modal);
+  color: var(--accent);
+  padding-left: 8px;
+}
+
+.linkBtn:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.linkBtnLogo {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.clearBtn {
+  border: 1.5px solid rgba(239, 68, 68, 0.5);
+  color: var(--text-danger);
+  background: transparent;
+}
+
+.clearBtn:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.confirmFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 14px;
+}
+
+.confirmFields input {
+  background-color: transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Tarih alanı — Shared/Input görünümünde, tıklanınca SingleDatePopover açar */
+.dateField {
+  position: relative;
+}
+
+.dateFieldBtn {
+  width: 100%;
+  height: var(--control-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0.8em;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.dateFieldBtn svg {
+  color: var(--text-muted);
+}
+
+.dateFieldBtn:hover svg,
+.dateFieldBtnOpen svg {
+  color: var(--accent);
+}
+
+.dateFieldBtnOpen {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.dateFieldLabel {
+  position: absolute;
+  top: 0;
+  left: 1.3em;
+  transform: translateY(-50%) scale(0.83);
+  transform-origin: left center;
+  padding: 0 4px;
+  background: var(--bg-input-label);
+  color: var(--text-app);
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.factGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.fact dt {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fact dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* ═══════════════ Mobil ═══════════════ */
+@media (max-width: 767px) {
+  .typeGrid {
+    gap: 12px;
+  }
+
+  .typeCard {
+    min-height: 160px;
+    padding: 24px 12px;
+  }
+
+  .searchInput {
+    min-width: 100%;
+    order: 1;
+  }
+
+  .sourceBox {
+    order: 0;
+  }
+
+  .dateBtn {
+    order: 2;
+    flex: 1;
+  }
+
+  .searchBtn {
+    order: 3;
+    flex: 1;
+  }
+
+  .confirmFields {
+    grid-template-columns: 1fr;
+  }
+}

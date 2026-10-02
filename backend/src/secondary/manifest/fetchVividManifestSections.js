@@ -100,6 +100,8 @@ function buildSectionsFromVividListings(data) {
       sectionList.push({
         code: gName,
         name: gName,
+        category: gName,
+        isCategory: true,
       });
     }
   });
@@ -115,6 +117,7 @@ function buildSectionsFromVividListings(data) {
       sectionList.push({
         code: sName,
         name: sName,
+        category: groupMap.get(String(s.g)) || null,
       });
     }
   });

@@ -1,0 +1,442 @@
+/* Adım 5 (fiyat & açıklama) ve Adım 6 (broker) — renkler .modal --accent değişkenlerinden */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--border-input);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease;
+}
+
+.textarea:focus {
+  border-color: var(--accent);
+}
+
+/* ── Fiyat tablosu ── 2'li sütun turuncu, 4'lü sütun mavi tonlu */
+.priceTable {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.priceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px 220px;
+  align-items: stretch;
+  border-top: 1px solid var(--border-card);
+}
+
+.priceRow:first-child {
+  border-top: none;
+}
+
+.priceCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+.dualCol {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.quadCol {
+  background: color-mix(in srgb, var(--quad) 6%, transparent);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--quad) 20%, transparent);
+}
+
+.priceHead {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--bg-tab-container);
+}
+
+.priceHead .priceCell {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.priceHead .dualCol {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.priceHead .quadCol {
+  background: var(--quad-soft);
+  color: var(--quad);
+}
+
+.categoryName {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mobileColLabel {
+  display: none;
+}
+
+.priceInputWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-radius: 10px;
+  border: 2px solid var(--border-input);
+  background: var(--bg-modal);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dualCol .priceInputWrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.quadCol .priceInputWrap:focus-within {
+  border-color: var(--quad);
+  box-shadow: 0 0 0 3px var(--quad-soft);
+}
+
+.priceInvalid,
+.dualCol .priceInvalid:focus-within,
+.quadCol .priceInvalid:focus-within {
+  border-color: var(--text-danger);
+}
+
+.priceInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+  outline: none;
+}
+
+.currency {
+  padding: 0 14px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.dualCol .currency {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.quadCol .currency {
+  background: var(--quad-soft);
+  color: var(--quad);
+}
+
+/* ── Broker kartları ── */
+.brokerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.brokerCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-card);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.brokerCard:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.brokerCard:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.brokerCardSelected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.brokerAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--border-card);
+  background: var(--bg-modal);
+  color: var(--text-secondary);
+  font-size: 22px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.brokerCardSelected .brokerAvatar {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.brokerName {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── Özet ── */
+.summary {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.summaryHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-left: 3px solid var(--accent);
+}
+
+.summaryHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.summaryEyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.summaryTitle {
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.summaryMeta {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.summaryPlatforms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 50%;
+}
+
+.summaryPlatform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-modal);
+}
+
+.summaryPlatform img {
+  max-width: 22px;
+  max-height: 22px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+/* Ticketmaster yatay bir yazı logosu — kutuyu daha geniş kullanır */
+.summaryPlatform img[src*="TicketMaster"] {
+  max-width: 28px;
+  border-radius: 0;
+}
+
+.summaryNote {
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-card);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.summaryTable {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-card);
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 150px;
+  border-top: 1px solid var(--border-card);
+}
+
+.summaryRow:first-child {
+  border-top: none;
+}
+
+.summaryRow > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 11px 20px;
+}
+
+.summaryRow > span:not(:first-child) {
+  justify-content: flex-end;
+}
+
+.summaryRowHead {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--bg-tab-container);
+}
+
+.summaryRowHead .dualCol {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.summaryRowHead .quadCol {
+  background: var(--quad-soft);
+  color: var(--quad);
+}
+
+.summaryCat {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.summaryPrice {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.errorBox {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--text-danger);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .priceRow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .priceRow .categoryName {
+    grid-column: 1 / -1;
+    padding-bottom: 4px;
+  }
+
+  .priceHead {
+    display: none;
+  }
+
+  .mobileColLabel {
+    display: inline;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .dualCol .mobileColLabel {
+    color: var(--accent);
+  }
+
+  .quadCol .mobileColLabel {
+    color: var(--quad);
+  }
+
+  .priceCell {
+    padding: 10px 12px;
+  }
+
+  .brokerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summaryHead {
+    flex-direction: column;
+  }
+
+  .summaryPlatforms {
+    justify-content: flex-start;
+    max-width: none;
+  }
+
+  .summaryRow {
+    grid-template-columns: minmax(0, 1fr) 96px 96px;
+  }
+
+  .summaryRow > span {
+    padding: 10px 12px;
+  }
+}

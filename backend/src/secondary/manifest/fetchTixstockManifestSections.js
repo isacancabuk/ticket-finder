@@ -70,7 +70,7 @@ export async function fetchTixstockManifestSections({ eventId, eventUrl, mapUrl 
           const name = (cat.name || cat.category_name || "").trim();
           if (name && !sectionsSet.has(name.toUpperCase())) {
             sectionsSet.add(name.toUpperCase());
-            rawSectionsList.push({ code: name, name });
+            rawSectionsList.push({ code: name, name, category: name, isCategory: true });
           }
         }
       }
@@ -79,9 +79,11 @@ export async function fetchTixstockManifestSections({ eventId, eventUrl, mapUrl 
       if (Array.isArray(metaStats?.sections)) {
         for (const sec of metaStats.sections) {
           const name = (sec.name || "").trim();
+          const category = (sec.category_name || "").trim() || null;
           if (name && !sectionsSet.has(name.toUpperCase())) {
             sectionsSet.add(name.toUpperCase());
-            rawSectionsList.push({ code: name, name });
+            // SVG blocks below carry no category; the wizard matches them by block number
+            rawSectionsList.push({ code: name, name, category });
           }
         }
       }

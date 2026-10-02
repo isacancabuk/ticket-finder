@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
+import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
 import styles from "./MobileMenuSheet.module.css";
 
 const MENU_ITEMS = [
@@ -21,14 +22,25 @@ const MENU_ITEMS = [
     icon: SecondaryMenuLogo,
     themeColor: "#65a30d",
   },
+  {
+    id: "pricing",
+    path: "/pricing",
+    title: "İlan Fiyatlandırma",
+    subtitle: "İlan Fiyat & Arbitraj Takip",
+    icon: PricingMenuLogo,
+    themeColor: "#d97706",
+  },
 ];
 
 export default function MobileMenuSheet({ isOpen, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isSecondary = location.pathname.startsWith("/secondary");
-  const activeId = isSecondary ? "secondary" : "primary";
+  const activeId = location.pathname.startsWith("/secondary")
+    ? "secondary"
+    : location.pathname.startsWith("/pricing")
+      ? "pricing"
+      : "primary";
 
   // Close on Escape key
   useEffect(() => {

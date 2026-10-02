@@ -83,11 +83,12 @@ function normalizeEvent(hit) {
     try {
       const d = new Date(hit.event_date_local * 1000);
       if (!isNaN(d.getTime())) {
-        isoDate = d.toISOString();
-        month = d.toLocaleString("en", { month: "short" }).toUpperCase();
-        day = String(d.getDate());
-        dayOfWeek = d.toLocaleString("en", { weekday: "short" });
-        time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        // event_date_local encodes venue-local wall time as epoch → read as UTC
+        isoDate = d.toISOString().slice(0, 10);
+        month = d.toLocaleString("en", { month: "short", timeZone: "UTC" }).toUpperCase();
+        day = String(d.getUTCDate());
+        dayOfWeek = d.toLocaleString("en", { weekday: "short", timeZone: "UTC" });
+        time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
       }
     } catch {}
   }

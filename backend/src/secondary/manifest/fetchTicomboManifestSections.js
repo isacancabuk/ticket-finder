@@ -109,44 +109,57 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
   };
 }
 
+/**
+ * Section registry: code → { name, category, isCategory }.
+ * `category` / `isCategory` are extra hints for the listing-pricing wizard;
+ * the Secondary SectionPicker only uses code + name.
+ */
+function createSectionRegistry() {
+  const map = new Map();
+  return {
+    addCategory(catName) {
+      if (catName && !map.has(catName)) map.set(catName, { name: catName, category: catName, isCategory: true });
+    },
+    addSection(secName, catName, { overwrite = true } = {}) {
+      if (!secName) return;
+      if (catName && secName.toLowerCase() === catName.toLowerCase()) {
+        this.addCategory(catName);
+        return;
+      }
+      if (!overwrite && map.has(secName)) return;
+      const name = catName ? `${catName} › Section ${secName}` : secName;
+      map.set(secName, { name, category: catName || null });
+    },
+    toSortedList() {
+      const rawList = Array.from(map.entries()).map(([code, v]) => ({ code, ...v }));
+      return sortManifestSections(rawList);
+    },
+  };
+}
+
 /** Parse sections directly from listings array */
 function buildSectionsFromListings(listings) {
-  const sectionMap = new Map();
+  const registry = createSectionRegistry();
 
   for (const item of listings) {
     const ticket = item.ticket || {};
     const secName = cleanDuplicateTokens(ticket.section);
     const catName = cleanDuplicateTokens(ticket.category);
 
-    if (secName && catName && secName.toLowerCase() !== catName.toLowerCase()) {
-      sectionMap.set(secName, `${catName} › Section ${secName}`);
-    } else if (secName) {
-      sectionMap.set(secName, secName);
-    } else if (catName) {
-      sectionMap.set(catName, catName);
-    }
+    if (secName) registry.addSection(secName, catName);
+    else registry.addCategory(catName);
 
     if (Array.isArray(ticket.seating)) {
-      for (const s of ticket.seating) {
-        const sSec = cleanDuplicateTokens(s.section);
-        const sCat = cleanDuplicateTokens(s.category);
-        if (sSec && sCat && sSec.toLowerCase() !== sCat.toLowerCase()) {
-          sectionMap.set(sSec, `${sCat} › Section ${sSec}`);
-        } else if (sSec) {
-          sectionMap.set(sSec, sSec);
-        } else if (sCat) {
-          sectionMap.set(sCat, sCat);
-        }
+      for (const st of ticket.seating) {
+        const sSec = cleanDuplicateTokens(st.section);
+        const sCat = cleanDuplicateTokens(st.category);
+        if (sSec) registry.addSection(sSec, sCat);
+        else registry.addCategory(sCat);
       }
     }
   }
 
-  const rawList = Array.from(sectionMap.entries()).map(([code, name]) => ({
-    code,
-    name,
-  }));
-
-  return sortManifestSections(rawList);
+  return registry.toSortedList();
 }
 
 /** Parse JSON payload and format sections/categories */
@@ -156,64 +169,29 @@ function buildSectionsFromTicomboFilters(data) {
   const sections = payload.sections || [];
   const stats = payload.categorySectionStats || [];
 
-  const sectionMap = new Map(); // code -> name
+  const registry = createSectionRegistry();
 
   // 1. Process Category-Section Stats (Hierarchical)
   stats.forEach((catStat) => {
     const catName = cleanDuplicateTokens(catStat.category);
-    if (catName && !sectionMap.has(catName)) {
-      sectionMap.set(catName, catName);
-    }
-
+    registry.addCategory(catName);
     (catStat.sections || []).forEach((secObj) => {
-      const secName = cleanDuplicateTokens(secObj.section);
-      if (secName) {
-        // Avoid duplicate category name as section
-        if (secName.toLowerCase() !== catName.toLowerCase()) {
-          const displayName = catName ? `${catName} › Section ${secName}` : secName;
-          sectionMap.set(secName, displayName);
-        }
-      }
+      registry.addSection(cleanDuplicateTokens(secObj.section), catName);
     });
   });
 
-  // 2. Process Root Sections
+  // 2. Process Root Sections (don't override stats entries)
   sections.forEach((sec) => {
     const rawName = cleanDuplicateTokens(sec.name);
-    const catObj = sec.sectionCategories?.[0];
-    const catName = cleanDuplicateTokens(catObj?.name);
-
-    if (rawName) {
-      if (catName && rawName.toLowerCase() !== catName.toLowerCase()) {
-        const displayName = `${catName} › Section ${rawName}`;
-        if (!sectionMap.has(rawName)) {
-          sectionMap.set(rawName, displayName);
-        }
-      } else if (!sectionMap.has(rawName)) {
-        sectionMap.set(rawName, rawName);
-      }
-    }
+    const catName = cleanDuplicateTokens(sec.sectionCategories?.[0]?.name);
+    registry.addSection(rawName, catName, { overwrite: false });
   });
 
   // 3. Process Root Categories (fallback & additions)
-  categories.forEach((cat) => {
-    const catName = cleanDuplicateTokens(cat.name);
-    if (catName && !sectionMap.has(catName)) {
-      sectionMap.set(catName, catName);
-    }
-  });
-
-  // Build section objects list
-  const rawList = Array.from(sectionMap.entries()).map(([code, name]) => ({
-    code,
-    name,
-  }));
-
-  // Sort sections with classifyManifestSection utility
-  const sorted = sortManifestSections(rawList);
+  categories.forEach((cat) => registry.addCategory(cleanDuplicateTokens(cat.name)));
 
   return {
     success: true,
-    sections: sorted,
+    sections: registry.toSortedList(),
   };
 }

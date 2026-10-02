@@ -4,24 +4,9 @@ import prisma from "../prisma.js";
 import { parseTicketmasterUrl } from "../primary/utils/parseTicketmasterUrl.js";
 import { fetchEventMetadata } from "../primary/utils/fetchEventMetadata.js";
 import { runQuery } from "../primary/services/runQuery.js";
-import { fetchBEManifestSections } from "../primary/manifests/fetchBEManifestSections.js";
-import { fetchCHManifestSections } from "../primary/manifests/fetchCHManifestSections.js";
-import { fetchDEManifestSections } from "../primary/manifests/fetchDEManifestSections.js";
-import { fetchESManifestSections } from "../primary/manifests/fetchESManifestSections.js";
-import { fetchFIFAManifestSections } from "../primary/manifests/fetchFIFAManifestSections.js";
-import { fetchMXManifestSections } from "../primary/manifests/fetchMXManifestSections.js";
-import { fetchNLManifestSections } from "../primary/manifests/fetchNLManifestSections.js";
-import { fetchPLManifestSections } from "../primary/manifests/fetchPLManifestSections.js";
-import { fetchSEManifestSections } from "../primary/manifests/fetchSEManifestSections.js";
-import { fetchUKManifestSections } from "../primary/manifests/fetchUKManifestSections.js";
 import { fetchFRManifestSections } from "../primary/manifests/fetchFRManifestSections.js";
-import { fetchITManifestSections } from "../primary/manifests/fetchITManifestSections.js";
-import { fetchTicketOneManifestSections } from "../primary/manifests/fetchTicketOneManifestSections.js";
-import { fetchANDREManifestSections } from "../primary/manifests/fetchANDREManifestSections.js";
-import { fetchHUManifestSections } from "../primary/manifests/fetchHUManifestSections.js";
-import { fetchFansaleManifestSections } from "../primary/manifests/fetchFansaleManifestSections.js";
-import { fetchStDefranceManifestSections } from "../primary/manifests/fetchStDefranceManifestSections.js";
-import { getFrHeaders } from "../primary/utils/frCookieHelper.js";
+import { fetchPrimaryManifestSections } from "../primary/manifests/fetchPrimaryManifestSections.js";
+import { getFrHeadersOrThrow } from "../primary/utils/frCookieHelper.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../primary/utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
@@ -54,109 +39,10 @@ router.get("/manifest-sections", async (req, res) => {
         .json({ error: "Gerekli sorgu parametresi eksik: url" });
     }
 
-    let parsed;
-    try {
-      parsed = parseTicketmasterUrl(url);
-    } catch (err) {
-      return res.status(400).json({ error: err.message });
-    }
-
-    if (
-      !["DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE"].includes(
-        parsed.domain,
-      ) && parsed.site !== "TICKETONE"
-    ) {
-      return res.status(400).json({
-        error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
-      });
-    }
-
-    let result;
-    if (parsed.domain === "DE") {
-      result = await fetchDEManifestSections({
-        eventId: parsed.eventId,
-        domain: "de",
-      });
-    } else if (parsed.domain === "ES") {
-      result = await fetchESManifestSections({
-        eventId: parsed.eventId,
-        domain: "es",
-      });
-    } else if (parsed.domain === "UK") {
-      result = await fetchUKManifestSections({
-        eventId: parsed.eventId,
-      });
-    } else if (parsed.domain === "NL") {
-      result = await fetchNLManifestSections({
-        eventId: parsed.eventId,
-        domain: "nl",
-      });
-    } else if (parsed.domain === "PL") {
-      result = await fetchPLManifestSections({
-        eventId: parsed.eventId,
-        domain: "pl",
-      });
-    } else if (parsed.domain === "BE") {
-      result = await fetchBEManifestSections({
-        eventId: parsed.eventId,
-        domain: "be",
-      });
-    } else if (parsed.domain === "SE") {
-      result = await fetchSEManifestSections({
-        eventId: parsed.eventId,
-        domain: "se",
-      });
-    } else if (parsed.domain === "CH") {
-      result = await fetchCHManifestSections({
-        eventId: parsed.eventId,
-        domain: "ch",
-      });
-    } else if (parsed.domain === "MX") {
-      result = await fetchMXManifestSections({
-        eventId: parsed.eventId,
-      });
-    } else if (parsed.domain === "FR") {
-      result = await fetchFRManifestSections({
-        eventId: parsed.eventId,
-        seanceId: req.query.seanceId,
-        eventUrl: url,
-      });
-    } else if (parsed.domain === "FIFA" || parsed.domain === "FIFA_SHOP") {
-      result = await fetchFIFAManifestSections({
-        eventId: parsed.eventId,
-        variant: parsed.variant || "resale",
-      });
-    } else if (parsed.domain === "IT" && parsed.site === "FANSALE") {
-      result = await fetchFansaleManifestSections({
-        eventId: parsed.eventId,
-        eventUrl: url,
-      });
-    } else if (parsed.domain === "IT" && parsed.site === "TICKETONE") {
-      result = await fetchTicketOneManifestSections({
-        eventId: parsed.eventId,
-        eventUrl: url,
-      });
-    } else if (parsed.domain === "IT") {
-      result = await fetchITManifestSections({
-        eventId: parsed.eventId,
-        eventUrl: url,
-      });
-    } else if (parsed.domain === "ANDRE") {
-      result = await fetchANDREManifestSections({
-        eventId: parsed.eventId,
-      });
-    } else if (parsed.domain === "HU") {
-      result = await fetchHUManifestSections({
-        eventId: parsed.eventId,
-      });
-    } else if (parsed.domain === "STDEFRANCE") {
-      result = await fetchStDefranceManifestSections({
-        eventId: parsed.eventId,
-      });
-    }
+    const result = await fetchPrimaryManifestSections({ url, seanceId: req.query.seanceId });
 
     if (!result.success) {
-      return res.status(502).json({ error: result.error });
+      return res.status(result.status || 502).json({ error: result.error });
     }
 
     res.json({ sections: result.sections });
@@ -190,7 +76,8 @@ router.get("/seances", async (req, res) => {
 
     const eventId = parsed.eventId.toString();
     const partnerId = "78768";
-    const dynamicHeaders = await getFrHeaders();
+    // Non-fatal: stale FR cookies must not kill the API process (getFrHeaders exits)
+    const dynamicHeaders = await getFrHeadersOrThrow();
     const headersFR = {
       "User-Agent": dynamicHeaders.userAgent,
       Accept: "application/json, text/plain, */*",
@@ -239,6 +126,10 @@ router.get("/seances", async (req, res) => {
     
     return res.status(502).json({ error: "Failed to fetch seances from Ticketmaster FR" });
   } catch (err) {
+    if (err.code === "FR_COOKIES_UNAVAILABLE") {
+      console.warn("[seances]", err.message);
+      return res.status(503).json({ error: err.message });
+    }
     console.error("[seances] Unexpected error:", err.message);
     
     const resData = err.response?.data;

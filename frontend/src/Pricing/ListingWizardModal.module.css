@@ -1,0 +1,370 @@
+/* ═════════════════════════════════════════════════════════════════════
+   ListingWizardModal — Büyük sihirbaz modalı (SecondaryQueryModal dili)
+   ═════════════════════════════════════════════════════════════════════ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 99999;
+  padding: 20px;
+  box-sizing: border-box;
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal {
+  --accent: #d97706;
+  --accent-strong: #b45309;
+  --accent-hover: #e8860f;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+  --accent-contrast: #ffffff;
+  --quad: #0284c7;
+  --quad-soft: rgba(2, 132, 199, 0.1);
+  /* Paylaşılan tarih seçicilerin (DateRangePickerPopover) bu modalda turuncu görünmesi */
+  --picker-accent: var(--accent);
+  --picker-accent-soft: var(--accent-soft);
+  --picker-accent-hover: color-mix(in srgb, var(--accent) 22%, transparent);
+  --picker-accent-text: var(--accent);
+  position: relative;
+  width: 1080px;
+  max-width: 100%;
+  height: 760px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-modal);
+  border: 1px solid var(--border-modal);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+  color: var(--text-primary);
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"] .modal {
+  --quad: #38bdf8;
+  --quad-soft: rgba(56, 189, 248, 0.12);
+  --accent: #f59e0b;
+  --accent-strong: #d97706;
+  --accent-hover: #f7ab2e;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-contrast: #1c1917;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(16px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 14px;
+}
+
+.headingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.closeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-card);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.closeBtn:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+/* ── Stepper ── */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0;
+  padding: 0 24px 16px;
+  list-style: none;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.stepItem {
+  min-width: 0;
+}
+
+.stepBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-top: 3px solid var(--border-card);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.stepBtn:disabled {
+  cursor: default;
+}
+
+.stepBtn:not(:disabled):hover {
+  background: var(--accent-soft);
+}
+
+.stepDot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stepLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stepDone {
+  color: var(--text-secondary);
+  border-top-color: var(--accent);
+}
+
+.stepDone .stepDot {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.stepActive {
+  color: var(--text-primary);
+  border-top-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.stepActive .stepDot {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Body ── */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
+
+/* ── Footer ── */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border-card);
+  background: rgba(0, 0, 0, 0.025);
+}
+
+:root[data-theme="dark"] .footer {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.footerNav {
+  display: flex;
+  gap: 10px;
+}
+
+.backBtn,
+.nextBtn,
+.dangerBtn {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.backBtn {
+  border: 1px solid var(--border-input);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.backBtn:not(:disabled):hover {
+  border-color: var(--text-muted);
+}
+
+.nextBtn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.nextBtn:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.backBtn:disabled,
+.nextBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dangerBtn {
+  border: 1px solid #dc2626;
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.dangerBtn:hover {
+  background: #dc2626;
+}
+
+/* ── Kapatma onayı ── */
+.confirmLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 5;
+  animation: fadeIn 0.15s ease;
+}
+
+.confirmBox {
+  width: 380px;
+  max-width: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--bg-modal);
+  border: 1px solid var(--border-modal);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.confirmTitle {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.confirmText {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* ── Mobil: tam ekran ── */
+@media (max-width: 767px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .header {
+    padding: 14px 16px 10px;
+  }
+
+  .stepper {
+    padding: 0 16px 12px;
+    gap: 4px;
+  }
+
+  .stepBtn {
+    justify-content: center;
+    padding: 8px 2px;
+  }
+
+  .stepLabel {
+    display: none;
+  }
+
+  .body {
+    padding: 16px;
+  }
+
+  .footer {
+    padding: 12px 16px;
+  }
+
+  .backBtn,
+  .nextBtn {
+    padding: 0 12px;
+  }
+}
+
+/* Ticketmaster logosu şeffaf zeminde koyu yazı — koyu temada beyaza çevrilir
+   (build'de dosya adı "TicketMaster-<hash>.png" olarak korunur) */
+:root[data-theme="dark"] .modal :global(img[src*="TicketMaster"]) {
+  filter: brightness(0) invert(1);
+}

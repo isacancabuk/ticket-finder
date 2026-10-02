@@ -17,6 +17,20 @@ function countryCodeToFlag(cc) {
     : "🏳️";
 }
 
+/**
+ * Akamai, /productions ucunda tarayıcının fetch başlıklarını (sec-fetch-*, sec-ch-ua)
+ * bekliyor; bunlar olmadan Node isteklerine sahte 404 ("Error from child") dönüyor.
+ * Referer olarak sanatçı sayfası verilir (tarayıcının bu isteği attığı sayfa).
+ */
+const SEARCH_FETCH_HEADERS = {
+  "sec-fetch-site": "same-origin",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-dest": "empty",
+  "sec-ch-ua": '"Chromium";v="151", "Not?A_Brand";v="24"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"macOS"',
+};
+
 /* ======================================================================
  * Step 1 — Search performer
  * ====================================================================== */
@@ -25,7 +39,7 @@ async function vividSuggestSearch(query) {
     query
   )}&includeIpAddress=false&radius=8045000`;
 
-  const headers = getVividHeaders();
+  const headers = getVividHeaders(SEARCH_FETCH_HEADERS);
   const res = await fetch(url, { method: "GET", headers });
   updateVividCookiesFromResponse(res);
 
@@ -45,13 +59,18 @@ async function vividSuggestSearch(query) {
   return {
     performerId: performer.id,
     performerName: performer.name,
+    performerPath: performer.webPath || performer.organicUrl || "",
+    // Öneri yanıtı /productions ile aynı formatta en fazla 15 etkinlik içerir (yedek kaynak)
+    suggestedProductions: (data.productions || []).filter((p) =>
+      (p.performers || []).some((pf) => pf.id === performer.id)
+    ),
   };
 }
 
 /* ======================================================================
  * Step 2 — Productions (Events) API
  * ====================================================================== */
-async function vividEvents(performerId, dateFrom = null, dateTo = null) {
+async function vividEvents(performerId, performerPath, dateFrom = null, dateTo = null) {
   let url = `${VIVID_BASE}/hermes/api/v1/productions?page=1&pageSize=100&performerId=${performerId}&currency=EUR&countryCode=TR`;
 
   if (dateFrom && dateTo) {
@@ -60,7 +79,10 @@ async function vividEvents(performerId, dateFrom = null, dateTo = null) {
     url += `&startDate=${startDate}&endDate=${endDate}`;
   }
 
-  const headers = getVividHeaders();
+  const headers = getVividHeaders({
+    ...SEARCH_FETCH_HEADERS,
+    Referer: performerPath ? `${VIVID_BASE}${performerPath}` : `${VIVID_BASE}/`,
+  });
   const res = await fetch(url, { method: "GET", headers });
   updateVividCookiesFromResponse(res);
 
@@ -131,6 +153,7 @@ function normalizeEvent(item) {
     eventUrl,
     isTbd: Boolean(item.dateTbd || item.timeTbd),
     countdown: null,
+    eventDate: item.localDate ? item.localDate.slice(0, 10) : "",
   };
 }
 
@@ -154,7 +177,21 @@ export async function fetchVividEvents(query, page = 1, options = {}) {
     };
   }
 
-  const items = await vividEvents(performerInfo.performerId, dateFrom, dateTo);
+  let items;
+  try {
+    items = await vividEvents(performerInfo.performerId, performerInfo.performerPath, dateFrom, dateTo);
+  } catch (err) {
+    // Akamai /productions isteklerini aralıklı olarak sahte 404 ile engelliyor; önbellekten gelen
+    // öneri yanıtındaki etkinliklere düş (sanatçı başına en fazla 15 etkinlik)
+    if (!performerInfo.suggestedProductions.length) throw err;
+    console.warn(`[vivid] ${err.message} — falling back to ${performerInfo.suggestedProductions.length} suggested productions`);
+    const from = dateFrom ? dateFrom.slice(0, 10) : null;
+    const to = dateTo ? dateTo.slice(0, 10) : null;
+    items = performerInfo.suggestedProductions.filter((p) => {
+      const d = (p.localDate || "").slice(0, 10);
+      return (!from || d >= from) && (!to || d <= to);
+    });
+  }
 
   const totalCount = items.length;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);

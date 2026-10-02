@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import MobileMenuSheet from "./MobileMenuSheet";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
+import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
 import styles from "./MobileBottomBar.module.css";
 
 export default function MobileBottomBar() {
@@ -10,8 +11,10 @@ export default function MobileBottomBar() {
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
 
   const isSecondary = location.pathname.startsWith("/secondary");
-  const currentTitle = isSecondary ? "Secondary" : "Primary";
-  const currentLogo = isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
+  const isPricing = location.pathname.startsWith("/pricing");
+  const currentTitle = isPricing ? "İlan Fiyatlandırma" : isSecondary ? "Secondary" : "Primary";
+  const currentLogo = isPricing ? PricingMenuLogo : isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
+  const actionLabel = isPricing ? "Yeni İlan" : "Sorgu Başlat";
 
   const handleStartQueryClick = () => {
     // Dispatch event to open the corresponding query input panel and scroll to it
@@ -55,7 +58,7 @@ export default function MobileBottomBar() {
           type="button"
           className={styles.actionBtn}
           onClick={handleStartQueryClick}
-          aria-label="Sorgu Başlat"
+          aria-label={actionLabel}
           id="mobile-bottom-action-btn"
         >
           <svg
@@ -72,7 +75,7 @@ export default function MobileBottomBar() {
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
-          <span>Sorgu Başlat</span>
+          <span>{actionLabel}</span>
         </button>
       </div>
 

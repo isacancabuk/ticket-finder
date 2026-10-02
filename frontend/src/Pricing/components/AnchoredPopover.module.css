@@ -1,0 +1,14 @@
+.anchor {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.anchor > * {
+  pointer-events: auto;
+}
+
+.anchorUp > * {
+  top: auto !important;
+  bottom: calc(100% + 8px);
+}

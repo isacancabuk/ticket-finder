@@ -97,6 +97,7 @@ export async function fetchStubhubManifestSections({ eventUrl }) {
             code,
             name: fullTitle,
             zone: zoneName,
+            category: zoneName || null,
           });
         }
       });

@@ -187,7 +187,7 @@ function buildSectionsFromCategories(categories) {
     // Add the category itself
     if (!seen.has(catName)) {
       seen.add(catName);
-      sections.push({ code: catName, name: catName });
+      sections.push({ code: catName, name: catName, category: catName, isCategory: true });
     }
 
     // Add individual blocks
@@ -211,7 +211,7 @@ function buildSectionsFromCategories(categories) {
           block.toLowerCase() === catName.toLowerCase()
             ? catName
             : `${catName} - ${block}`;
-        sections.push({ code, name: displayName });
+        sections.push({ code, name: displayName, category: catName, block });
       }
     }
   }
@@ -237,7 +237,7 @@ function buildSectionsFromMetaCategories(categories) {
     // Add the category itself
     if (!seen.has(catName)) {
       seen.add(catName);
-      sections.push({ code: catName, name: catName });
+      sections.push({ code: catName, name: catName, category: catName, isCategory: true });
     }
 
     // Add individual blocks
@@ -254,7 +254,7 @@ function buildSectionsFromMetaCategories(categories) {
           block.toLowerCase() === catName.toLowerCase()
             ? catName
             : `${catName} - ${block}`;
-        sections.push({ code, name: displayName });
+        sections.push({ code, name: displayName, category: catName, block });
       }
     }
   }

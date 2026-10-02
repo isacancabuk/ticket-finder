@@ -1,6 +1,7 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
+import { getWithRetry, annotateLevelEnriched, fallbackOnlyResult } from "./euManifestHelpers.js";
 
 const TM_NL_COOKIE = process.env.TM_NL_COOKIE || "";
 
@@ -90,10 +91,8 @@ export async function fetchNLManifestSections({ eventId, domain = "nl" }) {
   const url = `https://availability.ticketmaster.${domain}/api/v2/TM_NL/manifest/${eventId}`;
 
   try {
-    const res = await axios.get(url, {
-      headers: headersNL,
-      timeout: 10000,
-    });
+    // Bot koruması (403) / geçici hatalarda bir kez daha dener
+    const res = await getWithRetry(url, headersNL);
 
     const data = res.data;
 
@@ -163,7 +162,11 @@ export async function fetchNLManifestSections({ eventId, domain = "nl" }) {
         // Primary section code fallback compound'da suffix olarak varsa atla
         return !fallbackSuffixes.has(s.code.toUpperCase());
       })
-      .map((s) => ({ code: s.code, name: s.name }));
+      .map((s) =>
+        levelCodes.has(s.code)
+          ? { code: s.code, name: s.name, category: s.name, isCategory: true }
+          : { code: s.code, name: s.name },
+      );
 
     // Sub-section'ları parent level'ın hemen sonrasına ekle
     const enrichedSections = [];
@@ -174,17 +177,22 @@ export async function fetchNLManifestSections({ eventId, domain = "nl" }) {
       if (levelCodes.has(item.code)) {
         const children = subSections
           .filter((s) => s._parentLevel === item.code)
-          .map(({ _parentLevel, ...rest }) => rest) // _parentLevel'i temizle
+          // _parentLevel → category (ilan fiyatlandırma sihirbazı için ek alan)
+          .map(({ _parentLevel, ...rest }) => ({ ...rest, category: levelNameMap.get(_parentLevel) || null }))
           .sort((a, b) => a.code.localeCompare(b.code));
         enrichedSections.push(...children);
       }
     }
 
     // Sort using semantic classification helper
-    const sorted = sortManifestSections(enrichedSections);
+    const sorted = sortManifestSections(annotateLevelEnriched(enrichedSections, levels));
 
     return { success: true, sections: sorted };
   } catch (err) {
+    // Birincil manifest erişilemedi → cookie'siz pubapi fallback ile devam et
+    const fallbackOnly = await fallbackOnlyResult("NL", eventId, "nl-manifest", err, sortManifestSections);
+    if (fallbackOnly) return fallbackOnly;
+
     const normalized = normalizeError(err);
     return {
       success: false,

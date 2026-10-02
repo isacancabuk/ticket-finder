@@ -211,20 +211,15 @@ function normalizeEvent(item) {
   let dayOfWeek = "";
   let time = "TBA";
 
-  if (item.eventDateLocal) {
-    try {
-      const d = new Date(item.eventDateLocal);
-      month = d.toLocaleString("en", { month: "short" }).toUpperCase();
-      day = String(d.getDate());
-      dayOfWeek = d.toLocaleString("en", { weekday: "short" });
-      time = d.toLocaleString("en", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-    } catch {
-      // Use raw string
-    }
+  // eventDateLocal is venue-local wall time ("2026-10-10T15:30:00+0200").
+  // Read its components directly so the server's own timezone can't shift date/time.
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(item.eventDateLocal || "");
+  if (m) {
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    month = d.toLocaleString("en", { month: "short", timeZone: "UTC" }).toUpperCase();
+    day = String(Number(m[3]));
+    dayOfWeek = d.toLocaleString("en", { weekday: "short", timeZone: "UTC" });
+    time = `${m[4]}:${m[5]}`;
   }
 
   const venue = item.venue || {};
@@ -235,6 +230,9 @@ function normalizeEvent(item) {
   if (ticketInfo.totalTickets) {
     ticketMessage = `${ticketInfo.totalTickets} tickets available`;
   }
+
+  // Tournament grouping (e.g. "Bundesliga"); id 0 is StubHub's empty root grouping
+  const grouping = (item.groupings || []).find((g) => g && g.id !== 0 && g.name);
 
   return {
     id: item.id,
@@ -256,6 +254,9 @@ function normalizeEvent(item) {
     minPrice: ticketInfo.minPrice,
     totalTickets: ticketInfo.totalTickets,
     currencyCode: ticketInfo.currencyCode,
+    // Venue-local date ("2026-10-10T15:30:00+0200" → "2026-10-10"), independent of server TZ
+    eventDate: item.eventDateLocal ? item.eventDateLocal.slice(0, 10) : "",
+    league: grouping ? grouping.name.trim() : null,
   };
 }
 

@@ -1,5 +1,7 @@
 /* ═══════════════════════════════════════════════════
    DateRangePickerPopover — From/To date range picker
+   Accent colors can be overridden by an ancestor via
+   --picker-accent / -soft / -hover / -text (defaults: blue)
    ═══════════════════════════════════════════════════ */
 
 .overlay {
@@ -96,8 +98,8 @@
 }
 
 .rangeItemActive {
-  border-color: #305bce !important;
-  background: rgba(48, 91, 206, 0.12) !important;
+  border-color: var(--picker-accent, #305bce) !important;
+  background: var(--picker-accent-soft, rgba(48, 91, 206, 0.12)) !important;
 }
 
 .rangeLabel {
@@ -143,9 +145,9 @@
 }
 
 .presetBtn:hover {
-  background: rgba(48, 91, 206, 0.12);
-  border-color: #305bce;
-  color: var(--text-info);
+  background: var(--picker-accent-soft, rgba(48, 91, 206, 0.12));
+  border-color: var(--picker-accent, #305bce);
+  color: var(--picker-accent-text, var(--text-info));
 }
 
 /* ─── Month Navigation ─── */
@@ -261,31 +263,31 @@
 }
 
 .dayCell:hover {
-  background: rgba(48, 91, 206, 0.2);
+  background: var(--picker-accent-hover, rgba(48, 91, 206, 0.2));
   color: var(--text-primary);
 }
 
 .dayCellToday {
-  border: 1px solid #305bce;
-  color: var(--text-info);
+  border: 1px solid var(--picker-accent, #305bce);
+  color: var(--picker-accent-text, var(--text-info));
   font-weight: 700;
 }
 
 .dayCellInRange {
-  background: rgba(48, 91, 206, 0.12);
+  background: var(--picker-accent-soft, rgba(48, 91, 206, 0.12));
   border-radius: 0;
-  color: var(--text-info);
+  color: var(--picker-accent-text, var(--text-info));
 }
 
 .dayCellFrom {
-  background: #305bce !important;
+  background: var(--picker-accent, #305bce) !important;
   color: #fff !important;
   border-radius: 6px 0 0 6px;
   font-weight: 700;
 }
 
 .dayCellTo {
-  background: #305bce !important;
+  background: var(--picker-accent, #305bce) !important;
   color: #fff !important;
   border-radius: 0 6px 6px 0;
   font-weight: 700;

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
+import { getWithRetry, annotateLevelEnriched, fallbackOnlyResult } from "./euManifestHelpers.js";
 
 const TM_BE_COOKIE = process.env.TM_BE_COOKIE || "";
 
@@ -90,10 +91,8 @@ export async function fetchBEManifestSections({ eventId, domain = "be" }) {
   const url = `https://availability.ticketmaster.${domain}/api/v2/TM_BE/manifest/${eventId}`;
 
   try {
-    const res = await axios.get(url, {
-      headers: headersBE,
-      timeout: 10000,
-    });
+    // Bot koruması (403) / geçici hatalarda bir kez daha dener
+    const res = await getWithRetry(url, headersBE);
 
     const data = res.data;
 
@@ -172,10 +171,14 @@ export async function fetchBEManifestSections({ eventId, domain = "be" }) {
     // Bu yüzden sortManifestSections kullanıyoruz — level'lar ve sections
     // priority'ye göre sıralanır, sub-section'lar da aynı isim prefix
     // gruplama mantığıyla doğru yere düşer.
-    const sorted = sortManifestSections(enrichedSections);
+    const sorted = sortManifestSections(annotateLevelEnriched(enrichedSections, levels));
 
     return { success: true, sections: sorted };
   } catch (err) {
+    // Birincil manifest erişilemedi → cookie'siz pubapi fallback ile devam et
+    const fallbackOnly = await fallbackOnlyResult("BE", eventId, "be-manifest", err, sortManifestSections);
+    if (fallbackOnly) return fallbackOnly;
+
     const normalized = normalizeError(err);
     return {
       success: false,

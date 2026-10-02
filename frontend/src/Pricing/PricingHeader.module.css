@@ -1,0 +1,137 @@
+/* Secondary inputPanel çerçevesiyle aynı görsel dil (SecondaryHeader.module.css) */
+.headerSection {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 0;
+}
+
+.headerPanel {
+  width: 1000px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.logo {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.2px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.createBtn,
+.editBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.createBtn:active,
+.editBtn:active {
+  transform: translateY(1px);
+}
+
+.createBtn {
+  background: #d97706;
+  border: 1px solid #d97706;
+  color: #ffffff;
+}
+
+.createBtn:hover {
+  background: #e8860f;
+  border-color: #e8860f;
+}
+
+.editBtn {
+  background: transparent;
+  border: 1px solid var(--border-input);
+  color: var(--text-primary);
+}
+
+.editBtn:hover {
+  border-color: #d97706;
+  color: #d97706;
+}
+
+:root[data-theme="dark"] .createBtn {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #1c1917;
+}
+
+:root[data-theme="dark"] .createBtn:hover {
+  background: #f7ab2e;
+  border-color: #f7ab2e;
+}
+
+:root[data-theme="dark"] .editBtn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+
+@media (max-width: 767px) {
+  .headerSection {
+    padding-top: 12px;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .createBtn,
+  .editBtn {
+    flex: 1;
+    justify-content: center;
+  }
+}

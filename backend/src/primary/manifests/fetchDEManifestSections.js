@@ -1,6 +1,6 @@
-import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
+import { fetchSuffixStyleManifest } from "./euManifestHelpers.js";
 
 const TM_DE_COOKIE = process.env.TM_DE_COOKIE || "";
 
@@ -33,35 +33,14 @@ const headersDE = {
 export async function fetchDEManifestSections({ eventId, domain = "de" }) {
   const url = `https://availability.ticketmaster.${domain}/api/v2/TM_DE/manifest/${eventId}`;
 
-  try {
-    const res = await axios.get(url, {
-      headers: headersDE,
-      timeout: 10000,
-    });
+  // Yeniden denemeli birincil istek + cookie'siz pubapi fallback (403 / bot koruması için yedek,
+  // ayrıca section → kat bağı); bkz. euManifestHelpers.js
+  const result = await fetchSuffixStyleManifest({ url, headers: headersDE, region: "DE", eventId, logTag: "de-manifest" });
 
-    const data = res.data;
-
-    if (!data || typeof data !== "object" || !Array.isArray(data.sections)) {
-      return {
-        success: false,
-        error: "Manifest response missing expected sections array",
-      };
-    }
-
-    // Extract code + name pairs
-    const sections = data.sections
-      .filter((s) => s.code && s.name)
-      .map((s) => ({ code: s.code, name: s.name }));
-
-    // Sort using semantic classification helper
-    const sorted = sortManifestSections(sections);
-
-    return { success: true, sections: sorted };
-  } catch (err) {
-    const normalized = normalizeError(err);
-    return {
-      success: false,
-      error: `${normalized.category}: ${normalized.message}`,
-    };
+  if (!result.ok) {
+    const normalized = normalizeError(result.err);
+    return { success: false, error: `${normalized.category}: ${normalized.message}` };
   }
+
+  return { success: true, sections: sortManifestSections(result.sections) };
 }

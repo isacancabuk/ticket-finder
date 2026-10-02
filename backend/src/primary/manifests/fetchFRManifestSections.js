@@ -3,7 +3,7 @@ import { normalizeError } from "../utils/normalizeError.js";
 import { frCache } from "../utils/frCache.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 
-import { getFrHeaders } from "../utils/frCookieHelper.js";
+import { getFrHeadersOrThrow } from "../utils/frCookieHelper.js";
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
@@ -35,7 +35,13 @@ function normalizeSeanceResponse(data) {
 export async function fetchFRManifestSections({ eventId, seanceId = null, eventUrl = null }) {
   const idmanif = eventId.toString();
 
-  const dynamicHeaders = await getFrHeaders();
+  // Called from HTTP routes: stale FR cookies → error result, not process.exit
+  let dynamicHeaders;
+  try {
+    dynamicHeaders = await getFrHeadersOrThrow();
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
   const headersFR = {
     "User-Agent": dynamicHeaders.userAgent,
     Accept: "application/json, text/plain, */*",

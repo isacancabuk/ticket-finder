@@ -244,3 +244,70 @@ model SecondaryCheckResult {
   @@index([queryId])
   @@index([queryId, site, checkedAt(sort: Desc)])
 }
+
+/// İlan Fiyatlandırma (docs/listing-pricing/header-inputs.md §4).
+/// Bir ilan = aynı listingId'yi paylaşan, kategori başına bir satır.
+model PricingListing {
+  id                  String   @id @default(uuid())
+
+  // ── Ortak ilan kimliği ve master etkinlik ──────────────────────────
+  listingId           String   // Tüm kategori satırlarını bağlayan ortak UUID
+  eventType           String   // "CONCERT" | "FOOTBALL"
+  eventName           String
+  eventFullName       String
+  eventDate           String   // YYYY-MM-DD
+  eventLocation       String?
+  eventCountry        String?
+  eventFootballLeague String?
+  eventFootballSeason String?
+
+  // ── Platform bağlantıları (Adım 3) ─────────────────────────────────
+  primaryEventUrl     String?  // Ticketmaster (futbolda null)
+  primarySeanceId     String?  // Ticketmaster FR seans ID'si
+  viagogoEventUrl     String?  // Viagogo (stubhub.com altyapısı)
+  viagogoEventId      String?
+  stubhubEventUrl     String?  // StubHub International (stubhub.ie)
+  stubhubEventId      String?
+  vividEventUrl       String?
+  gigsbergEventUrl    String?
+  gigsbergEventId     String?
+  ticomboEventUrl     String?
+  tixstockEventUrl    String?
+  tixstockEventId     String?
+  tixstockMapUrl      String?  // SVG stadyum haritası (tüm bloklar için)
+
+  // ── Kategori ve ilan fiyatları (satıra özel, Adım 4-5) ─────────────
+  category            String   // Kullanıcının gördüğü kategori adı
+  listingPriceDual    Int      // 2'li ilan fiyatı (EUR cent)
+  listingPriceQuad    Int      // 4'lü ilan fiyatı (EUR cent)
+
+  // ── Çapraz platform orijinal kategori ve bloklar (Adım 4) ──────────
+  ticketmasterOriginalCategory String?
+  ticketmasterSections         String?  // Virgülle ayrılmış, sitenin kendi blok kodları
+  viagogoOriginalCategory      String?
+  viagogoSections              String?
+  stubhubOriginalCategory      String?
+  stubhubSections              String?
+  vividOriginalCategory        String?
+  vividSections                String?
+  gigsbergOriginalCategory     String?
+  gigsbergSections             String?
+  ticomboOriginalCategory      String?
+  ticomboSections              String?
+  tixstockOriginalCategory     String?
+  tixstockSections             String?
+
+  // ── Kart düzeyinde ortak bilgiler (listingId bazında aynı) ──────────
+  description         String?
+  brooker             String   // "Cafer" | "Kadir" | "Okan" | "Gizem"
+
+  // ── Durum ve zaman damgaları ───────────────────────────────────────
+  status              String   @default("ACTIVE") // "ACTIVE" | "PAUSED" | "CLOSED"
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([listingId])
+  @@index([brooker])
+  @@index([eventType])
+  @@index([status])
+}

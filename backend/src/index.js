@@ -5,6 +5,8 @@ import cors from "cors";
 import queryRoutes from "./routes/query.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import secondaryRoutes from "./routes/secondary.routes.js";
+import pricingRoutes from "./routes/pricing.routes.js";
+import pricingListingsRoutes from "./routes/pricingListings.routes.js";
 import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
 import { initFansaleSession } from "./primary/utils/fansaleBrowserProvider.js";
@@ -45,6 +47,8 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/queries", queryRoutes);
 app.use("/api/secondary", secondaryRoutes);
+app.use("/api/pricing", pricingRoutes);
+app.use("/api/pricing-listings", pricingListingsRoutes);
 
 const PORT = process.env.PORT || 4000;
 const HOST = "0.0.0.0";
