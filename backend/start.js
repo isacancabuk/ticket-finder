@@ -120,6 +120,11 @@ const SECONDARY_SCHEDULERS = [
     description: 'Viagogo ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',
   },
   {
+    name: '🍪 Viagogo Cookie Harvester (tek seferlik)',
+    value: 'viagogo_cookie',
+    description: 'Chrome açıp viagogo (stubhub.com) cookie\'lerini toplar ve kapanır. Scheduler bloklanınca bunu otomatik yapar.',
+  },
+  {
     name: '🔵 StubHub Scheduler',
     value: 'stubhub',
     description: 'StubHub ikinci el bilet sorgularını çalıştırır. (15sn aralıkla)',

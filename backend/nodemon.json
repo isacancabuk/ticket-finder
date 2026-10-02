@@ -9,6 +9,8 @@
     "stdefrance-cookies.json",
     "fr-queueit-targets.json",
     "stubhub-session.json",
+    "viagogo-session.json",
+    "viagogo-session-puppeteer/**",
     "fifa-session-data/**",
     "fifa-session-puppeteer/**",
     "resale-session-puppeteer/**",

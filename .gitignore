@@ -31,6 +31,8 @@ backend/stubhub-session.json
 backend/vivid-session.json
 backend/ticombo-session.json
 backend/viagogo-session.json
+backend/viagogo-session.json.tmp
+backend/viagogo-session-puppeteer/
 
 # Documentation
 docs/

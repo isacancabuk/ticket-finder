@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, statSync } from "fs";
+import { readFileSync, writeFileSync, renameSync, existsSync, statSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -9,6 +9,12 @@ const sessionFilePath = join(__dirname, "../../../viagogo-session.json");
 
 /* ======================================================================
  * Stateful Viagogo Cookie Store — manages, updates & persists cookies
+ *
+ * Kaynaklar:
+ *  - viagogo-session.json: canlı cookie'ler (Set-Cookie ile tazelenir) +
+ *    harvester'ın yazdığı tarayıcı kimliği (User-Agent, sec-ch-ua)
+ *  - SecondaryCookies.env (searchResultCookie): elle yapıştırılan yedek
+ * Açılışta hangisi daha yeniyse o kullanılır.
  * ====================================================================== */
 const cookieMap = new Map();
 const IGNORED_COOKIE_KEYS = new Set([
@@ -17,6 +23,21 @@ const IGNORED_COOKIE_KEYS = new Set([
   "_ga_1686WQLB4Q",
   "_ga_JBGGNYCJ34",
 ]);
+
+/** Harvester'dan gelen tarayıcı kimliği — cookie'yi üreten tarayıcıyla aynı header'ları göndermek için */
+let identity = { userAgent: null, secChUa: null, secChUaPlatform: null };
+let harvestedAt = 0;
+
+let lastEnvMtime = 0;
+let lastSessionMtime = 0;
+
+function getMtime(filePath) {
+  try {
+    return statSync(filePath).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
 
 function readEnvCookie() {
   if (!existsSync(envFilePath)) return "";
@@ -46,75 +67,104 @@ function readEnvCookie() {
   }
 }
 
-function readSessionCookie() {
-  if (!existsSync(sessionFilePath)) return "";
+function readSessionFile() {
+  if (!existsSync(sessionFilePath)) return null;
   try {
-    const data = JSON.parse(readFileSync(sessionFilePath, "utf-8"));
-    return data.cookies || "";
+    return JSON.parse(readFileSync(sessionFilePath, "utf-8"));
   } catch {
-    return "";
+    return null;
   }
 }
 
-let lastEnvMtime = 0;
-
-/** Load cookies: SecondaryCookies.env takes absolute precedence whenever present */
-function initCookieStore() {
-  if (existsSync(envFilePath)) {
-    try {
-      const stats = statSync(envFilePath);
-      lastEnvMtime = stats.mtimeMs;
-    } catch {}
-  }
-  let envCookie = readEnvCookie();
-  let sessionCookie = readSessionCookie();
-
-  // Always prioritize SecondaryCookies.env if present
-  let rawCookie = envCookie || sessionCookie;
-
-  // Parse rawCookie into cookieMap
-  if (rawCookie) {
-    rawCookie.split(";").forEach((c) => {
-      const parts = c.trim().split("=");
-      if (parts[0]) {
-        const k = parts[0].trim();
-        if (!IGNORED_COOKIE_KEYS.has(k)) {
-          cookieMap.set(k, parts.slice(1).join("="));
-        }
-      }
-    });
-  }
-}
-
-/** Check if SecondaryCookies.env has changed on disk and reload if so */
-function syncEnvCookieIfNeeded() {
-  if (!existsSync(envFilePath)) return;
-  try {
-    const stats = statSync(envFilePath);
-    if (stats.mtimeMs > lastEnvMtime) {
-      lastEnvMtime = stats.mtimeMs;
-      const envCookie = readEnvCookie();
-      if (envCookie) {
-        envCookie.split(";").forEach((c) => {
-          const parts = c.trim().split("=");
-          if (parts[0]) {
-            const k = parts[0].trim();
-            if (!IGNORED_COOKIE_KEYS.has(k)) {
-              cookieMap.set(k, parts.slice(1).join("="));
-            }
-          }
-        });
-        console.log(`[viagogo-store] 🔄 SecondaryCookies.env güncellendi, cookie'ler yeniden yüklendi (${cookieMap.size} adet)`);
+function mergeCookieString(rawCookie) {
+  if (!rawCookie) return;
+  rawCookie.split(";").forEach((c) => {
+    const parts = c.trim().split("=");
+    if (parts[0]) {
+      const k = parts[0].trim();
+      if (!IGNORED_COOKIE_KEYS.has(k)) {
+        cookieMap.set(k, parts.slice(1).join("="));
       }
     }
-  } catch (err) {
-    console.warn("[viagogo-store] Failed to sync SecondaryCookies.env:", err.message);
+  });
+}
+
+function applySessionData(data) {
+  cookieMap.clear();
+  mergeCookieString(data.cookies || "");
+  identity = {
+    userAgent: data.userAgent || null,
+    secChUa: data.secChUa || null,
+    secChUaPlatform: data.secChUaPlatform || null,
+  };
+  harvestedAt = data.harvestedAt || 0;
+}
+
+function persistSession() {
+  try {
+    const payload = {
+      cookies: getViagogoCookieString(),
+      ...identity,
+      harvestedAt: harvestedAt || null,
+      updatedAt: new Date().toISOString(),
+    };
+    const tmpPath = `${sessionFilePath}.tmp`;
+    writeFileSync(tmpPath, JSON.stringify(payload, null, 2), "utf-8");
+    renameSync(tmpPath, sessionFilePath);
+    lastSessionMtime = getMtime(sessionFilePath);
+  } catch (e) {
+    console.warn("[viagogo-store] Failed to persist session cookies to disk:", e.message);
+  }
+}
+
+/** Açılış: SecondaryCookies.env ile viagogo-session.json'dan hangisi daha yeniyse onu yükle */
+function initCookieStore() {
+  lastEnvMtime = getMtime(envFilePath);
+  lastSessionMtime = getMtime(sessionFilePath);
+
+  const envCookie = readEnvCookie();
+  const session = readSessionFile();
+  const sessionTime = session?.updatedAt ? Date.parse(session.updatedAt) || lastSessionMtime : lastSessionMtime;
+
+  if (session?.cookies && (!envCookie || sessionTime >= lastEnvMtime)) {
+    applySessionData(session);
+    console.log(
+      `[viagogo-store] viagogo-session.json yüklendi (${cookieMap.size} cookie${identity.userAgent ? ", harvester kimliği ile" : ""})`
+    );
+  } else if (envCookie) {
+    mergeCookieString(envCookie);
+    console.log(`[viagogo-store] SecondaryCookies.env yüklendi (${cookieMap.size} cookie)`);
+  }
+}
+
+/** Disk üzerindeki değişiklikleri yakala: env elle güncellendiyse veya başka bir process harvest yaptıysa */
+function syncFromDiskIfNeeded() {
+  const envMtime = getMtime(envFilePath);
+  if (envMtime > lastEnvMtime) {
+    lastEnvMtime = envMtime;
+    const envCookie = readEnvCookie();
+    if (envCookie) {
+      mergeCookieString(envCookie);
+      // Elle yapıştırılan cookie harvester tarayıcısından gelmiyor — varsayılan header'lara dön
+      identity = { userAgent: null, secChUa: null, secChUaPlatform: null };
+      console.log(`[viagogo-store] 🔄 SecondaryCookies.env güncellendi, cookie'ler yeniden yüklendi (${cookieMap.size} adet)`);
+    }
+  }
+
+  const sessionMtime = getMtime(sessionFilePath);
+  if (sessionMtime > lastSessionMtime) {
+    lastSessionMtime = sessionMtime;
+    const session = readSessionFile();
+    if (session?.cookies && (session.harvestedAt || 0) > harvestedAt) {
+      applySessionData(session);
+      console.log(`[viagogo-store] 🔄 Yeni harvest algılandı, cookie'ler yeniden yüklendi (${cookieMap.size} adet)`);
+    }
   }
 }
 
 /** Get formatted cookie string for outgoing requests */
 export function getViagogoCookieString() {
-  syncEnvCookieIfNeeded();
+  syncFromDiskIfNeeded();
   // Enforce EUR currency so StubHub/Viagogo always return prices natively in EUR without FX spread
   cookieMap.set("currency", "EUR");
   if (!cookieMap.has("wsp") || !cookieMap.get("wsp")?.includes("EUR")) {
@@ -159,18 +209,27 @@ export function updateViagogoCookiesFromResponse(res) {
     }
   });
 
-  if (updated) {
-    try {
-      const serialized = getViagogoCookieString();
-      writeFileSync(
-        sessionFilePath,
-        JSON.stringify({ cookies: serialized, updatedAt: new Date().toISOString() }, null, 2),
-        "utf-8"
-      );
-    } catch (e) {
-      console.warn("[viagogo-store] Failed to persist session cookies to disk:", e.message);
-    }
+  if (updated) persistSession();
+}
+
+/**
+ * Harvester'ın topladığı cookie'leri ve tarayıcı kimliğini store'a uygula.
+ * Mevcut cookie'lerin tamamı değiştirilir (bayat datadome / aws-waf-token kalmasın).
+ *
+ * @param {object} data
+ * @param {Array<{name: string, value: string}>} data.cookies
+ * @param {string} data.userAgent
+ * @param {string|null} data.secChUa
+ * @param {string|null} data.secChUaPlatform
+ */
+export function applyHarvestedViagogoSession({ cookies, userAgent, secChUa, secChUaPlatform }) {
+  cookieMap.clear();
+  for (const c of cookies) {
+    if (!IGNORED_COOKIE_KEYS.has(c.name)) cookieMap.set(c.name, c.value);
   }
+  identity = { userAgent: userAgent || null, secChUa: secChUa || null, secChUaPlatform: secChUaPlatform || null };
+  harvestedAt = Date.now();
+  persistSession();
 }
 
 /* ======================================================================
@@ -191,8 +250,13 @@ export const BROWSER_HEADERS = {
 
 /** Get headers object with up-to-date Viagogo cookies included */
 export function getViagogoHeaders(extraHeaders = {}) {
-  const headers = { ...BROWSER_HEADERS, ...extraHeaders };
   const cookieStr = getViagogoCookieString();
+  const headers = { ...BROWSER_HEADERS };
+  // Cookie'yi üreten tarayıcının kimliğini kullan (DataDome UA/cookie tutarsızlığını yakalar)
+  if (identity.userAgent) headers["User-Agent"] = identity.userAgent;
+  if (identity.secChUa) headers["sec-ch-ua"] = identity.secChUa;
+  if (identity.secChUaPlatform) headers["sec-ch-ua-platform"] = identity.secChUaPlatform;
+  Object.assign(headers, extraHeaders);
   if (cookieStr) {
     headers["Cookie"] = cookieStr;
   }
@@ -203,11 +267,12 @@ export function getViagogoHeaders(extraHeaders = {}) {
 initCookieStore();
 
 /**
- * Re-read cookies from disk (SecondaryCookies.env always reloaded).
- * Call this when a request fails due to expired / invalid cookies.
+ * Re-read cookies from disk (picks the newer of SecondaryCookies.env / viagogo-session.json).
  */
 export function reloadViagogoCookiesFromDisk() {
   cookieMap.clear();
+  identity = { userAgent: null, secChUa: null, secChUaPlatform: null };
+  harvestedAt = 0;
   initCookieStore();
   console.log(`[viagogo-store] Reloaded cookies from disk (${cookieMap.size} entries)`);
 }

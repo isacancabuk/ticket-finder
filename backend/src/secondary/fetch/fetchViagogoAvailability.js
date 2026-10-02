@@ -2,8 +2,11 @@ import { convert } from "../../shared/fxService.js";
 import {
   getViagogoHeaders,
   updateViagogoCookiesFromResponse,
-  reloadViagogoCookiesFromDisk,
 } from "../shared/viagogoCookieStore.js";
+import { refreshViagogoCookies } from "../shared/viagogoHarvester.js";
+
+/** HTTP statuses returned when DataDome / AWS WAF blocks the request */
+const BLOCKED_STATUSES = new Set([401, 403, 405, 429]);
 
 /** Cache for venueConfigurations: eventId -> { sectionIdMap, ticketClassIdMap, venueConfig } */
 const venueConfigCache = new Map();
@@ -295,14 +298,6 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
       Accept: "application/json, text/plain, */*",
       Referer: url.toString(),
       Origin: url.origin,
-      "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
-      "sec-ch-ua-mobile": "?0",
-      "sec-ch-ua-platform": '"macOS"',
-      "sec-fetch-dest": "empty",
-      "sec-fetch-mode": "cors",
-      "sec-fetch-site": "same-origin",
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     });
 
     const res = await fetch(url.toString(), {
@@ -393,8 +388,6 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   // 2. Fallback Strategy: GET HTML Page & index-data extraction
   const getHeaders = getViagogoHeaders({
     Referer: eventUrl,
-    "User-Agent":
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   });
 
   const getRes = await fetch(url.toString(), {
@@ -406,7 +399,9 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   updateViagogoCookiesFromResponse(getRes);
 
   if (!getRes.ok) {
-    throw new Error(`Viagogo returned HTTP ${getRes.status} for quantity=${quantity}`);
+    const err = new Error(`Viagogo returned HTTP ${getRes.status} for quantity=${quantity}`);
+    err.blocked = BLOCKED_STATUSES.has(getRes.status);
+    throw err;
   }
 
   const html = await getRes.text();
@@ -415,7 +410,9 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
   );
 
   if (!scriptMatch || !scriptMatch[1]) {
-    throw new Error("Could not find index-data script. Viagogo cookies may need refresh.");
+    const err = new Error("Could not find index-data script. Viagogo cookies may need refresh.");
+    err.blocked = true;
+    throw err;
   }
 
   let indexData;
@@ -444,6 +441,22 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     null;
 
   return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
+}
+
+/**
+ * fetchQuantityPage + bot korumasına takılırsa harvester ile cookie yenileyip bir kez tekrar dener.
+ */
+async function fetchQuantityPageWithRefresh(TAG, ...args) {
+  try {
+    return await fetchQuantityPage(...args);
+  } catch (err) {
+    if (!err.blocked) throw err;
+    console.warn(`${TAG}    🛡️ İstek bloklandı (${err.message}) — cookie yenileniyor`);
+    const refreshed = await refreshViagogoCookies(TAG);
+    if (!refreshed) throw err;
+    console.log(`${TAG}    🔁 Yeni cookie'lerle tekrar deneniyor...`);
+    return await fetchQuantityPage(...args);
+  }
 }
 
 /**
@@ -541,7 +554,8 @@ export async function fetchViagogoAvailability({
         // which contains the exact ground-truth minimum price for EVERY section in the stadium.
         // Filtered requests (sections=...) suppress venueMapData, force RECOMMENDED sort order,
         // and return at most 8-10 featured items, hiding cheaper sections (e.g. R, Z, G vs O).
-        result = await fetchQuantityPage(
+        result = await fetchQuantityPageWithRefresh(
+          TAG,
           eventUrl,
           qty,
           [],

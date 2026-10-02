@@ -132,6 +132,12 @@ if (mode === "shop_it_harvester") {
   console.log("TM IT Shop Harvester (Port 3850) çalıştırılıyor...");
   import("./primary/fetchers/shop-it-harvester.js").catch(console.error);
 }
+if (mode === "viagogo_cookie") {
+  console.log("Viagogo Cookie Harvester (tek seferlik) çalıştırılıyor...");
+  const { refreshViagogoCookies } = await import("./secondary/shared/viagogoHarvester.js");
+  const ok = await refreshViagogoCookies("manuel çalıştırma", { force: true });
+  process.exit(ok ? 0 : 1);
+}
 if (mode === "all"|| mode === "viagogo") {
   startSecondaryScheduler("viagogo", 15 * 1000);
 }
