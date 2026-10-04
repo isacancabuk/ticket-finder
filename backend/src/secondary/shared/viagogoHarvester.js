@@ -1,8 +1,8 @@
 import { connect } from "puppeteer-real-browser";
 import { exec } from "child_process";
-import fs from "fs";
 import path from "path";
 import { applyHarvestedViagogoSession } from "./viagogoCookieStore.js";
+import { clearCrashState, killStaleProfileChrome } from "./puppeteerProfile.js";
 
 /* ======================================================================
  * On-demand Viagogo (stubhub.com) Cookie Harvester
@@ -36,20 +36,6 @@ let lastFailureAt = 0;
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function clearCrashState(sessionDir) {
-  try {
-    const prefPath = path.join(sessionDir, "Default", "Preferences");
-    if (fs.existsSync(prefPath)) {
-      const data = JSON.parse(fs.readFileSync(prefPath, "utf-8"));
-      if (data.profile) {
-        data.profile.exit_type = "Normal";
-        data.profile.exited_cleanly = true;
-      }
-      fs.writeFileSync(prefPath, JSON.stringify(data));
-    }
-  } catch {}
 }
 
 function getFrontmostApp() {
@@ -284,6 +270,7 @@ async function harvestFromBrowser() {
   const start = Date.now();
   console.log(`[viagogo-harvester] 🌐 Chrome açılıyor, cookie toplanacak: ${TARGET_URL}`);
 
+  await killStaleProfileChrome(ISOLATED_SESSION_DIR, "[viagogo-harvester]");
   clearCrashState(ISOLATED_SESSION_DIR);
   const previousApp = await getFrontmostApp();
 

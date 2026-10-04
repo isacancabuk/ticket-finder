@@ -3,6 +3,7 @@ import {
   updateVividCookiesFromResponse,
   VIVID_BASE,
 } from "../shared/vividCookieStore.js";
+import { vividBrowserGet } from "../shared/vividBrowserFetch.js";
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
 function countryCodeToFlag(cc) {
@@ -17,11 +18,7 @@ function countryCodeToFlag(cc) {
     : "🏳️";
 }
 
-/**
- * Akamai, /productions ucunda tarayıcının fetch başlıklarını (sec-fetch-*, sec-ch-ua)
- * bekliyor; bunlar olmadan Node isteklerine sahte 404 ("Error from child") dönüyor.
- * Referer olarak sanatçı sayfası verilir (tarayıcının bu isteği attığı sayfa).
- */
+/** Öneri (search-suggestions) isteği için tarayıcı fetch başlıkları */
 const SEARCH_FETCH_HEADERS = {
   "sec-fetch-site": "same-origin",
   "sec-fetch-mode": "cors",
@@ -69,8 +66,12 @@ async function vividSuggestSearch(query) {
 
 /* ======================================================================
  * Step 2 — Productions (Events) API
+ *
+ * /productions Akamai Bot Manager arkasında: Node'dan atılan istekler (başlıklar
+ * birebir kopyalansa bile) sahte 404 ("Error from child") alıyor. İstek
+ * vividBrowserFetch ile gerçek Chrome'un içinden atılıyor.
  * ====================================================================== */
-async function vividEvents(performerId, performerPath, dateFrom = null, dateTo = null) {
+async function vividEvents(performerId, dateFrom = null, dateTo = null) {
   let url = `${VIVID_BASE}/hermes/api/v1/productions?page=1&pageSize=100&performerId=${performerId}&currency=EUR&countryCode=TR`;
 
   if (dateFrom && dateTo) {
@@ -79,20 +80,14 @@ async function vividEvents(performerId, performerPath, dateFrom = null, dateTo =
     url += `&startDate=${startDate}&endDate=${endDate}`;
   }
 
-  const headers = getVividHeaders({
-    ...SEARCH_FETCH_HEADERS,
-    Referer: performerPath ? `${VIVID_BASE}${performerPath}` : `${VIVID_BASE}/`,
-  });
-  const res = await fetch(url, { method: "GET", headers });
-  updateVividCookiesFromResponse(res);
+  const res = await vividBrowserGet(url);
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.warn(`[vivid] Events returned ${res.status}: ${text.slice(0, 150)}`);
+  if (res.status !== 200 || !res.contentType.includes("json")) {
+    console.warn(`[vivid] Events returned ${res.status}: ${res.body.slice(0, 150)}`);
     throw new Error(`Vivid events returned ${res.status}`);
   }
 
-  const data = await res.json();
+  const data = JSON.parse(res.body);
   return data.items || [];
 }
 
@@ -179,10 +174,10 @@ export async function fetchVividEvents(query, page = 1, options = {}) {
 
   let items;
   try {
-    items = await vividEvents(performerInfo.performerId, performerInfo.performerPath, dateFrom, dateTo);
+    items = await vividEvents(performerInfo.performerId, dateFrom, dateTo);
   } catch (err) {
-    // Akamai /productions isteklerini aralıklı olarak sahte 404 ile engelliyor; önbellekten gelen
-    // öneri yanıtındaki etkinliklere düş (sanatçı başına en fazla 15 etkinlik)
+    // Tarayıcı açılamazsa veya istek başarısız olursa öneri yanıtındaki etkinliklere düş
+    // (sanatçı başına en fazla 15 etkinlik)
     if (!performerInfo.suggestedProductions.length) throw err;
     console.warn(`[vivid] ${err.message} — falling back to ${performerInfo.suggestedProductions.length} suggested productions`);
     const from = dateFrom ? dateFrom.slice(0, 10) : null;

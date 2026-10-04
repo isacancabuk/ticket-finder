@@ -2,8 +2,11 @@
  * Vivid Seats General Search (Explore)
  *
  * Fetches explore events from Vivid Seats by lat/lon coordinates with optional
- * date range filtering. Uses existing vividCookieStore for authentication.
- * City geocoding is handled by the shared geocodeCity module.
+ * date range filtering. City geocoding is handled by the shared geocodeCity module.
+ *
+ * Not: /productions endpoint'i Akamai Bot Manager arkasında; Node'dan atılan istekler
+ * JSON 404 alıyor. İstekler vividBrowserFetch ile gerçek Chrome'un içinden atılıyor.
+ * Vivid sonuç olmayan bölgeler için de 404 dönüyor (tarayıcıda da) → boş liste.
  *
  * API format:
  *   latLong=48.14;11.58 (semicolon-separated, no encoding)
@@ -11,12 +14,8 @@
  *   currency=EUR
  */
 
-import {
-  getVividHeaders,
-  updateVividCookiesFromResponse,
-  reloadVividCookiesFromDisk,
-  VIVID_BASE,
-} from "../shared/vividCookieStore.js";
+import { VIVID_BASE } from "../shared/vividCookieStore.js";
+import { vividBrowserGet } from "../shared/vividBrowserFetch.js";
 
 // Re-export geocodeCity from shared for route convenience
 export { geocodeCity } from "../shared/geocodeCity.js";
@@ -86,52 +85,29 @@ export async function fetchVividExploreEvents(
       (_retryCount > 0 ? ` (retry ${_retryCount})` : "")
   );
 
-  const headers = getVividHeaders();
-  const res = await fetch(url, { headers });
-  updateVividCookiesFromResponse(res);
+  const res = await vividBrowserGet(url);
 
-  if (!res.ok) {
-    const preview = (await res.text()).slice(0, 300);
-    console.error(
-      `[vivid-general] Explore API error (${res.status}):`,
-      preview
-    );
-
-    // On auth/cookie errors, reload cookies from disk and retry once
-    if (_retryCount < 1 && [400, 401, 403].includes(res.status)) {
-      console.log("[vivid-general] Reloading cookies from disk and retrying...");
-      reloadVividCookiesFromDisk();
-      await new Promise((r) => setTimeout(r, 1000));
-      return fetchVividExploreEvents(lat, lon, page, startDate, endDate, _retryCount + 1);
-    }
-
-    throw new Error(
-      `Vivid explore API error: ${res.status} ${res.statusText}`
-    );
+  if (res.status === 404) {
+    console.log(`[vivid-general] Bu bölgede etkinlik yok (404)`);
+    return { events: [], page: safePage, total: 0, numberOfPages: 0, hasMore: false };
   }
 
-  const ct = res.headers.get("content-type") || "";
-  if (!ct.includes("json")) {
-    const preview = (await res.text()).slice(0, 300);
+  if (res.status !== 200 || !res.contentType.includes("json")) {
     console.error(
-      `[vivid-general] Explore API returned non-JSON (${ct}):`,
-      preview.slice(0, 100)
+      `[vivid-general] Explore API error (${res.status}, ${res.contentType}):`,
+      res.body.slice(0, 150)
     );
 
-    // Non-JSON = likely HTML challenge page due to expired cookies
     if (_retryCount < 1) {
-      console.log("[vivid-general] Non-JSON response — reloading cookies from disk and retrying...");
-      reloadVividCookiesFromDisk();
+      console.log("[vivid-general] Retrying...");
       await new Promise((r) => setTimeout(r, 1000));
       return fetchVividExploreEvents(lat, lon, page, startDate, endDate, _retryCount + 1);
     }
 
-    throw new Error(
-      "Vivid explore API returned non-JSON response — cookies may be expired"
-    );
+    throw new Error(`Vivid explore API error: ${res.status}`);
   }
 
-  const data = await res.json();
+  const data = JSON.parse(res.body);
 
   const events = (data.items || []).map((item) => {
     const venue = item.venue || {};

@@ -11,6 +11,7 @@
     "stubhub-session.json",
     "viagogo-session.json",
     "viagogo-session-puppeteer/**",
+    "vivid-session-puppeteer/**",
     "fifa-session-data/**",
     "fifa-session-puppeteer/**",
     "resale-session-puppeteer/**",

@@ -33,6 +33,7 @@ backend/ticombo-session.json
 backend/viagogo-session.json
 backend/viagogo-session.json.tmp
 backend/viagogo-session-puppeteer/
+backend/vivid-session-puppeteer/
 
 # Documentation
 docs/
