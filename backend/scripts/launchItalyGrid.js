@@ -19,12 +19,15 @@ function runAppleScript(script) {
 }
 
 /**
+ * Sadece bu profil klasörünü --user-data-dir olarak kullanan Chrome'ları hedefler: düz klasör adı
+ * start.js'in nodemon'unun komut satırında da (--ignore ...) geçtiği için API sunucusunu öldürüyordu.
+ *
  * Closes Chrome instances specifically tied to Italy harvester sessions.
  */
 export function closeItalyBrowsers() {
   return new Promise((resolve) => {
-    execFile("pkill", ["-f", "shop-it-session-puppeteer"], () => {
-      execFile("pkill", ["-f", "ticketone-session-puppeteer"], () => {
+    execFile("pkill", ["-f", "user-data-dir=[^ ]*/shop-it-session-puppeteer"], () => {
+      execFile("pkill", ["-f", "user-data-dir=[^ ]*/ticketone-session-puppeteer"], () => {
         resolve();
       });
     });

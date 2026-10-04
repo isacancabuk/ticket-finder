@@ -2,7 +2,7 @@ import { connect } from "puppeteer-real-browser";
 import { exec } from "child_process";
 import path from "path";
 import { applyHarvestedViagogoSession } from "./viagogoCookieStore.js";
-import { clearCrashState, killStaleProfileChrome } from "./puppeteerProfile.js";
+import { clearCrashState, killStaleProfileChrome } from "../../shared/puppeteerProfile.js";
 
 /* ======================================================================
  * On-demand Viagogo (stubhub.com) Cookie Harvester

@@ -1,6 +1,7 @@
 import { connect } from "puppeteer-real-browser";
 import path from "path";
 import readline from "readline";
+import { clearCrashState, killStaleProfileChrome } from "../../shared/puppeteerProfile.js";
 
 // Isolated session directory — NOT the user's real Chrome profile
 const ISOLATED_SESSION_DIR = path.resolve("fansale-session-puppeteer");
@@ -23,6 +24,10 @@ async function launchBrowser(visible = false) {
     `[FANSALE-BROWSER] 🚀 Launching Chromium with isolated profile (${visible ? "visible" : "background"})...`
   );
 
+  // Önceki süreç Chrome açıkken öldüyse öksüz Chrome profil kilidini tutar ve açılış başarısız olur
+  await killStaleProfileChrome(ISOLATED_SESSION_DIR, "[FANSALE-BROWSER]");
+  clearCrashState(ISOLATED_SESSION_DIR);
+
   const { browser, page } = await connect({
     headless: false,
     turnstile: true,
@@ -32,6 +37,10 @@ async function launchBrowser(visible = false) {
       "--disable-session-crashed-bubble",
       `--user-data-dir=${ISOLATED_SESSION_DIR}`,
       windowPosition,
+      // Pencere arka planda / ekran dışındayken sayfanın yavaşlatılmasını engelle
+      "--disable-background-timer-throttling",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
     ],
   });
 
