@@ -55,9 +55,20 @@ const HOST = "0.0.0.0";
 const mode = process.env.RUN_MODE || "all";
 
 if (mode === "all" || mode === "api") {
-  app.listen(PORT, HOST, () => {
-    console.log(`Backend API running on port ${PORT} (host: ${HOST})`);
-  });
+  app
+    .listen(PORT, HOST, () => {
+      console.log(`Backend API running on port ${PORT} (host: ${HOST})`);
+    })
+    .on("error", (err) => {
+      if (err.code === "EADDRINUSE") {
+        console.error(
+          `❌ Port ${PORT} kullanımda — muhtemelen öksüz kalmış eski bir API süreci. ` +
+            `Kontrol: lsof -nP -iTCP:${PORT} -sTCP:LISTEN`
+        );
+        process.exit(1);
+      }
+      throw err;
+    });
 
   // Start periodic log maintenance (downsampling & cleanup) — every 6 hours
   startLogMaintenance();
@@ -65,6 +76,21 @@ if (mode === "all" || mode === "api") {
 
 if (mode !== "api") {
   console.log(`Starting schedulers for mode: ${mode}`);
+}
+
+// Başlatan süreç (nodemon) ölürse bu süreç öksüz kalıp çalışmaya devam eder; terminal kapanmış
+// gibi görünür. Bunu terminale yaz ki fark edilsin.
+if (process.ppid !== 1) {
+  const orphanCheck = setInterval(() => {
+    if (process.ppid === 1) {
+      clearInterval(orphanCheck);
+      console.warn(
+        `⚠ [${mode}] Başlatan süreç (nodemon) kapandı, bu süreç öksüz çalışıyor (pid ${process.pid}) — ` +
+          new Date().toLocaleString("tr-TR")
+      );
+    }
+  }, 30 * 1000);
+  orphanCheck.unref();
 }
 
 if (mode === "all" || mode === "uk") {

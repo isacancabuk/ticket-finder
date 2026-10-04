@@ -308,17 +308,19 @@ async function start() {
 
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
-  const nodemonProcess = spawn('npx', ['nodemon', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
+  const nodemonBin = path.join(__dirname, 'node_modules', 'nodemon', 'bin', 'nodemon.js');
+  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,
       RUN_MODE: answer,
     },
-    shell: true,
   });
 
-  nodemonProcess.on('close', (code) => {
-    process.exit(code);
+  nodemonProcess.on('close', (code, signal) => {
+    console.log(`\n[start] nodemon kapandı (code=${code}, signal=${signal}) — ${new Date().toLocaleString('tr-TR')}`);
+    process.exit(code ?? 1);
   });
 }
 

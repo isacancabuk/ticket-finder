@@ -128,12 +128,8 @@ function initCookieStore() {
 
   if (session?.cookies && (!envCookie || sessionTime >= lastEnvMtime)) {
     applySessionData(session);
-    console.log(
-      `[viagogo-store] viagogo-session.json yüklendi (${cookieMap.size} cookie${identity.userAgent ? ", harvester kimliği ile" : ""})`
-    );
   } else if (envCookie) {
     mergeCookieString(envCookie);
-    console.log(`[viagogo-store] SecondaryCookies.env yüklendi (${cookieMap.size} cookie)`);
   }
 }
 
