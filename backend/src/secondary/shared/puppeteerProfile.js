@@ -1,4 +1,5 @@
 import fs from "fs";
+import { execFileSync } from "child_process";
 import path from "path";
 
 /** Chrome profilinin "düzgün kapanmadı" işaretini temizle (restore balonu çıkmasın) */
@@ -20,13 +21,27 @@ export function clearCrashState(sessionDir) {
  * Bu profili hâlâ tutan eski bir Chrome varsa kapat.
  * Node process'i Chrome açıkken ölürse (nodemon restart, Ctrl+C) Chrome öksüz kalır ve
  * profil kilidini (SingletonLock) tutar; yeni açılış o Chrome'a devredilip başarısız olur.
+ *
+ * DİKKAT: Chrome düzgün kapanmazsa SingletonLock eski bir PID ile kalır ve macOS o PID'i
+ * başka bir sürece (ör. nodemon) verebilir. Bu yüzden sinyal göndermeden önce PID'in
+ * gerçekten bu profili kullanan bir Chrome olduğu doğrulanır.
  */
 export async function killStaleProfileChrome(sessionDir, tag) {
   try {
     const target = fs.readlinkSync(path.join(sessionDir, "SingletonLock")); // "hostname-12345"
     const pid = parseInt(target.split("-").pop(), 10);
     if (!pid || pid === process.pid) return;
-    process.kill(pid, 0); // yaşıyor mu
+
+    let command = "";
+    try {
+      command = execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf-8" });
+    } catch {
+      return; // Process yok
+    }
+    if (!/Chrome|Chromium/i.test(command) || !command.includes(path.basename(sessionDir))) {
+      // PID başka bir sürece geçmiş: kilit dosyası bayat, kimseye dokunma
+      return;
+    }
     console.log(`${tag} 🧹 Profili tutan eski Chrome kapatılıyor (pid ${pid})`);
     process.kill(pid, "SIGTERM");
     for (let i = 0; i < 20; i++) {
