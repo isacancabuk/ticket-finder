@@ -1,8 +1,4 @@
-import {
-  getVividHeaders,
-  updateVividCookiesFromResponse,
-  VIVID_BASE,
-} from "../shared/vividCookieStore.js";
+import { VIVID_BASE } from "../shared/vividCookieStore.js";
 import { vividBrowserGet } from "../shared/vividBrowserFetch.js";
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
@@ -18,36 +14,35 @@ function countryCodeToFlag(cc) {
     : "🏳️";
 }
 
-/** Öneri (search-suggestions) isteği için tarayıcı fetch başlıkları */
-const SEARCH_FETCH_HEADERS = {
-  "sec-fetch-site": "same-origin",
-  "sec-fetch-mode": "cors",
-  "sec-fetch-dest": "empty",
-  "sec-ch-ua": '"Chromium";v="151", "Not?A_Brand";v="24"',
-  "sec-ch-ua-mobile": "?0",
-  "sec-ch-ua-platform": '"macOS"',
-};
-
 /* ======================================================================
  * Step 1 — Search performer
+ *
+ * search-suggestions da artık Akamai arkasında: önbellekte olmayan sorgularda
+ * Node isteklerine sahte 404 dönüyor (ve dönen bot çerezleri oturumu bozuyor).
+ * İstek /productions gibi gerçek Chrome'un içinden atılıyor.
  * ====================================================================== */
 async function vividSuggestSearch(query) {
   const url = `${VIVID_BASE}/hermes/api/v1/search-suggestions?query=${encodeURIComponent(
     query
   )}&includeIpAddress=false&radius=8045000`;
 
-  const headers = getVividHeaders(SEARCH_FETCH_HEADERS);
-  const res = await fetch(url, { method: "GET", headers });
-  updateVividCookiesFromResponse(res);
+  const res = await vividBrowserGet(url);
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.warn(`[vivid] Search returned ${res.status}: ${text.slice(0, 150)}`);
+  if (res.status !== 200 || !res.contentType.includes("json")) {
+    console.warn(`[vivid] Search returned ${res.status}: ${res.body.slice(0, 150)}`);
     throw new Error(`Vivid search returned ${res.status}`);
   }
 
-  const data = await res.json();
-  const performer = data.performers?.[0];
+  const data = JSON.parse(res.body);
+  // İlk öneri her zaman doğru sanatçı değil ("coldplay" → "Candlelight - Coldplay ...");
+  // adı birebir uyan sanatçıyı, yoksa adı sorgu ile başlayanı, yoksa ilk öneriyi seç
+  const fold = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const q = fold(query);
+  const performers = data.performers || [];
+  const performer =
+    performers.find((p) => fold(p.name) === q) ||
+    performers.find((p) => fold(p.name).startsWith(q)) ||
+    performers[0];
 
   if (!performer) {
     return null;

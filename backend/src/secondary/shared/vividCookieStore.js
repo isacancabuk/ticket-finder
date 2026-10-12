@@ -82,6 +82,9 @@ export function getVividCookieString() {
 /** Update cookie store from incoming Set-Cookie headers and persist to disk */
 export function updateVividCookiesFromResponse(res) {
   if (!res || !res.headers) return;
+  // Akamai engellediği isteklere (sahte 404) yeni bot çerezleri (_abck, bm_sv...) gönderir;
+  // bunları kaydetmek geçerli oturumu bozar. Yalnızca başarılı yanıtların çerezleri saklanır.
+  if (!res.ok) return;
 
   let setCookies = [];
   if (typeof res.headers.getSetCookie === "function") {
