@@ -12,9 +12,10 @@ import styles from "./Step4.module.css";
  * @param {(code: string) => void} props.onToggle
  * @param {string|null} [props.homeCategory] - bu kategorideki satırlarda kategori etiketi gösterilmez
  * @param {boolean} [props.allowManual] - listede olmayan kodu elle eklemeye izin ver
+ * @param {() => void} [props.onClearAll] - verilirse "Tümünü kaldır" butonu gösterilir
  * @param {string} props.searchName - Input id'si
  */
-export default function SectionChecklist({ rows, selected, onToggle, homeCategory = null, allowManual = false, searchName }) {
+export default function SectionChecklist({ rows, selected, onToggle, onClearAll, homeCategory = null, allowManual = false, searchName }) {
   const [query, setQuery] = useState("");
   const [manual, setManual] = useState("");
 
@@ -64,7 +65,16 @@ export default function SectionChecklist({ rows, selected, onToggle, homeCategor
       </div>
 
       <div className={styles.sectionList} role="listbox" aria-multiselectable="true">
-        {shownSelected.length > 0 && <div className={styles.listGroupLabel}>Seçili bloklar ({selected.length})</div>}
+        {shownSelected.length > 0 && (
+          <div className={`${styles.listGroupLabel} ${styles.listGroupLabelRow}`}>
+            <span>Seçili bloklar ({selected.length})</span>
+            {onClearAll && (
+              <button type="button" className={styles.clearAllBtn} onClick={onClearAll}>
+                Tümünü kaldır
+              </button>
+            )}
+          </div>
+        )}
         {shownSelected.map((r) => (
           <SectionRow key={`s-${r.code}`} row={r} checked onToggle={() => onToggle(r.code)} showCategory={r.category && r.category !== homeCategory} />
         ))}

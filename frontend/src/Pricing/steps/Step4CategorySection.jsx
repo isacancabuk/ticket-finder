@@ -99,6 +99,9 @@ export default function Step4CategorySection({ state, dispatch }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca manifest durumları değişince
   }, [s4?.stage, readySignature]);
 
+  // Kontrol için etkinliğin her sitedeki sayfası (Adım 2/3'te bulunan veya yapıştırılan link)
+  const siteUrls = Object.fromEntries([source, ...targets].map((p) => [p, manifestParams(state, p).eventUrl]));
+
   if (!s4 || s4.key !== key) {
     return <div className={stepStyles.hint}>Manifestler hazırlanıyor…</div>;
   }
@@ -106,12 +109,13 @@ export default function Step4CategorySection({ state, dispatch }) {
   const retry = (platform) => loadManifest(platform, s4.key);
 
   return s4.stage === 1 ? (
-    <Stage1SourcePicker step4={s4} source={source} onChange={update} onRetry={() => retry(source)} />
+    <Stage1SourcePicker step4={s4} source={source} siteUrl={siteUrls[source]} onChange={update} onRetry={() => retry(source)} />
   ) : (
     <Stage2CrossMatchReview
       step4={s4}
       targets={targets}
       source={source}
+      siteUrls={siteUrls}
       onChange={update}
       onRetry={retry}
       onBackToSource={() => update((prev) => ({ ...prev, stage: 1 }))}

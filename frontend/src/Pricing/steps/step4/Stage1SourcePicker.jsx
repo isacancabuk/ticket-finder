@@ -4,13 +4,14 @@ import { PLATFORM_META } from "../../utils/platformMatching";
 import { flattenTree } from "../../utils/sectionMatching";
 import { newCategoryId } from "../../utils/step4";
 import SectionChecklist from "./SectionChecklist";
+import SiteLink from "./SiteLink";
 import stepStyles from "../Steps.module.css";
 import styles from "./Step4.module.css";
 
 /**
  * Aşama 1 — Kaynak platform (Konser: Viagogo, Futbol: StubHub IE) kategori ve blok seçimi (§2.4.2-A)
  */
-export default function Stage1SourcePicker({ step4, source, onChange, onRetry }) {
+export default function Stage1SourcePicker({ step4, source, siteUrl, onChange, onRetry }) {
   const meta = PLATFORM_META[source];
   const manifest = step4.manifests[source];
   const rows = useMemo(() => flattenTree(manifest?.tree), [manifest?.tree]);
@@ -77,6 +78,7 @@ export default function Stage1SourcePicker({ step4, source, onChange, onRetry })
           <b>{meta.label}</b> kategorilerini ve bloklarını belirleyin. İstemediğiniz kategorilerin tikini kaldırın; isimleri
           düzenleyebilir veya yeni kategori ekleyebilirsiniz.
         </span>
+        <SiteLink url={siteUrl} />
       </div>
 
       {/* ── Kategoriler ── */}
@@ -143,6 +145,7 @@ export default function Stage1SourcePicker({ step4, source, onChange, onRetry })
             rows={rows}
             selected={active.sections}
             onToggle={toggleSection}
+            onClearAll={() => patchCategory(active.id, () => ({ sections: [] }))}
             homeCategory={active.sourceName}
             searchName="wizard-section-search"
           />

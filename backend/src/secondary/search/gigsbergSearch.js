@@ -1,57 +1,17 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-
-/* ======================================================================
- * Cookie Loading — reads gigsbergEventsCookie from SecondaryCookies.env
- * ====================================================================== */
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const cookieFilePath = join(__dirname, "../../../SecondaryCookies.env");
-
-let EVENTS_COOKIE = "";
-
-try {
-  const raw = readFileSync(cookieFilePath, "utf-8");
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let val = trimmed.slice(eqIdx + 1).trim();
-    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-    if (key === "gigsbergEventsCookie") EVENTS_COOKIE = val;
-  }
-} catch (err) {
-  console.error(
-    "[gigsberg] Failed to load SecondaryCookies.env:",
-    err.message
-  );
-}
-
 /* ======================================================================
  * Constants & Helpers
  * ====================================================================== */
 const GIGSBERG_BASE = "https://www.gigsberg.com";
-const SEARCH_API = "https://server.gigsberg.com/searchbar";
+const GIGSBERG_SERVER = "https://server.gigsberg.com";
+const SEARCH_API = `${GIGSBERG_SERVER}/searchbar`;
+const EVENTS_API = `${GIGSBERG_SERVER}/events/search`;
 
-const BROWSER_HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-  Accept: "*/*",
-  "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,tr;q=0.7",
-  "Accept-Encoding": "gzip, deflate, br, zstd",
-  "Cache-Control": "no-cache",
-  Pragma: "no-cache",
-  Priority: "u=1, i",
-  "sec-ch-ua":
-    '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"',
-  "sec-ch-ua-mobile": "?0",
-  "sec-ch-ua-platform": '"macOS"',
-  "Sec-Fetch-Dest": "empty",
-  "Sec-Fetch-Mode": "cors",
-  "Sec-Fetch-Site": "same-origin",
+// server.gigsberg.com rejects requests without x-website-domain (HTTP 500)
+const API_HEADERS = {
+  Accept: "application/json",
+  "x-website-domain": "www.gigsberg.com",
+  Origin: GIGSBERG_BASE,
+  Referer: `${GIGSBERG_BASE}/`,
 };
 
 /** Convert ISO 3166-1 alpha-2 country code to flag emoji */
@@ -97,10 +57,7 @@ async function gigsbergSearch(query) {
 
   const res = await fetch(url, {
     method: "GET",
-    headers: {
-      "User-Agent": BROWSER_HEADERS["User-Agent"],
-      Accept: "application/json",
-    },
+    headers: API_HEADERS,
   });
 
   if (!res.ok) {
@@ -121,7 +78,6 @@ async function gigsbergSearch(query) {
   }
 
   const result = {
-    categoryPath: firstPerformer.url, // e.g. "/concert-tickets/rock/muse-tickets"
     performerId: firstPerformer.id,
     title: firstPerformer.label, // e.g. "Muse - Rock"
   };
@@ -131,91 +87,41 @@ async function gigsbergSearch(query) {
 }
 
 /* ======================================================================
- * Step 2 — Event Listing (GET with RSC header)
- *   GET https://www.gigsberg.com/concert-tickets/rock/muse-tickets?_rsc=1p5pl
- *   Response is a Next.js RSC stream (text/x-component) that embeds
- *   a JSON "events" object with { totalPages, totalCount, hasMore, rows }.
- *   We extract that block with a regex.
+ * Step 2 — Event Listing (JSON API, no cookie required)
+ *   GET https://server.gigsberg.com/events/search?performerId=151&pageSize=100
+ *   fromDate/toDate are rejected by the API when in the past, so date
+ *   filtering is done client-side on the returned rows.
  * ====================================================================== */
-async function gigsbergEvents(categoryPath, dateFrom = null, dateTo = null) {
-  // Build query params
-  const params = new URLSearchParams({ _rsc: "1p5pl" });
-  if (dateFrom) params.set("fromDate", dateFrom);
-  if (dateTo) params.set("toDate", dateTo);
+const API_PAGE_SIZE = 100;
+const API_MAX_PAGES = 10;
 
-  const url = `${GIGSBERG_BASE}${categoryPath}?${params.toString()}`;
-
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      ...BROWSER_HEADERS,
-      Cookie: EVENTS_COOKIE,
-      Referer: `${GIGSBERG_BASE}${categoryPath}`,
-      Rsc: "1",
-    },
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.error(
-      `[gigsberg] Events returned ${res.status}:`,
-      text.slice(0, 300)
-    );
-    throw new Error(`Gigsberg events returned ${res.status}`);
-  }
-
-  const body = await res.text();
-
-  // The RSC stream embeds an "events" JSON object.
-  // We find the outermost "events":{...} block and extract "rows" from it.
-  // Strategy: find `"events":{"totalPages"` and match the JSON object.
-  const eventsMatch = body.match(/"events"\s*:\s*(\{[\s\S]*?"rows"\s*:\s*\[[\s\S]*?\]\s*\})/);
-
-  if (!eventsMatch) {
-    console.warn("[gigsberg] Could not find events data in RSC stream");
-    return { totalPages: 0, totalCount: 0, hasMore: false, rows: [] };
-  }
-
-  try {
-    const eventsJson = JSON.parse(eventsMatch[1]);
-    return eventsJson;
-  } catch (err) {
-    // Greedy regex may grab too much — try a more targeted extraction
-    console.warn("[gigsberg] JSON parse failed, trying targeted extraction:", err.message);
-    return extractEventsFromRSC(body);
-  }
-}
-
-/**
- * Fallback: extract events from RSC stream by finding the rows array
- * and metadata fields individually.
- */
-function extractEventsFromRSC(body) {
-  // Find totalCount
-  const totalCountMatch = body.match(/"totalCount"\s*:\s*(\d+)/);
-  const totalCount = totalCountMatch ? parseInt(totalCountMatch[1], 10) : 0;
-
-  // Find totalPages
-  const totalPagesMatch = body.match(/"totalPages"\s*:\s*(\d+)/);
-  const totalPages = totalPagesMatch ? parseInt(totalPagesMatch[1], 10) : 0;
-
-  // Find hasMore
-  const hasMoreMatch = body.match(/"hasMore"\s*:\s*(true|false)/);
-  const hasMore = hasMoreMatch ? hasMoreMatch[1] === "true" : false;
-
-  // Extract rows — find each event object in the rows array
+async function gigsbergEvents(performerId) {
   const rows = [];
-  const rowPattern = /\{"eventId"\s*:\s*\d+[^}]*?"sellingFast"\s*:\s*(?:true|false)\s*\}/g;
-  let match;
-  while ((match = rowPattern.exec(body)) !== null) {
-    try {
-      rows.push(JSON.parse(match[0]));
-    } catch {
-      // Skip malformed entries
+
+  for (let pageNumber = 1; pageNumber <= API_MAX_PAGES; pageNumber++) {
+    const params = new URLSearchParams({
+      performerId: String(performerId),
+      pageSize: String(API_PAGE_SIZE),
+      pageNumber: String(pageNumber),
+    });
+
+    const res = await fetch(`${EVENTS_API}?${params}`, { headers: API_HEADERS });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error(
+        `[gigsberg] Events returned ${res.status}:`,
+        text.slice(0, 300)
+      );
+      throw new Error(`Gigsberg events returned ${res.status}`);
     }
+
+    const data = await res.json();
+    rows.push(...(data.rows || []));
+    if (!data.hasMore) break;
   }
 
-  return { totalPages, totalCount, hasMore, rows };
+  return rows;
 }
 
 /* ======================================================================
@@ -249,7 +155,7 @@ function normalizeEvent(item) {
   const cc = item.countryCode || "";
 
   return {
-    id: item.eventId,
+    id: item.id,
     name: item.eventName || "",
     month,
     day,
@@ -299,22 +205,20 @@ export async function fetchGigsbergEvents(query, page = 1, options = {}) {
     };
   }
 
-  const { categoryPath, title } = searchResult;
+  const { performerId, title } = searchResult;
 
-  // Convert ISO datestrings to YYYY-MM-DD for Gigsberg API
-  // Frontend sends ISO like "2026-12-05T21:00:00.000Z"
-  // Gigsberg expects "2026-12-06" (just the date part)
-  let fromDate = null;
-  let toDate = null;
+  let allRows = await gigsbergEvents(performerId);
+
+  // Client-side date filter (eventDate is "DD/MM/YYYY", dateFrom/dateTo are ISO)
   if (dateFrom && dateTo) {
-    fromDate = dateFrom.slice(0, 10);
-    toDate = dateTo.slice(0, 10);
+    const from = dateFrom.slice(0, 10);
+    const to = dateTo.slice(0, 10);
+    allRows = allRows.filter((r) => {
+      const iso = (r.eventDate || "").split("/").reverse().join("-");
+      return iso >= from && iso <= to;
+    });
   }
 
-  // Step 2: fetch events from RSC stream
-  const eventsData = await gigsbergEvents(categoryPath, fromDate, toDate);
-
-  const allRows = eventsData.rows || [];
   const totalCount = allRows.length;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 

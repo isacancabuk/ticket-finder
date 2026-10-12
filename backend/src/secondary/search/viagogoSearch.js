@@ -89,26 +89,117 @@ async function viagogoSearchGet(query) {
 
   if (!scriptMatch || !scriptMatch[1]) {
     console.warn("[stubhub-search] Could not find index-data script in search page HTML.");
-    return [];
+    return { items: [], session: null, remaining: 0 };
   }
 
   try {
     const data = JSON.parse(scriptMatch[1]);
 
+    // Sonraki sayfalar için oturum bilgisi (POST GetSearchEvents bunları ister)
+    const csrf = html.match(/name=["']x-csrf-token["']\s+value=["']([^"']+)["']/i)?.[1] || null;
+    const session = csrf && data.searchGuid && data.auth
+      ? { csrf, searchGuid: data.searchGuid, auth: data.auth }
+      : null;
+
     // 1. Check primary eventGrids ("0")
-    const gridItems = data.eventGrids?.["0"]?.items || [];
-    if (gridItems.length > 0) {
-      return gridItems;
+    const grid = data.eventGrids?.["0"];
+    if (grid?.items?.length > 0) {
+      // İlk sayfanın "remaining" alanı hep 0 gelir; kalan sayıyı toplamdan hesapla
+      const remaining = Math.max(0, (grid.totalCount ?? 0) - grid.items.length);
+      return { items: grid.items, session, remaining };
     }
 
     // 2. Fallback to performerGridSurface items
     const pg = data.performerGridSurface || {};
     const primaryItems = pg.primaryCountryGrid?.items || [];
     const restItems = pg.restGrid?.items || [];
-    return [...primaryItems, ...restItems];
+    return { items: [...primaryItems, ...restItems], session, remaining: 0 };
   } catch (err) {
     console.error("[stubhub-search] Failed to parse index-data JSON:", err.message);
-    return [];
+    return { items: [], session: null, remaining: 0 };
+  }
+}
+
+/** "YYYY-MM-DD" ± gün (null korunur) */
+function shiftDay(dateStr, days) {
+  if (!dateStr) return null;
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Küçük harf + aksan temizliği (Beyoncé → beyonce) */
+function foldText(text) {
+  return (text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+/* ======================================================================
+ * Paged search — POST /secure/search?method=GetSearchEvents
+ *   Arama sayfası yalnızca ilk 20 sonucu (alaka sırasıyla) içerir; sitenin
+ *   "See more" butonu sonraki sayfaları bu uçtan çeker. from/to (YYYY-MM-DD)
+ *   verilirse StubHub tarih aralığını sunucu tarafında filtreler.
+ * ====================================================================== */
+async function viagogoSearchPage(query, session, pageIndex, from, to) {
+  const params = new URLSearchParams({
+    gridFilterType: "0",
+    sortBy: "3",
+    dates: "0,null,null",
+    genreId: "0",
+    eventBooleanFilters: JSON.stringify({ 0: 0, 1: 0, 2: 0, 4: 0, 5: 0 }),
+    pageIndex: String(pageIndex),
+    method: "GetSearchEvents",
+    searchKeyWord: query,
+    searchGuid: session.searchGuid,
+    auth: session.auth,
+    from: from || "null",
+    to: to || "null",
+    eventCountryType: "0",
+  });
+
+  const headers = getViagogoHeaders({
+    Accept: "application/json",
+    "content-type": "application/json",
+    "x-csrf-token": session.csrf,
+  });
+  const res = await fetch(`${STUBHUB_SEARCH_BASE}?${params}`, { method: "POST", headers });
+  updateViagogoCookiesFromResponse(res);
+
+  if (!res.ok) throw new Error(`StubHub paged search returned ${res.status}`);
+  const data = await res.json();
+  if (data.auth) session.auth = data.auth; // her yanıt bir sonraki sayfa için yeni auth döner
+  return { items: data.items || [], remaining: data.remaining ?? 0 };
+}
+
+/** Tarih aralığında en fazla 5 sayfa (100 etkinlik), aralıksız aramada ilk 3 sayfa (60) çekilir */
+const MAX_PAGES_WITH_DATES = 5;
+const MAX_PAGES_NO_DATES = 3;
+
+async function collectSearchItems(query, from, to) {
+  const first = await viagogoSearchGet(query);
+  if (!first.session) return { items: first.items, serverFiltered: false };
+
+  const hasDates = Boolean(from || to);
+  const maxPages = hasDates ? MAX_PAGES_WITH_DATES : MAX_PAGES_NO_DATES;
+  // Tarih aralığı varsa ilk HTML sayfası filtresizdir; aralıklı sonuçları 0. sayfadan baştan çek
+  const items = hasDates ? [] : [...first.items];
+  let remaining = hasDates ? 1 : first.remaining;
+  let pageIndex = hasDates ? 0 : 1;
+
+  try {
+    while (remaining > 0 && pageIndex < maxPages) {
+      const page = await viagogoSearchPage(query, first.session, pageIndex, from, to);
+      items.push(...page.items);
+      remaining = page.items.length ? page.remaining : 0;
+      pageIndex++;
+    }
+    return { items, serverFiltered: hasDates };
+  } catch (err) {
+    console.warn(`[stubhub-search] ${err.message} — falling back to first page (${first.items.length} items)`);
+    // Çekilebilen sayfalarla devam et; hiçbiri gelmediyse ilk HTML sayfası (filtre aşağıda uygulanır)
+    return { items: items.length ? items : first.items, serverFiltered: false };
   }
 }
 
@@ -209,30 +300,51 @@ const PAGE_SIZE = 30;
 export async function fetchViagogoEvents(query, page = 1, options = {}) {
   const { dateFrom = null, dateTo = null } = options;
 
-  let rawItems = await viagogoSearchGet(query);
+  const fromStr = dateFrom ? dateFrom.slice(0, 10) : null;
+  const toStr = dateTo ? dateTo.slice(0, 10) : null;
+
+  // StubHub'ın "to" filtresi bitiş gününü dışarıda bırakıyor ve saat dilimine göre kayabiliyor:
+  // sunucuya ±1 gün geniş aralık gönderilir, kesin aralık aşağıda mekân tarihine göre uygulanır
+  const { items } = await collectSearchItems(query, shiftDay(fromStr, -1), shiftDay(toStr, 1));
+
+  // Sayfalar arasında tekrar eden etkinlikleri ayıkla
+  const seen = new Set();
+  let rawItems = items.filter((item) => {
+    const key = item.eventId ?? `${item.name}|${item.formattedDate}|${item.venueName}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  // StubHub tek kelime eşleşmesini de sonuç sayar ("harry styles" → Harry Potter etkinlikleri).
+  // Aranan kelimelerin hepsi adda geçenleri tut; hiçbiri tutmazsa (yazım farkı) hepsini göster.
+  const tokens = foldText(query).split(/[^a-z0-9]+/).filter((t) => t.length > 1);
+  const nameMatches = rawItems.filter((item) => {
+    const words = new Set(foldText(item.name).split(/[^a-z0-9]+/));
+    return tokens.every((t) => words.has(t));
+  });
+  // Adı birebir aranan isim olanlar varsa (sanatçı konserleri) tribute / benzer adlı etkinlikleri ele
+  const wanted = tokens.join(" ");
+  const exactMatches = nameMatches.filter((item) => foldText(item.name).split(/[^a-z0-9]+/).filter(Boolean).join(" ") === wanted);
+  if (exactMatches.length) rawItems = exactMatches;
+  else if (nameMatches.length) rawItems = nameMatches;
 
   // Sort chronologically by date & time
   rawItems.sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
 
-  // Filter by Date Range if specified
-  if (dateFrom || dateTo) {
-    const fromStr = dateFrom ? dateFrom.slice(0, 10) : "0000-00-00";
-    const toStr = dateTo ? dateTo.slice(0, 10) : "9999-99-99";
-
-    rawItems = rawItems.filter((item) => {
-      const parsedDate = parseViagogoDate(item.formattedDate || item.formattedDateWithoutYear);
-      if (!parsedDate) return true; // keep if date parsing fails
-      return parsedDate >= fromStr && parsedDate <= toStr;
-    });
+  // Tarih aralığı (sunucu filtreleyemediyse de güvence): mekân saatine göre gün
+  let allEvents = rawItems.map(normalizeEvent);
+  if (fromStr || toStr) {
+    allEvents = allEvents.filter(
+      (e) => !e.eventDate || ((!fromStr || e.eventDate >= fromStr) && (!toStr || e.eventDate <= toStr))
+    );
   }
 
-  const totalCount = rawItems.length;
+  const totalCount = allEvents.length;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE) || 1;
 
   const startIdx = (page - 1) * PAGE_SIZE;
-  const pageRows = rawItems.slice(startIdx, startIdx + PAGE_SIZE);
-
-  const events = pageRows.map(normalizeEvent);
+  const events = allEvents.slice(startIdx, startIdx + PAGE_SIZE);
 
   const title = events[0]?.name || query;
 

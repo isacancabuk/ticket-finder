@@ -3,6 +3,7 @@ import { PLATFORM_META } from "../../utils/platformMatching";
 import { flattenTree, coreBlock } from "../../utils/sectionMatching";
 import { categoryCores, includedCategories } from "../../utils/step4";
 import SectionChecklist from "./SectionChecklist";
+import SiteLink from "./SiteLink";
 import stepStyles from "../Steps.module.css";
 import styles from "./Step4.module.css";
 
@@ -23,7 +24,7 @@ function matchNote(target) {
  * Aşama 2 — Diğer sitelerin kategori & blok eşleşmelerini sırayla doğrulama (§2.4.2-B).
  * Düzen Aşama 1 ile aynıdır: üstte kategori kartları, altta seçili kategorinin blok listesi.
  */
-export default function Stage2CrossMatchReview({ step4, targets, source, onChange, onRetry, onBackToSource }) {
+export default function Stage2CrossMatchReview({ step4, targets, source, siteUrls = {}, onChange, onRetry, onBackToSource }) {
   const index = Math.min(step4.reviewIndex, Math.max(targets.length - 1, 0));
   const platform = targets[index];
   const categories = includedCategories(step4);
@@ -98,6 +99,7 @@ export default function Stage2CrossMatchReview({ step4, targets, source, onChang
         key={platform}
         platform={platform}
         manifest={step4.manifests[platform]}
+        siteUrl={siteUrls[platform]}
         sourceTree={step4.manifests[source]?.tree}
         categories={categories}
         activeId={step4.activeReviewCategoryId}
@@ -129,7 +131,7 @@ export default function Stage2CrossMatchReview({ step4, targets, source, onChang
 }
 
 /* ── Aktif site: kategori kartları + seçili kategorinin paneli ── */
-function PlatformReview({ platform, manifest, sourceTree, categories, activeId, onSelectCategory, onRetry, onPatchTarget }) {
+function PlatformReview({ platform, manifest, siteUrl, sourceTree, categories, activeId, onSelectCategory, onRetry, onPatchTarget }) {
   const meta = PLATFORM_META[platform];
   const rows = useMemo(() => flattenTree(manifest?.tree), [manifest?.tree]);
   const targetCats = manifest?.tree?.categories || [];
@@ -141,12 +143,15 @@ function PlatformReview({ platform, manifest, sourceTree, categories, activeId, 
         <img src={meta.logo} alt="" className={styles.logo} />
         <span className={styles.platformTitle}>{meta.label}</span>
         <span className={styles.platformKind}>{meta.kind}</span>
-        {manifest?.status === "ready" && (
-          <span className={styles.platformCount}>
-            {targetCats.length ? `${targetCats.length} kategori · ` : ""}
-            {rows.length} blok
-          </span>
-        )}
+        <span className={styles.platformHeaderEnd}>
+          {manifest?.status === "ready" && (
+            <span className={styles.platformCount}>
+              {targetCats.length ? `${targetCats.length} kategori · ` : ""}
+              {rows.length} blok
+            </span>
+          )}
+          <SiteLink url={siteUrl} />
+        </span>
       </div>
 
       {manifest?.status === "loading" && (
@@ -266,6 +271,7 @@ function CategoryPanel({ category, platform, sourceCores, target, targetCats, ro
         rows={rows}
         selected={sections}
         onToggle={toggle}
+        onClearAll={() => onPatch({ sections: [] })}
         homeCategory={target?.originalCategory || null}
         allowManual={allowManual}
         searchName={`wizard-target-search-${platform}`}

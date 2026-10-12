@@ -24,6 +24,11 @@ export async function sendSecondaryTelegramMessage(text) {
       text: text,
     });
   } catch (err) {
-    console.error("[sendSecondaryTelegramMessage] Network error sending to Telegram:", err.message);
+    // Telegram hata açıklamasını da yaz (ör. "Bad Request: chat not found")
+    const description = err.response?.data?.description;
+    console.error(
+      "[sendSecondaryTelegramMessage] Network error sending to Telegram:",
+      err.message + (description ? ` — ${description}` : "")
+    );
   }
 }
