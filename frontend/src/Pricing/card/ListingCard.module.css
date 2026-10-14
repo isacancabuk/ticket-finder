@@ -1,0 +1,497 @@
+/* İlan Fiyatlandırma kartı — zemin/çerçeve renkleri diğer kartlarla ortak tema değişkenlerinden */
+
+.card {
+  --tone: #6366f1;
+  --tone-rgb: 99, 102, 241;
+  --line: rgba(0, 0, 0, 0.08);
+  --own-col-bg: rgba(255, 255, 255, 0.3);
+  --own-col-edge: rgba(124, 58, 237, 0.1);
+  --bar-bg: rgba(255, 255, 255, 0.22);
+
+  width: 1000px;
+  max-width: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card-bg-finding);
+  border: 1px solid var(--card-border-finding);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  color: var(--text-primary);
+}
+
+.card[data-tone="up"] {
+  --tone: #16a34a;
+  --tone-rgb: 22, 163, 74;
+  background: var(--card-bg-found);
+  border-color: var(--card-border-found);
+}
+
+.card[data-tone="down"] {
+  --tone: #ea580c;
+  --tone-rgb: 234, 88, 12;
+  background: var(--card-bg-price-exceeded);
+  border-color: var(--card-border-price-exceeded);
+}
+
+.card[data-tone="stopped"],
+.card[data-tone="expired"] {
+  --tone: #888888;
+  --tone-rgb: 136, 136, 136;
+  --own-col-bg: rgba(255, 255, 255, 0.18);
+  background: var(--card-bg-stopped);
+  border-color: var(--card-border-stopped);
+}
+
+.card[data-tone="expired"] {
+  opacity: 0.82;
+}
+
+:global(:root[data-theme="dark"]) .card {
+  --tone: #818cf8;
+  --tone-rgb: 129, 140, 248;
+  --line: rgba(255, 255, 255, 0.08);
+  --own-col-bg: rgba(255, 255, 255, 0.06);
+  --own-col-edge: rgba(167, 139, 250, 0.25);
+  --bar-bg: rgba(0, 0, 0, 0.12);
+}
+
+:global(:root[data-theme="dark"]) .card[data-tone="up"] {
+  --tone: #4ade80;
+  --tone-rgb: 74, 222, 128;
+}
+
+:global(:root[data-theme="dark"]) .card[data-tone="down"] {
+  --tone: #fb923c;
+  --tone-rgb: 251, 146, 60;
+}
+
+:global(:root[data-theme="dark"]) .card[data-tone="stopped"],
+:global(:root[data-theme="dark"]) .card[data-tone="expired"] {
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  --own-col-bg: rgba(255, 255, 255, 0.03);
+}
+
+/* ── Not ── */
+.noteRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px 0;
+}
+
+.note {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.note b {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.expiredBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── Başlık satırı ── */
+.head {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto 160px;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 24px 12px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tone);
+}
+
+.statusLabel {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eventDate {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.eventName {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.country {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.flag {
+  font-size: 1.6rem;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.broker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.brokerLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.brokerName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #7c3aed;
+}
+
+:global(:root[data-theme="dark"]) .brokerName {
+  color: #a78bfa;
+}
+
+/* ── Aksiyon çubuğu ── */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 8px 12px 8px 24px; /* sağ kenar tabloyla hizalı */
+  border-top: 1px solid var(--line);
+  background: var(--bar-bg);
+}
+
+.notifyBtn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--text-muted);
+}
+
+:global(:root[data-theme="dark"]) .notifyBtn {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.notifyBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.editBtn {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(237, 233, 254, 0.75);
+  color: #6d28d9;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.editBtn:hover {
+  background: rgba(221, 214, 254, 0.95);
+  border-color: rgba(124, 58, 237, 0.55);
+}
+
+:global(:root[data-theme="dark"]) .editBtn {
+  background: rgba(124, 58, 237, 0.18);
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #c4b5fd;
+}
+
+:global(:root[data-theme="dark"]) .editBtn:hover {
+  background: rgba(124, 58, 237, 0.3);
+}
+
+/* ── Fiyat tablosu ── */
+.tableScroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+  padding: 4px 12px 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.catHead {
+  width: 124px;
+}
+
+.table thead th {
+  padding: 9px 6px;
+  text-align: center; /* logo + site adı sütunda ortalı */
+  font-weight: 700;
+}
+
+.siteHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.ownCol .siteHead {
+  color: var(--text-primary);
+}
+
+.siteLogo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* Ticketmaster yatay yazı logosu */
+.siteLogo[src*="TicketMaster"] {
+  width: 30px;
+  border-radius: 0;
+}
+
+:global(:root[data-theme="dark"]) .siteLogo[src*="TicketMaster"] {
+  filter: brightness(0) invert(1);
+}
+
+.ownBadge {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #7c3aed;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+/* İlan Fiyatı sütunu: başlıktan son satıra tek parça zemin */
+.ownCol {
+  background: var(--own-col-bg);
+  box-shadow: inset 1px 0 0 var(--own-col-edge), inset -1px 0 0 var(--own-col-edge);
+}
+
+.table thead .ownCol {
+  border-radius: 8px 8px 0 0;
+}
+
+.table tbody tr:last-child .ownCol {
+  border-radius: 0 0 8px 8px;
+}
+
+/* Siteler arası dikey ayraç */
+.siteCol {
+  border-left: 1px solid var(--line);
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.catName {
+  padding: 8px 6px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.table td {
+  padding: 5px 6px;
+  vertical-align: middle;
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.qty {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.value {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.valueStrong {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.valueMuted {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.valueSearching {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6366f1;
+}
+
+:global(:root[data-theme="dark"]) .valueSearching {
+  color: #a5b4fc;
+}
+
+/* ── Yükselt / Alçalt: kararı tetikleyen kategori satırı ve site fiyatı ── */
+.focusRow > * {
+  box-shadow: inset 0 9999px 0 rgba(var(--tone-rgb), 0.14);
+}
+
+.focusRow > .ownCol {
+  box-shadow: inset 0 9999px 0 rgba(var(--tone-rgb), 0.14), inset 1px 0 0 var(--own-col-edge), inset -1px 0 0 var(--own-col-edge);
+}
+
+.table tbody tr.focusRow {
+  border-top: 1.5px solid rgba(var(--tone-rgb), 0.5);
+  border-bottom: 1.5px solid rgba(var(--tone-rgb), 0.5);
+}
+
+.focusRow .catName {
+  font-weight: 900;
+  color: var(--tone);
+}
+
+.focusRow .ownCol .value,
+.decidingCell .value {
+  font-weight: 900;
+  color: var(--tone);
+}
+
+.arrow {
+  font-size: 11px;
+}
+
+@media (max-width: 767px) {
+  .noteRow,
+  .actions {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    padding: 8px 14px 12px;
+  }
+
+  .status {
+    grid-column: 1 / -1;
+  }
+
+  .statusLabel {
+    font-size: 24px;
+  }
+
+  .eventName {
+    font-size: 19px;
+  }
+
+  .country {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .broker {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .editBtn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .tableScroll {
+    padding: 4px 8px 10px;
+  }
+}

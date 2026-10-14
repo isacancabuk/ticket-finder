@@ -10,7 +10,7 @@ import Step5PricingAndNotes from "./steps/Step5PricingAndNotes";
 import Step6BrokerSelection from "./steps/Step6BrokerSelection";
 import ListingSelector from "./steps/ListingSelector";
 import { buildListingPayload } from "./utils/listingPayload";
-import { buildUpdatePayload } from "./utils/editListing";
+import { buildUpdatePayload, loadListingForEdit } from "./utils/editListing";
 import {
   SOURCE_PLATFORM,
   targetPlatforms,
@@ -104,9 +104,28 @@ function footerActions(state, dispatch, onSaved) {
   };
 }
 
-export default function ListingWizardModal({ mode, onClose, onSaved }) {
+/**
+ * @param {object} props
+ * @param {"create"|"edit"} props.mode
+ * @param {string} [props.editListingId] - verilirse ilan seçimi atlanır, bu ilan yüklenir
+ * @param {number} [props.editStep] - düzenlemenin açılacağı adım (varsayılan 4)
+ */
+export default function ListingWizardModal({ mode, editListingId = null, editStep = null, onClose, onSaved }) {
   const [state, dispatch] = useWizardState(mode);
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const [preloadError, setPreloadError] = useState(null);
+
+  // Karttan gelen düzenleme: ilan seçim ekranı olmadan doğrudan ilgili adımda aç
+  useEffect(() => {
+    if (mode !== "edit" || !editListingId) return;
+    let cancelled = false;
+    loadListingForEdit(editListingId)
+      .then((loaded) => !cancelled && dispatch({ type: "LOAD_LISTING", state: loaded, step: editStep }))
+      .catch((err) => !cancelled && setPreloadError(`İlan yüklenemedi: ${err.message}`));
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, editListingId, editStep, dispatch]);
 
   const requestClose = useCallback(() => {
     if (isWizardDirty(state)) setConfirmingClose(true);
@@ -146,7 +165,7 @@ export default function ListingWizardModal({ mode, onClose, onSaved }) {
           <div className={styles.headingGroup}>
             <span className={styles.kicker}>{isEdit ? "İlan Düzenle" : "Yeni İlan"}</span>
             <span className={styles.title} id="wizard-title">
-              {selecting ? "Düzenlenecek ilanı seçin" : `Adım ${state.step}: ${currentStep.label}`}
+              {selecting ? (editListingId ? "İlan yükleniyor" : "Düzenlenecek ilanı seçin") : `Adım ${state.step}: ${currentStep.label}`}
             </span>
           </div>
           <button type="button" className={styles.closeBtn} onClick={requestClose} aria-label="Kapat" title="Kapat">
@@ -184,7 +203,11 @@ export default function ListingWizardModal({ mode, onClose, onSaved }) {
 
         {/* ── Body ── */}
         <div className={styles.body}>
-          {selecting ? (
+          {selecting && editListingId ? (
+            <div className={preloadError ? styles.preloadError : styles.preloadInfo} role={preloadError ? "alert" : "status"}>
+              {preloadError || "İlan yükleniyor…"}
+            </div>
+          ) : selecting ? (
             <ListingSelector dispatch={dispatch} />
           ) : state.step === 1 ? (
             <Step1EventType

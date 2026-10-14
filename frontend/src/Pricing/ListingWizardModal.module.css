@@ -368,3 +368,24 @@
 :root[data-theme="dark"] .modal :global(img[src*="TicketMaster"]) {
   filter: brightness(0) invert(1);
 }
+
+/* Karttan düzenleme: ilan yüklenirken / yüklenemezse */
+.preloadInfo,
+.preloadError {
+  padding: 28px 16px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.preloadInfo {
+  border: 1px dashed var(--border-card);
+  color: var(--text-muted);
+}
+
+.preloadError {
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--text-danger);
+}

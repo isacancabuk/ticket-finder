@@ -2,21 +2,23 @@ import { useState, useEffect, useCallback } from "react";
 import { apiFetch } from "../api";
 import PricingHeader from "./PricingHeader";
 import ListingWizardModal from "./ListingWizardModal";
+import ListingCard from "./card/ListingCard";
 import styles from "./PricingPage.module.css";
 
-const formatEur = (cents) =>
-  `${(cents / 100).toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+/** Karttaki "İlan Fiyatı Düzenle" sihirbazı bu adımda açar (5: Fiyatlar) */
+const PRICE_STEP = 5;
 
 export default function PricingPage() {
-  // null = kapalı, "create" | "edit" = açık
-  const [wizardMode, setWizardMode] = useState(null);
-  const [listings, setListings] = useState([]);
+  // null = kapalı; { mode: "create" | "edit", listingId?, step? } = açık
+  const [wizard, setWizard] = useState(null);
+  const [listings, setListings] = useState(null); // null = yükleniyor
   const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const openCreate = useCallback(() => setWizardMode("create"), []);
-  const openEdit = useCallback(() => setWizardMode("edit"), []);
-  const closeWizard = useCallback(() => setWizardMode(null), []);
+  const openCreate = useCallback(() => setWizard({ mode: "create" }), []);
+  const openEdit = useCallback(() => setWizard({ mode: "edit" }), []);
+  const openEditPrices = useCallback((listingId) => setWizard({ mode: "edit", listingId, step: PRICE_STEP }), []);
+  const closeWizard = useCallback(() => setWizard(null), []);
 
   const fetchListings = useCallback(async () => {
     try {
@@ -47,7 +49,7 @@ export default function PricingPage() {
 
   const handleSaved = useCallback(
     ({ mode }) => {
-      setWizardMode(null);
+      setWizard(null);
       setToast(mode === "edit" ? "İlan başarıyla güncellendi" : "İlan başarıyla oluşturuldu");
       fetchListings();
     },
@@ -58,11 +60,14 @@ export default function PricingPage() {
     <div className="w-full flex flex-col items-center pt-0 pb-0 px-3 md:py-6 md:px-8">
       <PricingHeader onCreate={openCreate} onEdit={openEdit} />
 
-      {/* Geçici liste — asıl ilan kartları Modül 2 (card-design.md) ile gelecek */}
       {loadError ? (
         <div className={styles.emptyState}>
           <span className={styles.emptyTitle}>İlanlar yüklenemedi</span>
           <span className={styles.emptySubtitle}>{loadError}</span>
+        </div>
+      ) : listings === null ? (
+        <div className={styles.emptyState}>
+          <span className={styles.emptySubtitle}>İlanlar yükleniyor…</span>
         </div>
       ) : listings.length === 0 ? (
         <div className={styles.emptyState}>
@@ -74,30 +79,21 @@ export default function PricingPage() {
       ) : (
         <div className={styles.list}>
           {listings.map((l) => (
-            <div key={l.listingId} className={styles.listItem}>
-              <div className={styles.itemHead}>
-                <span className={styles.itemTitle}>{l.eventFullName}</span>
-                <span className={styles.itemBadge}>{l.eventType === "FOOTBALL" ? "Futbol" : "Konser"}</span>
-                <span className={styles.itemBroker}>{l.brooker}</span>
-              </div>
-              <span className={styles.itemMeta}>
-                {l.eventDate?.split("-").reverse().join(".")}
-                {l.eventLocation ? ` · ${l.eventLocation}` : ""}
-                {l.description ? ` · ${l.description}` : ""}
-              </span>
-              <div className={styles.itemCats}>
-                {l.categories.map((c) => (
-                  <span key={c.id} className={styles.itemCat}>
-                    <b>{c.category}</b> 2&apos;li {formatEur(c.listingPriceDual)} · 4&apos;lü {formatEur(c.listingPriceQuad)}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <ListingCard key={l.listingId} listing={l} onEditPrices={openEditPrices} />
           ))}
         </div>
       )}
 
-      {wizardMode && <ListingWizardModal mode={wizardMode} onClose={closeWizard} onSaved={handleSaved} />}
+      {wizard && (
+        <ListingWizardModal
+          key={`${wizard.mode}-${wizard.listingId || ""}`}
+          mode={wizard.mode}
+          editListingId={wizard.listingId}
+          editStep={wizard.step}
+          onClose={closeWizard}
+          onSaved={handleSaved}
+        />
+      )}
 
       {toast && (
         <div className={styles.toast} role="status">

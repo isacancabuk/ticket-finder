@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../../api";
 import Input from "../../Shared/Input";
-import { buildEditState } from "../utils/editListing";
+import { loadListingForEdit } from "../utils/editListing";
 import stepStyles from "./Steps.module.css";
 import styles from "./ListingSelector.module.css";
 
@@ -52,10 +52,7 @@ export default function ListingSelector({ dispatch }) {
     setOpeningId(listingId);
     setOpenError(null);
     try {
-      const res = await apiFetch(`/pricing-listings/${encodeURIComponent(listingId)}`);
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-      dispatch({ type: "LOAD_LISTING", state: buildEditState(body) });
+      dispatch({ type: "LOAD_LISTING", state: await loadListingForEdit(listingId) });
     } catch (err) {
       setOpenError(`İlan yüklenemedi: ${err.message}`);
       setOpeningId(null);

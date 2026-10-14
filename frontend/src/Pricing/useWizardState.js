@@ -72,7 +72,13 @@ function reducer(state, action) {
       return createInitialState(action.mode);
 
     case "LOAD_LISTING":
-      return { ...createInitialState("edit"), ...action.state, step: EDIT_FIRST_STEP, maxReachedStep: WIZARD_STEPS.length };
+      // step: karttaki "İlan Fiyatı Düzenle" doğrudan Fiyatlar adımını açar
+      return {
+        ...createInitialState("edit"),
+        ...action.state,
+        step: Math.max(action.step || EDIT_FIRST_STEP, EDIT_FIRST_STEP),
+        maxReachedStep: WIZARD_STEPS.length,
+      };
 
     case "GO_TO_STEP":
       if (action.step > state.maxReachedStep) return state;

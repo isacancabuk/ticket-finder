@@ -302,7 +302,7 @@ model PricingListing {
   brooker             String   // "Cafer" | "Kadir" | "Okan" | "Gizem"
 
   // ── Durum ve zaman damgaları ───────────────────────────────────────
-  status              String   @default("ACTIVE") // "ACTIVE" | "PAUSED" | "CLOSED"
+  status              String   @default("STABLE") // "STABLE" | "UP" | "DOWN" | "STOPPED" | "EXPIRED"
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 

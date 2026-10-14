@@ -1,0 +1,276 @@
+import "/node_modules/flag-icons/css/flag-icons.min.css";
+import { PLATFORM_META } from "../utils/platformMatching";
+import styles from "./ListingCard.module.css";
+
+/* ======================================================================
+ * İlan Fiyatlandırma kartı (tasarım: "İlan Fiyatlandırma kart tasarımı")
+ *
+ * Satırlar ilanın kategorileri, sütunlar İlan Fiyatı + Primary + secondary siteler.
+ * Site fiyatları ve Yükselt/Alçalt kararı arka plan servisiyle gelecek; o zamana kadar
+ * hücreler "Aranıyor" ya da "—" gösterir. Beklenen (henüz backend'de olmayan) alanlar:
+ *   category.marketPrices = { [site]: { dual, quad } }   (EUR cent)
+ *   listing.decision      = { categoryId, site }         (UP/DOWN kararını tetikleyen satır ve site)
+ * ====================================================================== */
+
+const STATUS = {
+  STABLE: { label: "STABİL", tone: "stable" },
+  UP: { label: "YÜKSELT", tone: "up" },
+  DOWN: { label: "ALÇALT", tone: "down" },
+  STOPPED: { label: "DURDURULDU", tone: "stopped" },
+  EXPIRED: { label: "TARİH GEÇTİ", tone: "expired" },
+};
+
+/** Sütunlar: kart her zaman tüm siteleri gösterir; ilanda olmayan site "—" olur */
+const SITE_COLUMNS = [
+  { key: "ticketmaster", label: "Primary", urlField: "primaryEventUrl" },
+  { key: "viagogo", label: "Viagogo", urlField: "viagogoEventUrl" },
+  { key: "stubhub", label: "StubHub", urlField: "stubhubEventUrl" },
+  { key: "gigsberg", label: "Gigsberg", urlField: "gigsbergEventUrl" },
+  { key: "vivid", label: "Vivid", urlField: "vividEventUrl" },
+  { key: "ticombo", label: "Ticombo", urlField: "ticomboEventUrl" },
+  { key: "tixstock", label: "TixStock", urlField: "tixstockEventUrl" },
+];
+
+const FLAG_CODE_MAP = { uk: "gb" };
+
+/** EUR cent → tam euro (tasarımdaki gibi ayraçsız: 2350) */
+const formatPrice = (cents) => (cents == null ? null : String(Math.round(cents / 100)));
+
+const formatDate = (iso) => (iso ? iso.split("-").reverse().join(".") : "");
+
+/** Etkinlik tarihi geçtiyse kayıtlı durumdan bağımsız olarak "Tarih Geçti" */
+function displayStatus(listing) {
+  const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, yerel saat
+  if (listing.eventDate && listing.eventDate < today) return "EXPIRED";
+  return STATUS[listing.status] ? listing.status : "STABLE";
+}
+
+/**
+ * Bir sitenin bir kategori için hücresi:
+ *  - site ilanda yok ya da kategori o sitede takip edilmiyor → "—"
+ *  - takip ediliyor, fiyat henüz yok → "Aranıyor"
+ */
+function siteCell(listing, category, site) {
+  const linked = Boolean(listing[site.urlField]);
+  const tracked = Boolean(category[`${site.key}Sections`]);
+  if (!linked || !tracked) return { kind: "none" };
+  const prices = category.marketPrices?.[site.key];
+  if (!prices || (prices.dual == null && prices.quad == null)) return { kind: "searching" };
+  return { kind: "price", dual: formatPrice(prices.dual), quad: formatPrice(prices.quad) };
+}
+
+export default function ListingCard({ listing, onEditPrices }) {
+  const status = displayStatus(listing);
+  const { label, tone } = STATUS[status];
+  const decision = status === "UP" || status === "DOWN" ? listing.decision : null;
+  const arrow = status === "UP" ? "▲" : "▼";
+
+  const rawCC = (listing.eventCountry || "").toLowerCase();
+  const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
+
+  return (
+    <article className={styles.card} data-tone={tone}>
+      {/* ── Not ── */}
+      <div className={styles.noteRow}>
+        <p className={styles.note}>
+          <b>NOT:</b> {listing.description || "—"}
+        </p>
+        {status === "EXPIRED" && (
+          <span className={styles.expiredBadge}>
+            <ClockIcon size={14} />
+            TARİH GEÇTİ
+          </span>
+        )}
+      </div>
+
+      {/* ── Durum · etkinlik · ülke · broker ── */}
+      <div className={styles.head}>
+        <div className={styles.status}>
+          <StatusIcon tone={tone} />
+          <span className={styles.statusLabel}>{label}</span>
+        </div>
+
+        <div className={styles.event}>
+          <span className={styles.eventDate}>{formatDate(listing.eventDate)}</span>
+          <h3 className={styles.eventName}>{listing.eventFullName}</h3>
+        </div>
+
+        <div className={styles.country}>
+          {flagCode && <span className={`fi fi-${flagCode} ${styles.flag}`} aria-hidden="true" />}
+          <span>{listing.eventCountry || "—"}</span>
+        </div>
+
+        <div className={styles.broker}>
+          <span className={styles.brokerLabel}>Broker</span>
+          <span className={styles.brokerName}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            {listing.brooker}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Aksiyonlar ── */}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.notifyBtn}
+          aria-label="Bildirimleri aç/kapat"
+          title="Bildirimler, Telegram kanalı bağlandığında aktif olacak"
+          disabled
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+            <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+            <path d="M18 8a6 6 0 0 0-9.33-5" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        </button>
+        <button type="button" className={styles.editBtn} onClick={() => onEditPrices(listing.listingId)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          İlan Fiyatı Düzenle
+        </button>
+      </div>
+
+      {/* ── Fiyat tablosu ── */}
+      <div className={styles.tableScroll}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th className={styles.catHead} aria-label="Kategori" />
+              <th className={styles.ownCol}>
+                <span className={styles.siteHead}>
+                  <span className={styles.ownBadge} aria-hidden="true">İ</span>
+                  İlan Fiyatı
+                </span>
+              </th>
+              {SITE_COLUMNS.map((site) => (
+                <th key={site.key} className={styles.siteCol}>
+                  <span className={styles.siteHead}>
+                    <img src={PLATFORM_META[site.key].logo} alt="" className={styles.siteLogo} />
+                    {site.label}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {listing.categories.map((category) => {
+              const focus = decision?.categoryId === category.id;
+              return (
+                <tr key={category.id} className={focus ? styles.focusRow : undefined}>
+                  <th scope="row" className={styles.catName}>
+                    {category.category}
+                  </th>
+                  <td className={styles.ownCol}>
+                    <PricePair
+                      dual={formatPrice(category.listingPriceDual)}
+                      quad={formatPrice(category.listingPriceQuad)}
+                      strong
+                      prefix={focus ? arrow : null}
+                    />
+                  </td>
+                  {SITE_COLUMNS.map((site) => {
+                    const cell = siteCell(listing, category, site);
+                    const decides = focus && decision.site === site.key;
+                    return (
+                      <td key={site.key} className={`${styles.siteCol} ${decides ? styles.decidingCell : ""}`}>
+                        {cell.kind === "none" ? (
+                          <PricePair dual="—" quad="—" muted />
+                        ) : cell.kind === "searching" ? (
+                          <PricePair dual="Aranıyor" quad="Aranıyor" searching />
+                        ) : (
+                          <PricePair dual={cell.dual ?? "—"} quad={cell.quad ?? "—"} strong={decides} />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  );
+}
+
+/** Bir hücrede alt alta x2 ve x4 değerleri */
+function PricePair({ dual, quad, strong = false, muted = false, searching = false, prefix = null }) {
+  const valueClass = [
+    styles.value,
+    strong ? styles.valueStrong : "",
+    muted ? styles.valueMuted : "",
+    searching ? styles.valueSearching : "",
+  ].join(" ");
+  return (
+    <div className={styles.pair}>
+      <div className={styles.line}>
+        <span className={styles.qty}>x2</span>
+        <span className={valueClass}>
+          {prefix && <span className={styles.arrow}>{prefix} </span>}
+          {dual}
+        </span>
+      </div>
+      <div className={styles.line}>
+        <span className={styles.qty}>x4</span>
+        <span className={valueClass}>
+          {prefix && <span className={styles.arrow}>{prefix} </span>}
+          {quad}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ClockIcon({ size = 30 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+function StatusIcon({ tone }) {
+  const common = { width: 30, height: 30, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  switch (tone) {
+    case "up":
+      return (
+        <svg {...common} strokeWidth="3">
+          <path d="M12 19V5" />
+          <path d="M5 12l7-7 7 7" />
+        </svg>
+      );
+    case "down":
+      return (
+        <svg {...common} strokeWidth="3">
+          <path d="M12 5v14" />
+          <path d="M19 12l-7 7-7-7" />
+        </svg>
+      );
+    case "stopped":
+      return (
+        <svg {...common} strokeWidth="2.6">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 9v6" />
+          <path d="M14 9v6" />
+        </svg>
+      );
+    case "expired":
+      return <ClockIcon />;
+    default:
+      return (
+        <svg {...common} strokeWidth="3">
+          <path d="M5 9h14" />
+          <path d="M5 15h14" />
+        </svg>
+      );
+  }
+}

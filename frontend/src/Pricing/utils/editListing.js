@@ -1,3 +1,4 @@
+import { apiFetch } from "../../api";
 import { PLATFORM_META, PLATFORM_ORDER, initialPlatformState, platformSearchKey } from "./platformMatching";
 import { SOURCE_PLATFORM, targetPlatforms, step4Key, buildStep4Output } from "./step4";
 import { parseEuroToCents } from "./listingPayload";
@@ -118,6 +119,14 @@ export function buildEditState(listing) {
     },
     step6: { brooker: listing.brooker || null, submitting: false, error: null },
   };
+}
+
+/** GET /api/pricing-listings/:listingId → LOAD_LISTING için sihirbaz state'i */
+export async function loadListingForEdit(listingId) {
+  const res = await apiFetch(`/pricing-listings/${encodeURIComponent(listingId)}`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return buildEditState(body);
 }
 
 /** §3.1.5 — PATCH /api/pricing-listings/:listingId gövdesi */

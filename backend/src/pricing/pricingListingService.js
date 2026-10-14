@@ -10,7 +10,8 @@ import prisma from "../prisma.js";
 
 export const BROKERS = ["Cafer", "Kadir", "Okan", "Gizem"];
 export const EVENT_TYPES = ["CONCERT", "FOOTBALL"];
-export const STATUSES = ["ACTIVE", "PAUSED", "CLOSED"];
+// Kart durumu: yeni ilan STABLE başlar; UP/DOWN arka plandaki fiyat karşılaştırması belirler (ileride)
+export const STATUSES = ["STABLE", "UP", "DOWN", "STOPPED", "EXPIRED"];
 
 const MASTER_FIELDS = [
   "eventType", "eventName", "eventFullName", "eventDate", "eventLocation",
