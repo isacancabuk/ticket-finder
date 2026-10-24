@@ -201,7 +201,7 @@ export default function ListingCard({ listing, onEditPrices }) {
   );
 }
 
-/** Bir hücrede alt alta x2 ve x4 değerleri */
+/** Bir hücrede alt alta 2'li ve 4'lü değerleri */
 function PricePair({ dual, quad, strong = false, muted = false, searching = false, prefix = null }) {
   const valueClass = [
     styles.value,
@@ -212,14 +212,14 @@ function PricePair({ dual, quad, strong = false, muted = false, searching = fals
   return (
     <div className={styles.pair}>
       <div className={styles.line}>
-        <span className={styles.qty}>x2</span>
+        <span className={styles.qty}>2&apos;li</span>
         <span className={valueClass}>
           {prefix && <span className={styles.arrow}>{prefix} </span>}
           {dual}
         </span>
       </div>
       <div className={styles.line}>
-        <span className={styles.qty}>x4</span>
+        <span className={styles.qty}>4&apos;lü</span>
         <span className={valueClass}>
           {prefix && <span className={styles.arrow}>{prefix} </span>}
           {quad}

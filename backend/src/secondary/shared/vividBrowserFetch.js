@@ -18,6 +18,9 @@ const ISOLATED_SESSION_DIR = path.resolve("vivid-session-puppeteer");
 const WARMUP_URL = `${VIVID_BASE}/explore`;
 const IDLE_CLOSE_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20 * 1000;
+const SETTLE_MS = 3000;
+const SETTLE_MAX_MS = 15000;
+const NAV_RETRIES = 3;
 
 let browserInstance = null;
 let pageInstance = null;
@@ -58,6 +61,27 @@ function scheduleIdleClose() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => closeBrowser("boşta"), IDLE_CLOSE_MS);
   idleTimer.unref?.();
+}
+
+/** Ana frame SETTLE_MS boyunca yeni bir navigasyon yapmayana kadar (en fazla SETTLE_MAX_MS) bekle. */
+async function waitForNavigationSettle(page) {
+  let lastNav = Date.now();
+  const onNav = (frame) => {
+    if (frame === page.mainFrame()) lastNav = Date.now();
+  };
+  page.on("framenavigated", onNav);
+  const deadline = Date.now() + SETTLE_MAX_MS;
+  try {
+    while (Date.now() < deadline && Date.now() - lastNav < SETTLE_MS) {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  } finally {
+    page.off("framenavigated", onNav);
+  }
+}
+
+function isNavigationError(err) {
+  return /Execution context was destroyed|Cannot find context|navigat/i.test(err?.message || "");
 }
 
 async function launch() {
@@ -101,6 +125,11 @@ async function launch() {
     console.warn(`[vivid-browser] goto uyarısı: ${err.message}`);
   }
 
+  // Vivid /explore sayfası yüklendikten ~1-3 sn sonra kendini yeniden yönlendiriyor
+  // (ör. ?location=...). Bu sırada page.evaluate "Execution context was destroyed"
+  // ile patlıyor; sayfa yönlendirmesi bitip sakinleşene kadar bekle.
+  await waitForNavigationSettle(page);
+
   browserInstance = browser;
   pageInstance = page;
   console.log(`[vivid-browser] ✓ Hazır (${((Date.now() - start) / 1000).toFixed(1)}s)`);
@@ -128,27 +157,36 @@ export async function vividBrowserGet(url) {
   clearTimeout(idleTimer);
   try {
     const page = await getPage();
-    return await page.evaluate(
-      async (u, timeoutMs) => {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const res = await fetch(u, {
-            headers: { Accept: "application/json", "brand-name": "vs" },
-            signal: controller.signal,
-          });
-          return {
-            status: res.status,
-            contentType: res.headers.get("content-type") || "",
-            body: await res.text(),
-          };
-        } finally {
-          clearTimeout(t);
-        }
-      },
-      url,
-      REQUEST_TIMEOUT_MS
-    );
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await page.evaluate(
+          async (u, timeoutMs) => {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const res = await fetch(u, {
+                headers: { Accept: "application/json", "brand-name": "vs" },
+                signal: controller.signal,
+              });
+              return {
+                status: res.status,
+                contentType: res.headers.get("content-type") || "",
+                body: await res.text(),
+              };
+            } finally {
+              clearTimeout(t);
+            }
+          },
+          url,
+          REQUEST_TIMEOUT_MS
+        );
+      } catch (err) {
+        // Sayfa istek sırasında yeniden yönlendirildiyse tarayıcıyı kapatmadan sakinleşmesini bekle ve tekrar dene
+        if (!isNavigationError(err) || attempt >= NAV_RETRIES) throw err;
+        console.warn(`[vivid-browser] Sayfa yönlendi, tekrar deneniyor (${attempt + 1}/${NAV_RETRIES})`);
+        await waitForNavigationSettle(page);
+      }
+    }
   } catch (err) {
     // Sayfa/tarayıcı bozulduysa bir sonraki istekte temiz açılış yapılsın
     await closeBrowser(`hata: ${err.message}`);
