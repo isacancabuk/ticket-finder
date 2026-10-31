@@ -124,7 +124,7 @@ export default function FilterBar({
 
   const ALL_COUNTRIES = ["BE", "CH", "DE", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
   const ALL_PLATFORMS = ["ticketmaster", "fifa", "fifa_shop", "andre", "funcode", "fansale", "stdefrance"];
-  const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "Belirtilmemiş"];
+  const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data
   const sortedCountryKeys = useMemo(() => {

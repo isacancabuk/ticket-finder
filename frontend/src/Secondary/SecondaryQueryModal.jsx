@@ -5,7 +5,7 @@ import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./SecondaryQueryModal.module.css";
 import { toStubhubRedirectUrl } from "./utils/urlHelpers";
 
-const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo"];
+const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
