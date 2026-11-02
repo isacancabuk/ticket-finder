@@ -88,14 +88,14 @@ export async function fetchGigsbergManifestSections({ eventUrl }) {
       },
     });
 
-    if (!res.ok) {
-      return {
-        success: false,
-        error: `Gigsberg HTML page returned ${res.status}`,
-      };
-    }
-
     const body = await res.text();
+
+    // Gigsberg sayfaları şu an HTTP 500 ile dönüyor ama gövde (seatingPlanCategories dahil)
+    // eksiksiz geliyor. Bu yüzden status'e bakmadan önce veriyi ayrıştırmayı dene;
+    // veri bulunamazsa aşağıda status ile birlikte hata dön.
+    if (!res.ok) {
+      console.warn(`[gigsberg-manifest] HTML page returned ${res.status}, trying to parse body anyway`);
+    }
 
     // ── Strategy 1: extract seatingPlanCategories from HTML (escaped JSON) ──
     // In the HTML, JSON is double-escaped: \" becomes \\\"
@@ -157,7 +157,9 @@ export async function fetchGigsbergManifestSections({ eventUrl }) {
 
     return {
       success: false,
-      error: "Could not find category data in Gigsberg HTML response. Cookie may be expired.",
+      error: res.ok
+        ? "Could not find category data in Gigsberg HTML response. Cookie may be expired."
+        : `Gigsberg HTML page returned ${res.status} and contained no category data`,
     };
   } catch (err) {
     return {
