@@ -4,10 +4,11 @@
  * Periodically compacts old check-result logs to reduce database bloat.
  * Runs every 6 hours when the API server is active (mode = "all" or "api").
  *
- * Three-step pipeline:
+ * Four-step pipeline:
  *   1. Garbage cleanup  — delete worthless rows older than 3 days
  *   2. Primary downsampling — compact CheckResult per (queryId, hour)
  *   3. Secondary downsampling — compact SecondaryCheckResult per (queryId, site, hour)
+ *   4. Pricing cleanup — delete PricingCheckResult older than 30 days
  *
  * Safety:
  *   - Last 24 hours are NEVER touched (real-time data preserved)
@@ -315,6 +316,16 @@ async function downsampleSecondary() {
 
   return { summarized, deleted };
 }
+// ── Step 4: Listing pricing check kayıtları ──────────────────────────────────
+/**
+ * PricingCheckResult 30 gün tutulur (backend-scheduler.md §8 Karar 2, §15 Karar 5).
+ * Snapshot'lar (fiyat geçmişi) kalıcıdır, silinmez.
+ */
+async function cleanupPricingChecks() {
+  const deleted = await batchDelete("PricingCheckResult", `"checkedAt" < NOW() - INTERVAL '30 days'`);
+  console.log(`[log-maintenance] Step 4 done — deleted ${deleted} pricing check rows older than 30 days.`);
+  return { deleted };
+}
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -330,13 +341,15 @@ export async function runLogMaintenance() {
     const garbage = await cleanupGarbage();
     const primary = await downsamplePrimary();
     const secondary = await downsampleSecondary();
+    const pricing = await cleanupPricingChecks();
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     console.log(
       `[log-maintenance] ═══ Cycle complete in ${elapsed}s ═══\n` +
       `  Garbage:   ${garbage.primaryDeleted + garbage.secondaryDeleted} rows deleted\n` +
       `  Primary:   ${primary.summarized} summaries, ${primary.deleted} rows deleted\n` +
-      `  Secondary: ${secondary.summarized} summaries, ${secondary.deleted} rows deleted`
+      `  Secondary: ${secondary.summarized} summaries, ${secondary.deleted} rows deleted\n` +
+      `  Pricing:   ${pricing.deleted} check rows deleted`
     );
   } catch (err) {
     console.error("[log-maintenance] Fatal error in maintenance cycle:", err.message);

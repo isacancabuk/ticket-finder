@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node start.js",
     "start": "node --max-http-header-size=1048576 src/index.js",
+    "test": "node --test \"test/**/*.test.js\"",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "harvester:fr": "node src/fetchers/fr-harvester.js",

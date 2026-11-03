@@ -440,3 +440,35 @@
     padding: 10px 12px;
   }
 }
+
+/* Önerilen fiyat (düzenlemede; backend-scheduler.md §10 Karar 9) */
+.dualCol,
+.quadCol {
+  flex-wrap: wrap;
+}
+
+.suggestion {
+  flex-basis: 100%;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion b {
+  color: var(--text-secondary);
+}
+
+.suggestion:hover b {
+  text-decoration: underline;
+}
+
+.suggestionRange {
+  opacity: 0.85;
+}

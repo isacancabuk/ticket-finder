@@ -302,12 +302,84 @@ model PricingListing {
   brooker             String   // "Cafer" | "Kadir" | "Okan" | "Gizem"
 
   // ── Durum ve zaman damgaları ───────────────────────────────────────
-  status              String   @default("STABLE") // "STABLE" | "UP" | "DOWN" | "STOPPED" | "EXPIRED"
+  // Kart düzeyi status (her satıra aynı değerle yazılır; backend-scheduler.md §8–9):
+  // "PRICE_UP" | "LOW_STOCK" | "OPPORTUNITY" | "PRICE_DOWN" | "NORMAL" | "STOPPED" | "EXPIRED"
+  status              String   @default("NORMAL")
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+
+  // ── Decision: category row düzeyi (§8 Karar 4, §10) ─────────────────
+  statusDual          String?            // Satırın 2'li status'ü
+  statusQuad          String?            // Satırın 4'lü status'ü
+  conditionsDual      String[] @default([]) // O an sağlanan tüm koşullar (rozetler + yeni koşul tespiti)
+  conditionsQuad      String[] @default([])
+  decisionSiteDual    String?            // Satırda vurgulanacak site
+  decisionSiteQuad    String?
+
+  // ── Decision: kart düzeyi (her satıra aynı değerle yazılır) ─────────
+  decisionRowId       String?            // Vurgulanan category row (PricingListing.id)
+  decisionQuantity    Int?               // Vurgulanan adet (2 / 4)
+  decisionSite        String?            // Vurgulanan site
+  statusChangedAt     DateTime?          // Kartın status'ü en son ne zaman değişti
+  lastDecisionAt      DateTime?          // Decision en son ne zaman hesaplandı
+  telegramNotify      Boolean  @default(true) // Karttaki zil (§13)
+
+  snapshots           PricingPriceSnapshot[]
 
   @@index([listingId])
   @@index([brooker])
   @@index([eventType])
   @@index([status])
+}
+
+/// Listing pricing iş listesi: bir satır = listing × site (backend-scheduler.md §8 Karar 1)
+model PricingSiteState {
+  id                String    @id @default(uuid())
+  listingId         String
+  site              String    // ticketmaster | viagogo | stubhub | gigsberg | vivid | ticombo | tixstock
+  nextCheckAt       DateTime
+  lastCheckedAt     DateTime?
+  lastSuccessAt     DateTime?
+  consecutiveErrors Int       @default(0)
+  lastError         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([listingId, site])
+  @@index([site, nextCheckAt])
+}
+
+/// Her check denemesinin kaydı; 30 gün tutulur (§8 Karar 2, §15)
+model PricingCheckResult {
+  id            String   @id @default(uuid())
+  listingId     String
+  site          String
+  checkedAt     DateTime @default(now())
+  success       Boolean
+  errorMessage  String?
+  errorCategory String?
+  latencyMs     Int?
+  requestCount  Int?
+
+  @@index([listingId, site, checkedAt(sort: Desc)])
+  @@index([checkedAt])
+}
+
+/// Fiyat ve market listing sayısı geçmişi: başarılı check × category row; kalıcı (§8 Karar 3)
+model PricingPriceSnapshot {
+  id                 String         @id @default(uuid())
+  pricingListingId   String
+  pricingListing     PricingListing @relation(fields: [pricingListingId], references: [id], onDelete: Cascade)
+  listingId          String
+  site               String
+  checkedAt          DateTime       @default(now())
+  isSource           Boolean        // source → market reference (fee'li), target → site min price (fee'siz)
+  priceDual          Int?           // EUR cent, grup toplamı; market listing yoksa null
+  priceQuad          Int?
+  listingCountDual   Int            @default(0) // Primary'de koltuk sayısı
+  listingCountQuad   Int            @default(0)
+  eventTotalListings Int?
+
+  @@index([pricingListingId, site, checkedAt(sort: Desc)])
+  @@index([listingId, checkedAt])
 }

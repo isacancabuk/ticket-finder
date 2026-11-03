@@ -9,7 +9,7 @@ import {
  * Extract production ID from a Vivid Seats event URL.
  * e.g. "https://www.vividseats.com/.../production/7154934" → "7154934"
  */
-function extractProductionId(eventUrl) {
+export function extractProductionId(eventUrl) {
   if (!eventUrl) return null;
   const prodMatch = eventUrl.match(/\/production\/(\d+)/);
   if (prodMatch) return prodMatch[1];
@@ -85,6 +85,22 @@ function getCandidateQuantities(item, minSeats) {
 }
 
 /**
+ * Vivid listings isteği (tek request'te tüm market listing'ler). Secondary ve listing pricing
+ * (backend-scheduler.md §6.1) ortak kullanır; ham Response döner, cookie'ler güncellenir.
+ *
+ * @param {string} eventUrl - Etkinlik sayfası (Referer olarak gönderilir; yoksa Akamai sahte 404 döner)
+ * @param {string} [productionId] - Verilmezse eventUrl'den çıkarılır
+ * @returns {Promise<Response>}
+ */
+export async function fetchVividListings(eventUrl, productionId = extractProductionId(eventUrl)) {
+  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=EUR`;
+  const headers = getVividHeaders({ Referer: eventUrl });
+  const res = await fetch(listingsUrl, { method: "GET", headers });
+  updateVividCookiesFromResponse(res);
+  return res;
+}
+
+/**
  * Fetch Vivid Seats event availability for a query.
  *
  * @param {object} opts
@@ -124,12 +140,8 @@ export async function fetchVividAvailability({
     };
   }
 
-  const listingsUrl = `${VIVID_BASE}/hermes/api/v1/listings?productionId=${productionId}&currency=EUR`;
-
   try {
-    const headers = getVividHeaders({ Referer: eventUrl });
-    const res = await fetch(listingsUrl, { method: "GET", headers });
-    updateVividCookiesFromResponse(res);
+    const res = await fetchVividListings(eventUrl, productionId);
 
     if (!res.ok) {
       const text = await res.text().catch(() => "");

@@ -68,7 +68,7 @@ function containsAsSegment(str, sub) {
   return !/[A-Z0-9]/i.test(before) && !/[A-Z0-9]/i.test(after);
 }
 
-function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
+export function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
   if (!targetSections || !venueConfig || typeof venueConfig !== "object") {
     return { sectionIds: [], ticketClassIds: [] };
   }
@@ -193,7 +193,7 @@ async function resolveStubhubSeoPath(eventId, origUrlStr = "") {
   return null;
 }
 
-async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1) {
+export async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1, { estimatedFees = true } = {}) {
   const targetUrlStr = normalizeToStubhubUrl(eventUrl);
   const url = new URL(targetUrlStr);
 
@@ -264,7 +264,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     BuyerCurrencyCode: "EUR",
     CurrencyCode: "EUR",
     CurrentPage: page,
-    EstimatedFees: true,
+    EstimatedFees: estimatedFees,
     ExcludeSoldListings: false,
     Favorites: false,
     HasFlexiblePricing: false,
@@ -338,7 +338,8 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
           const venueConfig = data.venueMapData?.venueConfiguration || null;
           const sectionPopupData = data.venueMapData?.sectionPopupData || null;
 
-          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
+          // ticketClassPairs: ticket class id → ad (listing pricing için; Secondary kullanmaz)
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData, ticketClassPairs: data.availableTicketClassPairs || null };
         }
         // JSON but not in expected format
         console.warn(`[viagogo] POST returned JSON but no items/totalCount. Keys: ${Object.keys(data).join(", ")}`);
@@ -369,7 +370,7 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
             indexData?.venueMapData?.sectionPopupData ||
             null;
 
-          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
+          return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData, ticketClassPairs: grid?.availableTicketClassPairs || indexData?.availableTicketClassPairs || null };
         }
         console.warn(`[viagogo] POST returned HTML (${trimmed.length} chars) but no index-data script found`);
       }
@@ -440,13 +441,13 @@ async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClas
     indexData?.venueMapData?.sectionPopupData ||
     null;
 
-  return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData };
+  return { items, buyerCurrency, totalCount, availableTickets, venueConfig, sectionPopupData, ticketClassPairs: grid?.availableTicketClassPairs || indexData?.availableTicketClassPairs || null };
 }
 
 /**
  * fetchQuantityPage + bot korumasına takılırsa harvester ile cookie yenileyip bir kez tekrar dener.
  */
-async function fetchQuantityPageWithRefresh(TAG, ...args) {
+export async function fetchQuantityPageWithRefresh(TAG, ...args) {
   try {
     return await fetchQuantityPage(...args);
   } catch (err) {

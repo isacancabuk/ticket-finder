@@ -52,7 +52,7 @@ const API_HEADERS = {
  * Extract numeric Gigsberg event ID from a Gigsberg event URL.
  * e.g. "https://www.gigsberg.com/.../show-251478" → 251478
  */
-function extractEventId(eventUrl) {
+export function extractEventId(eventUrl) {
   const match = eventUrl.match(/show-(\d+)/);
   return match ? parseInt(match[1], 10) : null;
 }
@@ -169,7 +169,7 @@ function matchesSection(item, targetSections) {
  * @param {number} eventId
  * @returns {Promise<number|null>}
  */
-async function fetchTotalTicketsAny(eventId) {
+export async function fetchTotalTicketsAny(eventId) {
   try {
     const payload = {
       event_id: eventId,
@@ -201,18 +201,23 @@ async function fetchTotalTicketsAny(eventId) {
  * Paginates through all pages to ensure Floor/Middle sections
  * (which appear on later pages) are included.
  *
+ * Listing pricing de kullanır (backend-scheduler.md §6.1): opsiyonlar verilmezse davranış aynıdır.
+ *
  * @param {number} eventId - Gigsberg numeric event ID
- * @param {number} minSeats - Required consecutive seats (maps to number_of_tickets)
+ * @param {number|null} minSeats - Required consecutive seats (maps to number_of_tickets). null = adet filtresi yok
+ * @param {object} [opts]
+ * @param {number} [opts.maxPages=5] - En fazla okunacak sayfa
+ * @param {boolean} [opts.includeTotalTickets=true] - Etkinlik geneli bilet sayısı için ek request
  * @returns {Promise<{items: Array, totalTickets: number}>}
  */
-async function fetchListings(eventId, minSeats) {
+export async function fetchListings(eventId, minSeats, { maxPages = 5, includeTotalTickets = true } = {}) {
   const PER_PAGE = 500;
-  const MAX_PAGES = 5; // 5 × 500 = 2500 items max (covers entire large stadiums in 1-2 calls)
+  const MAX_PAGES = maxPages; // 5 × 500 = 2500 items max (covers entire large stadiums in 1-2 calls)
   let allItems = [];
   let totalTickets = 0;
 
   // Run stadium-wide total tickets query in parallel with page 1
-  const totalAnyPromise = fetchTotalTicketsAny(eventId);
+  const totalAnyPromise = includeTotalTickets ? fetchTotalTicketsAny(eventId) : Promise.resolve(null);
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     const payload = {
@@ -222,6 +227,7 @@ async function fetchListings(eventId, minSeats) {
       currency_code: "EUR",
       number_of_tickets: minSeats,
     };
+    if (minSeats == null) delete payload.number_of_tickets;
 
     const res = await fetch(`${GIGSBERG_API_BASE}/listings/external-search`, {
       method: "POST",

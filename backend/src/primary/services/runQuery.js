@@ -30,12 +30,12 @@ import {
  * EU map-based domains that return ALL sections in a single API response.
  * For these domains, we make ONE direct HTTP call and evaluate criteria in memory.
  */
-const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH"];
+export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH"];
 
 /**
  * Domain-specific configuration for direct HTTP fetching (same as runQueryGroup).
  */
-const EU_DOMAIN_CONFIG = {
+export const EU_DOMAIN_CONFIG = {
   DE: {
     baseUrl: "https://availability.ticketmaster.de/api/v2/TM_DE/availability",
     cookieEnv: "TM_DE_COOKIE",

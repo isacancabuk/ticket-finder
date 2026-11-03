@@ -8,7 +8,8 @@ import styles from "./Step56.module.css";
  */
 export default function Step5PricingAndNotes({ state, dispatch }) {
   const rows = pricedCategories(state);
-  const { description, prices } = state.step5;
+  const { description, prices, suggestions = {} } = state.step5;
+  const setPrice = (categoryId, field, value) => dispatch({ type: "SET_PRICE", categoryId, field, value });
 
   return (
     <div className={stepStyles.stepRoot}>
@@ -40,22 +41,43 @@ export default function Step5PricingAndNotes({ state, dispatch }) {
                 <PriceInput
                   label={`${r.category} 2'li ilan fiyatı`}
                   value={p.dual}
-                  onChange={(value) => dispatch({ type: "SET_PRICE", categoryId: r.id, field: "dual", value })}
+                  onChange={(value) => setPrice(r.id, "dual", value)}
                 />
+                <Suggestion data={suggestions[r.id]?.dual} onApply={(value) => setPrice(r.id, "dual", value)} />
               </div>
               <div className={`${styles.priceCell} ${styles.quadCol}`}>
                 <span className={styles.mobileColLabel}>4&apos;lü</span>
                 <PriceInput
                   label={`${r.category} 4'lü ilan fiyatı`}
                   value={p.quad}
-                  onChange={(value) => dispatch({ type: "SET_PRICE", categoryId: r.id, field: "quad", value })}
+                  onChange={(value) => setPrice(r.id, "quad", value)}
                 />
+                <Suggestion data={suggestions[r.id]?.quad} onApply={(value) => setPrice(r.id, "quad", value)} />
               </div>
             </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+const euro = (cents) => `${Math.round(cents / 100).toLocaleString("tr-TR")} €`;
+
+/** Önerilen fiyat (yalnızca düzenlemede, source site fiyatı varsa); tıklanınca kutuya yazılır */
+function Suggestion({ data, onApply }) {
+  if (!data) return null;
+  const [low, high] = data.range || [];
+  return (
+    <button
+      type="button"
+      className={styles.suggestion}
+      onClick={() => onApply(String(Math.round(data.suggested / 100)))}
+      title="Önerilen fiyatı kutuya yaz"
+    >
+      Önerilen: <b>{euro(data.suggested)}</b>
+      {low != null && high != null && <span className={styles.suggestionRange}> ({euro(low)} – {euro(high)})</span>}
+    </button>
   );
 }
 

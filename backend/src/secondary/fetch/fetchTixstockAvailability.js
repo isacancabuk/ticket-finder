@@ -193,6 +193,22 @@ export function extractTixstockEventId(input) {
 }
 
 /**
+ * TixStock feed'inin tek bir sayfası. Secondary ve listing pricing (backend-scheduler.md §6.1)
+ * ortak kullanır; ham Response döner. Varsayılanlar Secondary'nin bugünkü isteğiyle aynıdır.
+ *
+ * @param {string} eventId
+ * @param {number} page - 1'den başlar
+ * @param {object} [opts]
+ * @param {number} [opts.perPage=250] - Sayfa boyutu (TixStock en fazla 500 kabul ediyor)
+ * @param {number} [opts.minQuantity=1]
+ * @returns {Promise<Response>}
+ */
+export function fetchTixstockFeedPage(eventId, page, { perPage = 250, minQuantity = 1 } = {}) {
+  const url = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=${minQuantity}&per_page=${perPage}&page=${page}&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
+  return fetch(url, { headers: HEADERS });
+}
+
+/**
  * Fetch TixStock availability for an event.
  *
  * @param {object} opts
@@ -237,9 +253,7 @@ export async function fetchTixstockAvailability({
   );
 
   try {
-    const feedUrl = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=1&per_page=250&page=1&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
-
-    const res = await fetch(feedUrl, { headers: HEADERS });
+    const res = await fetchTixstockFeedPage(eventId, 1);
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       return {
@@ -260,9 +274,8 @@ export async function fetchTixstockAvailability({
     if (lastPage > 1) {
       const pagePromises = [];
       for (let p = 2; p <= lastPage; p++) {
-        const pageUrl = `${TIXSTOCK_FEED_BASE}?event_id=${eventId}&min_quantity=1&per_page=250&page=${p}&sort_order=asc&order_by=price&lighter_response=true&target_currency=EUR`;
         pagePromises.push(
-          fetch(pageUrl, { headers: HEADERS })
+          fetchTixstockFeedPage(eventId, p)
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null)
         );

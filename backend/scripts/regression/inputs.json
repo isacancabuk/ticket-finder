@@ -1,0 +1,348 @@
+{
+  "targets": {
+    "viagogo": {
+      "module": "src/secondary/fetch/fetchViagogoAvailability.js",
+      "export": "fetchViagogoAvailability"
+    },
+    "stubhub": {
+      "module": "src/secondary/fetch/fetchStubhubAvailability.js",
+      "export": "fetchStubhubAvailability"
+    },
+    "gigsberg": {
+      "module": "src/secondary/fetch/fetchGigsbergAvailability.js",
+      "export": "fetchGigsbergAvailability"
+    },
+    "vivid": {
+      "module": "src/secondary/fetch/fetchVividAvailability.js",
+      "export": "fetchVividAvailability"
+    },
+    "ticombo": {
+      "module": "src/secondary/fetch/fetchTicomboAvailability.js",
+      "export": "fetchTicomboAvailability"
+    },
+    "tixstock": {
+      "module": "src/secondary/fetch/fetchTixstockAvailability.js",
+      "export": "fetchTixstockAvailability"
+    },
+    "tm-uk": {
+      "module": "src/primary/fetchers/fetch-uk.js",
+      "export": "fetchUK",
+      "minGapMs": 30000,
+      "retryOnBlock": 3,
+      "retryDelayMs": 90000
+    },
+    "tm-mx": {
+      "module": "src/primary/fetchers/fetch-mx.js",
+      "export": "fetchMX"
+    },
+    "tm-pricemap": {
+      "module": "src/primary/services/priceMapFetcher.js",
+      "export": "getPriceMap",
+      "positional": true
+    }
+  },
+  "inputs": [
+    {
+      "id": "viagogo-pitbull-floor-2",
+      "target": "viagogo",
+      "args": {
+        "eventUrl": "https://www.stubhub.com/pitbull-zurich-tickets-11-8-2026/event/160624535/",
+        "section": "STEHPLÄTZE",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "viagogo-pitbull-lower-2-max",
+      "target": "viagogo",
+      "args": {
+        "eventUrl": "https://www.stubhub.com/pitbull-zurich-tickets-11-8-2026/event/160624535/",
+        "section": "A1, B1, C0, D0, I1, J1",
+        "minSeats": 2,
+        "maxPrice": 30000
+      }
+    },
+    {
+      "id": "viagogo-pitbull-upper-4",
+      "target": "viagogo",
+      "args": {
+        "eventUrl": "https://www.stubhub.com/pitbull-zurich-tickets-11-8-2026/event/160624535/",
+        "section": "C2, D2, E2, K2",
+        "minSeats": 4,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "viagogo-pitbull-all-1",
+      "target": "viagogo",
+      "args": {
+        "eventUrl": "https://www.stubhub.com/pitbull-zurich-tickets-11-8-2026/event/160624535/",
+        "section": null,
+        "minSeats": 1,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "viagogo-atletico-level500-2",
+      "target": "viagogo",
+      "args": {
+        "eventUrl": "https://www.stubhub.com/club-atletico-de-madrid-madrid-tickets-11-3-2026/event/161830056/",
+        "section": "Level 500",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "stubhub-pitbull-floor-2",
+      "target": "stubhub",
+      "args": {
+        "eventUrl": "https://www.stubhub.ie/pitbull-zurich-tickets-hallenstadion-zurich-8-11-2026/event/107132101/",
+        "section": "STANDING FLOOR",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "stubhub-pitbull-lower-2-max",
+      "target": "stubhub",
+      "args": {
+        "eventUrl": "https://www.stubhub.ie/pitbull-zurich-tickets-hallenstadion-zurich-8-11-2026/event/107132101/",
+        "section": "LOWER RING C0, LOWER RING D0, LOWER RING I1",
+        "minSeats": 2,
+        "maxPrice": 30000
+      }
+    },
+    {
+      "id": "stubhub-pitbull-all-4",
+      "target": "stubhub",
+      "args": {
+        "eventUrl": "https://www.stubhub.ie/pitbull-zurich-tickets-hallenstadion-zurich-8-11-2026/event/107132101/",
+        "section": null,
+        "minSeats": 4,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "stubhub-arsenal-longside-lower-2",
+      "target": "stubhub",
+      "args": {
+        "eventUrl": "https://www.stubhub.ie/arsenal-fc-vs-borussia-dortmund-tickets-emirates-stadium-24-11-2026/event/107492090/",
+        "section": "LONGSIDE LOWER",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "gigsberg-pitbull-floor-2",
+      "target": "gigsberg",
+      "args": {
+        "eventUrl": "https://www.gigsberg.com/concert-tickets/rap-hip-hop-reggae/pitbull-tickets/show-224047",
+        "section": "Floor",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "gigsberg-pitbull-lower-2-max",
+      "target": "gigsberg",
+      "args": {
+        "eventUrl": "https://www.gigsberg.com/concert-tickets/rap-hip-hop-reggae/pitbull-tickets/show-224047",
+        "section": "Lower Tier - C0, Lower Tier - D0, Lower Tier - I1",
+        "minSeats": 2,
+        "maxPrice": 30000
+      }
+    },
+    {
+      "id": "gigsberg-pitbull-all-4",
+      "target": "gigsberg",
+      "args": {
+        "eventUrl": "https://www.gigsberg.com/concert-tickets/rap-hip-hop-reggae/pitbull-tickets/show-224047",
+        "section": null,
+        "minSeats": 4,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "gigsberg-arsenal-longside-lower-2",
+      "target": "gigsberg",
+      "args": {
+        "eventUrl": "https://www.gigsberg.com/sport-tickets/football/champions-league-tickets/show-268720",
+        "section": "Longside Lower Tier",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "vivid-muse-all-2",
+      "target": "vivid",
+      "args": {
+        "eventUrl": "https://www.vividseats.com/muse-tickets-manchester-co-op-live-11-12-2026--concerts-rock/production/7154975",
+        "section": null,
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "vivid-muse-section320-2",
+      "target": "vivid",
+      "args": {
+        "eventUrl": "https://www.vividseats.com/muse-tickets-manchester-co-op-live-11-12-2026--concerts-rock/production/7154975",
+        "section": "Section 320",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "vivid-muse-floor-4-max",
+      "target": "vivid",
+      "args": {
+        "eventUrl": "https://www.vividseats.com/muse-tickets-manchester-co-op-live-11-12-2026--concerts-rock/production/7154975",
+        "section": "General Admission Floor",
+        "minSeats": 4,
+        "maxPrice": 40000
+      }
+    },
+    {
+      "id": "vivid-arsenal-longside-lower-2",
+      "target": "vivid",
+      "args": {
+        "eventUrl": "https://www.vividseats.com/champions-league-tickets-emirates-stadium-11-24-2026--sports-soccer/production/7496716",
+        "section": "Longside Lower Tier",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "ticombo-pitbull-lower-cat-2",
+      "target": "ticombo",
+      "args": {
+        "eventUrl": "https://www.ticombo.com/en/music-tickets/hip-hop-tickets/pitbull-im-back-2611052030/d287f805-a18f-4e97-8c6a-a7a93852e832",
+        "section": "Lower Tier",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "ticombo-pitbull-sections-2-max",
+      "target": "ticombo",
+      "args": {
+        "eventUrl": "https://www.ticombo.com/en/music-tickets/hip-hop-tickets/pitbull-im-back-2611052030/d287f805-a18f-4e97-8c6a-a7a93852e832",
+        "section": "C0, I1, J1, S1",
+        "minSeats": 2,
+        "maxPrice": 30000
+      }
+    },
+    {
+      "id": "ticombo-pitbull-all-4",
+      "target": "ticombo",
+      "args": {
+        "eventUrl": "https://www.ticombo.com/en/music-tickets/hip-hop-tickets/pitbull-im-back-2611052030/d287f805-a18f-4e97-8c6a-a7a93852e832",
+        "section": null,
+        "minSeats": 4,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "ticombo-arsenal-longside-lower-2",
+      "target": "ticombo",
+      "args": {
+        "eventUrl": "https://www.ticombo.com/en/sports-tickets/football-tickets/arsenal-fc-cf-vs-borussia-dortmund-champions-league-3001824216/5ad8de76-caf1-4bc8-8d19-2cd0f6d1d949",
+        "section": "Longside Lower Tier",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tixstock-pitbull-floor-2",
+      "target": "tixstock",
+      "args": {
+        "eventUrl": "https://tx-trade.com/events/01kjzetn3bfxbq8y23ss0mkazz",
+        "section": "Standing Floor",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tixstock-pitbull-lower-2-max",
+      "target": "tixstock",
+      "args": {
+        "eventUrl": "https://tx-trade.com/events/01kjzetn3bfxbq8y23ss0mkazz",
+        "section": "Lower Ring, I1, J1, S1",
+        "minSeats": 2,
+        "maxPrice": 30000
+      }
+    },
+    {
+      "id": "tixstock-pitbull-all-4",
+      "target": "tixstock",
+      "args": {
+        "eventUrl": "https://tx-trade.com/events/01kjzetn3bfxbq8y23ss0mkazz",
+        "section": null,
+        "minSeats": 4,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tixstock-arsenal-longside-lower-2",
+      "target": "tixstock",
+      "args": {
+        "eventUrl": "https://tx-trade.com/events/01m123tr3n8x2na51fsynpj7jr",
+        "section": "Longside Lower Tier",
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tm-uk-muse-301",
+      "target": "tm-uk",
+      "args": {
+        "eventId": "370064CBE63348E7",
+        "sectionsToCheck": [
+          "301"
+        ],
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tm-uk-muse-broad",
+      "target": "tm-uk",
+      "args": {
+        "eventId": "370064CBE63348E7",
+        "sectionsToCheck": null,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tm-mx-brunomars-broad",
+      "target": "tm-mx",
+      "args": {
+        "eventId": "14006453B3E6C5F7",
+        "sectionsToCheck": null,
+        "minSeats": 2,
+        "maxPrice": null
+      }
+    },
+    {
+      "id": "tm-pricemap-de-pitbull",
+      "target": "tm-pricemap",
+      "args": [
+        "1060783160",
+        "de",
+        {
+          "env": "TM_DE_COOKIE"
+        }
+      ]
+    },
+    {
+      "id": "tm-pricemap-es-pitbull",
+      "target": "tm-pricemap",
+      "args": [
+        "1179106205",
+        "es",
+        {
+          "env": "TM_ES_COOKIE"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { getNextSecondaryQueryForSite } from "./getNextSecondaryQuery.js";
 import { runSecondaryQuery } from "./runSecondaryQuery.js";
+import { runNextPricingJob, startPricingHousekeeping } from "../../pricing/scheduler/pricingJobs.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 15 * 1000;
 
@@ -21,6 +22,7 @@ export function startSecondaryScheduler(
   console.log(
     `[secondary-${site}] Scheduler started (tick every ${tickIntervalMs}ms)`
   );
+  startPricingHousekeeping(site);
 
   setInterval(async () => {
     if (isRunning) {
@@ -31,6 +33,9 @@ export function startSecondaryScheduler(
     isRunning = true;
 
     try {
+      // Listing pricing: zamanı gelmiş pricing işi varsa önce o (PRICING_ENABLED=true iken; backend-scheduler.md §7)
+      if (await runNextPricingJob(site)) return;
+
       const query = await getNextSecondaryQueryForSite(site);
 
       if (!query) {

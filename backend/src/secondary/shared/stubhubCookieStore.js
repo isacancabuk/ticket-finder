@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync, existsSync } from "fs";
-import { createHmac, randomBytes } from "crypto";
+import { readFileSync, writeFileSync, existsSync, statSync } from "fs";
+import { createHash, createHmac, randomBytes } from "crypto";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 
@@ -19,46 +19,101 @@ const IGNORED_COOKIE_KEYS = new Set([
   "_ga_M6CKC5LF2K",
 ]);
 
-/** Load cookies initially: session cache first, fallback to SecondaryCookies.env */
+/** Son yüklenen / görülen env StubHub cookie'sinin özeti (session dosyasında `envCookieHash`) */
+let lastEnvCookieHash = null;
+
+function hashCookie(value) {
+  return value ? createHash("sha256").update(value).digest("hex").slice(0, 16) : null;
+}
+
+function readEnvCookie() {
+  if (!existsSync(envFilePath)) return "";
+  try {
+    const raw = readFileSync(envFilePath, "utf-8");
+    for (const line of raw.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eqIdx = trimmed.indexOf("=");
+      if (eqIdx === -1) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
+      if (key === "stubhubSearchCookie") return val;
+    }
+  } catch (err) {
+    console.error("[stubhub-store] Failed to load SecondaryCookies.env:", err.message);
+  }
+  return "";
+}
+
+function readSessionFile() {
+  if (!existsSync(sessionFilePath)) return null;
+  try {
+    return JSON.parse(readFileSync(sessionFilePath, "utf-8"));
+  } catch (e) {
+    console.warn("[stubhub-store] Failed to parse stubhub-session.json, falling back to env");
+    return null;
+  }
+}
+
+function getMtime(filePath) {
+  try {
+    return statSync(filePath).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+function persistSession() {
+  try {
+    writeFileSync(
+      sessionFilePath,
+      JSON.stringify({ cookies: getCookieString(), envCookieHash: lastEnvCookieHash, updatedAt: new Date().toISOString() }, null, 2),
+      "utf-8"
+    );
+  } catch (e) {
+    console.warn("[stubhub-store] Failed to persist session cookies to disk:", e.message);
+  }
+}
+
+/**
+ * Load cookies initially. Kaynak seçimi env StubHub cookie DEĞERİNE göre yapılır:
+ * env'deki stubhubSearchCookie session'ın son gördüğünden farklıysa (elle yeni cookie yapıştırıldı)
+ * env, aynıysa stubhub-session.json kullanılır.
+ */
 function initCookieStore() {
   let rawCookie = "";
 
-  // 1. Try reading live session cache if available
-  if (existsSync(sessionFilePath)) {
-    try {
-      const data = JSON.parse(readFileSync(sessionFilePath, "utf-8"));
-      if (data.cookies) {
-        rawCookie = data.cookies;
-      }
-    } catch (e) {
-      console.warn("[stubhub-store] Failed to parse stubhub-session.json, falling back to env");
-    }
+  const envCookie = readEnvCookie();
+  const envHash = hashCookie(envCookie);
+  const session = readSessionFile();
+
+  let useSession;
+  if (!session?.cookies) {
+    useSession = false;
+  } else if (!envCookie) {
+    useSession = true;
+  } else if (session.envCookieHash !== undefined) {
+    useSession = session.envCookieHash === envHash;
+  } else {
+    // Eski biçimli session (envCookieHash yok): env dosyası session'dan yeniyse env, bir kereliğine
+    const sessionTime = session.updatedAt ? Date.parse(session.updatedAt) || 0 : getMtime(sessionFilePath);
+    useSession = sessionTime >= getMtime(envFilePath);
   }
 
-  // 2. Fallback to SecondaryCookies.env
-  if (!rawCookie && existsSync(envFilePath)) {
-    try {
-      const raw = readFileSync(envFilePath, "utf-8");
-      for (const line of raw.split("\n")) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith("#")) continue;
-        const eqIdx = trimmed.indexOf("=");
-        if (eqIdx === -1) continue;
-        const key = trimmed.slice(0, eqIdx).trim();
-        let val = trimmed.slice(eqIdx + 1).trim();
-        if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-        if (key === "stubhubSearchCookie") {
-          rawCookie = val;
-          break;
-        }
-      }
-      if (rawCookie) {
-        console.log("[stubhub-store] Loaded base cookie from SecondaryCookies.env");
-      }
-    } catch (err) {
-      console.error("[stubhub-store] Failed to load SecondaryCookies.env:", err.message);
-    }
+  let fromEnvOverSession = false;
+  if (useSession) {
+    rawCookie = session.cookies;
+  } else if (envCookie) {
+    rawCookie = envCookie;
+    fromEnvOverSession = Boolean(session?.cookies);
+    console.log(
+      fromEnvOverSession
+        ? "[stubhub-store] 🔄 SecondaryCookies.env'deki StubHub cookie'si değişmiş, env kullanılıyor"
+        : "[stubhub-store] Loaded base cookie from SecondaryCookies.env"
+    );
   }
+  lastEnvCookieHash = envHash;
 
   // Parse rawCookie into cookieMap
   if (rawCookie) {
@@ -72,6 +127,9 @@ function initCookieStore() {
       }
     });
   }
+
+  // Yeni env cookie'si eski session'ın yerini aldı; bir sonraki açılışta da geçerli olsun
+  if (fromEnvOverSession) persistSession();
 }
 
 /** Get formatted cookie string for outgoing requests */
@@ -102,18 +160,7 @@ export function updateCookiesFromResponse(res) {
     }
   });
 
-  if (updated) {
-    try {
-      const serialized = getCookieString();
-      writeFileSync(
-        sessionFilePath,
-        JSON.stringify({ cookies: serialized, updatedAt: new Date().toISOString() }, null, 2),
-        "utf-8"
-      );
-    } catch (e) {
-      console.warn("[stubhub-store] Failed to persist session cookies to disk:", e.message);
-    }
-  }
+  if (updated) persistSession();
 }
 
 /* ======================================================================

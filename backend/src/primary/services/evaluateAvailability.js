@@ -17,7 +17,7 @@
  * @param {number[]} sortedSeats - Numerically sorted seat numbers
  * @returns {number} 1 or 2
  */
-function detectStep(sortedSeats) {
+export function detectStep(sortedSeats) {
   if (sortedSeats.length < 2) return 1;
 
   let count1 = 0;
@@ -42,7 +42,7 @@ function detectStep(sortedSeats) {
  * @param {number} n - Minimum adjacent seats required
  * @returns {boolean}
  */
-function hasConsecutiveSeats(sortedSeats, n) {
+export function hasConsecutiveSeats(sortedSeats, n) {
   if (sortedSeats.length < n) return false;
   if (n <= 1) return true;
 

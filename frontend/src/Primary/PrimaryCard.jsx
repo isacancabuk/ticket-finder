@@ -172,7 +172,8 @@ export default function Card({ query, onClick }) {
     e.stopPropagation();
   };
 
-  const { isAuthenticated } = useAuth();
+  // Primary / Secondary işlemleri yalnızca admin (broker hesapları yalnızca ilan fiyatlandırma için)
+  const { isAdmin: isAuthenticated } = useAuth();
   const [copied, setCopied] = useState(false);
   const [descCopied, setDescCopied] = useState(false);
   const [localPriority, setLocalPriority] = useState(currentPriority);

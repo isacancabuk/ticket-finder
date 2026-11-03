@@ -3,7 +3,7 @@ import { useAuth } from "../AuthContext";
 import styles from "./MobileAuthSheet.module.css";
 
 export default function MobileAuthSheet({ isOpen, onClose }) {
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated, user, login, logout } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -137,7 +137,7 @@ export default function MobileAuthSheet({ isOpen, onClose }) {
               </div>
               <div className={styles.profileInfo}>
                 <div className={styles.profileName}>
-                  <span>Yönetici</span>
+                  <span>{user?.role === "broker" ? user.name : "Yönetici"}</span>
                   <span className={styles.onlineDot} title="Aktif" />
                 </div>
                 <span className={styles.profileStatus}>Aktif Oturum Açık</span>

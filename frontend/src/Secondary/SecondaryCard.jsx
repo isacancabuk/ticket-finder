@@ -166,7 +166,8 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
 
-  const { isAuthenticated } = useAuth();
+  // Primary / Secondary işlemleri yalnızca admin (broker hesapları yalnızca ilan fiyatlandırma için)
+  const { isAdmin: isAuthenticated } = useAuth();
   const currentPriority = query.priority ?? 5;
   const [localPriority, setLocalPriority] = useState(currentPriority);
   const [actionLoading, setActionLoading] = useState(false);

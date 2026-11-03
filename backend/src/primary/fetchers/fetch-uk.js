@@ -26,17 +26,19 @@ const JITTER_MS = 10000;
 
 /**
  * Quickpicks URL'sini oluşturur (pagination destekli).
- * qty parametresi DAİMA 1 olarak hardcode edilir.
+ * Primary sorguları için qty DAİMA 1'dir; yalnızca listing pricing 2 / 4 gönderir
+ * (backend-scheduler.md §14).
  *
  * @param {string} eventId
  * @param {number} offset
+ * @param {number} [qty=1]
  * @returns {string}
  */
-function buildQuickpicksUrl(eventId, offset) {
+function buildQuickpicksUrl(eventId, offset, qty = 1) {
   const params = new URLSearchParams({
     sort: "best",
     offset: String(offset),
-    qty: "1",
+    qty: String(qty),
     defaultToOne: "true",
     promoted: "primary",
     primary: "true",
@@ -62,15 +64,16 @@ function buildQuickpicksUrl(eventId, offset) {
  * - Aynı fiyattaki section'lar birleştirilir (Örn: "GA, GCNTH")
  * - Tek section bulunduysa → sadece o döndürülür
  *
- * qty her zaman 1'dir — minSeats post-fetch validasyonu yapılmaz.
+ * Primary sorgularında qty her zaman 1'dir — minSeats post-fetch validasyonu yapılmaz.
  *
  * @param {object} opts
  * @param {string} opts.eventId - Alfanümerik event ID
  * @param {string[]|null} opts.sectionsToCheck - Hedef section code'ları dizisi (null = broad mode)
  * @param {number|null} opts.maxPrice - Bilet başına tavan fiyat, cents cinsinden (null = sınırsız)
+ * @param {number} [opts.qty=1] - Yalnızca listing pricing için (2 / 4); Primary sorguları göndermez
  * @returns {Promise<object>} - isAvailable, foundPrice, priceExceeded, foundSections, placesCount
  */
-export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
+export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty = 1 }) {
   const start = Date.now();
 
   // ── Broad mode kontrolü ─────────────────────────────────────
@@ -110,7 +113,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice }) {
       await new Promise((r) => setTimeout(r, delay));
     }
 
-    const url = buildQuickpicksUrl(eventId, offset);
+    const url = buildQuickpicksUrl(eventId, offset, qty);
     let data;
 
     try {

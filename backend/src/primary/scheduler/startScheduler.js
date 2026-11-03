@@ -5,6 +5,7 @@ import { runQueryGroup } from "../services/runQueryGroup.js";
 import { buildNotificationDecision } from "../services/buildNotificationDecision.js";
 import { buildTelegramMessage } from "../services/buildTelegramMessage.js";
 import { sendTelegramMessage } from "../services/sendTelegramMessage.js";
+import { runNextPricingJob, startPricingHousekeeping } from "../../pricing/scheduler/pricingJobs.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
 
@@ -36,6 +37,7 @@ export function startScheduler(
   console.log(
     `[scheduler-${lane}] Scheduler started (tick every ${tickIntervalMs}ms${jitterStr})`,
   );
+  startPricingHousekeeping("ticketmaster", { lane });
 
   setInterval(async () => {
     if (isRunning) {
@@ -51,6 +53,10 @@ export function startScheduler(
         const delay = Math.random() * jitterMs;
         await new Promise((r) => setTimeout(r, delay));
       }
+
+      // Listing pricing: bu lane'in Ticketmaster domain'lerinde zamanı gelmiş pricing işi varsa önce o
+      // (PRICING_ENABLED=true iken; backend-scheduler.md §14 Karar 10)
+      if (await runNextPricingJob("ticketmaster", { lane })) return;
 
       const query = await querySelectorFn();
 

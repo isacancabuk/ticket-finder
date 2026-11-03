@@ -17,7 +17,7 @@ import {
  * e.g. "https://www.stubhub.ie/muse-tickets-.../event/107431077?priceWithFees=true"
  *   → "107431077"
  */
-function extractEventId(eventUrl) {
+export function extractEventId(eventUrl) {
   const match = eventUrl.match(/\/event\/(\d+)/);
   return match ? match[1] : null;
 }
@@ -93,9 +93,18 @@ function supportsQuantity(splitVector, minSeats) {
  * Returns both listing array and sectionStats in a single response
  * when rows > 0.
  */
-async function fetchInventoryAPI(
+export async function fetchInventoryAPI(
   eventId,
-  { quantity = "", sectionIdList = "", retryCount = 0 } = {}
+  {
+    quantity = "",
+    sectionIdList = "",
+    retryCount = 0,
+    // Listing pricing için (backend-scheduler.md §6.1); varsayılanlar Secondary'nin bugünkü isteği
+    rows = "100",
+    priceType = "bundledPrice",
+    zoneIdList = "",
+    start = "0",
+  } = {}
 ) {
   const params = new URLSearchParams({
     additionalPricingInfo: "true",
@@ -108,20 +117,20 @@ async function fetchInventoryAPI(
     quantitySummary: "true",
     sectionStats: "true",
     shstore: "14",
-    start: "0",
+    start: String(start),
     valuePercentage: "false",
     zoneStats: "true",
     scoreVersion: "v2",
     eventId: String(eventId),
     quantity: quantity ? String(quantity) : "",
-    rows: "100",
+    rows: String(rows),
     sort: "price asc, value desc",
-    priceType: "bundledPrice",
+    priceType,
     listingAttributeCategoryList: "",
     excludeListingAttributeCategoryList: "",
     deliveryTypeList: "",
     sectionIdList: sectionIdList ? String(sectionIdList) : "",
-    zoneIdList: "",
+    zoneIdList: zoneIdList ? String(zoneIdList) : "",
     pricemin: "",
     pricemax: "",
     listingRows: "",
@@ -152,7 +161,7 @@ async function fetchInventoryAPI(
     if (retryCount < 2) {
       console.log(`[stubhub-fetch] Retrying in 600ms...`);
       await sleep(600);
-      return fetchInventoryAPI(eventId, { quantity, sectionIdList, retryCount: retryCount + 1 });
+      return fetchInventoryAPI(eventId, { quantity, sectionIdList, retryCount: retryCount + 1, rows, priceType, zoneIdList, start });
     }
 
     throw new Error(`StubHub inventory API returned ${res.status}`);

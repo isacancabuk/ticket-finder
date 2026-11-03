@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useAuth } from "../../AuthContext";
 import { BROKERS, pricedCategories, parseEuroToCents } from "../utils/listingPayload";
 import { PLATFORM_META } from "../utils/platformMatching";
 import { SOURCE_PLATFORM, targetPlatforms } from "../utils/step4";
@@ -16,10 +18,23 @@ const formatEur = (cents) =>
 export default function Step6BrokerSelection({ state, dispatch }) {
   const { brooker, error, submitting } = state.step6;
   const rows = pricedCategories(state);
+  const { user } = useAuth();
+  // Broker hesabıyla girişte ilan broker'ın kendi adına kaydedilir (backend-scheduler.md §12 Karar 7)
+  const lockedBroker = user?.role === "broker" ? user.name : null;
+
+  useEffect(() => {
+    if (lockedBroker && brooker !== lockedBroker && !state.editing) {
+      dispatch({ type: "UPDATE_STEP6", patch: { brooker: lockedBroker, error: null } });
+    }
+  }, [lockedBroker, brooker, state.editing, dispatch]);
 
   return (
     <div className={stepStyles.stepRoot}>
-      <p className={stepStyles.stepIntro}>Bu ilandan sorumlu broker&apos;ı seçin.</p>
+      <p className={stepStyles.stepIntro}>
+        {lockedBroker
+          ? "Broker hesabıyla giriş yaptınız; ilan sizin adınıza kaydedilir. İlanı başka broker'a yalnızca admin verebilir."
+          : "Bu ilandan sorumlu broker'ı seçin."}
+      </p>
 
       <div className={styles.brokerGrid} role="radiogroup" aria-label="Broker seçimi">
         {BROKERS.map((name) => {
@@ -32,7 +47,7 @@ export default function Step6BrokerSelection({ state, dispatch }) {
               aria-checked={selected}
               className={`${styles.brokerCard} ${selected ? styles.brokerCardSelected : ""}`}
               onClick={() => dispatch({ type: "UPDATE_STEP6", patch: { brooker: name, error: null } })}
-              disabled={submitting}
+              disabled={submitting || (lockedBroker != null && name !== lockedBroker)}
             >
               <span className={styles.brokerAvatar} aria-hidden="true">
                 {name[0]}

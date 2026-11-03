@@ -1,5 +1,9 @@
 import { randomUUID } from "crypto";
 import prisma from "../prisma.js";
+import { STATUS, STATUS_ORDER } from "./core/constants.js";
+import { enrichCards } from "./listingView.js";
+import { syncSiteStates } from "./siteStates.js";
+import { recomputeListingDecision } from "./recomputeListingDecision.js";
 
 /* ======================================================================
  * İlan Fiyatlandırma — PricingListing CRUD (spec: header-inputs.md §4–§5)
@@ -10,8 +14,9 @@ import prisma from "../prisma.js";
 
 export const BROKERS = ["Cafer", "Kadir", "Okan", "Gizem"];
 export const EVENT_TYPES = ["CONCERT", "FOOTBALL"];
-// Kart durumu: yeni ilan STABLE başlar; UP/DOWN arka plandaki fiyat karşılaştırması belirler (ileride)
-export const STATUSES = ["STABLE", "UP", "DOWN", "STOPPED", "EXPIRED"];
+// Kart durumu (backend-scheduler.md §9): yeni ilan NORMAL başlar; PRICE_UP … PRICE_DOWN decision engine'den,
+// STOPPED kullanıcıdan, EXPIRED sistemden gelir. Sıra pricing/core/constants.js'teki STATUS_ORDER'da.
+export const STATUSES = STATUS_ORDER;
 
 const MASTER_FIELDS = [
   "eventType", "eventName", "eventFullName", "eventDate", "eventLocation",
@@ -72,7 +77,7 @@ function commonFields(body, { partial = false } = {}) {
 
   if ("description" in body) common.description = str(body.description);
   if ("brooker" in body) common.brooker = str(body.brooker);
-  if ("status" in body) common.status = str(body.status);
+  // status gövdeden alınmaz: durdur / devam ettir endpoint'leri ve decision engine yazar (backend-scheduler.md §12)
 
   if (!partial || "eventType" in master) {
     if (!EVENT_TYPES.includes(common.eventType)) throw new ValidationError("eventType CONCERT veya FOOTBALL olmalı");
@@ -87,9 +92,6 @@ function commonFields(body, { partial = false } = {}) {
   }
   if (!partial || "brooker" in common) {
     if (!BROKERS.includes(common.brooker)) throw new ValidationError(`brooker şunlardan biri olmalı: ${BROKERS.join(", ")}`);
-  }
-  if ("status" in common && !STATUSES.includes(common.status)) {
-    throw new ValidationError(`status şunlardan biri olmalı: ${STATUSES.join(", ")}`);
   }
   // Futbolda Primary (Ticketmaster) yoktur (§2.2.B)
   if (common.eventType === "FOOTBALL") {
@@ -121,18 +123,27 @@ function groupRows(rows) {
   return [...byListing.values()];
 }
 
+/** Kart listesi (§12 Karar 1): hücre durumları, status, rozetler, vurgu; backend sıralı (status, sonra tarih) */
 export async function listListings({ brooker, eventType, status } = {}) {
   const where = {};
   if (brooker) where.brooker = brooker;
   if (eventType) where.eventType = eventType;
   if (status) where.status = status;
   const rows = await prisma.pricingListing.findMany({ where, orderBy: [{ createdAt: "desc" }, { category: "asc" }] });
-  return groupRows(rows);
+  return enrichCards(groupRows(rows), rows);
 }
 
+/** Tek kart (§12 Karar 3): modal ve edit ekranı; sayılar, site durumları, koşullar, önerilen fiyat */
 export async function getListing(listingId) {
-  const rows = await prisma.pricingListing.findMany({ where: { listingId }, orderBy: { createdAt: "asc" } });
-  return rows.length ? groupRows(rows)[0] : null;
+  const rows = await prisma.pricingListing.findMany({ where: { listingId }, orderBy: [{ createdAt: "asc" }, { category: "asc" }] });
+  if (!rows.length) return null;
+  const [card] = await enrichCards(groupRows(rows), rows, { detail: true, sort: false });
+  return card;
+}
+
+/** Kart düzeyi alanlar (yetki kontrolü için) */
+export async function getListingOwner(listingId) {
+  return prisma.pricingListing.findFirst({ where: { listingId }, select: { listingId: true, brooker: true, status: true, eventDate: true } });
 }
 
 /** §5.4 — tek transaction içinde tüm kategori satırları aynı listingId ile yazılır */
@@ -152,7 +163,14 @@ export async function createListing(body) {
   });
 
   await prisma.$transaction([prisma.pricingListing.createMany({ data })]);
+  // Linki olan her site için iş satırı; ilk check hemen (§7 Karar 6)
+  await syncSiteStates(listingId);
   return { listingId, count: data.length };
+}
+
+/** Category row'unun eşleştirmeyi etkileyen alanları değişti mi (§7 Karar 8) */
+function matchingChanged(prev, next) {
+  return prev.category !== next.category || CATEGORY_MATCH_FIELDS.some((f) => (prev[f] ?? null) !== (next[f] ?? null));
 }
 
 /**
@@ -166,33 +184,114 @@ export async function updateListing(listingId, body) {
   const common = commonFields(body, { partial: true });
   Object.keys(common).forEach((k) => common[k] === undefined && delete common[k]);
   const ops = [];
+  const base = existing[0];
+  let recheckAll = false; // category / section değişti, ekleme ya da çıkarma var → yeniden check (§7 Karar 8)
 
   if (Array.isArray(body.categories)) {
     if (!body.categories.length) throw new ValidationError("En az bir kategori gerekli");
-    const base = existing[0];
     const keepIds = new Set();
     body.categories.forEach((c, i) => {
       const row = categoryRow(c, i);
-      if (c.id && existing.some((e) => e.id === c.id)) {
+      const prev = c.id && existing.find((e) => e.id === c.id);
+      if (prev) {
         keepIds.add(c.id);
+        if (matchingChanged(prev, row)) recheckAll = true;
         ops.push(prisma.pricingListing.update({ where: { id: c.id }, data: { ...row, ...common } }));
       } else {
         // Yeni satır: kart düzeyi alanlar mevcut satırdan, kategoriye özel alanlar yalnızca gönderilenden
-        const shared = pick(base, [...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]);
+        recheckAll = true;
+        const shared = {
+          ...pick(base, [...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]),
+          telegramNotify: base.telegramNotify,
+        };
         ops.push(prisma.pricingListing.create({ data: { ...shared, ...row, ...common, listingId } }));
       }
     });
+    // Çıkarılan category'nin satırı ve snapshot'ları silinir (cascade, §11 Karar 5)
     const removeIds = existing.filter((e) => !keepIds.has(e.id)).map((e) => e.id);
-    if (removeIds.length) ops.push(prisma.pricingListing.deleteMany({ where: { id: { in: removeIds } } }));
+    if (removeIds.length) {
+      recheckAll = true;
+      ops.push(prisma.pricingListing.deleteMany({ where: { id: { in: removeIds } } }));
+    }
   } else if (Object.keys(common).length) {
     ops.push(prisma.pricingListing.updateMany({ where: { listingId }, data: common }));
   }
 
   if (ops.length) await prisma.$transaction(ops);
-  return { listingId };
+
+  // Link eklendi / değişti / kaldırıldı → iş satırları; category / section değiştiyse tüm siteler yeniden check.
+  // Yalnızca fiyat / açıklama / broker değiştiyse decision mevcut fiyatlarla yeniden hesaplanır (§7 Karar 8).
+  await syncSiteStates(listingId, { previous: base, recheckAll });
+  await recomputeListingDecision(listingId);
+  return { listingId, recheck: recheckAll };
 }
 
+/** Listing'in tüm satırları, iş satırları, check kayıtları ve snapshot'ları (cascade) silinir (§11 Karar 6) */
 export async function deleteListing(listingId) {
-  const { count } = await prisma.pricingListing.deleteMany({ where: { listingId } });
+  const [, , { count }] = await prisma.$transaction([
+    prisma.pricingSiteState.deleteMany({ where: { listingId } }),
+    prisma.pricingCheckResult.deleteMany({ where: { listingId } }),
+    prisma.pricingListing.deleteMany({ where: { listingId } }),
+  ]);
   return count;
+}
+
+/* ── Aksiyonlar (§12 Karar 4) ─────────────────────────────────────────── */
+
+export class ActionError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** "Şimdi kontrol et": tüm sitelerin nextCheckAt = şimdi (§7 Karar 4) */
+export async function checkNow(listingId) {
+  const owner = await getListingOwner(listingId);
+  if (!owner) return null;
+  if (owner.status === STATUS.STOPPED || owner.status === STATUS.EXPIRED) {
+    throw new ActionError("Durdurulmuş ya da tarihi geçmiş ilan kontrol edilemez");
+  }
+  const { count } = await prisma.pricingSiteState.updateMany({ where: { listingId }, data: { nextCheckAt: new Date() } });
+  return { listingId, sites: count };
+}
+
+/** Durdur: status DURDURULDU; satır koşulları temizlenir, satır status'leri NORMAL (§11 Karar 2) */
+export async function stopListing(listingId) {
+  const owner = await getListingOwner(listingId);
+  if (!owner) return null;
+  if (owner.status === STATUS.EXPIRED) throw new ActionError("Tarihi geçmiş ilan durdurulamaz");
+  await prisma.pricingListing.updateMany({
+    where: { listingId },
+    data: {
+      status: STATUS.STOPPED,
+      statusChangedAt: new Date(),
+      statusDual: STATUS.NORMAL,
+      statusQuad: STATUS.NORMAL,
+      conditionsDual: [],
+      conditionsQuad: [],
+      decisionSiteDual: null,
+      decisionSiteQuad: null,
+      decisionRowId: null,
+      decisionQuantity: null,
+      decisionSite: null,
+    },
+  });
+  return { listingId, status: STATUS.STOPPED };
+}
+
+/** Devam ettir: status NORMAL; iş normal sırasını bekler (nextCheckAt değişmez) (§11 Karar 3) */
+export async function resumeListing(listingId) {
+  const owner = await getListingOwner(listingId);
+  if (!owner) return null;
+  if (owner.status !== STATUS.STOPPED) throw new ActionError("Yalnızca durdurulmuş ilan devam ettirilebilir");
+  await prisma.pricingListing.updateMany({ where: { listingId }, data: { status: STATUS.NORMAL, statusChangedAt: new Date() } });
+  return { listingId, status: STATUS.NORMAL };
+}
+
+/** Karttaki zil (§13 Karar 2) */
+export async function setTelegramNotify(listingId, telegramNotify) {
+  if (typeof telegramNotify !== "boolean") throw new ValidationError("telegramNotify true / false olmalı");
+  const { count } = await prisma.pricingListing.updateMany({ where: { listingId }, data: { telegramNotify } });
+  return count ? { listingId, telegramNotify } : null;
 }

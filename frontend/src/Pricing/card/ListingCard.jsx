@@ -6,29 +6,30 @@ import styles from "./ListingCard.module.css";
  * İlan Fiyatlandırma kartı (tasarım: "İlan Fiyatlandırma kart tasarımı")
  *
  * Satırlar ilanın kategorileri, sütunlar İlan Fiyatı + Primary + secondary siteler.
- * Site fiyatları ve Yükselt/Alçalt kararı arka plan servisiyle gelecek; o zamana kadar
- * hücreler "Aranıyor" ya da "—" gösterir. Beklenen (henüz backend'de olmayan) alanlar:
- *   category.marketPrices = { [site]: { dual, quad } }   (EUR cent)
- *   listing.decision      = { categoryId, site }         (UP/DOWN kararını tetikleyen satır ve site)
+ * Veri backend'den hazır gelir (docs/listing-pricing/backend-scheduler.md §12):
+ *   listing.status, listing.badges, listing.decision = { rowId, quantity, site }, listing.telegramNotify
+ *   category.sites[site] = { state: "none" | "searching" | "error" | "price", dual, quad }   (EUR cent)
  * ====================================================================== */
 
 const STATUS = {
-  STABLE: { label: "STABİL", tone: "stable" },
-  UP: { label: "YÜKSELT", tone: "up" },
-  DOWN: { label: "ALÇALT", tone: "down" },
+  PRICE_UP: { label: "FİYAT ARTTIR", tone: "priceUp" },
+  LOW_STOCK: { label: "AZ BİLET VAR", tone: "lowStock" },
+  OPPORTUNITY: { label: "FIRSAT VAR", tone: "opportunity" },
+  PRICE_DOWN: { label: "FİYAT AZALT", tone: "priceDown" },
+  NORMAL: { label: "NORMAL", tone: "normal" },
   STOPPED: { label: "DURDURULDU", tone: "stopped" },
   EXPIRED: { label: "TARİH GEÇTİ", tone: "expired" },
 };
 
 /** Sütunlar: kart her zaman tüm siteleri gösterir; ilanda olmayan site "—" olur */
 const SITE_COLUMNS = [
-  { key: "ticketmaster", label: "Primary", urlField: "primaryEventUrl" },
-  { key: "viagogo", label: "Viagogo", urlField: "viagogoEventUrl" },
-  { key: "stubhub", label: "StubHub", urlField: "stubhubEventUrl" },
-  { key: "gigsberg", label: "Gigsberg", urlField: "gigsbergEventUrl" },
-  { key: "vivid", label: "Vivid", urlField: "vividEventUrl" },
-  { key: "ticombo", label: "Ticombo", urlField: "ticomboEventUrl" },
-  { key: "tixstock", label: "TixStock", urlField: "tixstockEventUrl" },
+  { key: "ticketmaster", label: "Primary" },
+  { key: "viagogo", label: "Viagogo" },
+  { key: "stubhub", label: "StubHub" },
+  { key: "gigsberg", label: "Gigsberg" },
+  { key: "vivid", label: "Vivid" },
+  { key: "ticombo", label: "Ticombo" },
+  { key: "tixstock", label: "TixStock" },
 ];
 
 const FLAG_CODE_MAP = { uk: "gb" };
@@ -42,28 +43,24 @@ const formatDate = (iso) => (iso ? iso.split("-").reverse().join(".") : "");
 function displayStatus(listing) {
   const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, yerel saat
   if (listing.eventDate && listing.eventDate < today) return "EXPIRED";
-  return STATUS[listing.status] ? listing.status : "STABLE";
+  return STATUS[listing.status] ? listing.status : "NORMAL";
 }
 
-/**
- * Bir sitenin bir kategori için hücresi:
- *  - site ilanda yok ya da kategori o sitede takip edilmiyor → "—"
- *  - takip ediliyor, fiyat henüz yok → "Aranıyor"
- */
-function siteCell(listing, category, site) {
-  const linked = Boolean(listing[site.urlField]);
-  const tracked = Boolean(category[`${site.key}Sections`]);
-  if (!linked || !tracked) return { kind: "none" };
-  const prices = category.marketPrices?.[site.key];
-  if (!prices || (prices.dual == null && prices.quad == null)) return { kind: "searching" };
-  return { kind: "price", dual: formatPrice(prices.dual), quad: formatPrice(prices.quad) };
+/** Hücre metinleri (§12 Karar 2): "—", "Aranıyor", "Hata" ya da fiyat; fiyat yoksa o satırda "Aranıyor" */
+function cellLines(cell) {
+  if (!cell || cell.state === "none") return { kind: "none", dual: "—", quad: "—" };
+  if (cell.state === "error") return { kind: "error", dual: "Hata", quad: "Hata" };
+  if (cell.state === "searching") return { kind: "searching", dual: "Aranıyor", quad: "Aranıyor" };
+  return { kind: "price", dual: formatPrice(cell.dual) ?? "Aranıyor", quad: formatPrice(cell.quad) ?? "Aranıyor", dualMissing: cell.dual == null, quadMissing: cell.quad == null };
 }
 
-export default function ListingCard({ listing, onEditPrices }) {
+export default function ListingCard({ listing, canModify = false, onEditPrices, onCheckNow, onToggleNotify, busy = false }) {
   const status = displayStatus(listing);
   const { label, tone } = STATUS[status];
-  const decision = status === "UP" || status === "DOWN" ? listing.decision : null;
-  const arrow = status === "UP" ? "▲" : "▼";
+  const decision = status === listing.status ? listing.decision : null;
+  const arrow = status === "PRICE_UP" ? "▲" : status === "PRICE_DOWN" ? "▼" : null;
+  const badges = (listing.badges || []).filter((b) => STATUS[b] && b !== status);
+  const inactive = status === "STOPPED" || status === "EXPIRED";
 
   const rawCC = (listing.eventCountry || "").toLowerCase();
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
@@ -85,9 +82,20 @@ export default function ListingCard({ listing, onEditPrices }) {
 
       {/* ── Durum · etkinlik · ülke · broker ── */}
       <div className={styles.head}>
-        <div className={styles.status}>
-          <StatusIcon tone={tone} />
-          <span className={styles.statusLabel}>{label}</span>
+        <div className={styles.statusBlock}>
+          <div className={styles.status}>
+            <StatusIcon tone={tone} />
+            <span className={styles.statusLabel}>{label}</span>
+          </div>
+          {badges.length > 0 && (
+            <div className={styles.badges}>
+              {badges.map((b) => (
+                <span key={b} className={styles.badge} data-tone={STATUS[b].tone}>
+                  {STATUS[b].label}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className={styles.event}>
@@ -112,31 +120,39 @@ export default function ListingCard({ listing, onEditPrices }) {
         </div>
       </div>
 
-      {/* ── Aksiyonlar ── */}
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.notifyBtn}
-          aria-label="Bildirimleri aç/kapat"
-          title="Bildirimler, Telegram kanalı bağlandığında aktif olacak"
-          disabled
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
-            <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
-            <path d="M18 8a6 6 0 0 0-9.33-5" />
-            <line x1="1" y1="1" x2="23" y2="23" />
-          </svg>
-        </button>
-        <button type="button" className={styles.editBtn} onClick={() => onEditPrices(listing.listingId)}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-          </svg>
-          İlan Fiyatı Düzenle
-        </button>
-      </div>
+      {/* ── Aksiyonlar (yalnızca ilanın broker'ı ve admin, §12 Karar 7) ── */}
+      {canModify && (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={`${styles.notifyBtn} ${listing.telegramNotify ? styles.notifyOn : ""}`}
+            aria-label={listing.telegramNotify ? "Bildirimleri kapat" : "Bildirimleri aç"}
+            aria-pressed={Boolean(listing.telegramNotify)}
+            title={listing.telegramNotify ? "Telegram bildirimleri açık" : "Telegram bildirimleri kapalı"}
+            onClick={() => onToggleNotify(listing.listingId, !listing.telegramNotify)}
+            disabled={busy}
+          >
+            {listing.telegramNotify ? <BellIcon /> : <BellOffIcon />}
+          </button>
+          <button
+            type="button"
+            className={styles.checkBtn}
+            onClick={() => onCheckNow(listing.listingId)}
+            disabled={busy || inactive}
+            title={inactive ? "Durdurulmuş ya da tarihi geçmiş ilan kontrol edilmez" : "Tüm siteler en kısa sürede kontrol edilir"}
+          >
+            <RefreshIcon />
+            Şimdi kontrol et
+          </button>
+          <button type="button" className={styles.editBtn} onClick={() => onEditPrices(listing.listingId)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            İlan Fiyatı Düzenle
+          </button>
+        </div>
+      )}
 
       {/* ── Fiyat tablosu ── */}
       <div className={styles.tableScroll}>
@@ -162,7 +178,8 @@ export default function ListingCard({ listing, onEditPrices }) {
           </thead>
           <tbody>
             {listing.categories.map((category) => {
-              const focus = decision?.categoryId === category.id;
+              const focus = decision?.rowId === category.id;
+              const focusQty = focus ? decision.quantity : null;
               return (
                 <tr key={category.id} className={focus ? styles.focusRow : undefined}>
                   <th scope="row" className={styles.catName}>
@@ -173,21 +190,16 @@ export default function ListingCard({ listing, onEditPrices }) {
                       dual={formatPrice(category.listingPriceDual)}
                       quad={formatPrice(category.listingPriceQuad)}
                       strong
-                      prefix={focus ? arrow : null}
+                      focusQty={focusQty}
+                      prefix={arrow}
                     />
                   </td>
                   {SITE_COLUMNS.map((site) => {
-                    const cell = siteCell(listing, category, site);
+                    const cell = cellLines(category.sites?.[site.key]);
                     const decides = focus && decision.site === site.key;
                     return (
                       <td key={site.key} className={`${styles.siteCol} ${decides ? styles.decidingCell : ""}`}>
-                        {cell.kind === "none" ? (
-                          <PricePair dual="—" quad="—" muted />
-                        ) : cell.kind === "searching" ? (
-                          <PricePair dual="Aranıyor" quad="Aranıyor" searching />
-                        ) : (
-                          <PricePair dual={cell.dual ?? "—"} quad={cell.quad ?? "—"} strong={decides} />
-                        )}
+                        <PricePair dual={cell.dual} quad={cell.quad} kind={cell.kind} cell={cell} focusQty={decides ? focusQty : null} />
                       </td>
                     );
                   })}
@@ -201,58 +213,109 @@ export default function ListingCard({ listing, onEditPrices }) {
   );
 }
 
-/** Bir hücrede alt alta 2'li ve 4'lü değerleri */
-function PricePair({ dual, quad, strong = false, muted = false, searching = false, prefix = null }) {
-  const valueClass = [
-    styles.value,
-    strong ? styles.valueStrong : "",
-    muted ? styles.valueMuted : "",
-    searching ? styles.valueSearching : "",
-  ].join(" ");
+/** Bir hücrede alt alta 2'li ve 4'lü değerleri; focusQty o adetin satırını vurgular */
+function PricePair({ dual, quad, strong = false, kind = "price", cell = null, focusQty = null, prefix = null }) {
+  const lineClass = (q) => {
+    const missing = q === 2 ? cell?.dualMissing : cell?.quadMissing;
+    return [
+      styles.value,
+      strong ? styles.valueStrong : "",
+      kind === "none" ? styles.valueMuted : "",
+      kind === "searching" || missing ? styles.valueSearching : "",
+      kind === "error" ? styles.valueError : "",
+      focusQty === q ? styles.valueFocus : "",
+    ].join(" ");
+  };
   return (
     <div className={styles.pair}>
-      <div className={styles.line}>
-        <span className={styles.qty}>2&apos;li</span>
-        <span className={valueClass}>
-          {prefix && <span className={styles.arrow}>{prefix} </span>}
-          {dual}
-        </span>
-      </div>
-      <div className={styles.line}>
-        <span className={styles.qty}>4&apos;lü</span>
-        <span className={valueClass}>
-          {prefix && <span className={styles.arrow}>{prefix} </span>}
-          {quad}
-        </span>
-      </div>
+      {[
+        [2, "2'li", dual],
+        [4, "4'lü", quad],
+      ].map(([q, qty, value]) => (
+        <div key={q} className={styles.line}>
+          <span className={styles.qty}>{qty}</span>
+          <span className={lineClass(q)}>
+            {prefix && focusQty === q && <span className={styles.arrow}>{prefix} </span>}
+            {value}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
 
+const iconProps = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+
 function ClockIcon({ size = 30 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" {...iconProps} strokeWidth="2.6">
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
     </svg>
   );
 }
 
+function BellIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" {...iconProps} strokeWidth="2">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}
+
+function BellOffIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" {...iconProps} strokeWidth="2">
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      <path d="M18.63 13A17.89 17.89 0 0 1 18 8" />
+      <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14" />
+      <path d="M18 8a6 6 0 0 0-9.33-5" />
+      <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" {...iconProps} strokeWidth="2.2">
+      <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+      <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+      <path d="M21 3v5h-5" />
+      <path d="M3 21v-5h5" />
+    </svg>
+  );
+}
+
 function StatusIcon({ tone }) {
-  const common = { width: 30, height: 30, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  const common = { width: 30, height: 30, viewBox: "0 0 24 24", ...iconProps };
   switch (tone) {
-    case "up":
+    case "priceUp":
       return (
         <svg {...common} strokeWidth="3">
           <path d="M12 19V5" />
           <path d="M5 12l7-7 7 7" />
         </svg>
       );
-    case "down":
+    case "priceDown":
       return (
         <svg {...common} strokeWidth="3">
           <path d="M12 5v14" />
           <path d="M19 12l-7 7-7-7" />
+        </svg>
+      );
+    case "lowStock":
+      return (
+        <svg {...common} strokeWidth="2.6">
+          <path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      );
+    case "opportunity":
+      return (
+        <svg {...common} strokeWidth="2.6">
+          <path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7Z" />
         </svg>
       );
     case "stopped":

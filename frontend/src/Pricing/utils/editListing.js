@@ -116,6 +116,16 @@ export function buildEditState(listing) {
           { dual: centsToEuroText(r.listingPriceDual), quad: centsToEuroText(r.listingPriceQuad) },
         ])
       ),
+      // Önerilen fiyat (backend-scheduler.md §10 Karar 9): source site ortalaması × 2, aralık × 1,75 – × 2,25
+      suggestions: Object.fromEntries(
+        listing.categories.map((r) => [
+          r.id,
+          {
+            dual: r.suggestedDual != null ? { suggested: r.suggestedDual, range: r.suggestedRangeDual } : null,
+            quad: r.suggestedQuad != null ? { suggested: r.suggestedQuad, range: r.suggestedRangeQuad } : null,
+          },
+        ])
+      ),
     },
     step6: { brooker: listing.brooker || null, submitting: false, error: null },
   };

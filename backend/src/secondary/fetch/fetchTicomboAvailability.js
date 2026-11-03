@@ -197,6 +197,20 @@ export function canPurchaseQuantity(ticket, minSeats) {
 }
 
 /**
+ * Ticombo'ya tek bir GET isteği (cookie'li header + yanıttaki cookie'lerin kaydı).
+ * Secondary ve listing pricing (backend-scheduler.md §6.1) ortak kullanır; ham Response döner.
+ *
+ * @param {string} url
+ * @returns {Promise<Response>}
+ */
+export async function fetchTicomboUrl(url) {
+  const headers = getTicomboHeaders();
+  const res = await fetch(url, { method: "GET", headers });
+  updateTicomboCookiesFromResponse(res);
+  return res;
+}
+
+/**
  * Main Ticombo Availability Fetcher
  *
  * @param {object} params
@@ -269,9 +283,7 @@ export async function fetchTicomboAvailability({
     for (let i = 0; i < candidateUrls.length; i++) {
       const url = candidateUrls[i];
       try {
-        const headers = getTicomboHeaders();
-        const res = await fetch(url, { method: "GET", headers });
-        updateTicomboCookiesFromResponse(res);
+        const res = await fetchTicomboUrl(url);
 
         if (res.ok) {
           const json = await res.json();
@@ -317,9 +329,7 @@ export async function fetchTicomboAvailability({
         pageCount++;
         try {
           const nextUrl = `${successfulUrl}&page=${encodeURIComponent(cursor)}`;
-          const headers = getTicomboHeaders();
-          const res = await fetch(nextUrl, { method: "GET", headers });
-          updateTicomboCookiesFromResponse(res);
+          const res = await fetchTicomboUrl(nextUrl);
 
           if (res.ok) {
             const pageData = await res.json();

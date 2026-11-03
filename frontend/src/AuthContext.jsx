@@ -90,10 +90,21 @@ function AppToast({ visible, exiting, type = "unauthorized", message }) {
   );
 }
 
+/** Giriş yapan kullanıcı: { role: "admin" | "broker", name } (ilan fiyatlandırma broker hesapları dahil) */
+function readStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("auth_user") || "null");
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => {
     return localStorage.getItem("admin_token") || null;
   });
+  // Rolü bilinmeyen eski kayıtlı token admin token'ıdır (broker hesapları ilan fiyatlandırmayla geldi)
+  const [user, setUser] = useState(() => readStoredUser() || (localStorage.getItem("admin_token") ? { role: "admin", name: "admin" } : null));
   const [toastConfig, setToastConfig] = useState({
     visible: false,
     exiting: false,
@@ -104,7 +115,9 @@ export function AuthProvider({ children }) {
   const dismissTimerRef = useRef(null);
   const exitTimerRef = useRef(null);
 
+  // isAuthenticated: herhangi bir giriş (giriş / çıkış arayüzü); isAdmin: Primary / Secondary işlemleri yalnızca admin
   const isAuthenticated = !!token;
+  const isAdmin = !!token && user?.role !== "broker";
 
   const triggerToast = useCallback((type, message) => {
     clearTimeout(dismissTimerRef.current);
@@ -138,14 +151,39 @@ export function AuthProvider({ children }) {
     }
 
     const data = await res.json();
+    const nextUser = { role: data.role || "admin", name: data.name || "admin" };
     localStorage.setItem("admin_token", data.token);
+    localStorage.setItem("auth_user", JSON.stringify(nextUser));
     setToken(data.token);
+    setUser(nextUser);
   }, []);
 
   const logout = useCallback(() => {
     localStorage.removeItem("admin_token");
+    localStorage.removeItem("auth_user");
     setToken(null);
+    setUser(null);
   }, []);
+
+  // Açılışta token'ın kime ait olduğunu doğrula (şifre / ADMIN_API_KEY değiştiyse eski token geçersiz)
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiFetch("/auth/me")
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401) return logout();
+        if (!res.ok) return;
+        const me = await res.json();
+        const nextUser = { role: me.role, name: me.name };
+        localStorage.setItem("auth_user", JSON.stringify(nextUser));
+        setUser(nextUser);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [token, logout]);
 
   // Listen for auth-unauthorized and toast-success events
   useEffect(() => {
@@ -169,7 +207,7 @@ export function AuthProvider({ children }) {
   }, [triggerToast]);
 
   return (
-    <AuthContext.Provider value={{ token, isAuthenticated, login, logout, triggerToast }}>
+    <AuthContext.Provider value={{ token, user, isAuthenticated, isAdmin, login, logout, triggerToast }}>
       {children}
       {toastConfig.visible && (
         <AppToast

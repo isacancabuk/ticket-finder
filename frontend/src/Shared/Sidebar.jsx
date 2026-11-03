@@ -11,7 +11,7 @@ import styles from "./Sidebar.module.css";
 
 export default function Sidebar() {
   const { theme, setTheme } = useTheme();
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated, user, login, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -143,7 +143,7 @@ export default function Sidebar() {
               </div>
               <div className={styles.profileDetails}>
                 <div className={styles.profileName}>
-                  <span>Yönetici</span>
+                  <span>{user?.role === "broker" ? user.name : "Yönetici"}</span>
                   <span className={styles.statusDot} title="Aktif" />
                 </div>
                 <span className={styles.profileRole}>Aktif Oturum</span>
