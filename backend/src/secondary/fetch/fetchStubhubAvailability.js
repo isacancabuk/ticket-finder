@@ -345,9 +345,16 @@ export async function fetchStubhubAvailability({
     }
 
     // ── Also check sectionStats for min prices (if no listings matched but stats do) ──
-    if (!bestMatch && targetSections) {
+    // Sadece bölümün hiçbir ilanı listing'lerde görülmediyse (ör. liste kesildiyse) devreye girer.
+    // Bölümün ilanları değerlendirilmiş ve hiçbiri minSeats'i karşılayamamışsa (splitVector),
+    // sectionStats'in minimum fiyatı × minSeats ile sahte bir eşleşme üretilmez
+    // (örn. F1'de 1+1 bilet varken 4'lü bulundu denmesi).
+    if (!bestMatch && targetSections && matchedListingCount === 0) {
       for (const stat of sectionStats) {
         if (!matchesSection(stat.sectionName, targetSections)) continue;
+
+        // Bölümde toplam bilet sayısı minSeats'ten azsa satın alınamaz
+        if (stat.totalTickets != null && Number(stat.totalTickets) < minSeats) continue;
 
         const minPrice = stat.minTicketPriceWithCurrency?.amount;
         if (minPrice == null) continue;
