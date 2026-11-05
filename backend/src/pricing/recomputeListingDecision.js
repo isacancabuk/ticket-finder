@@ -1,6 +1,6 @@
 import prisma from "../prisma.js";
 import { QUANTITIES, PRIMARY_SITE, STATUS, sourceSiteFor } from "./core/constants.js";
-import { evaluateRow, aggregateListing, newAlertConditions } from "./core/decision.js";
+import { evaluateRow, aggregateListing, newAlertConditions, isConditionNotified } from "./core/decision.js";
 import { isEventExpired } from "./core/schedule.js";
 import { SITE_URL_FIELD } from "./sites/index.js";
 import { buildPricingTelegramMessage, brokerMentionEntities } from "./notify/buildPricingTelegramMessage.js";
@@ -14,7 +14,7 @@ import { latestSnapshots } from "./snapshots.js";
  *   satır NORMAL); target sites son başarılı snapshot'ları — son check'i hata veren target da son fiyatıyla
  *   hesaba katılır (2026-11-03, geçici hata yüzünden FIRSAT VAR tekrar tekrar bildirilmesin); Primary dahil değil.
  * - Satır alanları + kart alanları tek transaction'da yazılır.
- * - Önceki hesapta olmayan koşullar için bildirim (zil açıksa Telegram; değilse / chat id yoksa yalnızca log).
+ * - Önceki hesapta olmayan koşullar için bildirim (zil ve koşul açıksa Telegram; değilse / chat id yoksa yalnızca log).
  * STOPPED / EXPIRED listing'lerde hesaplanmaz (§10 Karar 3).
  * ====================================================================== */
 
@@ -120,8 +120,8 @@ async function sendAlerts(listing, alerts, log) {
     });
     const label = `${condition} · ${listing.eventFullName} · ${e.row.category} ${e.quantity === 2 ? "2'li" : "4'lü"}`;
 
-    if (!listing.telegramNotify) {
-      log(`🔕 [pricing] Telegram: ${label} → zil kapalı, gönderilmedi`);
+    if (!isConditionNotified(listing, condition)) {
+      log(`🔕 [pricing] Telegram: ${label} → ${listing.telegramNotify ? "koşul kapalı" : "zil kapalı"}, gönderilmedi`);
       continue;
     }
     if (i > 0) await sleep(NOTIFY_GAP_MS);

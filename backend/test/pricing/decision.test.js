@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateRow, aggregateListing, newAlertConditions, suggestedPrice } from "../../src/pricing/core/decision.js";
+import { evaluateRow, aggregateListing, newAlertConditions, suggestedPrice, isConditionNotified, highestTargetSite } from "../../src/pricing/core/decision.js";
 import { STATUS } from "../../src/pricing/core/constants.js";
 
 // Fiyatlar EUR cent; örnekler §10 Karar 4 (konser, Golden Circle, 2'li; Viagogo M = 1.000 €)
@@ -126,4 +126,16 @@ test("§11 Karar 2–3: durdurunca koşullar temizlenir → devam ettirince geç
 test("§10 Karar 9: önerilen fiyat M × 2, aralık 1.750 – 2.250", () => {
   assert.deepEqual(suggestedPrice(EUR(1000)), { suggested: EUR(2000), range: [EUR(1750), EUR(2250)] });
   assert.equal(suggestedPrice(null), null);
+});
+
+test("isConditionNotified: zil kapalıysa hiçbiri, açıksa yalnızca kapatılmamış koşullar (§13 Karar 2)", () => {
+  const listing = { telegramNotify: true, telegramMutedConditions: [STATUS.PRICE_DOWN] };
+  assert.equal(isConditionNotified(listing, STATUS.PRICE_UP), true);
+  assert.equal(isConditionNotified(listing, STATUS.PRICE_DOWN), false);
+  assert.equal(isConditionNotified({ ...listing, telegramNotify: false }, STATUS.PRICE_UP), false);
+});
+
+test("highestTargetSite: fiyatı olan en pahalı target; hiç yoksa null (§9 Karar 5)", () => {
+  assert.equal(highestTargetSite({ gigsberg: EUR(100), tixstock: EUR(300), ticombo: null }), "tixstock");
+  assert.equal(highestTargetSite({ ticombo: null }), null);
 });

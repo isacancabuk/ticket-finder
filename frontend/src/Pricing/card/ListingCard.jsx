@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import "/node_modules/flag-icons/css/flag-icons.min.css";
 import { PLATFORM_META } from "../utils/platformMatching";
 import styles from "./ListingCard.module.css";
@@ -7,7 +8,9 @@ import styles from "./ListingCard.module.css";
  *
  * Satırlar ilanın kategorileri, sütunlar İlan Fiyatı + Primary + secondary siteler.
  * Veri backend'den hazır gelir (docs/listing-pricing/backend-scheduler.md §12):
- *   listing.status, listing.badges, listing.decision = { rowId, quantity, site }, listing.telegramNotify
+ *   listing.status, listing.badges, listing.decision = { rowId, quantity, site }, listing.sourceSite,
+ *   listing.telegramNotify, listing.telegramMutedConditions
+ *   category.conditionsDual / conditionsQuad, category.opportunitySiteDual / opportunitySiteQuad
  *   category.sites[site] = { state: "none" | "searching" | "error" | "price", dual, quad }   (EUR cent)
  * ====================================================================== */
 
@@ -32,6 +35,12 @@ const SITE_COLUMNS = [
   { key: "tixstock", label: "TixStock" },
 ];
 
+/** Kartta bildirimi ayrı ayrı açılıp kapatılabilen koşullar (§13 Karar 2) */
+const ALERT_CONDITIONS = ["PRICE_UP", "LOW_STOCK", "OPPORTUNITY", "PRICE_DOWN"];
+
+/** Her koşulun hücredeki işareti (§9 Karar 5) */
+const CONDITION_GLYPH = { PRICE_UP: "▲", PRICE_DOWN: "▼", LOW_STOCK: "!", OPPORTUNITY: "★" };
+
 const FLAG_CODE_MAP = { uk: "gb" };
 
 /** EUR cent → tam euro (tasarımdaki gibi ayraçsız: 2350) */
@@ -54,13 +63,30 @@ function cellLines(cell) {
   return { kind: "price", dual: formatPrice(cell.dual) ?? "Aranıyor", quad: formatPrice(cell.quad) ?? "Aranıyor", dualMissing: cell.dual == null, quadMissing: cell.quad == null };
 }
 
-export default function ListingCard({ listing, canModify = false, onEditPrices, onCheckNow, onToggleNotify, busy = false }) {
+/**
+ * Bir hücrenin işaretleri (§9 Karar 5): fiyat koşulları ilan fiyatında ve source sitede,
+ * AZ BİLET VAR source sitede, FIRSAT VAR koşulu tetikleyen target sitede.
+ * @param {"own"|string} column - "own" ya da site adı
+ */
+function marksFor(category, column, sourceSite, quantity) {
+  const k = quantity === 2 ? "Dual" : "Quad";
+  return (category[`conditions${k}`] || []).filter((c) => {
+    if (c === "PRICE_UP" || c === "PRICE_DOWN") return column === "own" || column === sourceSite;
+    if (c === "LOW_STOCK") return column === sourceSite;
+    return c === "OPPORTUNITY" && column === category[`opportunitySite${k}`];
+  });
+}
+
+export default function ListingCard({ listing, canModify = false, onEditPrices, onCheckNow, onToggleNotify, onToggleCondition, busy = false }) {
   const status = displayStatus(listing);
   const { label, tone } = STATUS[status];
+  const labelTail = label.split(" ").pop(); // İkon son kelimeyle aynı satırda, hemen sağında
+  const labelHead = label.slice(0, label.length - labelTail.length).trim();
   const decision = status === listing.status ? listing.decision : null;
-  const arrow = status === "PRICE_UP" ? "▲" : status === "PRICE_DOWN" ? "▼" : null;
   const badges = (listing.badges || []).filter((b) => STATUS[b] && b !== status);
   const inactive = status === "STOPPED" || status === "EXPIRED";
+  const marks = (category, column) =>
+    inactive ? {} : { 2: marksFor(category, column, listing.sourceSite, 2), 4: marksFor(category, column, listing.sourceSite, 4) };
 
   const rawCC = (listing.eventCountry || "").toLowerCase();
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
@@ -84,8 +110,12 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
       <div className={styles.head}>
         <div className={styles.statusBlock}>
           <div className={styles.status}>
-            <StatusIcon tone={tone} />
-            <span className={styles.statusLabel}>{label}</span>
+            <span className={styles.statusLabel}>
+              {labelHead}{" "}
+              <span className={styles.statusTail}>
+                {labelTail} <StatusIcon tone={tone} />
+              </span>
+            </span>
           </div>
           {badges.length > 0 && (
             <div className={styles.badges}>
@@ -123,17 +153,7 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
       {/* ── Aksiyonlar (yalnızca ilanın broker'ı ve admin, §12 Karar 7) ── */}
       {canModify && (
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={`${styles.notifyBtn} ${listing.telegramNotify ? styles.notifyOn : ""}`}
-            aria-label={listing.telegramNotify ? "Bildirimleri kapat" : "Bildirimleri aç"}
-            aria-pressed={Boolean(listing.telegramNotify)}
-            title={listing.telegramNotify ? "Telegram bildirimleri açık" : "Telegram bildirimleri kapalı"}
-            onClick={() => onToggleNotify(listing.listingId, !listing.telegramNotify)}
-            disabled={busy}
-          >
-            {listing.telegramNotify ? <BellIcon /> : <BellOffIcon />}
-          </button>
+          <NotifyMenu listing={listing} busy={busy} onToggleNotify={onToggleNotify} onToggleCondition={onToggleCondition} />
           <button
             type="button"
             className={styles.checkBtn}
@@ -166,8 +186,8 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
                   İlan Fiyatı
                 </span>
               </th>
-              {SITE_COLUMNS.map((site) => (
-                <th key={site.key} className={styles.siteCol}>
+              {SITE_COLUMNS.map((site, i) => (
+                <th key={site.key} className={`${styles.siteCol} ${i % 2 ? styles.stripeCol : ""}`}>
                   <span className={styles.siteHead}>
                     <img src={PLATFORM_META[site.key].logo} alt="" className={styles.siteLogo} />
                     {site.label}
@@ -180,9 +200,10 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
             {listing.categories.map((category) => {
               const focus = decision?.rowId === category.id;
               const focusQty = focus ? decision.quantity : null;
+              const flagged = !inactive && (category.conditionsDual?.length > 0 || category.conditionsQuad?.length > 0);
               return (
                 <tr key={category.id} className={focus ? styles.focusRow : undefined}>
-                  <th scope="row" className={styles.catName}>
+                  <th scope="row" className={`${styles.catName} ${flagged ? styles.catFlagged : ""}`}>
                     {category.category}
                   </th>
                   <td className={styles.ownCol}>
@@ -191,15 +212,15 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
                       quad={formatPrice(category.listingPriceQuad)}
                       strong
                       focusQty={focusQty}
-                      prefix={arrow}
+                      marks={marks(category, "own")}
                     />
                   </td>
-                  {SITE_COLUMNS.map((site) => {
+                  {SITE_COLUMNS.map((site, i) => {
                     const cell = cellLines(category.sites?.[site.key]);
                     const decides = focus && decision.site === site.key;
                     return (
-                      <td key={site.key} className={`${styles.siteCol} ${decides ? styles.decidingCell : ""}`}>
-                        <PricePair dual={cell.dual} quad={cell.quad} kind={cell.kind} cell={cell} focusQty={decides ? focusQty : null} />
+                      <td key={site.key} className={`${styles.siteCol} ${i % 2 ? styles.stripeCol : ""}`}>
+                        <PricePair dual={cell.dual} quad={cell.quad} kind={cell.kind} cell={cell} focusQty={decides ? focusQty : null} marks={marks(category, site.key)} />
                       </td>
                     );
                   })}
@@ -213,8 +234,80 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
   );
 }
 
-/** Bir hücrede alt alta 2'li ve 4'lü değerleri; focusQty o adetin satırını vurgular */
-function PricePair({ dual, quad, strong = false, kind = "price", cell = null, focusQty = null, prefix = null }) {
+/**
+ * Zil ve koşul bazlı bildirim seçimi (§13 Karar 2): zilin üzerine gelince (dokunmatikte dokununca) açılır.
+ * "Tüm bildirimler" ana anahtardır; kapalıyken koşullar seçilemez.
+ */
+function NotifyMenu({ listing, busy, onToggleNotify, onToggleCondition }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const master = Boolean(listing.telegramNotify);
+  const muted = listing.telegramMutedConditions || [];
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => {
+      if (e.key === "Escape" || (e.type === "pointerdown" && !rootRef.current?.contains(e.target))) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={styles.notifyWrap} data-open={open}>
+      <button
+        type="button"
+        className={`${styles.notifyBtn} ${master ? (muted.length ? styles.notifyPartial : styles.notifyOn) : ""}`}
+        aria-label="Bildirim ayarları"
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {master ? <BellIcon /> : <BellOffIcon />}
+      </button>
+      <div className={styles.notifyMenu} role="group" aria-label="Telegram bildirimleri">
+        <div className={styles.notifyPanel}>
+          <button
+            type="button"
+            className={`${styles.notifyOption} ${styles.notifyMaster}`}
+            data-on={master}
+            aria-pressed={master}
+            onClick={() => onToggleNotify(listing.listingId, !master)}
+            disabled={busy}
+          >
+            <span aria-hidden="true">{master ? "🔔" : "🔕"}</span>
+            Tüm bildirimler
+          </button>
+          {ALERT_CONDITIONS.map((c) => {
+            const on = !muted.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                className={styles.notifyOption}
+                data-tone={STATUS[c].tone}
+                data-on={on}
+                aria-pressed={on}
+                onClick={() => onToggleCondition(listing.listingId, c, on ? [...muted, c] : muted.filter((m) => m !== c))}
+                disabled={busy || !master}
+              >
+                <span aria-hidden="true">{on ? "🔔" : "🔕"}</span>
+                {STATUS[c].label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Bir hücrede alt alta 2'li ve 4'lü değerleri; marks her adetin koşulları, focusQty kartın status'ünü belirleyen adet */
+function PricePair({ dual, quad, strong = false, kind = "price", cell = null, focusQty = null, marks = {} }) {
   const lineClass = (q) => {
     const missing = q === 2 ? cell?.dualMissing : cell?.quadMissing;
     return [
@@ -223,6 +316,7 @@ function PricePair({ dual, quad, strong = false, kind = "price", cell = null, fo
       kind === "none" ? styles.valueMuted : "",
       kind === "searching" || missing ? styles.valueSearching : "",
       kind === "error" ? styles.valueError : "",
+      marks[q]?.length ? styles.valueMarked : "",
       focusQty === q ? styles.valueFocus : "",
     ].join(" ");
   };
@@ -234,8 +328,16 @@ function PricePair({ dual, quad, strong = false, kind = "price", cell = null, fo
       ].map(([q, qty, value]) => (
         <div key={q} className={styles.line}>
           <span className={styles.qty}>{qty}</span>
-          <span className={lineClass(q)}>
-            {prefix && focusQty === q && <span className={styles.arrow}>{prefix} </span>}
+          <span
+            className={lineClass(q)}
+            data-tone={marks[q]?.length ? STATUS[marks[q][0]].tone : undefined}
+            title={marks[q]?.length ? marks[q].map((c) => STATUS[c].label).join(" · ") : undefined}
+          >
+            {marks[q]?.map((c) => (
+              <span key={c} className={styles.glyph} data-tone={STATUS[c].tone}>
+                {CONDITION_GLYPH[c]}
+              </span>
+            ))}
             {value}
           </span>
         </div>

@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import prisma from "../prisma.js";
-import { STATUS, STATUS_ORDER } from "./core/constants.js";
+import { STATUS, STATUS_ORDER, ALERT_CONDITIONS } from "./core/constants.js";
 import { enrichCards } from "./listingView.js";
 import { syncSiteStates } from "./siteStates.js";
 import { recomputeListingDecision } from "./recomputeListingDecision.js";
@@ -203,6 +203,7 @@ export async function updateListing(listingId, body) {
         const shared = {
           ...pick(base, [...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]),
           telegramNotify: base.telegramNotify,
+          telegramMutedConditions: base.telegramMutedConditions,
         };
         ops.push(prisma.pricingListing.create({ data: { ...shared, ...row, ...common, listingId } }));
       }
@@ -289,9 +290,20 @@ export async function resumeListing(listingId) {
   return { listingId, status: STATUS.NORMAL };
 }
 
-/** Karttaki zil (§13 Karar 2) */
-export async function setTelegramNotify(listingId, telegramNotify) {
-  if (typeof telegramNotify !== "boolean") throw new ValidationError("telegramNotify true / false olmalı");
-  const { count } = await prisma.pricingListing.updateMany({ where: { listingId }, data: { telegramNotify } });
-  return count ? { listingId, telegramNotify } : null;
+/** Karttaki zil ve koşul bazlı bildirim seçimi (§13 Karar 2) */
+export async function setTelegramNotify(listingId, { telegramNotify, telegramMutedConditions }) {
+  const data = {};
+  if (telegramNotify !== undefined) {
+    if (typeof telegramNotify !== "boolean") throw new ValidationError("telegramNotify true / false olmalı");
+    data.telegramNotify = telegramNotify;
+  }
+  if (telegramMutedConditions !== undefined) {
+    if (!Array.isArray(telegramMutedConditions) || telegramMutedConditions.some((c) => !ALERT_CONDITIONS.includes(c))) {
+      throw new ValidationError("telegramMutedConditions geçersiz");
+    }
+    data.telegramMutedConditions = [...new Set(telegramMutedConditions)];
+  }
+  if (!Object.keys(data).length) throw new ValidationError("Değiştirilecek bildirim ayarı yok");
+  const { count } = await prisma.pricingListing.updateMany({ where: { listingId }, data });
+  return count ? { listingId, ...data } : null;
 }

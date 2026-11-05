@@ -6,7 +6,9 @@
   --line: rgba(0, 0, 0, 0.08);
   --own-col-bg: rgba(255, 255, 255, 0.3);
   --own-col-edge: rgba(124, 58, 237, 0.1);
+  --stripe-bg: rgba(255, 255, 255, 0.2);
   --bar-bg: rgba(255, 255, 255, 0.22);
+  --notify-panel-bg: #ffffff;
 
   width: 1000px;
   max-width: 100%;
@@ -15,7 +17,6 @@
   display: flex;
   flex-direction: column;
   border-radius: 12px;
-  overflow: hidden;
   background: var(--card-bg-finding);
   border: 1px solid var(--card-border-finding);
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
@@ -63,6 +64,7 @@
   --tone: #888888;
   --tone-rgb: 136, 136, 136;
   --own-col-bg: rgba(255, 255, 255, 0.18);
+  --stripe-bg: rgba(255, 255, 255, 0.11);
   background: var(--card-bg-stopped);
   border-color: var(--card-border-stopped);
 }
@@ -77,7 +79,9 @@
   --line: rgba(255, 255, 255, 0.08);
   --own-col-bg: rgba(255, 255, 255, 0.06);
   --own-col-edge: rgba(167, 139, 250, 0.25);
+  --stripe-bg: rgba(255, 255, 255, 0.035);
   --bar-bg: rgba(0, 0, 0, 0.12);
+  --notify-panel-bg: #27272a;
 }
 
 :global(:root[data-theme="dark"]) .card[data-tone="priceUp"] {
@@ -118,6 +122,7 @@
   --tone: #a1a1aa;
   --tone-rgb: 161, 161, 170;
   --own-col-bg: rgba(255, 255, 255, 0.03);
+  --stripe-bg: rgba(255, 255, 255, 0.015);
 }
 
 /* ── Not ── */
@@ -179,6 +184,15 @@
   color: var(--tone);
 }
 
+.statusTail {
+  white-space: nowrap;
+}
+
+.statusTail svg {
+  display: inline-block;
+  vertical-align: -0.08em;
+}
+
 /* Kartın status'ü dışındaki koşullar (§9 Karar 5) */
 .badges {
   display: flex;
@@ -199,15 +213,39 @@
   white-space: nowrap;
 }
 
-.badge[data-tone="priceUp"] { --badge-rgb: 220, 38, 38; }
-.badge[data-tone="lowStock"] { --badge-rgb: 234, 88, 12; }
-.badge[data-tone="opportunity"] { --badge-rgb: 37, 99, 235; }
-.badge[data-tone="priceDown"] { --badge-rgb: 147, 51, 234; }
+.badge[data-tone="priceUp"],
+.notifyOption[data-tone="priceUp"],
+.valueMarked[data-tone="priceUp"],
+.glyph[data-tone="priceUp"] { --badge-rgb: 220, 38, 38; }
+.badge[data-tone="lowStock"],
+.notifyOption[data-tone="lowStock"],
+.valueMarked[data-tone="lowStock"],
+.glyph[data-tone="lowStock"] { --badge-rgb: 234, 88, 12; }
+.badge[data-tone="opportunity"],
+.notifyOption[data-tone="opportunity"],
+.valueMarked[data-tone="opportunity"],
+.glyph[data-tone="opportunity"] { --badge-rgb: 37, 99, 235; }
+.badge[data-tone="priceDown"],
+.notifyOption[data-tone="priceDown"],
+.valueMarked[data-tone="priceDown"],
+.glyph[data-tone="priceDown"] { --badge-rgb: 147, 51, 234; }
 
-:global(:root[data-theme="dark"]) .badge[data-tone="priceUp"] { --badge-rgb: 248, 113, 113; }
-:global(:root[data-theme="dark"]) .badge[data-tone="lowStock"] { --badge-rgb: 251, 146, 60; }
-:global(:root[data-theme="dark"]) .badge[data-tone="opportunity"] { --badge-rgb: 96, 165, 250; }
-:global(:root[data-theme="dark"]) .badge[data-tone="priceDown"] { --badge-rgb: 192, 132, 252; }
+:global(:root[data-theme="dark"]) .badge[data-tone="priceUp"],
+:global(:root[data-theme="dark"]) .notifyOption[data-tone="priceUp"],
+:global(:root[data-theme="dark"]) .valueMarked[data-tone="priceUp"],
+:global(:root[data-theme="dark"]) .glyph[data-tone="priceUp"] { --badge-rgb: 248, 113, 113; }
+:global(:root[data-theme="dark"]) .badge[data-tone="lowStock"],
+:global(:root[data-theme="dark"]) .notifyOption[data-tone="lowStock"],
+:global(:root[data-theme="dark"]) .valueMarked[data-tone="lowStock"],
+:global(:root[data-theme="dark"]) .glyph[data-tone="lowStock"] { --badge-rgb: 251, 146, 60; }
+:global(:root[data-theme="dark"]) .badge[data-tone="opportunity"],
+:global(:root[data-theme="dark"]) .notifyOption[data-tone="opportunity"],
+:global(:root[data-theme="dark"]) .valueMarked[data-tone="opportunity"],
+:global(:root[data-theme="dark"]) .glyph[data-tone="opportunity"] { --badge-rgb: 96, 165, 250; }
+:global(:root[data-theme="dark"]) .badge[data-tone="priceDown"],
+:global(:root[data-theme="dark"]) .notifyOption[data-tone="priceDown"],
+:global(:root[data-theme="dark"]) .valueMarked[data-tone="priceDown"],
+:global(:root[data-theme="dark"]) .glyph[data-tone="priceDown"] { --badge-rgb: 192, 132, 252; }
 
 .statusLabel {
   font-size: 30px;
@@ -291,6 +329,84 @@
   background: var(--bar-bg);
 }
 
+/* Zil ve koşul bazlı bildirim menüsü (§13 Karar 2) */
+.notifyWrap {
+  position: relative;
+}
+
+.notifyMenu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  padding-top: 6px; /* zilden menüye geçerken hover kopmasın */
+}
+
+@media (hover: hover) {
+  .notifyWrap:hover .notifyMenu {
+    display: block;
+  }
+}
+
+.notifyWrap[data-open="true"] .notifyMenu,
+.notifyWrap:has(:focus-visible) .notifyMenu {
+  display: block;
+}
+
+.notifyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--notify-panel-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.notifyOption {
+  --badge-rgb: 99, 102, 241;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(var(--badge-rgb));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.notifyOption:hover:not(:disabled) {
+  background: rgba(var(--badge-rgb), 0.12);
+}
+
+.notifyMaster {
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px 6px 0 0;
+  color: var(--text-primary);
+}
+
+.notifyOption[data-on="false"] {
+  color: var(--text-muted);
+}
+
+.notifyOption:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .notifyBtn {
   width: 40px;
   height: 40px;
@@ -319,6 +435,16 @@
 
 :global(:root[data-theme="dark"]) .notifyBtn.notifyOn {
   color: #4ade80;
+}
+
+/* Zil açık, en az bir koşul kapalı */
+.notifyBtn.notifyPartial {
+  color: #ea580c;
+  border-color: rgba(234, 88, 12, 0.45);
+}
+
+:global(:root[data-theme="dark"]) .notifyBtn.notifyPartial {
+  color: #fb923c;
 }
 
 .notifyBtn:disabled,
@@ -396,6 +522,7 @@
 .tableScroll {
   overflow-x: auto;
   border-top: 1px solid var(--line);
+  border-radius: 0 0 11px 11px; /* kartın köşeleri; kart overflow kullanmaz, zil menüsü kesilmesin */
   padding: 4px 12px 12px;
   background: rgba(255, 255, 255, 0.08);
 }
@@ -484,6 +611,11 @@
   border-left: 1px solid var(--line);
 }
 
+/* İki sitede bir, İlan Fiyatı sütunundan hafif zemin: siteler birbirinden ayrılsın */
+.stripeCol {
+  background: var(--stripe-bg);
+}
+
 .table tbody tr {
   border-top: 1px solid var(--line);
 }
@@ -523,15 +655,15 @@
 
 .value {
   font-size: 13.5px;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .valueStrong {
-  font-weight: 700;
-  color: var(--text-primary);
+  font-weight: 800;
 }
 
 .valueMuted {
@@ -578,13 +710,40 @@
   color: var(--tone);
 }
 
-.valueFocus {
-  font-weight: 900;
-  color: var(--tone);
+/* Koşul taşıyan değer: koşulun rengiyle zemin; kartın status'ünü belirleyen adet daha güçlü */
+.valueMarked {
+  --badge-rgb: 99, 102, 241;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(var(--badge-rgb), 0.14);
+  color: rgb(var(--badge-rgb));
+  font-weight: 800;
 }
 
-.arrow {
-  font-size: 11px;
+.valueFocus {
+  font-weight: 900;
+}
+
+.valueMarked.valueFocus {
+  background: rgba(var(--badge-rgb), 0.24);
+  box-shadow: inset 0 0 0 1px rgba(var(--badge-rgb), 0.55);
+}
+
+/* Koşulun işareti: değerin zemini başka koşulun renginde olsa da kendi renginde */
+.glyph {
+  --badge-rgb: 99, 102, 241;
+  color: rgb(var(--badge-rgb));
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+/* Vurgulanmayan ama koşulu olan kategori */
+.catFlagged {
+  color: var(--text-primary);
+  font-weight: 800;
 }
 
 @media (max-width: 767px) {
@@ -627,6 +786,11 @@
 
   .actions {
     flex-wrap: wrap;
+  }
+
+  .notifyMenu {
+    right: auto;
+    left: 0;
   }
 
   .editBtn,

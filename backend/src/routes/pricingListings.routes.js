@@ -118,6 +118,6 @@ function action(fn, tag) {
 router.post("/:listingId/check-now", requireOwner, action(checkNow, "check-now"));
 router.patch("/:listingId/stop", requireOwner, action(stopListing, "stop"));
 router.patch("/:listingId/resume", requireOwner, action(resumeListing, "resume"));
-router.patch("/:listingId/notify", requireOwner, action((id, body) => setTelegramNotify(id, body.telegramNotify), "notify"));
+router.patch("/:listingId/notify", requireOwner, action(setTelegramNotify, "notify"));
 
 export default router;

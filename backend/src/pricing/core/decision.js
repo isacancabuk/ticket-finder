@@ -90,6 +90,20 @@ export function newAlertConditions(previous = [], next = []) {
   return next.filter((c) => ALERT_CONDITIONS.includes(c) && !prev.has(c));
 }
 
+/** Bu koşul için Telegram'a mesaj gider mi: zil açık ve koşul kartta kapatılmamış (§13 Karar 2) */
+export function isConditionNotified(listing, condition) {
+  return Boolean(listing.telegramNotify) && !(listing.telegramMutedConditions || []).includes(condition);
+}
+
+/** En pahalı target; satırda FIRSAT VAR varken kartta vurgulanacak site (§9 Karar 5) */
+export function highestTargetSite(targets = {}) {
+  let best = null;
+  for (const [site, T] of Object.entries(targets)) {
+    if (T != null && (!best || T > best.T)) best = { site, T };
+  }
+  return best?.site ?? null;
+}
+
 /**
  * Edit ekranındaki önerilen fiyat (§10 Karar 9, §12 Karar 3): M × 2, aralık M × 1,75 – M × 2,25.
  * @returns {{suggested: number, range: [number, number]} | null}

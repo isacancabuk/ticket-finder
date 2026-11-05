@@ -1,7 +1,7 @@
 import prisma from "../prisma.js";
-import { ALL_SITES, QUANTITIES, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
+import { ALL_SITES, QUANTITIES, PRIMARY_SITE, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
 import { cellState } from "./core/cells.js";
-import { suggestedPrice } from "./core/decision.js";
+import { suggestedPrice, highestTargetSite } from "./core/decision.js";
 import { siteApplies } from "./sites/index.js";
 import { isTracked } from "./sites/common.js";
 import { latestSnapshots } from "./snapshots.js";
@@ -10,9 +10,10 @@ import { latestSnapshots } from "./snapshots.js";
  * Kart ve modal yanıtları (backend-scheduler.md §12 Karar 1–3, 6)
  *
  * Mevcut kart alanlarına (etkinlik, linkler, category eşleştirme alanları) eklenenler:
- *   kart: status, badges, decision { rowId, quantity, site }, telegramNotify
- *   category: statusDual / statusQuad, sites: { [site]: cellState }
- * Detay (modal / edit ekranı) ayrıca: hücre başına sayılar ve zaman, sitesState, koşullar, önerilen fiyat.
+ *   kart: status, badges, decision { rowId, quantity, site }, sourceSite, telegramNotify, telegramMutedConditions
+ *   category: statusDual / statusQuad, conditionsDual / conditionsQuad, opportunitySiteDual / opportunitySiteQuad,
+ *             sites: { [site]: cellState }
+ * Detay (modal / edit ekranı) ayrıca: hücre başına sayılar ve zaman, sitesState, önerilen fiyat.
  * ====================================================================== */
 
 const key = (q) => (q === 2 ? "Dual" : "Quad");
@@ -40,12 +41,16 @@ function buildCard(card, rows, states, snaps, detail) {
   card.status = first.status;
   card.badges = badgesFor(rows, first.status);
   card.decision = first.decisionRowId ? { rowId: first.decisionRowId, quantity: first.decisionQuantity, site: first.decisionSite } : null;
+  card.sourceSite = sourceSite;
   card.telegramNotify = first.telegramNotify;
+  card.telegramMutedConditions = first.telegramMutedConditions || [];
 
   for (const category of card.categories) {
     const row = rows.find((r) => r.id === category.id);
     category.statusDual = row.statusDual || STATUS.NORMAL;
     category.statusQuad = row.statusQuad || STATUS.NORMAL;
+    category.conditionsDual = row.conditionsDual || [];
+    category.conditionsQuad = row.conditionsQuad || [];
     category.sites = {};
 
     for (const site of ALL_SITES) {
@@ -66,9 +71,17 @@ function buildCard(card, rows, states, snaps, detail) {
       category.sites[site] = cell;
     }
 
+    // FIRSAT VAR satırın status'ü olmasa da kartta o sitede gösterilir (§9 Karar 5)
+    for (const q of QUANTITIES) {
+      const k = key(q);
+      const targets = {};
+      for (const site of stateBySite.keys()) {
+        if (site !== sourceSite && site !== PRIMARY_SITE) targets[site] = snaps.get(`${row.id}|${site}`)?.[`price${k}`];
+      }
+      category[`opportunitySite${k}`] = category[`conditions${k}`].includes(STATUS.OPPORTUNITY) ? highestTargetSite(targets) : null;
+    }
+
     if (detail) {
-      category.conditionsDual = row.conditionsDual || [];
-      category.conditionsQuad = row.conditionsQuad || [];
       // Önerilen fiyat (§10 Karar 9): source'un son başarılı market reference'ı
       const sourceOk = stateBySite.get(sourceSite) && !stateBySite.get(sourceSite).lastError;
       const src = sourceOk ? snaps.get(`${row.id}|${sourceSite}`) : null;

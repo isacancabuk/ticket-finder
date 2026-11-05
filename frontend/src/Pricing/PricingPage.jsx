@@ -95,6 +95,17 @@ export default function PricingPage() {
     [runAction]
   );
 
+  const toggleCondition = useCallback(
+    (listingId, condition, telegramMutedConditions) =>
+      runAction(
+        listingId,
+        "/notify",
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telegramMutedConditions }) },
+        telegramMutedConditions.includes(condition) ? "Koşulun bildirimi kapatıldı" : "Koşulun bildirimi açıldı"
+      ),
+    [runAction]
+  );
+
   // Mobil alt çubuktaki "Yeni İlan" butonu
   useEffect(() => {
     window.addEventListener("open-create-panel", openCreate);
@@ -154,6 +165,7 @@ export default function PricingPage() {
               onEditPrices={openEditPrices}
               onCheckNow={checkNow}
               onToggleNotify={toggleNotify}
+              onToggleCondition={toggleCondition}
             />
           ))}
         </div>

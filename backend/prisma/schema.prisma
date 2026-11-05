@@ -323,6 +323,7 @@ model PricingListing {
   statusChangedAt     DateTime?          // Kartın status'ü en son ne zaman değişti
   lastDecisionAt      DateTime?          // Decision en son ne zaman hesaplandı
   telegramNotify      Boolean  @default(true) // Karttaki zil (§13)
+  telegramMutedConditions String[] @default([]) // Kartta bildirimi kapatılan koşullar (§13 Karar 2)
 
   snapshots           PricingPriceSnapshot[]
 
