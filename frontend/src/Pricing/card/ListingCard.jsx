@@ -27,13 +27,13 @@ const STATUS = {
 
 /** Sütunlar: kart her zaman tüm siteleri gösterir; ilanda olmayan site "—" olur */
 const SITE_COLUMNS = [
-  { key: "ticketmaster", label: "Primary" },
-  { key: "viagogo", label: "Viagogo" },
-  { key: "stubhub", label: "StubHub" },
-  { key: "gigsberg", label: "Gigsberg" },
-  { key: "vivid", label: "Vivid" },
-  { key: "ticombo", label: "Ticombo" },
-  { key: "tixstock", label: "TixStock" },
+  { key: "ticketmaster", label: "Primary", urlField: "primaryEventUrl" },
+  { key: "viagogo", label: "Viagogo", urlField: "viagogoEventUrl" },
+  { key: "stubhub", label: "StubHub", urlField: "stubhubEventUrl" },
+  { key: "gigsberg", label: "Gigsberg", urlField: "gigsbergEventUrl" },
+  { key: "vivid", label: "Vivid", urlField: "vividEventUrl" },
+  { key: "ticombo", label: "Ticombo", urlField: "ticomboEventUrl" },
+  { key: "tixstock", label: "TixStock", urlField: "tixstockEventUrl" },
 ];
 
 /** Kartta bildirimi ayrı ayrı açılıp kapatılabilen koşullar (§13 Karar 2) */
@@ -190,10 +190,7 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
               </th>
               {SITE_COLUMNS.map((site, i) => (
                 <th key={site.key} className={`${styles.siteCol} ${i % 2 ? styles.stripeCol : ""}`}>
-                  <span className={styles.siteHead}>
-                    <img src={PLATFORM_META[site.key].logo} alt="" className={styles.siteLogo} />
-                    {site.label}
-                  </span>
+                  <SiteHead site={site} url={listing[site.urlField]} />
                 </th>
               ))}
             </tr>
@@ -233,6 +230,22 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
         </table>
       </div>
     </article>
+  );
+}
+
+/** Sütun başlığı: ilanda sitenin linki varsa etkinlik sayfasını yeni sekmede açar */
+function SiteHead({ site, url }) {
+  const content = (
+    <>
+      <img src={PLATFORM_META[site.key].logo} alt="" className={styles.siteLogo} />
+      {site.label}
+    </>
+  );
+  if (!/^https?:\/\//i.test(url || "")) return <span className={styles.siteHead}>{content}</span>;
+  return (
+    <a className={`${styles.siteHead} ${styles.siteLink}`} href={url} target="_blank" rel="noopener noreferrer" title={`${site.label} sayfasını aç`}>
+      {content}
+    </a>
   );
 }
 

@@ -578,6 +578,17 @@
   white-space: nowrap;
 }
 
+.siteLink {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.siteLink:hover {
+  color: var(--text-primary);
+  text-decoration-style: solid;
+}
+
 .ownCol .siteHead {
   color: var(--text-primary);
 }
