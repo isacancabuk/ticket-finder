@@ -10,7 +10,7 @@ import styles from "./ListingCard.module.css";
  * Veri backend'den hazır gelir (docs/listing-pricing/backend-scheduler.md §12):
  *   listing.status, listing.badges, listing.decision = { rowId, quantity, site }, listing.sourceSite,
  *   listing.telegramNotify, listing.telegramMutedConditions
- *   category.conditionsDual / conditionsQuad, category.opportunitySiteDual / opportunitySiteQuad
+ *   category.conditionsDual / conditionsQuad, category.opportunitySitesDual / opportunitySitesQuad
  *   category.sites[site] = { state: "none" | "searching" | "error" | "price", dual, quad }   (EUR cent)
  * ====================================================================== */
 
@@ -18,6 +18,7 @@ const STATUS = {
   PRICE_UP: { label: "FİYAT ARTTIR", tone: "priceUp" },
   LOW_STOCK: { label: "AZ BİLET VAR", tone: "lowStock" },
   OPPORTUNITY: { label: "FIRSAT VAR", tone: "opportunity" },
+  STOCKABLE: { label: "STOK YAPILABİLİR", tone: "stockable" },
   PRICE_DOWN: { label: "FİYAT AZALT", tone: "priceDown" },
   NORMAL: { label: "NORMAL", tone: "normal" },
   STOPPED: { label: "DURDURULDU", tone: "stopped" },
@@ -36,10 +37,10 @@ const SITE_COLUMNS = [
 ];
 
 /** Kartta bildirimi ayrı ayrı açılıp kapatılabilen koşullar (§13 Karar 2) */
-const ALERT_CONDITIONS = ["PRICE_UP", "LOW_STOCK", "OPPORTUNITY", "PRICE_DOWN"];
+const ALERT_CONDITIONS = ["PRICE_UP", "LOW_STOCK", "OPPORTUNITY", "STOCKABLE", "PRICE_DOWN"];
 
 /** Her koşulun hücredeki işareti (§9 Karar 5) */
-const CONDITION_GLYPH = { PRICE_UP: "▲", PRICE_DOWN: "▼", LOW_STOCK: "!", OPPORTUNITY: "★" };
+const CONDITION_GLYPH = { PRICE_UP: "▲", PRICE_DOWN: "▼", LOW_STOCK: "!", OPPORTUNITY: "★", STOCKABLE: "◆" };
 
 const FLAG_CODE_MAP = { uk: "gb" };
 
@@ -65,7 +66,7 @@ function cellLines(cell) {
 
 /**
  * Bir hücrenin işaretleri (§9 Karar 5): fiyat koşulları ilan fiyatında ve source sitede,
- * AZ BİLET VAR source sitede, FIRSAT VAR koşulu tetikleyen target sitede.
+ * AZ BİLET VAR source sitede, FIRSAT VAR tetikleyen target sitelerde, STOK YAPILABİLİR Primary'de.
  * @param {"own"|string} column - "own" ya da site adı
  */
 function marksFor(category, column, sourceSite, quantity) {
@@ -73,7 +74,8 @@ function marksFor(category, column, sourceSite, quantity) {
   return (category[`conditions${k}`] || []).filter((c) => {
     if (c === "PRICE_UP" || c === "PRICE_DOWN") return column === "own" || column === sourceSite;
     if (c === "LOW_STOCK") return column === sourceSite;
-    return c === "OPPORTUNITY" && column === category[`opportunitySite${k}`];
+    if (c === "STOCKABLE") return column === "ticketmaster";
+    return c === "OPPORTUNITY" && (category[`opportunitySites${k}`] || []).includes(column);
   });
 }
 
@@ -418,6 +420,14 @@ function StatusIcon({ tone }) {
       return (
         <svg {...common} strokeWidth="2.6">
           <path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7Z" />
+        </svg>
+      );
+    case "stockable":
+      return (
+        <svg {...common} strokeWidth="2.4">
+          <path d="m3.3 7.5 8.7 5 8.7-5" />
+          <path d="M12 22.5v-10" />
+          <path d="M21 16.5v-9a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4a2 2 0 0 0-1 1.7v9a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z" />
         </svg>
       );
     case "stopped":

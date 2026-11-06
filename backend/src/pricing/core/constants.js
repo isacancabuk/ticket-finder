@@ -26,6 +26,7 @@ export const THRESHOLDS = {
   lowerPct: 175, // L < M × 1,75 → FİYAT ARTTIR
   upperPct: 225, // L > M × 2,25 → FİYAT AZALT
   opportunityPct: 175, // T > M × 1,75 → FIRSAT VAR
+  stockablePct: 200, // P × 2 < M → STOK YAPILABİLİR
   suggestedPct: 200, // önerilen fiyat = M × 2
   lowStockMin: 3, // N < 3 → AZ BİLET VAR
 };
@@ -39,12 +40,13 @@ export const MARKET_REFERENCE = {
 
 /**
  * Status kodları ve sırası (§9). Sıra hem önem hem sayfadaki kart sırasıdır.
- * Decision engine'in ürettiği status'ler 1–5; STOPPED / EXPIRED kullanıcı / sistem.
+ * Decision engine'in ürettiği status'ler 1–6; STOPPED / EXPIRED kullanıcı / sistem.
  */
 export const STATUS = {
   PRICE_UP: "PRICE_UP",
   LOW_STOCK: "LOW_STOCK",
   OPPORTUNITY: "OPPORTUNITY",
+  STOCKABLE: "STOCKABLE",
   PRICE_DOWN: "PRICE_DOWN",
   NORMAL: "NORMAL",
   STOPPED: "STOPPED",
@@ -55,6 +57,7 @@ export const STATUS_ORDER = [
   STATUS.PRICE_UP,
   STATUS.LOW_STOCK,
   STATUS.OPPORTUNITY,
+  STATUS.STOCKABLE,
   STATUS.PRICE_DOWN,
   STATUS.NORMAL,
   STATUS.STOPPED,
@@ -62,7 +65,7 @@ export const STATUS_ORDER = [
 ];
 
 /** Bildirim üreten koşullar (§10, Karar 8) */
-export const ALERT_CONDITIONS = [STATUS.PRICE_UP, STATUS.LOW_STOCK, STATUS.OPPORTUNITY, STATUS.PRICE_DOWN];
+export const ALERT_CONDITIONS = [STATUS.PRICE_UP, STATUS.LOW_STOCK, STATUS.OPPORTUNITY, STATUS.STOCKABLE, STATUS.PRICE_DOWN];
 
 /** Küçük sayı = daha önemli */
 export function statusRank(status) {

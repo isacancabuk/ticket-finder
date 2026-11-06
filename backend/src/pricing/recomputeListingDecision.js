@@ -5,14 +5,15 @@ import { isEventExpired } from "./core/schedule.js";
 import { SITE_URL_FIELD } from "./sites/index.js";
 import { buildPricingTelegramMessage, brokerMentionEntities } from "./notify/buildPricingTelegramMessage.js";
 import { sendPricingTelegramMessage } from "./notify/sendPricingTelegramMessage.js";
-import { latestSnapshots } from "./snapshots.js";
+import { latestSnapshots, decisionPrices } from "./snapshots.js";
 
 /* ======================================================================
  * Listing decision'ını son snapshot'larla yeniden hesaplar ve yazar (backend-scheduler.md §10)
  *
  * - Her category row × 2'li / 4'lü: source site son başarılı snapshot (son check hata verdiyse yok sayılır →
  *   satır NORMAL); target sites son başarılı snapshot'ları — son check'i hata veren target da son fiyatıyla
- *   hesaba katılır (2026-11-03, geçici hata yüzünden FIRSAT VAR tekrar tekrar bildirilmesin); Primary dahil değil.
+ *   hesaba katılır (2026-11-03, geçici hata yüzünden FIRSAT VAR tekrar tekrar bildirilmesin); Primary yalnızca
+ *   STOK YAPILABİLİR için, target gibi son başarılı fiyatıyla (§14).
  * - Satır alanları + kart alanları tek transaction'da yazılır.
  * - Önceki hesapta olmayan koşullar için bildirim (zil ve koşul açıksa Telegram; değilse / chat id yoksa yalnızca log).
  * STOPPED / EXPIRED listing'lerde hesaplanmaz (§10 Karar 3).
@@ -42,6 +43,7 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
   const sourceSite = sourceSiteFor(listing.eventType);
   const states = await prisma.pricingSiteState.findMany({ where: { listingId } });
   const okSites = new Set(states.filter((s) => !s.lastError).map((s) => s.site));
+  const sites = new Set(states.map((s) => s.site));
   const snaps = await latestSnapshots([listingId]);
 
   const evaluated = [];
@@ -50,16 +52,11 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
       const k = key(q);
       const srcSnap = okSites.has(sourceSite) ? snaps.get(`${row.id}|${sourceSite}`) : null;
       const source = srcSnap ? { marketReference: srcSnap[`price${k}`], count: srcSnap[`listingCount${k}`] } : null;
-      const targets = {};
-      for (const { site } of states) {
-        if (site === sourceSite || site === PRIMARY_SITE) continue;
-        const s = snaps.get(`${row.id}|${site}`);
-        if (s) targets[site] = s[`price${k}`];
-      }
+      const { targets, primaryPrice } = decisionPrices({ row, sites, sourceSite, snaps, key: k });
       const listingPrice = row[`listingPrice${k}`];
-      const result = evaluateRow({ listingPrice, source, targets, sourceSite });
+      const result = evaluateRow({ listingPrice, source, targets, primaryPrice, sourceSite });
       const alerts = newAlertConditions(row[`conditions${k}`] || [], result.conditions);
-      evaluated.push({ row, rowId: row.id, order, quantity: q, listingPrice, source, targets, alerts, ...result });
+      evaluated.push({ row, rowId: row.id, order, quantity: q, listingPrice, source, targets, primaryPrice, alerts, ...result });
     }
   });
 
@@ -95,10 +92,10 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
     }),
   ]);
 
-  // Bildirim linki: FIRSAT VAR'da fırsat sınırını geçen target, diğerlerinde source site (§13 Karar 4)
-  const alerts = evaluated.flatMap((e) =>
-    e.alerts.map((condition) => ({ e, condition, site: condition === STATUS.OPPORTUNITY ? e.opportunitySite : sourceSite }))
-  );
+  // Bildirim linki: FIRSAT VAR'da tetikleyen target, STOK YAPILABİLİR'de Primary, diğerlerinde source site (§13 Karar 4)
+  const alertSite = (e, condition) =>
+    condition === STATUS.OPPORTUNITY ? e.opportunitySite : condition === STATUS.STOCKABLE ? PRIMARY_SITE : sourceSite;
+  const alerts = evaluated.flatMap((e) => e.alerts.map((condition) => ({ e, condition, site: alertSite(e, condition) })));
   if (notify && alerts.length) await sendAlerts(listing, alerts, log);
 
   return { status: card.status, previousStatus: listing.status, alerts: alerts.map((a) => ({ rowId: a.e.rowId, quantity: a.e.quantity, condition: a.condition })) };
@@ -115,6 +112,7 @@ async function sendAlerts(listing, alerts, log) {
       listingPrice: e.listingPrice,
       source: e.source,
       targets: e.targets,
+      primaryPrice: e.primaryPrice,
       site,
       siteUrl: listing[SITE_URL_FIELD[site]] || null,
     });

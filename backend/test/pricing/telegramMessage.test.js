@@ -78,8 +78,43 @@ test("§13 FIRSAT VAR: fırsat sınırı, tetikleyen site, diğer siteler, tetik
   assert.match(text, /^🔵 FIRSAT VAR — Pitbull Zürich/);
   assert.match(text, /Viagogo ortalaması: 1\.000 € → sınır 1\.750 €/);
   assert.match(text, /Gigsberg en ucuz: 1\.900 €/);
-  assert.match(text, /\(Vivid 1\.700 €, StubHub 1\.600 €\)/);
+  assert.match(text, /\(Vivid 1\.700 €, StubHub 1\.600 €, Ticombo ilan yok\)/);
   assert.match(text, /🔗 Gigsberg: https:\/\/www\.gigsberg\.com\/x\/show-224047$/);
+});
+
+test("§13 FIRSAT VAR: tetikleyen sitede ilan yoksa fiyat yerine 'ilan yok'", () => {
+  const text = buildPricingTelegramMessage({
+    listing,
+    row: { category: "Lower Tier" },
+    quantity: 4,
+    condition: STATUS.OPPORTUNITY,
+    listingPrice: EUR(2000),
+    source: { marketReference: EUR(1000), count: 5 },
+    targets: { vivid: null, stubhub: EUR(1600) },
+    site: "vivid",
+    siteUrl: "https://www.vividseats.com/x",
+  });
+  assert.match(text, /Vivid: ilan yok/);
+  assert.match(text, /\(StubHub 1\.600 €\)/);
+  assert.doesNotMatch(text, /en ucuz/);
+});
+
+test("§13 STOK YAPILABİLİR: Primary fiyatı, 2 katı, source ortalaması ve Ticketmaster linki", () => {
+  const text = buildPricingTelegramMessage({
+    listing,
+    row: { category: "Lower Tier" },
+    quantity: 2,
+    condition: STATUS.STOCKABLE,
+    listingPrice: EUR(2000),
+    source: { marketReference: EUR(1000), count: 5 },
+    primaryPrice: EUR(400),
+    site: "ticketmaster",
+    siteUrl: "https://www.ticketmaster.ch/x",
+  });
+  assert.match(text, /^🟢 STOK YAPILABİLİR — Pitbull Zürich/);
+  assert.match(text, /Primary fiyatı: 400 € → 2 katı 800 €/);
+  assert.match(text, /Viagogo ortalaması: 1\.000 €/);
+  assert.match(text, /🔗 Ticketmaster: https:\/\/www\.ticketmaster\.ch\/x$/);
 });
 
 test("§13: futbolda source StubHub; not boşsa '—'", () => {

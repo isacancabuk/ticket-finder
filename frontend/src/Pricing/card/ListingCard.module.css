@@ -23,7 +23,7 @@
   color: var(--text-primary);
 }
 
-/* Status renkleri (backend-scheduler.md §9 Karar 1): kırmızı, turuncu, mavi, mor, yeşil, gri */
+/* Status renkleri (backend-scheduler.md §9 Karar 1): kırmızı, turuncu, mavi, turkuaz, mor, yeşil, gri */
 .card[data-tone="priceUp"] {
   --tone: #dc2626;
   --tone-rgb: 220, 38, 38;
@@ -43,6 +43,13 @@
   --tone-rgb: 37, 99, 235;
   background: rgba(59, 130, 246, 0.12);
   border-color: rgba(59, 130, 246, 0.55);
+}
+
+.card[data-tone="stockable"] {
+  --tone: #0d9488;
+  --tone-rgb: 13, 148, 136;
+  background: rgba(20, 184, 166, 0.13);
+  border-color: rgba(20, 184, 166, 0.6);
 }
 
 .card[data-tone="priceDown"] {
@@ -103,6 +110,13 @@
   --tone-rgb: 96, 165, 250;
   background: rgba(59, 130, 246, 0.2);
   border-color: rgba(59, 130, 246, 0.45);
+}
+
+:global(:root[data-theme="dark"]) .card[data-tone="stockable"] {
+  --tone: #2dd4bf;
+  --tone-rgb: 45, 212, 191;
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(20, 184, 166, 0.45);
 }
 
 :global(:root[data-theme="dark"]) .card[data-tone="priceDown"] {
@@ -225,6 +239,10 @@
 .notifyOption[data-tone="opportunity"],
 .valueMarked[data-tone="opportunity"],
 .glyph[data-tone="opportunity"] { --badge-rgb: 37, 99, 235; }
+.badge[data-tone="stockable"],
+.notifyOption[data-tone="stockable"],
+.valueMarked[data-tone="stockable"],
+.glyph[data-tone="stockable"] { --badge-rgb: 13, 148, 136; }
 .badge[data-tone="priceDown"],
 .notifyOption[data-tone="priceDown"],
 .valueMarked[data-tone="priceDown"],
@@ -242,6 +260,10 @@
 :global(:root[data-theme="dark"]) .notifyOption[data-tone="opportunity"],
 :global(:root[data-theme="dark"]) .valueMarked[data-tone="opportunity"],
 :global(:root[data-theme="dark"]) .glyph[data-tone="opportunity"] { --badge-rgb: 96, 165, 250; }
+:global(:root[data-theme="dark"]) .badge[data-tone="stockable"],
+:global(:root[data-theme="dark"]) .notifyOption[data-tone="stockable"],
+:global(:root[data-theme="dark"]) .valueMarked[data-tone="stockable"],
+:global(:root[data-theme="dark"]) .glyph[data-tone="stockable"] { --badge-rgb: 45, 212, 191; }
 :global(:root[data-theme="dark"]) .badge[data-tone="priceDown"],
 :global(:root[data-theme="dark"]) .notifyOption[data-tone="priceDown"],
 :global(:root[data-theme="dark"]) .valueMarked[data-tone="priceDown"],
@@ -738,6 +760,12 @@
   color: rgb(var(--badge-rgb));
   font-size: 10.5px;
   font-weight: 900;
+}
+
+/* ◆ aynı punto değerinde diğer işaretlerden küçük görünüyor */
+.glyph[data-tone="stockable"] {
+  font-size: 13px;
+  line-height: 1;
 }
 
 /* Vurgulanmayan ama koşulu olan kategori */

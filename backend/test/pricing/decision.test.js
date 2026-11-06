@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateRow, aggregateListing, newAlertConditions, suggestedPrice, isConditionNotified, highestTargetSite } from "../../src/pricing/core/decision.js";
+import { evaluateRow, aggregateListing, newAlertConditions, suggestedPrice, isConditionNotified, opportunitySitesOf } from "../../src/pricing/core/decision.js";
 import { STATUS } from "../../src/pricing/core/constants.js";
 
 // Fiyatlar EUR cent; örnekler §10 Karar 4 (konser, Golden Circle, 2'li; Viagogo M = 1.000 €)
@@ -135,7 +135,36 @@ test("isConditionNotified: zil kapalıysa hiçbiri, açıksa yalnızca kapatılm
   assert.equal(isConditionNotified({ ...listing, telegramNotify: false }, STATUS.PRICE_UP), false);
 });
 
-test("highestTargetSite: fiyatı olan en pahalı target; hiç yoksa null (§9 Karar 5)", () => {
-  assert.equal(highestTargetSite({ gigsberg: EUR(100), tixstock: EUR(300), ticombo: null }), "tixstock");
-  assert.equal(highestTargetSite({ ticombo: null }), null);
+test("opportunitySitesOf: önce sınırı geçen en pahalı site, sonra ilanı olmayan siteler", () => {
+  const targets = { gigsberg: EUR(1800), vivid: null, ticombo: EUR(1900), tixstock: EUR(1000) };
+  assert.deepEqual(opportunitySitesOf(EUR(1000), targets), ["ticombo", "vivid"]);
+  assert.deepEqual(opportunitySitesOf(EUR(2000), targets), ["vivid"]);
+  assert.deepEqual(opportunitySitesOf(EUR(2000), { gigsberg: EUR(1800) }), []);
+});
+
+test("FIRSAT VAR: fiyatı olmayan target (ilan yok) koşulu üretir; source fiyatı yoksa üretmez", () => {
+  const r = row(2000, src(1000), { vivid: null, gigsberg: 1000 });
+  assert.ok(r.conditions.includes(STATUS.OPPORTUNITY));
+  assert.equal(r.decisionSite, "vivid");
+  assert.ok(!row(100, src(null, 0), { vivid: null }).conditions.includes(STATUS.OPPORTUNITY));
+  assert.ok(!row(100, null, { vivid: null }).conditions.includes(STATUS.OPPORTUNITY));
+});
+
+const stock = (P, M = 1000, L = 2000) =>
+  evaluateRow({ listingPrice: EUR(L), source: src(M), primaryPrice: P == null ? null : EUR(P), sourceSite: "viagogo" });
+
+test("STOK YAPILABİLİR: P × 2 < M; sınır değer sayılmaz, Primary fiyatı yoksa üretilmez", () => {
+  const r = stock(499);
+  assert.deepEqual(r.conditions, [STATUS.STOCKABLE]);
+  assert.equal(r.status, STATUS.STOCKABLE);
+  assert.equal(r.decisionSite, "ticketmaster");
+  assert.deepEqual(stock(500).conditions, []);
+  assert.deepEqual(stock(null).conditions, []);
+});
+
+test("STOK YAPILABİLİR sırası: FIRSAT VAR'dan sonra, FİYAT AZALT'tan önce", () => {
+  const down = evaluateRow({ listingPrice: EUR(3000), source: src(1000), primaryPrice: EUR(400), sourceSite: "viagogo" });
+  assert.deepEqual(down.conditions, [STATUS.STOCKABLE, STATUS.PRICE_DOWN]);
+  const opp = evaluateRow({ listingPrice: EUR(2000), source: src(1000), targets: { vivid: null }, primaryPrice: EUR(400), sourceSite: "viagogo" });
+  assert.deepEqual(opp.conditions, [STATUS.OPPORTUNITY, STATUS.STOCKABLE]);
 });

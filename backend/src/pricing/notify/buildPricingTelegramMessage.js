@@ -21,6 +21,7 @@ const HEADERS = {
   [STATUS.PRICE_DOWN]: "🟣 FİYAT AZALT",
   [STATUS.LOW_STOCK]: "🟠 AZ BİLET VAR",
   [STATUS.OPPORTUNITY]: "🔵 FIRSAT VAR",
+  [STATUS.STOCKABLE]: "🟢 STOK YAPILABİLİR",
 };
 
 /** EUR cent → "1.900 €" (binlik ayraçlı tam euro) */
@@ -93,12 +94,13 @@ function noteText(description, test = process.env.PRICING_TELEGRAM_TEST === "tru
  * @param {string} p.condition - PRICE_UP | PRICE_DOWN | LOW_STOCK | OPPORTUNITY
  * @param {number} p.listingPrice - L (grup toplamı, cent)
  * @param {{marketReference: number|null, count: number}} p.source - M ve N
- * @param {Object<string, number|null>} p.targets - { site: T }
+ * @param {Object<string, number|null>} p.targets - { site: T }; null = o sitede ilan yok
+ * @param {number|null} [p.primaryPrice] - P (STOK YAPILABİLİR)
  * @param {string|null} p.site - Tetikleyen site (link için)
  * @param {string|null} p.siteUrl
  * @returns {string}
  */
-export function buildPricingTelegramMessage({ listing, row, quantity, condition, listingPrice, source, targets = {}, site, siteUrl }) {
+export function buildPricingTelegramMessage({ listing, row, quantity, condition, listingPrice, source, targets = {}, primaryPrice = null, site, siteUrl }) {
   const sourceSite = sourceSiteFor(listing.eventType);
   const sourceLabel = SITE_LABELS[sourceSite];
   const place = [countryFlag(listing.eventCountry), listing.eventLocation].filter(Boolean).join(" ");
@@ -126,13 +128,18 @@ export function buildPricingTelegramMessage({ listing, row, quantity, condition,
   } else if (condition === STATUS.OPPORTUNITY) {
     lines.push(
       `   ${sourceLabel} ortalaması: ${formatEuro(M)} → sınır ${formatEuro(pct(M, THRESHOLDS.opportunityPct))}`,
-      `   ${SITE_LABELS[site] || site} en ucuz: ${formatEuro(targets[site])}`
+      targets[site] == null ? `   ${SITE_LABELS[site] || site}: ilan yok` : `   ${SITE_LABELS[site] || site} en ucuz: ${formatEuro(targets[site])}`
     );
     const others = Object.entries(targets)
-      .filter(([s, T]) => s !== site && T != null)
-      .sort((a, b) => b[1] - a[1])
-      .map(([s, T]) => `${SITE_LABELS[s] || s} ${formatEuro(T)}`);
+      .filter(([s]) => s !== site)
+      .sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1))
+      .map(([s, T]) => `${SITE_LABELS[s] || s} ${T == null ? "ilan yok" : formatEuro(T)}`);
     if (others.length) lines.push(`   (${others.join(", ")})`);
+  } else if (condition === STATUS.STOCKABLE) {
+    lines.push(
+      `   Primary fiyatı: ${formatEuro(primaryPrice)} → 2 katı ${formatEuro(pct(primaryPrice, THRESHOLDS.stockablePct))}`,
+      `   ${sourceLabel} ortalaması: ${formatEuro(M)}`
+    );
   }
 
   if (siteUrl) lines.push(`🔗 ${SITE_LABELS[site] || site}: ${siteUrl}`);

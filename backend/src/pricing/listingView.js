@@ -1,17 +1,17 @@
 import prisma from "../prisma.js";
-import { ALL_SITES, QUANTITIES, PRIMARY_SITE, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
+import { ALL_SITES, QUANTITIES, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
 import { cellState } from "./core/cells.js";
-import { suggestedPrice, highestTargetSite } from "./core/decision.js";
+import { suggestedPrice, opportunitySitesOf } from "./core/decision.js";
 import { siteApplies } from "./sites/index.js";
 import { isTracked } from "./sites/common.js";
-import { latestSnapshots } from "./snapshots.js";
+import { latestSnapshots, decisionPrices } from "./snapshots.js";
 
 /* ======================================================================
  * Kart ve modal yanıtları (backend-scheduler.md §12 Karar 1–3, 6)
  *
  * Mevcut kart alanlarına (etkinlik, linkler, category eşleştirme alanları) eklenenler:
  *   kart: status, badges, decision { rowId, quantity, site }, sourceSite, telegramNotify, telegramMutedConditions
- *   category: statusDual / statusQuad, conditionsDual / conditionsQuad, opportunitySiteDual / opportunitySiteQuad,
+ *   category: statusDual / statusQuad, conditionsDual / conditionsQuad, opportunitySitesDual / opportunitySitesQuad,
  *             sites: { [site]: cellState }
  * Detay (modal / edit ekranı) ayrıca: hücre başına sayılar ve zaman, sitesState, önerilen fiyat.
  * ====================================================================== */
@@ -74,11 +74,9 @@ function buildCard(card, rows, states, snaps, detail) {
     // FIRSAT VAR satırın status'ü olmasa da kartta o sitede gösterilir (§9 Karar 5)
     for (const q of QUANTITIES) {
       const k = key(q);
-      const targets = {};
-      for (const site of stateBySite.keys()) {
-        if (site !== sourceSite && site !== PRIMARY_SITE) targets[site] = snaps.get(`${row.id}|${site}`)?.[`price${k}`];
-      }
-      category[`opportunitySite${k}`] = category[`conditions${k}`].includes(STATUS.OPPORTUNITY) ? highestTargetSite(targets) : null;
+      const M = snaps.get(`${row.id}|${sourceSite}`)?.[`price${k}`];
+      const { targets } = decisionPrices({ row, sites: new Set(stateBySite.keys()), sourceSite, snaps, key: k });
+      category[`opportunitySites${k}`] = category[`conditions${k}`].includes(STATUS.OPPORTUNITY) && M != null ? opportunitySitesOf(M, targets) : [];
     }
 
     if (detail) {
