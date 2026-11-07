@@ -26,7 +26,7 @@ function clearCrashState(sessionDir) {
 }
 
 // Canonical Ticketmaster FR Target URL
-const TARGET_URL = "https://www.ticketmaster.fr/fr/manifestation/celine-dion-billet/idmanif/655006";
+const TARGET_URL = "https://www.ticketmaster.fr/fr/manifestation/u2the-greatest-show-on-earth-world-tour-billet/idmanif/677347";
 
 /**
  * Checks if cookies are present and logs their status.
@@ -438,7 +438,7 @@ async function main() {
     const userAgent = await page.evaluate(() => navigator.userAgent);
     console.log(`Browser running with User-Agent: ${userAgent}`);
 
-    console.log(`Navigating to Celine Dion target page…`);
+    console.log(`Navigating to U2 target page…`);
     await page.goto(TARGET_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
 
     console.log("\n─── SOLVE CAPTCHAS OR LOG IN ON THE CHROMIUM WINDOW NOW ───\n");

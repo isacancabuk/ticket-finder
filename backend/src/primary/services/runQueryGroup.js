@@ -2,7 +2,11 @@ import prisma from "../../prisma.js";
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "./priceMapFetcher.js";
-import { fetchTicketSelection, TICKET_SELECTION_DOMAINS } from "../utils/fetchTicketSelection.js";
+import {
+  fetchTicketSelectionData,
+  evaluateTicketSelection,
+  TICKET_SELECTION_DOMAINS,
+} from "../utils/fetchTicketSelection.js";
 import { resolvePageExperience } from "../utils/resolvePageExperience.js";
 import {
   evaluateAvailability,
@@ -179,56 +183,41 @@ export async function runQueryGroup(queries) {
     );
 
     if (pageExperience === "staticMap") {
-      const latencyMs = Date.now() - start;
-      const results = [];
-
-      for (const query of queries) {
-        const sectionString = query.section ? query.section.trim() : null;
-        const tsFallback = await fetchTicketSelection(
-          eventId,
-          sectionString,
-          query.maxPrice,
-          latencyMs,
-          domain,
-          query.minSeats || 1
-        );
-
-        const isAvailable = tsFallback.success && tsFallback.isAvailable;
-        const status = isAvailable ? "FOUND" : query.status === "FOUND" ? "FOUND" : "FINDING";
-
-        try {
-          await prisma.query.update({
-            where: { id: query.id },
-            data: {
-              status,
-              isAvailable,
-              lastCheckedAt: new Date(),
-              placesCount: tsFallback.placesCount || 0,
-              foundPrice: tsFallback.foundPrice ?? null,
-              priceExceeded: tsFallback.priceExceeded ?? false,
-              foundSection: tsFallback.foundSection ?? null,
-              lastErrorMessage: null,
-            },
-          });
-        } catch (dbErr) {
-          console.error(`[runQueryGroup] DB write failed (query ${query.id}):`, dbErr);
-        }
-
-        results.push({
-          queryId: query.id,
-          success: true,
-          isAvailable,
-          foundPrice: tsFallback.foundPrice ?? null,
-          priceExceeded: tsFallback.priceExceeded ?? false,
-          foundSection: tsFallback.foundSection ?? null,
-          placesCount: tsFallback.placesCount || 0,
-          latencyMs,
-        });
+      // Tek HTTP isteği; hata tüm gruba yayılır ve önceki durum korunur
+      const ticketSelection = await fetchTicketSelectionData(eventId, domain);
+      if (!ticketSelection.success) {
+        return handleGroupError(queries, ticketSelection, start);
       }
 
+      const latencyMs = Date.now() - start;
       console.log(
         `[runQueryGroup] 🔗 Grouped check for "${eventName}" (eventId=${eventId}, domain=${domain}) — ticketSelection fallback used`,
       );
+
+      const results = [];
+      for (let i = 0; i < queries.length; i++) {
+        const query = queries[i];
+        const treeChar = i === queries.length - 1 ? "└─" : "├─";
+        const sectionString = query.section ? query.section.trim() : null;
+        const evalResult = evaluateTicketSelection(ticketSelection.data, {
+          section: sectionString,
+          maxPrice: query.maxPrice,
+          minSeats: query.minSeats || 1,
+        });
+
+        results.push(
+          await persistEvaluation(query, {
+            isAvailable: evalResult.isAvailable,
+            foundPrice: evalResult.foundPrice,
+            priceExceeded: evalResult.priceExceeded,
+            foundSectionStr: evalResult.foundSection,
+            placesCount: evalResult.placesCount,
+            eventName: null,
+            latencyMs,
+            treeChar,
+          }),
+        );
+      }
       return results;
     }
   }
@@ -292,127 +281,148 @@ export async function runQueryGroup(queries) {
     const isLast = i === queryCount - 1;
     const treeChar = isLast ? "└─" : "├─";
 
-    try {
-      // Evaluate this query's criteria against the shared payload
-      const sectionString = query.section ? query.section.trim() : null;
-       const evalResult = evaluateAvailability({
-        data,
-        offersMap,
-        priceMap,
-        section: sectionString,
-        minSeats: query.minSeats || 1,
-        maxPrice: query.maxPrice,
+    // Evaluate this query's criteria against the shared payload
+    const sectionString = query.section ? query.section.trim() : null;
+    const evalResult = evaluateAvailability({
+      data,
+      offersMap,
+      priceMap,
+      section: sectionString,
+      minSeats: query.minSeats || 1,
+      maxPrice: query.maxPrice,
+      placesCount,
+      domain: domain,
+      enablePrefixMatch: config.enablePrefixMatch ?? false,
+    });
+
+    results.push(
+      await persistEvaluation(query, {
+        isAvailable: evalResult.isAvailable ?? false,
+        foundPrice: evalResult.foundPrice ?? null,
+        priceExceeded: evalResult.priceExceeded ?? false,
+        foundSectionStr:
+          evalResult.foundSections && evalResult.foundSections.length > 0
+            ? [...new Set(evalResult.foundSections)].join(", ")
+            : null,
         placesCount,
-        domain: domain,
-        enablePrefixMatch: config.enablePrefixMatch ?? false,
-      });
-
-      // Determine status
-      const isAvailable = evalResult.isAvailable ?? false;
-      const newStatus = isAvailable ? "FOUND" : "FINDING";
-      const foundPrice = evalResult.foundPrice ?? null;
-      const priceExceeded = evalResult.priceExceeded ?? false;
-      const foundSectionStr =
-        evalResult.foundSections && evalResult.foundSections.length > 0
-          ? [...new Set(evalResult.foundSections)].join(", ")
-          : null;
-
-      // Log per-query evaluation
-      const sectionLabel = sectionString || "Tümü";
-      const seatsLabel = query.minSeats || 1;
-      const priceLabel = query.maxPrice
-        ? `${(query.maxPrice / 100).toFixed(0)}€`
-        : "∞";
-      const matchLabel = isAvailable
-        ? `✅ MATCH (${foundPrice != null && foundPrice !== -1 ? `€${(foundPrice / 100).toFixed(2)}` : "fiyat yok"} in ${foundSectionStr || "—"})`
-        : priceExceeded
-          ? `⚠️ PRICE_EXCEEDED (€${foundPrice != null ? (foundPrice / 100).toFixed(2) : "—"})`
-          : "❌ NO MATCH";
-
-      console.log(
-        `[runQueryGroup]   ${treeChar} Query ${query.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
-      );
-
-      // Persist results to database
-      const updatedQuery = await prisma.query.update({
-        where: { id: query.id },
-        data: {
-          status: newStatus,
-          isAvailable,
-          foundPrice,
-          priceExceeded,
-          foundSection: foundSectionStr,
-          placesCount,
-          lastErrorMessage: null,
-          lastCheckedAt: new Date(),
-          ...(data.event?.name && !query.eventName && { eventName: data.event.name }),
-        },
-      });
-
-      // EUR normalization for Telegram message
-      const { salePriceInEUR, foundPriceInEUR } =
-        await normalizePricesToEUR(updatedQuery);
-      const { profitLoss, profitLossCurrency } = calculateProfitLoss(
-        salePriceInEUR,
-        foundPriceInEUR,
-      );
-
-      // Log entry
-      await prisma.checkResult.create({
-        data: {
-          queryId: query.id,
-          status: newStatus,
-          isAvailable,
-          foundPrice,
-          priceExceeded,
-          foundSection: foundSectionStr,
-          placesCount,
-          eventName: updatedQuery.eventName,
-          latencyMs,
-        },
-      });
-
-      results.push({
-        ...updatedQuery,
-        updatedQuery: {
-          ...updatedQuery,
-          salePriceInEUR,
-          foundPriceInEUR,
-          profitLoss,
-          profitLossCurrency,
-        },
-        previousStatus: query.status,
-        previousIsAvailable: query.isAvailable,
-        previousFoundSection: query.foundSection,
-        currentStatus: newStatus,
-        currentIsAvailable: isAvailable,
-        currentFoundSection: foundSectionStr,
-        foundPrice,
-        priceExceeded,
-        errorMessage: null,
-        errorCategory: null,
-      });
-    } catch (dbErr) {
-      console.error(
-        `[runQueryGroup]   ${treeChar} Query ${query.id.slice(0, 8)}… DB write failed: ${dbErr.message}`,
-      );
-      // Still add a result so the scheduler can process notifications
-      results.push({
-        ...query,
-        updatedQuery: query,
-        previousStatus: query.status,
-        previousIsAvailable: query.isAvailable,
-        currentStatus: "ERROR",
-        currentIsAvailable: query.isAvailable,
-        foundPrice: query.foundPrice,
-        priceExceeded: query.priceExceeded,
-        errorMessage: `DB_WRITE_FAILED: ${dbErr.message}`,
-        errorCategory: "DB_ERROR",
-      });
-    }
+        eventName: data.event?.name || null,
+        latencyMs,
+        treeChar,
+      }),
+    );
   }
 
   return results;
+}
+
+/**
+ * Logs one query's evaluation, persists it (Query + CheckResult) and returns the
+ * result shape the scheduler needs for notification decisions (same as runQuery).
+ *
+ * @param {object} query - Prisma Query record
+ * @param {object} evaluation - Evaluated state plus eventName, latencyMs and log treeChar
+ * @returns {Promise<object>}
+ */
+async function persistEvaluation(
+  query,
+  { isAvailable, foundPrice, priceExceeded, foundSectionStr, placesCount, eventName, latencyMs, treeChar },
+) {
+  const newStatus = isAvailable ? "FOUND" : "FINDING";
+
+  // Log per-query evaluation
+  const sectionLabel = query.section?.trim() || "Tümü";
+  const seatsLabel = query.minSeats || 1;
+  const priceLabel = query.maxPrice
+    ? `${(query.maxPrice / 100).toFixed(0)}€`
+    : "∞";
+  const matchLabel = isAvailable
+    ? `✅ MATCH (${foundPrice != null && foundPrice !== -1 ? `€${(foundPrice / 100).toFixed(2)}` : "fiyat yok"} in ${foundSectionStr || "—"})`
+    : priceExceeded
+      ? `⚠️ PRICE_EXCEEDED (€${foundPrice != null ? (foundPrice / 100).toFixed(2) : "—"})`
+      : "❌ NO MATCH";
+
+  console.log(
+    `[runQueryGroup]   ${treeChar} Query ${query.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+  );
+
+  try {
+    // Persist results to database
+    const updatedQuery = await prisma.query.update({
+      where: { id: query.id },
+      data: {
+        status: newStatus,
+        isAvailable,
+        foundPrice,
+        priceExceeded,
+        foundSection: foundSectionStr,
+        placesCount,
+        lastErrorMessage: null,
+        lastCheckedAt: new Date(),
+        ...(eventName && !query.eventName && { eventName }),
+      },
+    });
+
+    // EUR normalization for Telegram message
+    const { salePriceInEUR, foundPriceInEUR } =
+      await normalizePricesToEUR(updatedQuery);
+    const { profitLoss, profitLossCurrency } = calculateProfitLoss(
+      salePriceInEUR,
+      foundPriceInEUR,
+    );
+
+    // Log entry
+    await prisma.checkResult.create({
+      data: {
+        queryId: query.id,
+        status: newStatus,
+        isAvailable,
+        foundPrice,
+        priceExceeded,
+        foundSection: foundSectionStr,
+        placesCount,
+        eventName: updatedQuery.eventName,
+        latencyMs,
+      },
+    });
+
+    return {
+      ...updatedQuery,
+      updatedQuery: {
+        ...updatedQuery,
+        salePriceInEUR,
+        foundPriceInEUR,
+        profitLoss,
+        profitLossCurrency,
+      },
+      previousStatus: query.status,
+      previousIsAvailable: query.isAvailable,
+      previousFoundSection: query.foundSection,
+      currentStatus: newStatus,
+      currentIsAvailable: isAvailable,
+      currentFoundSection: foundSectionStr,
+      foundPrice,
+      priceExceeded,
+      errorMessage: null,
+      errorCategory: null,
+    };
+  } catch (dbErr) {
+    console.error(
+      `[runQueryGroup]   ${treeChar} Query ${query.id.slice(0, 8)}… DB write failed: ${dbErr.message}`,
+    );
+    // Still add a result so the scheduler can process notifications
+    return {
+      ...query,
+      updatedQuery: query,
+      previousStatus: query.status,
+      previousIsAvailable: query.isAvailable,
+      currentStatus: "ERROR",
+      currentIsAvailable: query.isAvailable,
+      foundPrice: query.foundPrice,
+      priceExceeded: query.priceExceeded,
+      errorMessage: `DB_WRITE_FAILED: ${dbErr.message}`,
+      errorCategory: "DB_ERROR",
+    };
+  }
 }
 
 /**

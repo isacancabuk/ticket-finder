@@ -229,13 +229,11 @@ export async function runQuery(queryId, options = {}) {
         );
 
         if (pageExperience === "staticMap") {
-          const latencyMs = Date.now() - start;
           const sectionString = query.section ? query.section.trim() : null;
           const tsFallback = await fetchTicketSelection(
             query.eventId,
             sectionString,
             query.maxPrice,
-            latencyMs,
             query.domain,
             query.minSeats || 1
           );
@@ -250,6 +248,10 @@ export async function runQuery(queryId, options = {}) {
               placesCount: tsFallback.placesCount || 0,
               eventName: query.eventName || "Static Map Event",
             };
+          } else {
+            // staticMap etkinliğinde availability her zaman boştur; tek veri kaynağı olan
+            // ticket selection başarısızsa sonuç "bilet yok" değil, bilinmiyor (ERROR) olmalı.
+            result = tsFallback;
           }
         }
       }
