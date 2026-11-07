@@ -2,6 +2,7 @@ import prisma from "../prisma.js";
 import { ALL_SITES, QUANTITIES, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
 import { cellState } from "./core/cells.js";
 import { suggestedPrice, opportunitySitesOf } from "./core/decision.js";
+import { perTicket } from "./core/priceCalc.js";
 import { siteApplies } from "./sites/index.js";
 import { isTracked } from "./sites/common.js";
 import { latestSnapshots, decisionPrices } from "./snapshots.js";
@@ -14,6 +15,7 @@ import { latestSnapshots, decisionPrices } from "./snapshots.js";
  *   category: statusDual / statusQuad, conditionsDual / conditionsQuad, opportunitySitesDual / opportunitySitesQuad,
  *             sites: { [site]: cellState }
  * Detay (modal / edit ekranı) ayrıca: hücre başına sayılar ve zaman, sitesState, önerilen fiyat.
+ * Tüm fiyatlar bilet başı (each); snapshot'taki grup toplamı burada bölünür (2026-11-07).
  * ====================================================================== */
 
 const key = (q) => (q === 2 ? "Dual" : "Quad");
@@ -54,7 +56,8 @@ function buildCard(card, rows, states, snaps, detail) {
     category.sites = {};
 
     for (const site of ALL_SITES) {
-      const snapshot = snaps.get(`${row.id}|${site}`) || null;
+      const stored = snaps.get(`${row.id}|${site}`) || null;
+      const snapshot = stored && { ...stored, priceDual: perTicket(stored.priceDual, 2), priceQuad: perTicket(stored.priceQuad, 4) };
       const cell = cellState({
         linked: siteApplies(first, site),
         tracked: isTracked(row, site),
@@ -85,7 +88,7 @@ function buildCard(card, rows, states, snaps, detail) {
       const src = sourceOk ? snaps.get(`${row.id}|${sourceSite}`) : null;
       for (const q of QUANTITIES) {
         const k = key(q);
-        const M = src ? src[`price${k}`] : null;
+        const M = src ? perTicket(src[`price${k}`], q) : null;
         const s = suggestedPrice(M);
         category[`marketReference${k}`] = M ?? null;
         category[`suggested${k}`] = s?.suggested ?? null;

@@ -12,6 +12,11 @@ export function groupTotal(perTicketCents, quantity) {
   return perTicketCents == null ? null : Math.round(perTicketCents * quantity);
 }
 
+/** Grup toplamı → bilet başı (each); kart, mesaj ve ilan fiyatı each'tir (2026-11-07) */
+export function perTicket(groupCents, quantity) {
+  return groupCents == null ? null : Math.round(groupCents / quantity);
+}
+
 const byPrice = (a, b) => a.price - b.price;
 
 function median(sortedPrices) {

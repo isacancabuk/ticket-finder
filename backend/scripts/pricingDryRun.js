@@ -117,7 +117,7 @@ async function main() {
           targets[site] = summaries[site][row.id]?.[`price${key}`] ?? null;
         }
         const listingPrice = row[`listingPrice${key}`];
-        const r = evaluateRow({ listingPrice, source, targets, sourceSite });
+        const r = evaluateRow({ listingPrice: listingPrice * q, source, targets, sourceSite });
         decisionRows.push({ rowId: row.id, order, quantity: q, ...r });
         const alerts = newAlertConditions([], r.conditions);
         console.log(

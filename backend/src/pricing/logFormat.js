@@ -1,5 +1,6 @@
 import { PRIMARY_SITE, QUANTITIES } from "./core/constants.js";
 import { formatEuro } from "./notify/buildPricingTelegramMessage.js";
+import { perTicket } from "./core/priceCalc.js";
 
 /* ======================================================================
  * Terminal log bloğu (backend-scheduler.md §15 Karar 1)
@@ -30,7 +31,7 @@ export function formatSiteBlock({ site, role, listing, rows, raw, summary, ms, e
     if (!s) continue;
     const parts = QUANTITIES.map((q) => {
       const k = q === 2 ? "Dual" : "Quad";
-      const price = s[`price${k}`];
+      const price = perTicket(s[`price${k}`], q);
       const count = s[`count${k}`] ?? 0;
       const pool = s.detail[q].pool;
       const value = price == null ? "Aranıyor" : role === "source" ? `ort. ${formatEuro(price)}` : formatEuro(price);

@@ -92,7 +92,8 @@ function noteText(description, test = process.env.PRICING_TELEGRAM_TEST === "tru
  * @param {object} p.row - Category row
  * @param {2|4} p.quantity
  * @param {string} p.condition - PRICE_UP | PRICE_DOWN | LOW_STOCK | OPPORTUNITY
- * @param {number} p.listingPrice - L (grup toplamı, cent)
+ * Tüm fiyatlar bilet başı (each), cent; çağıran çevirir.
+ * @param {number} p.listingPrice - L
  * @param {{marketReference: number|null, count: number}} p.source - M ve N
  * @param {Object<string, number|null>} p.targets - { site: T }; null = o sitede ilan yok
  * @param {number|null} [p.primaryPrice] - P (STOK YAPILABİLİR)

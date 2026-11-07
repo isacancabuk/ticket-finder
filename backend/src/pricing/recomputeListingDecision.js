@@ -1,6 +1,7 @@
 import prisma from "../prisma.js";
 import { QUANTITIES, PRIMARY_SITE, STATUS, sourceSiteFor } from "./core/constants.js";
 import { evaluateRow, aggregateListing, newAlertConditions, isConditionNotified } from "./core/decision.js";
+import { groupTotal, perTicket } from "./core/priceCalc.js";
 import { isEventExpired } from "./core/schedule.js";
 import { SITE_URL_FIELD } from "./sites/index.js";
 import { buildPricingTelegramMessage, brokerMentionEntities } from "./notify/buildPricingTelegramMessage.js";
@@ -14,6 +15,8 @@ import { latestSnapshots, decisionPrices } from "./snapshots.js";
  *   satır NORMAL); target sites son başarılı snapshot'ları — son check'i hata veren target da son fiyatıyla
  *   hesaba katılır (2026-11-03, geçici hata yüzünden FIRSAT VAR tekrar tekrar bildirilmesin); Primary yalnızca
  *   STOK YAPILABİLİR için, target gibi son başarılı fiyatıyla (§14).
+ * - İlan fiyatı veritabanında bilet başı (each), snapshot'lar grup toplamı. Decision ilan fiyatını grup toplamına
+ *   çevirip karşılaştırır (oran each ile aynı); kart ve mesajlar each gösterir (2026-11-07).
  * - Satır alanları + kart alanları tek transaction'da yazılır.
  * - Önceki hesapta olmayan koşullar için bildirim (zil ve koşul açıksa Telegram; değilse / chat id yoksa yalnızca log).
  * STOPPED / EXPIRED listing'lerde hesaplanmaz (§10 Karar 3).
@@ -54,7 +57,7 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
       const source = srcSnap ? { marketReference: srcSnap[`price${k}`], count: srcSnap[`listingCount${k}`] } : null;
       const { targets, primaryPrice } = decisionPrices({ row, sites, sourceSite, snaps, key: k });
       const listingPrice = row[`listingPrice${k}`];
-      const result = evaluateRow({ listingPrice, source, targets, primaryPrice, sourceSite });
+      const result = evaluateRow({ listingPrice: groupTotal(listingPrice, q), source, targets, primaryPrice, sourceSite });
       const alerts = newAlertConditions(row[`conditions${k}`] || [], result.conditions);
       evaluated.push({ row, rowId: row.id, order, quantity: q, listingPrice, source, targets, primaryPrice, alerts, ...result });
     }
@@ -104,15 +107,17 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
 /** Her yeni koşul ayrı mesaj, aralarında ~1 sn (§13 Karar 3); her biri için log satırı (§15 Karar 6) */
 async function sendAlerts(listing, alerts, log) {
   for (const [i, { e, condition, site }] of alerts.entries()) {
+    // Mesajda tüm fiyatlar bilet başı (each)
+    const each = (v) => perTicket(v, e.quantity);
     const text = buildPricingTelegramMessage({
       listing,
       row: e.row,
       quantity: e.quantity,
       condition,
       listingPrice: e.listingPrice,
-      source: e.source,
-      targets: e.targets,
-      primaryPrice: e.primaryPrice,
+      source: e.source && { ...e.source, marketReference: each(e.source.marketReference) },
+      targets: Object.fromEntries(Object.entries(e.targets).map(([s, T]) => [s, each(T)])),
+      primaryPrice: each(e.primaryPrice),
       site,
       siteUrl: listing[SITE_URL_FIELD[site]] || null,
     });

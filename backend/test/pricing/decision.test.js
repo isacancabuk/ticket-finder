@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluateRow, aggregateListing, newAlertConditions, suggestedPrice, isConditionNotified, opportunitySitesOf } from "../../src/pricing/core/decision.js";
 import { STATUS } from "../../src/pricing/core/constants.js";
+import { groupTotal, perTicket } from "../../src/pricing/core/priceCalc.js";
 
 // Fiyatlar EUR cent; örnekler §10 Karar 4 (konser, Golden Circle, 2'li; Viagogo M = 1.000 €)
 const EUR = (v) => v * 100;
@@ -167,4 +168,22 @@ test("STOK YAPILABİLİR sırası: FIRSAT VAR'dan sonra, FİYAT AZALT'tan önce"
   assert.deepEqual(down.conditions, [STATUS.STOCKABLE, STATUS.PRICE_DOWN]);
   const opp = evaluateRow({ listingPrice: EUR(2000), source: src(1000), targets: { vivid: null }, primaryPrice: EUR(400), sourceSite: "viagogo" });
   assert.deepEqual(opp.conditions, [STATUS.OPPORTUNITY, STATUS.STOCKABLE]);
+});
+
+test("Each ilan fiyatı: grup toplamına çevrilip karşılaştırılır; oran each karşılaştırmasıyla aynı (2026-11-07)", () => {
+  // 2'li: L = 300 € each, M = 300 € toplam (150 € each) → aralık 262,5 – 337,5 € each → NORMAL
+  const each = (L, M, q) =>
+    evaluateRow({ listingPrice: groupTotal(EUR(L), q), source: src(M), sourceSite: "viagogo" }).status;
+  assert.equal(each(300, 300, 2), STATUS.NORMAL);
+  assert.equal(each(250, 300, 2), STATUS.PRICE_UP);
+  assert.equal(each(350, 300, 2), STATUS.PRICE_DOWN);
+  // 4'lü: M = 800 € toplam (200 € each) → aralık 350 – 450 € each
+  assert.equal(each(400, 800, 4), STATUS.NORMAL);
+  assert.equal(each(340, 800, 4), STATUS.PRICE_UP);
+});
+
+test("perTicket: grup toplamı → bilet başı; fiyat yoksa null", () => {
+  assert.equal(perTicket(EUR(590), 2), EUR(295));
+  assert.equal(perTicket(EUR(1566), 4), 39150);
+  assert.equal(perTicket(null, 2), null);
 });
