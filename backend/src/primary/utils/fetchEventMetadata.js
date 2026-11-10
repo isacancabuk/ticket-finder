@@ -1,5 +1,6 @@
 import axios from "axios";
 import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
+import { frHttp } from "./frProxyClient.js";
 import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
 import { getFansaleBrowserPage } from "./fansaleBrowserProvider.js";
@@ -275,13 +276,6 @@ export async function fetchEventMetadata(eventUrl) {
          headers["Referer"] = "https://www.ticketmaster.co.uk/";
          headers["Origin"] = "https://www.ticketmaster.co.uk";
       }
-    } else if (eventUrl.includes("ticketmaster.fr")) {
-      const tmFrCookie = process.env.TM_FR_COOKIE || "";
-      if (tmFrCookie) {
-         headers["Cookie"] = tmFrCookie;
-         headers["Referer"] = "https://www.ticketmaster.fr/";
-         headers["Origin"] = "https://www.ticketmaster.fr";
-      }
     } else if (eventUrl.includes("ticketmaster.it")) {
       const tmItCookie = process.env.TM_IT_COOKIE || "";
       if (tmItCookie) {
@@ -305,12 +299,9 @@ export async function fetchEventMetadata(eventUrl) {
       }
 
       if (eventId && /^\d+$/.test(eventId)) {
-        headers["Accept"] = "application/json, text/plain, */*";
         const metadataUrl = `https://www.ticketmaster.fr/api/manifestations/idmanif/${eventId}?responseGroup=ManifestationDetailDto&idTiers=78768&codlang=FR&userCountry=FR&codCoMod=WEB`;
-        const apiRes = await axios.get(metadataUrl, {
-          timeout: 5000,
-          headers,
-        });
+        // FR Harvester proxy'si üzerinden (bkz. frProxyClient.js)
+        const apiRes = await frHttp.get(metadataUrl, { eventUrl });
 
         if (apiRes.status === 200 && apiRes.data) {
           const locationName = apiRes.data.location || null;

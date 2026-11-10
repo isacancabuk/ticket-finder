@@ -84,7 +84,7 @@ const PRIMARY_HARVESTERS = [
   {
     name: '🇫🇷 FR Cookie Harvester',
     value: 'fr_cookie',
-    description: 'Puppeteer ile Ticketmaster FR çerezlerini günceller.',
+    description: 'Ticketmaster FR browser proxy (port 3852) + Queue-it token toplayıcı.',
   },
   {
     name: '🏟️ Stade de France Cookie Harvester',

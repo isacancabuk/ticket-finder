@@ -6,7 +6,7 @@ import { fetchEventMetadata } from "../primary/utils/fetchEventMetadata.js";
 import { runQuery } from "../primary/services/runQuery.js";
 import { fetchFRManifestSections } from "../primary/manifests/fetchFRManifestSections.js";
 import { fetchPrimaryManifestSections } from "../primary/manifests/fetchPrimaryManifestSections.js";
-import { getFrHeadersOrThrow } from "../primary/utils/frCookieHelper.js";
+import { frHttp, frEventPageUrl, isFrInfraError } from "../primary/utils/frProxyClient.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../primary/utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
@@ -76,29 +76,20 @@ router.get("/seances", async (req, res) => {
 
     const eventId = parsed.eventId.toString();
     const partnerId = "78768";
-    // Non-fatal: stale FR cookies must not kill the API process (getFrHeaders exits)
-    const dynamicHeaders = await getFrHeadersOrThrow();
-    const headersFR = {
-      "User-Agent": dynamicHeaders.userAgent,
-      Accept: "application/json, text/plain, */*",
-      "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-      Referer: "https://www.ticketmaster.fr/",
-      Cookie: dynamicHeaders.cookieString,
-    };
 
     // Use new liste-seance endpoint for standard manifestations (grille-tarifaire was deprecated → 404)
     const seancesUrl = parsed.isPack
       ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${eventId}/${partnerId}?codLang=FR&codCoMod=WEB`
       : `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/${eventId}/idtier/${partnerId}?codLang=FR&codmodco=WEB`;
     
-    const axios = (await import("axios")).default;
-    const response = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
+    // FR Harvester proxy'si üzerinden (kuyruk token'ı gerekirse harvester etkinlik sayfasını ziyaret eder)
+    const response = await frHttp.get(seancesUrl, { eventUrl: frEventPageUrl(url, eventId, parsed.isPack) });
     
     const isHtml = typeof response.data === "string" && response.data.trim().startsWith("<");
     if (isHtml || (response.status === 200 && !Array.isArray(response.data) && !parsed.isPack)) {
       const errorMsg = (typeof response.data === "string" && response.data.includes("queue-it"))
-        ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
-        : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+        ? "Ticketmaster FR kuyruk (Queue-it) sayfası döndü. FR Harvester penceresini kontrol edin."
+        : "Ticketmaster FR beklenmeyen bir yanıt döndü (bot koruması olabilir). FR Harvester'ı kontrol edin.";
       
       console.warn(`[seances] Request got blocked/redirected to queue page (isHtml=${isHtml})`);
       return res.status(502).json({ error: errorMsg });
@@ -126,7 +117,7 @@ router.get("/seances", async (req, res) => {
     
     return res.status(502).json({ error: "Failed to fetch seances from Ticketmaster FR" });
   } catch (err) {
-    if (err.code === "FR_COOKIES_UNAVAILABLE") {
+    if (isFrInfraError(err)) {
       console.warn("[seances]", err.message);
       return res.status(503).json({ error: err.message });
     }
@@ -137,8 +128,8 @@ router.get("/seances", async (req, res) => {
     if (isHtml || err.response?.status === 403 || err.response?.status === 502) {
       const containsQueueIt = typeof resData === "string" && resData.includes("queue-it");
       const errorMsg = containsQueueIt
-        ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
-        : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+        ? "Ticketmaster FR kuyruk (Queue-it) sayfası döndü. FR Harvester penceresini kontrol edin."
+        : "Ticketmaster FR beklenmeyen bir yanıt döndü (bot koruması olabilir). FR Harvester'ı kontrol edin.";
       return res.status(502).json({ error: errorMsg });
     }
     

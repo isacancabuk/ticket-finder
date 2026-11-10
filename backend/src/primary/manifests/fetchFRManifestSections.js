@@ -1,9 +1,9 @@
-import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { frCache } from "../utils/frCache.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
+import { rememberFrBlocks, getKnownFrBlocks } from "../utils/frKnownBlocks.js";
 
-import { getFrHeadersOrThrow } from "../utils/frCookieHelper.js";
+import { frHttp, frEventPageUrl, isFrInfraError, isFrNonIsmError, frCategoryGridUrl } from "../utils/frProxyClient.js";
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
@@ -35,21 +35,6 @@ function normalizeSeanceResponse(data) {
 export async function fetchFRManifestSections({ eventId, seanceId = null, eventUrl = null }) {
   const idmanif = eventId.toString();
 
-  // Called from HTTP routes: stale FR cookies → error result, not process.exit
-  let dynamicHeaders;
-  try {
-    dynamicHeaders = await getFrHeadersOrThrow();
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-  const headersFR = {
-    "User-Agent": dynamicHeaders.userAgent,
-    Accept: "application/json, text/plain, */*",
-    "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-    Referer: "https://www.ticketmaster.fr/",
-    Cookie: dynamicHeaders.cookieString,
-  };
-
   let isPack = false;
   if (eventUrl) {
     try {
@@ -59,6 +44,9 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       // ignore
     }
   }
+
+  // İstekler FR Harvester proxy'si üzerinden gider (bkz. frProxyClient.js)
+  const reqOpts = { eventUrl: frEventPageUrl(eventUrl, idmanif, isPack) };
 
   try {
     // 1. Get/Fetch Séance ID
@@ -90,7 +78,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
         const seancesUrl = isPack
           ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
           : `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/${idmanif}/idtier/${partnerId}?codLang=FR&codmodco=WEB`;
-        const res = await axios.get(seancesUrl, { headers: headersFR, timeout: 30000 });
+        const res = await frHttp.get(seancesUrl, reqOpts);
         
         const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
         if (!isHtml && res.status === 200) {
@@ -103,6 +91,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
           }
         }
       } catch (err) {
+        if (isFrInfraError(err)) return { success: false, error: err.message };
         console.warn(`[fetchFRManifestSections] liste-seance API call failed, trying fallback:`, err.message);
       }
 
@@ -110,7 +99,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       if (!fetchSuccess && idseanc) {
         try {
           const newUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}?codLang=FR&codmodco=WEB`;
-          const res = await axios.get(newUrl, { headers: headersFR, timeout: 30000 });
+          const res = await frHttp.get(newUrl, reqOpts);
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
           if (!isHtml && res.status === 200 && res.data && typeof res.data === "object" && (res.data.idseanc || res.data.idSeance)) {
             const normalized = res.data.idSeance ? normalizeSeanceResponse([res.data])[0] : res.data;
@@ -122,6 +111,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
             fetchSuccess = true;
           }
         } catch (err) {
+          if (isFrInfraError(err)) return { success: false, error: err.message };
           console.error(`[fetchFRManifestSections] Single-seance fallback API also failed:`, err.message);
         }
       }
@@ -135,7 +125,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       } else {
         return {
           success: false,
-          error: "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.",
+          error: "Ticketmaster FR séance listesi alınamadı (beklenmeyen yanıt).",
         };
       }
     }
@@ -171,13 +161,13 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       } else {
         try {
           const priceUrl = `https://www.ticketmaster.fr/api/grille-tarifaire/ism/${idseanc}/${partnerId}?codCodMod=WEB&codLang=FR`;
-          const res = await axios.post(priceUrl, {}, { headers: headersFR, timeout: 30000 });
+          const res = await frHttp.post(priceUrl, {}, reqOpts);
           
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
           if (isHtml || (res.status === 200 && !Array.isArray(res.data))) {
             const errorMsg = (typeof res.data === "string" && res.data.includes("queue-it"))
-              ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
-              : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+              ? "Ticketmaster FR kuyruk (Queue-it) sayfası döndü. FR Harvester penceresini kontrol edin."
+              : "Ticketmaster FR beklenmeyen bir yanıt döndü (bot koruması olabilir). FR Harvester'ı kontrol edin.";
             return { success: false, error: errorMsg };
           }
 
@@ -198,6 +188,25 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
             frCache.setPriceMap(idseanc, priceMap, categoryNames);
           }
         } catch (priceErr) {
+          if (isFrInfraError(priceErr)) return { success: false, error: priceErr.message };
+          if (isFrNonIsmError(priceErr)) {
+            // ISM (koltuk planı) yok: sadece kategoriler seçilebilir, blok listesi yoktur
+            frCache.setNonIsm(idseanc);
+            const gridRes = await frHttp.get(frCategoryGridUrl(idmanif, idseanc, partnerId), reqOpts);
+            const cats = Array.isArray(gridRes.data?.infoCategories) ? gridRes.data.infoCategories : [];
+            return {
+              success: true,
+              sections: cats
+                .filter((c) => c && c.codCatPl)
+                .map((c) => {
+                  const price = c.priceMin ?? c.priceOrdre;
+                  return {
+                    code: c.codCatPl,
+                    name: `Kategori: ${c.llgCatPl || c.llcCatPl || c.codCatPl}${price != null ? ` (${price} €)` : ""}`,
+                  };
+                }),
+            };
+          }
           console.warn("[fetchFRManifestSections] Price grid fetch failed:", priceErr.message);
         }
       }
@@ -226,16 +235,9 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
           idseanc: idseanc.toString(),
           param: JSON.stringify({ e: 2 }),
         };
-        const cacheBustingHeaders = {
-          ...headersFR,
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          "Pragma": "no-cache",
-          "Expires": "0",
-        };
-
         let seatsData = null;
         try {
-          const res = await axios.post(planUrl, payload, { headers: cacheBustingHeaders, timeout: 30000 });
+          const res = await frHttp.post(planUrl, payload, reqOpts);
           
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
           if (isHtml) {
@@ -244,6 +246,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
             seatsData = res.data;
           }
         } catch (planErr) {
+          if (isFrInfraError(planErr)) throw planErr;
           console.warn("[fetchFRManifestSections] JSON payload POST failed, retrying with form-urlencoded...", planErr.message);
         }
 
@@ -253,12 +256,9 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
             idseanc: idseanc.toString(),
             param: JSON.stringify({ e: 2 }),
           });
-          const res = await axios.post(planUrl, formPayload, {
-            headers: {
-              ...cacheBustingHeaders,
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            timeout: 30000,
+          const res = await frHttp.post(planUrl, formPayload, {
+            ...reqOpts,
+            contentType: "application/x-www-form-urlencoded",
           });
           
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
@@ -294,16 +294,27 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       }
     }
 
+    const currentBlockCodes = new Set();
     if (blocks && Array.isArray(blocks)) {
       blocks.forEach(b => {
         if (b && b[1]) {
+          currentBlockCodes.add(String(b[1]));
           sectionsList.push({
             code: b[1],
             name: `Blok: ${b[2] || b[1]}`,
           });
         }
       });
+      rememberFrBlocks(idmanif, blocks.filter(b => b && b[1]).map(b => ({ code: b[1], name: b[2] || b[1] })));
     }
+
+    // Koltuk planı API'si yalnızca o an koltuğu olan blokları döner. Bu etkinlikte daha önce
+    // (herhangi bir séance'ta) görülmüş ama şu an koltuğu olmayan bloklar da seçilebilsin.
+    getKnownFrBlocks(idmanif).forEach(({ code, name }) => {
+      if (!currentBlockCodes.has(String(code))) {
+        sectionsList.push({ code, name: `Blok: ${name} (şu an koltuk yok)` });
+      }
+    });
 
     // Sort: Categories first, then Blocks alphabetically
     sectionsList.sort((a, b) => {
@@ -316,14 +327,15 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
 
     return { success: true, sections: sectionsList };
   } catch (err) {
+    if (isFrInfraError(err)) return { success: false, error: err.message };
     const normalized = normalizeError(err);
     const resData = err.response?.data;
     const isHtml = typeof resData === "string" && resData.trim().startsWith("<");
     if (isHtml || err.response?.status === 403 || err.response?.status === 502) {
       const containsQueueIt = typeof resData === "string" && resData.includes("queue-it");
       const errorMsg = containsQueueIt
-        ? "Ticketmaster FR kuyruk (Queue-it) korumasına takıldı. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin."
-        : "Ticketmaster FR bot korumasına takıldı veya çerez süresi doldu. Lütfen backend/.env dosyasındaki TM_FR_COOKIE çerezini yenileyin.";
+        ? "Ticketmaster FR kuyruk (Queue-it) sayfası döndü. FR Harvester penceresini kontrol edin."
+        : "Ticketmaster FR beklenmeyen bir yanıt döndü (bot koruması olabilir). FR Harvester'ı kontrol edin.";
       return { success: false, error: errorMsg };
     }
     return {

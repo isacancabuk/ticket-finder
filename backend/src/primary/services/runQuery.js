@@ -104,6 +104,11 @@ export const EU_DOMAIN_CONFIG = {
  * @returns {Promise<object>}
  */
 
+// FR: geçici blok / sıra beklemesinde önceki durumun korunacağı en uzun süre.
+// queryId → ilk geçici engelin zamanı (başarılı ya da gerçek hatalı her çalışmada silinir).
+const FR_SOFT_SKIP_MAX_MS = 15 * 60 * 1000;
+const frSoftSkipSince = new Map();
+
 export async function runQuery(queryId, options = {}) {
   const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null, andreSharedData = null } = options;
   const query = await prisma.query.findUnique({
@@ -372,6 +377,57 @@ export async function runQuery(queryId, options = {}) {
             eventUrl: query.eventUrl,
             dbEventName: query.eventName || null,
           });
+
+          // Geçici blok / Queue-it beklemesi: sorguyu HATA'ya düşürme, önceki durumu koru.
+          // Durum FR_SOFT_SKIP_MAX_MS'ten uzun sürerse gerçek bir sorun vardır → normal HATA akışı.
+          if (sectionResult._frSoftSkip) {
+            const since = frSoftSkipSince.get(queryId) ?? Date.now();
+            frSoftSkipSince.set(queryId, since);
+            if (Date.now() - since <= FR_SOFT_SKIP_MAX_MS) {
+              console.log(
+                `[runQuery] FR query ${queryId} geçici engel (${sectionResult.errorMessage}) — önceki durum korunuyor`,
+              );
+              const latencyMs = Date.now() - start;
+              await prisma.checkResult.create({
+                data: {
+                  queryId: queryId,
+                  status: query.status === "FOUND" ? "FOUND" : "FINDING",
+                  isAvailable: query.isAvailable ?? false,
+                  foundPrice: query.foundPrice ?? null,
+                  priceExceeded: query.priceExceeded ?? false,
+                  foundSection: query.foundSection ?? null,
+                  placesCount: query.placesCount ?? null,
+                  eventName: query.eventName,
+                  httpStatus: sectionResult.httpStatus ?? null,
+                  errorMessage: sectionResult.errorMessage,
+                  latencyMs,
+                },
+              });
+              // Daha önce HATA'daysa (ör. eski sistemden kalma) geçici engel onu HATA'da tutmasın
+              const softData = { lastCheckedAt: new Date() };
+              if (query.status === "ERROR") {
+                softData.status = query.isAvailable ? "FOUND" : "FINDING";
+                softData.lastErrorMessage = null;
+              }
+              const softQuery = await prisma.query.update({ where: { id: queryId }, data: softData });
+              return {
+                ...softQuery,
+                updatedQuery: softQuery,
+                previousStatus: query.status,
+                previousIsAvailable: query.isAvailable,
+                previousFoundSection: query.foundSection,
+                currentStatus: softQuery.status,
+                currentIsAvailable: softQuery.isAvailable,
+                currentFoundSection: softQuery.foundSection,
+                foundPrice: softQuery.foundPrice,
+                priceExceeded: softQuery.priceExceeded,
+                errorMessage: sectionResult.errorMessage,
+                errorCategory: "COOLDOWN_SKIP",
+              };
+            }
+          } else {
+            frSoftSkipSince.delete(queryId);
+          }
         } else if (query.domain === "FIFA") {
           // FIFA is resale-only — extract variant and enforce
           let variant = "resale"; // default resale-only

@@ -1,11 +1,15 @@
 // In-memory cache for Ticketmaster FR endpoints to minimize requests and avoid bot blocks
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+// Fiyat grid'i daha sık yenilenir: yeni açılan bir kategori priceMap'te yoksa koltuklarının
+// fiyatı bilinmez ve maxPrice'lı sorgular o koltukları atlar.
+const PRICE_TTL_MS = 10 * 60 * 1000; // 10 dakika
 
 const cache = {
   seances: new Map(),      // idmanif -> { idseanc, seancesArray, timestamp }
   priceMaps: new Map(),    // idseanc -> { priceMap, timestamp }
   blocks: new Map(),       // idseanc -> { blocks, timestamp }
   metadata: new Map(),     // idmanif -> { eventLocation, eventDate, timestamp }
+  nonIsm: new Map(),       // idseanc -> timestamp (koltuk planı olmayan, kategori bazlı satılan séance)
   seatsMap: new Map(),     // idseanc -> { normalizedSeats, isResaleMap, absoluteTotalPlaces, timestamp }
 };
 
@@ -28,7 +32,7 @@ export const frCache = {
 
   getPriceMap(idseanc) {
     const entry = cache.priceMaps.get(idseanc.toString());
-    if (entry && Date.now() - entry.timestamp < CACHE_TTL_MS) {
+    if (entry && Date.now() - entry.timestamp < PRICE_TTL_MS) {
       return entry.priceMap;
     }
     return null;
@@ -36,7 +40,7 @@ export const frCache = {
 
   getCategoryNames(idseanc) {
     const entry = cache.priceMaps.get(idseanc.toString());
-    if (entry && Date.now() - entry.timestamp < CACHE_TTL_MS) {
+    if (entry && Date.now() - entry.timestamp < PRICE_TTL_MS) {
       return entry.categoryNames || {};
     }
     return {};
@@ -79,6 +83,16 @@ export const frCache = {
       eventDate,
       timestamp: Date.now(),
     });
+  },
+
+  /** true → bu séance'ta ISM (koltuk planı) yok; sadece kategori grid'i ile sorgulanır. */
+  isNonIsm(idseanc) {
+    const ts = cache.nonIsm.get(idseanc.toString());
+    return Boolean(ts && Date.now() - ts < CACHE_TTL_MS);
+  },
+
+  setNonIsm(idseanc) {
+    cache.nonIsm.set(idseanc.toString(), Date.now());
   },
 
   getSeatsMap(idseanc) {

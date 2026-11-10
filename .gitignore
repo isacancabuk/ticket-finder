@@ -37,3 +37,6 @@ backend/vivid-session-puppeteer/
 
 # Documentation
 docs/
+
+# FR: görülmüş blok kaydı (scheduler/API runtime verisi)
+backend/fr-known-blocks.json
