@@ -4,6 +4,7 @@ import path from "path";
 import fs from "fs";
 import {
   parseSeatmapOptions,
+  parseSeatmapEnabled,
   parseEventMetadata,
   parsePriceData,
 } from "../utils/ticketoneTokenProvider.js";
@@ -28,6 +29,17 @@ function clearCrashState(sessionDir) {
 
 // Signature süresi dolma limiti (8 dakika)
 const MAX_CACHE_AGE_MS = 8 * 60 * 1000;
+// Lite mode (koltuk haritası yok): sayfadaki kategori durumu tek availability kaynağı olduğu
+// için kısa tutulur. Client tarafındaki sınırdan (5 dk) kısa olmalı.
+const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
+
+// Tek sekme kullanıldığı için harvest'ler sırayla yapılır (farklı etkinlikler çakışmasın)
+let harvestChain = Promise.resolve();
+function runExclusive(fn) {
+  const run = harvestChain.then(fn, fn);
+  harvestChain = run.catch(() => {});
+  return run;
+}
 
 // In-memory token cache: { [eventId]: { tokens, _harvestedAt } }
 const tokenCache = {};
@@ -143,8 +155,21 @@ async function harvestTokens(eventUrl) {
     console.warn(`[HARVESTER-TICKETONE] ⚠️ Cookie consent hatası: ${err.message}`);
   }
 
-  // "Scelta in pianta" tab'ını tıkla
+  // Koltuk haritası kapalıysa (tükenmiş / haritasız etkinlik) seatmapOptions hiç oluşmaz:
+  // sekme tıklama ve 60 sn'lik beklemeyi atla, doğrudan lite mode'a geç.
+  let seatmapDisabled = false;
   try {
+    const earlyHtml = await harvestPage.content();
+    const blockedEarly = earlyHtml.includes("Access Denied") || earlyHtml.includes("Error 15") || earlyHtml.includes("blocked by our security");
+    if (!blockedEarly && parseSeatmapEnabled(earlyHtml) === false && !parseSeatmapOptions(earlyHtml)) {
+      seatmapDisabled = true;
+      console.log(`[HARVESTER-TICKETONE] ℹ️ Koltuk haritası kapalı (isSeatmapEnabled=false) — beklemeden lite mode`);
+    }
+  } catch { /* normal akışa devam */ }
+
+  // "Scelta in pianta" tab'ını tıkla
+  let tabClicked = false;
+  if (!seatmapDisabled) try {
     const tabSelector = 'a[data-qa="seatmapTab"]';
     let clicked = false;
     try {
@@ -185,13 +210,17 @@ async function harvestTokens(eventUrl) {
     if (!clicked) {
       console.log(`[HARVESTER-TICKETONE] ℹ️ "Scelta in pianta" tab bulunamadı veya zaten aktif`);
     }
-    await new Promise((r) => setTimeout(r, 5000)); // Seatmap JS'in yüklenmesi için 5s bekle
+    tabClicked = clicked;
+    // Seatmap JS'in yüklenmesi için bekle (sekme yoksa yüklenecek bir şey de yok)
+    if (clicked) await new Promise((r) => setTimeout(r, 5000));
   } catch (err) {
     console.warn(`[HARVESTER-TICKETONE] ⚠️ Tab tıklama hatası: ${err.message}`);
   }
 
   // seatmapOptions için poll
-  const maxPollTimeMs = 60 * 1000; // 60 saniye — JS tabanlı sayfalar yavaş yüklenebilir
+  // Sekme tıklandıysa harita JS'i için 60 sn'ye kadar beklenir. Sekme sayfada hiç yoksa
+  // (tükenmiş / haritasız etkinlik) seatmapOptions gelmeyecektir: kısa bir kontrol yeterli.
+  const maxPollTimeMs = seatmapDisabled ? 0 : tabClicked ? 60 * 1000 : 10 * 1000;
   const pollIntervalMs = 2000;
   const pollStart = Date.now();
   let html = "";
@@ -334,7 +363,8 @@ async function main() {
 
     // Cache kontrol
     const cached = tokenCache[eventId];
-    if (cached && Date.now() - cached._harvestedAt < MAX_CACHE_AGE_MS) {
+    const cacheLimit = cached?.tokens?.liteMode ? LITE_CACHE_AGE_MS : MAX_CACHE_AGE_MS;
+    if (cached && Date.now() - cached._harvestedAt < cacheLimit) {
       console.log(`[HARVESTER-TICKETONE] 📦 Cache hit — event ${eventId} (age: ${Math.round((Date.now() - cached._harvestedAt) / 1000)}s)`);
       proxyStats.successfulRequests++;
       res.json({ success: true, tokens: cached.tokens, cached: true });
@@ -359,7 +389,7 @@ async function main() {
     // Harvest başlat
     const harvestPromise = (async () => {
       try {
-        const tokens = await harvestTokens(eventUrl);
+        const tokens = await runExclusive(() => harvestTokens(eventUrl));
         tokenCache[eventId] = { tokens, _harvestedAt: Date.now() };
         return tokens;
       } finally {

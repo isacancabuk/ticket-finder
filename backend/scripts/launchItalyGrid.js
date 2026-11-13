@@ -28,7 +28,9 @@ export function closeItalyBrowsers() {
   return new Promise((resolve) => {
     execFile("pkill", ["-f", "user-data-dir=[^ ]*/shop-it-session-puppeteer"], () => {
       execFile("pkill", ["-f", "user-data-dir=[^ ]*/ticketone-session-puppeteer"], () => {
-        resolve();
+        execFile("pkill", ["-f", "user-data-dir=[^ ]*/fansale-session-puppeteer"], () => {
+          resolve();
+        });
       });
     });
   });
@@ -113,7 +115,7 @@ end tell
  * Re-runs the start command for each pane after it was stopped.
  */
 export async function startGridSessions(windowId, paneIds, commands) {
-  if (!windowId || !paneIds || paneIds.length !== 3 || !commands) return;
+  if (!windowId || !paneIds || !commands || paneIds.length !== commands.length) return;
 
   let statements = "";
   for (let i = 0; i < paneIds.length; i++) {
@@ -173,14 +175,63 @@ end tell
 }
 
 /**
+ * 1x4 iTerm2 penceresini açan ve her panelde komutunu başlatan AppleScript'i üretir.
+ * Paneller soldan sağa eşit genişlikte: önce pencere ikiye, sonra her yarı ikiye bölünür.
+ */
+export function buildItalyGridScript({ startX, startY, dRight, terminalBottom, commands }) {
+  return `
+tell application "iTerm"
+  activate
+  set newWindow to (create window with default profile)
+
+  -- Sizing: Top section with 20px left margin
+  set bounds of newWindow to {${startX}, ${startY}, ${dRight}, ${terminalBottom}}
+  set winId to (id of newWindow as string)
+
+  -- Col 1 (TM IT Shop Harvester)
+  set pane1 to current session of newWindow
+
+  -- Sol yarı / sağ yarı
+  tell pane1
+    set pane3 to (split vertically with default profile)
+  end tell
+
+  -- Sol yarı: Col 1 (Shop Harvester) + Col 2 (Italy Scheduler)
+  tell pane1
+    set pane2 to (split vertically with default profile)
+  end tell
+
+  -- Sağ yarı: Col 3 (Fansale) + Col 4 (TicketOne Harvester)
+  tell pane3
+    set pane4 to (split vertically with default profile)
+  end tell
+
+  delay 0.3
+
+  tell pane1 to write text ${JSON.stringify(commands[0])}
+  tell pane2 to write text ${JSON.stringify(commands[1])}
+  tell pane3 to write text ${JSON.stringify(commands[2])}
+  tell pane4 to write text ${JSON.stringify(commands[3])}
+
+  set id1 to (id of pane1 as string)
+  set id2 to (id of pane2 as string)
+  set id3 to (id of pane3 as string)
+  set id4 to (id of pane4 as string)
+
+  return winId & "|" & id1 & "," & id2 & "," & id3 & "," & id4
+end tell
+`;
+}
+
+/**
  * Creates the Italy setup:
- * - 1 row, 3 columns terminal at the top:
- *     Col 1 (Left):   TM IT Shop Harvester
- *     Col 2 (Middle): Italy Scheduler
- *     Col 3 (Right):  TicketOne Harvester
- * - 2 Chrome windows side-by-side right below the terminal:
- *     Left Chrome:  From Col 1 to center of Col 2 (50% screen width)
- *     Right Chrome: From center of Col 2 to Col 3 (50% screen width)
+ * - 1 row, 4 columns terminal at the top:
+ *     Col 1: TM IT Shop Harvester
+ *     Col 2: Italy Scheduler (TicketOne + Ticketmaster IT + Shop IT)
+ *     Col 3: Fansale (scheduler + tarayıcı; ENTER beklemez)
+ *     Col 4: TicketOne Harvester
+ * - 3 Chrome windows side-by-side right below the terminal (her biri ekranın 1/3'ü):
+ *     Sol: Shop IT · Orta: Fansale · Sağ: TicketOne
  */
 export async function createItalyGrid() {
   // 1. Close any previously recorded session window & browsers
@@ -218,60 +269,29 @@ end tell
   const chromeY = 100;
   const chromeHeight = Math.max(350, dBottom - chromeY - 120);
 
-  // Left Chrome: covers Col 1 + left half of Col 2 = 50% width
-  const leftChromeX = startX;
-  const leftChromeWidth = Math.floor(totalWidth / 2);
-  const leftChromePos = `${leftChromeX},${chromeY}`;
-  const leftChromeSize = `${leftChromeWidth},${chromeHeight}`;
+  // 3 Chrome penceresi yan yana: Shop IT (sol) · Fansale (orta) · TicketOne (sağ)
+  const chromeWidth = Math.floor(totalWidth / 3);
+  const chromeSlot = (index) => ({
+    pos: `${startX + index * chromeWidth},${chromeY}`,
+    size: `${index === 2 ? totalWidth - 2 * chromeWidth : chromeWidth},${chromeHeight}`,
+  });
+  const shopChrome = chromeSlot(0);
+  const fansaleChrome = chromeSlot(1);
+  const ticketoneChrome = chromeSlot(2);
 
-  // Right Chrome: covers right half of Col 2 + Col 3 = 50% width
-  const rightChromeX = startX + leftChromeWidth;
-  const rightChromeWidth = totalWidth - leftChromeWidth;
-  const rightChromePos = `${rightChromeX},${chromeY}`;
-  const rightChromeSize = `${rightChromeWidth},${chromeHeight}`;
+  const withChrome = (slot, mode) =>
+    `cd ${JSON.stringify(backendDir)} && CHROME_WINDOW_POS=${JSON.stringify(slot.pos)} CHROME_WINDOW_SIZE=${JSON.stringify(slot.size)} RUN_MODE=${mode} npx nodemon src/index.js`;
 
+  // Panel sırası (soldan sağa): Shop IT Harvester · Italy Scheduler · Fansale · TicketOne Harvester
   const commands = [
-    `cd ${JSON.stringify(backendDir)} && CHROME_WINDOW_POS=${JSON.stringify(leftChromePos)} CHROME_WINDOW_SIZE=${JSON.stringify(leftChromeSize)} RUN_MODE=shop_it_harvester npx nodemon src/index.js`,
+    withChrome(shopChrome, "shop_it_harvester"),
     `cd ${JSON.stringify(backendDir)} && RUN_MODE=italy npx nodemon src/index.js`,
-    `cd ${JSON.stringify(backendDir)} && CHROME_WINDOW_POS=${JSON.stringify(rightChromePos)} CHROME_WINDOW_SIZE=${JSON.stringify(rightChromeSize)} RUN_MODE=ticketone_harvester npx nodemon src/index.js`,
+    withChrome(fansaleChrome, "fansale"),
+    withChrome(ticketoneChrome, "ticketone_harvester"),
   ];
 
-  // 3. AppleScript to create 1x3 iTerm2 window and launch processes
-  const script = `
-tell application "iTerm"
-  activate
-  set newWindow to (create window with default profile)
-  
-  -- Sizing: Top section with 20px left margin
-  set bounds of newWindow to {${startX}, ${startY}, ${dRight}, ${terminalBottom}}
-  set winId to (id of newWindow as string)
-  
-  -- Col 1 (Left: TM IT Shop Harvester)
-  set pane1 to current session of newWindow
-  
-  -- Col 2 (Middle: Italy Scheduler)
-  tell pane1
-    set pane2 to (split vertically with default profile)
-  end tell
-  
-  -- Col 3 (Right: TicketOne Harvester)
-  tell pane2
-    set pane3 to (split vertically with default profile)
-  end tell
-  
-  delay 0.3
-  
-  tell pane1 to write text ${JSON.stringify(commands[0])}
-  tell pane2 to write text ${JSON.stringify(commands[1])}
-  tell pane3 to write text ${JSON.stringify(commands[2])}
-  
-  set id1 to (id of pane1 as string)
-  set id2 to (id of pane2 as string)
-  set id3 to (id of pane3 as string)
-  
-  return winId & "|" & id1 & "," & id2 & "," & id3
-end tell
-`;
+  // 3. AppleScript to create 1x4 iTerm2 window and launch processes
+  const script = buildItalyGridScript({ startX, startY, dRight, terminalBottom, commands });
 
   const output = await runAppleScript(script);
   const [windowId, paneIdsStr] = output.split("|");
@@ -291,7 +311,7 @@ end tell
  * Controller loop that stays alive in the main terminal.
  */
 export async function launchItalyGrid() {
-  console.log("\niTerm2 üzerinde 1x3 Italy Sistemi ve Chrome pencereleri açılıyor...");
+  console.log("\niTerm2 üzerinde 1x4 Italy Sistemi ve Chrome pencereleri açılıyor...");
 
   let windowInfo;
   try {
@@ -305,10 +325,11 @@ export async function launchItalyGrid() {
 
   console.clear();
   console.log(`
-Italy Sistemi Başlatıldı (iTerm2 1x3 + 2 Chrome)
-─────────────────────────────────────────────────────────────
-TM IT Shop (Sol) │ Italy Scheduler (Orta) │ TicketOne (Sağ)
-─────────────────────────────────────────────────────────────
+Italy Sistemi Başlatıldı (iTerm2 1x4 + 3 Chrome)
+─────────────────────────────────────────────────────────────────────────
+TM IT Shop │ Italy Scheduler │ Fansale │ TicketOne
+Chrome: Shop IT (sol) · Fansale (orta) · TicketOne (sağ)
+─────────────────────────────────────────────────────────────────────────
 [s]  Durdur (Tüm terminallere Ctrl+C gönderir ve Chrome'ları kapatır)
 [r]  Yeniden Başlat (Durdurulduysa başlatır / çalışıyorsa 'rs' yollar)
 [q]  Durdur ve Kapat (Grid penceresini kapatır ve sonlandırır)

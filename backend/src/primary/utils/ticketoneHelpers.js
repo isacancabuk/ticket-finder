@@ -16,6 +16,30 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Harf/rakam dışı karakterlerden böler: "Settore 139" → ["SETTORE", "139"], "BLOCCO B12" → ["BLOCCO", "B12"]. */
+function tokenize(str) {
+  return String(str || "")
+    .toUpperCase()
+    .split(/[^0-9A-Z]+/)
+    .filter(Boolean);
+}
+
+/** `needle` token'ları `haystack` içinde aynı sırayla ve bitişik olarak geçiyor mu? */
+function containsTokenRun(haystack, needle) {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let i = 0; i <= haystack.length - needle.length; i++) {
+    let ok = true;
+    for (let j = 0; j < needle.length; j++) {
+      if (haystack[i + j] !== needle[j]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
 /**
  * Matches user section input against block names or category names.
  * Supports comma-separated multi-section queries.
@@ -53,18 +77,21 @@ export function matchesSection(blockOrCategoryName, targetSection) {
       if (blockRegex.test(t) || targetRegex.test(normalizedBlock)) return true;
     }
 
-    // 3. Numeric/alphanumeric matching for section numbers:
-    //    "139" vs "Settore 139", "BLOCCO B12" vs "B12"
-    //    Only when the shorter token has enough specificity to avoid
-    //    single-digit blocks (e.g. "3") matching inside "343"
-    const numBlock = normalizedBlock.replace(/[^0-9A-Z]/g, "");
-    const numTarget = t.replace(/[^0-9A-Z]/g, "");
-    if (numBlock && numTarget) {
-      const shorter = numBlock.length <= numTarget.length ? numBlock : numTarget;
-      const longer = numBlock.length <= numTarget.length ? numTarget : numBlock;
-      const isPureNumeric = /^\d+$/.test(shorter);
-      const minLen = isPureNumeric ? 2 : 3;
-      if (shorter.length >= minLen && longer.includes(shorter)) return true;
+    // 3. Bütün-token eşleşmesi (bölüm numaraları için):
+    //    "139" ↔ "Settore 139", "B12" ↔ "BLOCCO B12" eşleşir;
+    //    "12" ↔ "Settore 112" ve "B1" ↔ "B12" EŞLEŞMEZ (eskiden alt dizgi araması yüzünden eşleşiyordu).
+    const blockTokens = tokenize(normalizedBlock);
+    const targetTokens = tokenize(t);
+    if (blockTokens.length > 0 && targetTokens.length > 0) {
+      // Boşluksuz yazım: "SETTORE139" ↔ "Settore 139"
+      if (blockTokens.join("") === targetTokens.join("")) return true;
+
+      const [shorter, longer] =
+        blockTokens.length <= targetTokens.length ? [blockTokens, targetTokens] : [targetTokens, blockTokens];
+      const compact = shorter.join("");
+      // Tek harf / tek rakam gibi çok kısa girdiler yalnızca birebir eşleşir (kural 1)
+      const specificEnough = /\d/.test(compact) ? compact.length >= 2 : compact.length >= 3;
+      if (specificEnough && containsTokenRun(longer, shorter)) return true;
     }
 
     return false;
@@ -88,7 +115,7 @@ export function matchesSection(blockOrCategoryName, targetSection) {
  * @param {number} params.startTime - Performance timer start (Date.now())
  * @returns {object} Standardized availability result with success: true
  */
-export function evaluateLiteMode({ categories = [], section, maxPrice, eventName, startTime }) {
+export function evaluateLiteMode({ categories = [], section, minSeats = 1, maxPrice, eventName, startTime }) {
   let isAvailable = false;
   let foundPrice = null;
   let priceExceeded = false;
@@ -99,23 +126,37 @@ export function evaluateLiteMode({ categories = [], section, maxPrice, eventName
     ? categories.filter((pc) => matchesSection(pc.name, section))
     : categories;
 
+  // Lite mode'da koltuk verisi yoktur; yan yana koltuk doğrulanamaz. Yalnızca sayfanın bildirdiği
+  // adet sınırı uygulanır: kategori tek seferde minSeats kadar bilet sattırmıyorsa eşleşmez.
+  const allowsQuantity = (pc) => !pc.maxAmount || (minSeats || 1) <= pc.maxAmount;
+  // Fiyatı okunamayan kategori 0 € sayılmaz: maxPrice varsa değerlendirilemez ve atlanır.
+  const priceKnown = (pc) => pc.priceCents > 0;
+
+  const sellable = matchingCategories.filter((pc) => pc.available && allowsQuantity(pc));
+
   // Find available categories within budget
-  const availableInBudget = matchingCategories.filter(
-    (pc) => pc.available && (!maxPrice || pc.priceCents <= maxPrice)
+  const availableInBudget = sellable.filter(
+    (pc) => (priceKnown(pc) ? !maxPrice || pc.priceCents <= maxPrice : !maxPrice)
   );
-  const availableOverBudget = matchingCategories.filter(
-    (pc) => pc.available && maxPrice && pc.priceCents > maxPrice
+  const availableOverBudget = sellable.filter(
+    (pc) => priceKnown(pc) && maxPrice && pc.priceCents > maxPrice
   );
 
   if (availableInBudget.length > 0) {
     isAvailable = true;
-    let cheapest = availableInBudget[0];
-    for (const pc of availableInBudget) {
-      if (pc.priceCents < cheapest.priceCents) cheapest = pc;
-    }
-    foundPrice = cheapest.priceCents;
-    for (const pc of availableInBudget) {
-      if (pc.priceCents === foundPrice) foundSectionsSet.add(pc.name);
+    const priced = availableInBudget.filter(priceKnown);
+    if (priced.length > 0) {
+      let cheapest = priced[0];
+      for (const pc of priced) {
+        if (pc.priceCents < cheapest.priceCents) cheapest = pc;
+      }
+      foundPrice = cheapest.priceCents;
+      for (const pc of priced) {
+        if (pc.priceCents === foundPrice) foundSectionsSet.add(pc.name);
+      }
+    } else {
+      // Satışta ama fiyatı okunamadı: fiyatsız bildir
+      for (const pc of availableInBudget) foundSectionsSet.add(pc.name);
     }
   } else if (availableOverBudget.length > 0) {
     priceExceeded = true;

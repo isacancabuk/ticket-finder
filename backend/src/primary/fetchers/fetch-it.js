@@ -2,6 +2,23 @@ import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { fetchITShop } from "./fetch-it-shop.js";
 import { getITCookies } from "../utils/itShopCookieProvider.js";
+import { memoRequest } from "../utils/shortCache.js";
+
+// Aynı etkinliğin sorguları (grup) tek veri çekimini paylaşır (30 sn); `fromCache` true ise
+// istek atılmamıştır ve ardından gelen hız beklemesi atlanır.
+async function cachedGet(url, config) {
+  const { value, cached } = await memoRequest(`tmit:${url}`, () => axios.get(url, config));
+  return { res: value, fromCache: cached };
+}
+
+// API bazı durumlarda /Account/AccessDenied → ana sayfaya yönlendirir; axios yönlendirmeyi
+// izleyip JSON yerine HTML alır.
+function isRedirectedAway(res, data) {
+  const finalUrl = res?.request?.res?.responseUrl || "";
+  const movedAway = finalUrl !== "" && !finalUrl.includes("/event-schedules/");
+  const gotHtml = typeof data === "string" && data.trimStart().startsWith("<");
+  return movedAway || gotHtml;
+}
 
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -70,7 +87,7 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
   const start = Date.now();
 
   try {
-    // Dinamik cookie — proxy'den (Port 3850)
+    // Cookie — Shop IT harvester proxy'sinden (Port 3850); alınamazsa cookie'siz devam edilir
     let headersIT;
     try {
       const { cookieString, userAgent } = await getITCookies();
@@ -90,68 +107,83 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
         Origin: "https://www.ticketmaster.it",
       };
     }
+    const reqConfig = { headers: headersIT, timeout: 15000 };
+    const apiBase = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}`;
 
-    // 1. Fetch best-seats (Product prices)
+    // 1. Koltuk düzeni + ürün fiyatları (map). Kanal "ticketmaster"; 404 ise "default".
+    //    Not: fiyatlar eskiden best-seats endpoint'inden alınıyordu; o endpoint bekleme odasındaki
+    //    etkinliklerde /Account/AccessDenied'a yönlenir, map ve map/status ise açıktır.
+    //    map.ticketTypes aynı fiyatları içerir, bu yüzden best-seats yalnızca yedektir.
     let channel = "ticketmaster";
-    let bestSeatsRes;
+    let mapRes;
+    let mapFromCache = false;
     try {
-      const bestSeatsUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/best-seats/it-IT/${channel}`;
-      console.log(`[SCRAPER-IT] Fetching best-seats with channel "${channel}"...`);
-      bestSeatsRes = await axios.get(bestSeatsUrl, { headers: headersIT, timeout: 15000 });
+      console.log(`[SCRAPER-IT] Fetching map with channel "${channel}"...`);
+      ({ res: mapRes, fromCache: mapFromCache } = await cachedGet(`${apiBase}/map/it-IT/${channel}`, reqConfig));
     } catch (err) {
       if (err.response?.status === 404 && channel === "ticketmaster") {
-        console.log(`[SCRAPER-IT] Received 404 for best-seats with channel "ticketmaster", retrying with channel "default"...`);
+        console.log(`[SCRAPER-IT] Received 404 for map with channel "ticketmaster", retrying with channel "default"...`);
         channel = "default";
-        const bestSeatsUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/best-seats/it-IT/${channel}`;
-        bestSeatsRes = await axios.get(bestSeatsUrl, { headers: headersIT, timeout: 15000 });
+        ({ res: mapRes, fromCache: mapFromCache } = await cachedGet(`${apiBase}/map/it-IT/${channel}`, reqConfig));
       } else {
         throw err;
       }
     }
-    const bestSeats = bestSeatsRes.data;
-
-    if (!bestSeats || !Array.isArray(bestSeats.prices)) {
-      throw new Error("best-seats response missing expected prices array");
-    }
-
-    // Rate-limiting delay: 3 seconds before next request
-    console.log(`[SCRAPER-IT] Delaying 3 seconds before map request...`);
-    await delay(3000);
-
-    // 2. Fetch map master seat layout
-    const mapUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/it-IT/${channel}`;
-    console.log(`[SCRAPER-IT] Fetching map with channel "${channel}"...`);
-    const mapRes = await axios.get(mapUrl, { headers: headersIT, timeout: 15000 });
     const mapData = mapRes.data;
 
+    if (isRedirectedAway(mapRes, mapData)) {
+      return {
+        success: false,
+        errorMessage: "TMIT_ACCESS_DENIED: Ticketmaster IT bu etkinliğin verisi yerine başka bir sayfaya yönlendirdi (AccessDenied).",
+        errorCategory: "AUTH_OR_BLOCK",
+        httpStatus: 302,
+        retryable: true,
+        latencyMs: Date.now() - start,
+      };
+    }
     if (!mapData || !Array.isArray(mapData.sections)) {
       throw new Error("map response missing expected sections array");
     }
 
     // Rate-limiting delay: 3 seconds before next request
-    console.log(`[SCRAPER-IT] Delaying 3 seconds before status request...`);
-    await delay(3000);
+    if (!mapFromCache) {
+      console.log(`[SCRAPER-IT] Delaying 3 seconds before status request...`);
+      await delay(3000);
+    }
 
-    // 3. Fetch live availability status
-    const statusUrl = `https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/status/it-IT/${channel}`;
+    // 2. Fetch live availability status
     console.log(`[SCRAPER-IT] Fetching status with channel "${channel}"...`);
-    const statusRes = await axios.get(statusUrl, { headers: headersIT, timeout: 15000 });
+    const { res: statusRes, fromCache: statusFromCache } = await cachedGet(`${apiBase}/map/status/it-IT/${channel}`, reqConfig);
     const statusData = statusRes.data;
 
     if (!statusData || !Array.isArray(statusData.onSale) || !Array.isArray(statusData.resale)) {
       throw new Error("status response missing expected onSale or resale arrays");
     }
 
+    // 3. Ürün fiyatları: map.ticketTypes; yoksa best-seats yedeği (başarısız olursa fiyatsız devam)
+    let priceRows = Array.isArray(mapData.ticketTypes) ? mapData.ticketTypes : [];
+    if (priceRows.length === 0) {
+      try {
+        if (!statusFromCache) await delay(3000);
+        const { res: bestSeatsRes } = await cachedGet(`${apiBase}/best-seats/it-IT/${channel}`, reqConfig);
+        if (!isRedirectedAway(bestSeatsRes, bestSeatsRes.data) && Array.isArray(bestSeatsRes.data?.prices)) {
+          priceRows = bestSeatsRes.data.prices;
+        }
+      } catch (err) {
+        console.warn(`[SCRAPER-IT] ⚠️ Fiyat bilgisi alınamadı (best-seats): ${err.message}`);
+      }
+    }
+
     const latencyMs = Date.now() - start;
 
     // A. Map productIds to pricing details
     const pricingMap = new Map();
-    for (const price of bestSeats.prices) {
+    for (const price of priceRows) {
       pricingMap.set(price.productId, {
         price: Math.round(price.price * 100),
         sellingPrice: Math.round(price.sellingPrice * 100),
         feeAmount: Math.round(price.feeAmount * 100),
-        productName: price.productName,
+        productName: price.productName || price.name,
         sectionName: price.sectionName,
         isResale: price.isResale,
         isGA: price.isGA,
@@ -427,21 +459,21 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
       priceExceeded,
       foundSection,
       placesCount,
-      eventName: bestSeats.prices[0]?.productDescription || "Ticketmaster IT Event",
+      eventName: priceRows[0]?.productDescription || "Ticketmaster IT Event",
       latencyMs,
     };
   } catch (err) {
     const latencyMs = Date.now() - start;
+    // Her iki kanalda da 404: API bu etkinliği tanımıyor (kaldırılmış ya da adres yanlış).
+    // Tükenmiş etkinlikler 200 döner; bu yüzden 404 "bilet yok" değil, hatadır.
     if (err.response?.status === 404) {
-      console.log(`[SCRAPER-IT] Received 404 from Ticketmaster IT API for event ${eventId}. Gracefully treating as no tickets available (Sold Out).`);
+      console.log(`[SCRAPER-IT] 404 from Ticketmaster IT API for event ${eventId} on both channels — event not found.`);
       return {
-        success: true,
-        isAvailable: false,
-        foundPrice: null,
-        priceExceeded: false,
-        foundSection: null,
-        placesCount: 0,
-        eventName: "Ticketmaster IT Event",
+        success: false,
+        errorMessage: `TMIT_EVENT_NOT_FOUND: Ticketmaster IT bu etkinliği bulamadı (404). Etkinlik kaldırılmış ya da adres hatalı olabilir.`,
+        errorCategory: "CONFIG_ERROR",
+        httpStatus: 404,
+        retryable: false,
         latencyMs,
       };
     }

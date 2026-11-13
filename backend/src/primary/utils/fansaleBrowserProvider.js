@@ -1,129 +1,93 @@
 import { connect } from "puppeteer-real-browser";
 import path from "path";
-import readline from "readline";
 import { clearCrashState, killStaleProfileChrome } from "../../shared/puppeteerProfile.js";
+
+/**
+ * Fansale tarayıcısı (izole profil).
+ *
+ * DİKKAT: Bu modülü doğrudan kullanma. Tarayıcının tek sahibi fansaleService.js'tir
+ * (Fansale scheduler process'i). Başka bir process aynı profili açarsa iki Chrome
+ * birbirinin profil kilidini kırar; diğer process'ler fansaleService üzerinden
+ * (HTTP proxy) sorar.
+ */
 
 // Isolated session directory — NOT the user's real Chrome profile
 const ISOLATED_SESSION_DIR = path.resolve("fansale-session-puppeteer");
 
+const VISIBLE_POSITION = { left: 100, top: 100 };
+const HIDDEN_POSITION = { left: -2400, top: -2400 };
+
 let browserInstance = null;
 let pageInstance = null;
 let launchPromise = null;
+let preferVisible = false;
 
-/**
- * Launches Chromium with the isolated profile.
- *
- * @param {boolean} visible - If true, opens on-screen (for interactive session setup).
- *                            If false, opens off-screen (for background scheduler).
- * @returns {Promise<{ browser: object, page: object }>}
- */
-async function launchBrowser(visible = false) {
-  const windowPosition = visible ? "--window-position=100,100" : "--window-position=-2400,-2400";
+/** Tarayıcı açılırken pencere ekranda mı olsun? (ilk açılıştan önce çağrılır) */
+export function setFansaleWindowVisible(visible) {
+  preferVisible = Boolean(visible);
+}
 
+function initialPosition() {
+  // Grid gibi çağıranlar konumu ortam değişkeniyle verebilir
+  if (process.env.CHROME_WINDOW_POS) return process.env.CHROME_WINDOW_POS;
+  const p = preferVisible ? VISIBLE_POSITION : HIDDEN_POSITION;
+  return `${p.left},${p.top}`;
+}
+
+/** Grid'in verdiği pencere konumu + boyutu (CHROME_WINDOW_POS / CHROME_WINDOW_SIZE), yoksa null */
+function gridBounds() {
+  if (!process.env.CHROME_WINDOW_POS || !process.env.CHROME_WINDOW_SIZE) return null;
+  const [left, top] = process.env.CHROME_WINDOW_POS.split(",").map(Number);
+  const [width, height] = process.env.CHROME_WINDOW_SIZE.split(",").map(Number);
+  if ([left, top, width, height].some((n) => !Number.isFinite(n))) return null;
+  return { left, top, width, height };
+}
+
+async function setWindowBounds(page, bounds) {
+  try {
+    const cdp = await page.createCDPSession();
+    const { windowId } = await cdp.send("Browser.getWindowForTarget");
+    await cdp.send("Browser.setWindowBounds", { windowId, bounds: { ...bounds, windowState: "normal" } });
+    await cdp.detach();
+  } catch (err) {
+    console.warn(`[FANSALE-BROWSER] ⚠️ Pencere konumlandırılamadı: ${err.message}`);
+  }
+}
+
+async function launchBrowser() {
   console.log(
-    `[FANSALE-BROWSER] 🚀 Launching Chromium with isolated profile (${visible ? "visible" : "background"})...`
+    `[FANSALE-BROWSER] 🚀 Launching Chromium with isolated profile (${preferVisible ? "visible" : "background"})...`
   );
 
   // Önceki süreç Chrome açıkken öldüyse öksüz Chrome profil kilidini tutar ve açılış başarısız olur
   await killStaleProfileChrome(ISOLATED_SESSION_DIR, "[FANSALE-BROWSER]");
   clearCrashState(ISOLATED_SESSION_DIR);
 
-  const { browser, page } = await connect({
-    headless: false,
-    turnstile: true,
-    args: [
-      "--test-type",
-      "--hide-crash-restore-bubble",
-      "--disable-session-crashed-bubble",
-      `--user-data-dir=${ISOLATED_SESSION_DIR}`,
-      windowPosition,
-      // Pencere arka planda / ekran dışındayken sayfanın yavaşlatılmasını engelle
-      "--disable-background-timer-throttling",
-      "--disable-backgrounding-occluded-windows",
-      "--disable-renderer-backgrounding",
-    ],
-  });
+  const args = [
+    "--test-type",
+    "--hide-crash-restore-bubble",
+    "--disable-session-crashed-bubble",
+    `--user-data-dir=${ISOLATED_SESSION_DIR}`,
+    `--window-position=${initialPosition()}`,
+    // Pencere arka planda / ekran dışındayken sayfanın yavaşlatılmasını engelle
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-renderer-backgrounding",
+  ];
+  if (process.env.CHROME_WINDOW_SIZE) args.push(`--window-size=${process.env.CHROME_WINDOW_SIZE}`);
+
+  const { browser, page } = await connect({ headless: false, turnstile: true, args });
+
+  // Grid konum/boyut verdiyse pencereyi oraya yerleştir (diğer harvester'larla aynı davranış)
+  const envBounds = gridBounds();
+  if (envBounds) await setWindowBounds(page, envBounds);
 
   console.log(`[FANSALE-BROWSER] ✅ Browser launched. Session dir: ${ISOLATED_SESSION_DIR}`);
   return { browser, page };
 }
 
 /**
- * Interactive session initializer.
- *
- * Opens Chromium visibly with the isolated profile, navigates to fansale.it,
- * and waits for the user to solve any Akamai/Turnstile challenges.
- * Once the user presses Enter, the browser window is moved off-screen
- * and the same browser instance is reused by the scheduler.
- *
- * Call this BEFORE starting the scheduler in "fansale" mode.
- */
-export async function initFansaleSession() {
-  console.log(`\n${"═".repeat(65)}`);
-  console.log("🎟️  FANSALE.IT — Interactive Session Initializer");
-  console.log(`${"═".repeat(65)}`);
-  console.log("  Chromium izole profil ile açılıyor...");
-  console.log(`${"═".repeat(65)}\n`);
-
-  const { browser, page } = await launchBrowser(true);
-
-  browserInstance = browser;
-  pageInstance = page;
-
-  // Navigate to fansale.it
-  try {
-    await page.goto("https://www.fansale.it/", {
-      waitUntil: "domcontentloaded",
-      timeout: 45000,
-    });
-    console.log("[FANSALE-BROWSER] 🌐 Navigated to fansale.it");
-  } catch (err) {
-    console.warn(`[FANSALE-BROWSER] ⚠️ Navigation warning: ${err.message}`);
-  }
-
-  // Prompt user
-  console.log(`\n${"═".repeat(65)}`);
-  console.log("  ✅ Chromium açıldı ve fansale.it yüklendi.");
-  console.log("");
-  console.log("  → Varsa Turnstile/Akamai challenge'larını çözün.");
-  console.log("  → Gerekirse giriş yapın.");
-  console.log("  → Hazır olduğunuzda buraya gelip ENTER'a basın.");
-  console.log(`${"═".repeat(65)}\n`);
-
-  // Wait for Enter key
-  await new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-    });
-    rl.question("  ▶ Scheduler'ı başlatmak için ENTER'a basın... ", () => {
-      rl.close();
-      resolve();
-    });
-  });
-
-  // Move browser window off-screen via CDP
-  try {
-    const cdp = await page.createCDPSession();
-    const { windowId } = await cdp.send("Browser.getWindowForTarget");
-    await cdp.send("Browser.setWindowBounds", {
-      windowId,
-      bounds: { left: -2400, top: -2400 },
-    });
-    console.log("[FANSALE-BROWSER] 🙈 Browser penceresi arka plana alındı.");
-  } catch (err) {
-    console.warn(`[FANSALE-BROWSER] ⚠️ Pencere gizleme başarısız (sorun değil): ${err.message}`);
-  }
-
-  console.log("[FANSALE-BROWSER] ✅ Session hazır. Scheduler başlatılıyor...\n");
-}
-
-/**
- * Returns a persistent page instance using the shared isolated profile.
- *
- * If initFansaleSession() was called beforehand, returns the already-open page.
- * Otherwise, launches a new browser in background mode (for mode="all" or
- * when the scheduler runs without interactive init).
+ * Kalıcı sayfayı döner; tarayıcı kapalıysa (ya da bağlantı koptuysa) yeniden açar.
  */
 export async function getFansaleBrowserPage() {
   if (pageInstance) {
@@ -140,7 +104,7 @@ export async function getFansaleBrowserPage() {
 
   launchPromise = (async () => {
     try {
-      const { browser, page } = await launchBrowser(false);
+      const { browser, page } = await launchBrowser();
       browserInstance = browser;
       pageInstance = page;
       launchPromise = null;
@@ -153,6 +117,15 @@ export async function getFansaleBrowserPage() {
   })();
 
   return launchPromise;
+}
+
+/**
+ * Pencereyi ekrana getirir (elle müdahale gerekebilecek durumlar için: kalıcı blok, challenge).
+ */
+export async function showFansaleWindow() {
+  if (!pageInstance) return;
+  // Grid içindeyse pencere zaten kendi yerinde görünür; yalnızca küçültülmüşse geri getir
+  await setWindowBounds(pageInstance, gridBounds() || VISIBLE_POSITION);
 }
 
 /**

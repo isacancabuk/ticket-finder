@@ -1,4 +1,4 @@
-import { getFansaleBrowserPage } from "../utils/fansaleBrowserProvider.js";
+import { fansaleSnapshot } from "../utils/fansaleService.js";
 import axios from "axios";
 import {
   cacheVenueSections,
@@ -43,45 +43,29 @@ export async function fetchFansaleManifestSections({ eventId, eventUrl }) {
     const seenCodes = new Set();
     const blockNames = [];
 
-    // ── STEP 2: Try navigating to event page for seatmap config ──────────
-    const page = await getFansaleBrowserPage();
+    // ── STEP 2: Etkinlik sayfası bilgisi (Fansale tarayıcısının sahibinden) ──
     let seatmapConfig = null;
     let metadata = null;
+    let offers = null;
 
     try {
-      console.log(`[fetchFansaleManifestSections] Navigating to event URL: ${eventUrl}`);
-      await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-      await new Promise((r) => setTimeout(r, 3000));
-
-      const bodyText = await page.evaluate(() => document.body.innerText || "");
-      if (!bodyText.includes("Access Denied")) {
-        // Extract GTM metadata from dataLayer
-        metadata = await page.evaluate(() => {
-          const dl = window.dataLayer || [];
-          const meta = dl.find((item) => item.event === "pageMeta" || item.event_venue_name);
-          if (meta) {
-            const venue = meta.event_venue_name || null;
-            const city = meta.event_city_name || null;
-            const location = venue && city ? `${venue} - ${city}` : (venue || city || null);
-            return { eventName: meta.event_name || null, eventLocation: location, eventDate: meta.event_date || null };
-          }
-          return null;
-        });
-
-        if (metadata) {
-          setFansaleMetadata(eventId, metadata);
-          console.log(`[fetchFansaleManifestSections] Scraped GTM Metadata:`, metadata);
-        }
-
-        // Extract seatmap config
-        seatmapConfig = await page.evaluate(() => {
-          return window.FS?.svgSeatmap?.additionalSvgSeatmapConfig || null;
-        });
-      } else {
-        console.warn(`[fetchFansaleManifestSections] ⚠️ Event page blocked. Using API-only fallback.`);
+      const snapshot = await fansaleSnapshot(eventId, eventUrl);
+      if (snapshot.blocked) {
+        console.warn(`[fetchFansaleManifestSections] ⚠️ Fansale erişimi engelli: ${snapshot.message || ""}`);
+        return { success: false, sections: [], error: `Fansale şu an erişimi engelliyor. ${snapshot.message || ""}`.trim() };
+      }
+      metadata = snapshot.metadata || null;
+      seatmapConfig = snapshot.seatmapConfig || null;
+      offers = Array.isArray(snapshot.offers) ? snapshot.offers : null;
+      if (metadata) {
+        setFansaleMetadata(eventId, metadata);
+        console.log(`[fetchFansaleManifestSections] Scraped GTM Metadata:`, metadata);
       }
     } catch (err) {
-      console.warn(`[fetchFansaleManifestSections] Event page navigation failed: ${err.message}`);
+      console.warn(`[fetchFansaleManifestSections] Event snapshot failed: ${err.message}`);
+      if (/FANSALE_HARVESTER_DOWN/.test(err.message)) {
+        return { success: false, sections: [], error: err.message };
+      }
     }
 
     // Check venue cache with new metadata
@@ -135,31 +119,18 @@ export async function fetchFansaleManifestSections({ eventId, eventUrl }) {
     // ── STEP 4: Enrich with active offers (always run to supplement seatmap) ─
     console.log(`[fetchFansaleManifestSections] Enriching with offers API data...`);
 
-    // We should already be on the event page from step 2
-    try {
-      const offersData = await page.evaluate(async (id) => {
-        const response = await fetch(`/json/offers/${id}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-      }, eventId);
-
-      if (offersData && Array.isArray(offersData.offers)) {
-        for (const offer of offersData.offers) {
-          const groups = offer.ticketBlockRowSeatGroups || [];
-          for (const g of groups) {
-            const seatInfo = g.seatInfo || g.relatedBlockName;
-            if (seatInfo && seatInfo.trim()) {
-              const upper = seatInfo.toUpperCase();
-              if (!seenCodes.has(upper)) {
-                seenCodes.add(upper);
-                sections.push({ code: upper, name: seatInfo });
-              }
-            }
+    for (const offer of offers || []) {
+      const groups = offer.ticketBlockRowSeatGroups || [];
+      for (const g of groups) {
+        const seatInfo = g.seatInfo || g.relatedBlockName;
+        if (seatInfo && seatInfo.trim()) {
+          const upper = seatInfo.toUpperCase();
+          if (!seenCodes.has(upper)) {
+            seenCodes.add(upper);
+            sections.push({ code: upper, name: seatInfo });
           }
         }
       }
-    } catch (err) {
-      console.warn(`[fetchFansaleManifestSections] Offers API enrichment failed: ${err.message}`);
     }
 
     const sorted = cleanAndSortSections(sections);

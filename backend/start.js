@@ -61,7 +61,7 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🎫 Fansale Scheduler',
     value: 'fansale',
-    description: 'Fansale.it oturumunu açar ve sorgulama başlatır. (60sn + jitter aralıkla)',
+    description: 'Fansale tarayıcısını açar ve sorgulamayı başlatır; onay beklemez. (60sn + jitter aralıkla)',
   },
   {
     name: '🇫🇷 FR Scheduler',
@@ -76,7 +76,7 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🇮🇹 Italy Scheduler (TicketOne & TM IT)',
     value: 'italy',
-    description: 'IT domain sorgularını çalıştırır. (60sn + jitter aralıkla)',
+    description: 'IT sorgularını etkinlik grubu halinde çalıştırır. (20–30sn aralıkla)',
   },
 ];
 
@@ -181,9 +181,9 @@ async function selectMode() {
         description: 'Üstte 1x4 terminal (FR Harvester, FR Sched, SdF Sched, SdF Harvester), arkada 2 Chrome açar.',
       },
       {
-        name: '🪟 🇮🇹 Italy Sistemi Aç (iTerm2 1x3 + 2 Chrome)',
+        name: '🪟 🇮🇹 Italy Sistemi Aç (iTerm2 1x4 + 3 Chrome)',
         value: 'launch_italy_grid',
-        description: 'Üstte 1x3 terminal (Shop IT, Italy Scheduler, TicketOne), arkada 2 Chrome penceresi açar.',
+        description: 'Üstte 1x4 terminal (Shop IT, Italy Scheduler, Fansale, TicketOne), arkada 3 Chrome penceresi açar.',
       },
       {
         name: '🔶 Primary (Birincil Pazar)',

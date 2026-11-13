@@ -3,7 +3,7 @@ import { parseTicketmasterUrl } from "./parseTicketmasterUrl.js";
 import { frHttp } from "./frProxyClient.js";
 import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
-import { getFansaleBrowserPage } from "./fansaleBrowserProvider.js";
+import { fansaleSnapshot } from "./fansaleService.js";
 
 
 /**
@@ -43,25 +43,9 @@ export async function fetchEventMetadata(eventUrl) {
         // Use browser to navigate to event page and extract dataLayer metadata
         console.log(`[fetchEventMetadata] Metadata cache miss for eventId ${eventId}. Fetching via browser...`);
         try {
-          const page = await getFansaleBrowserPage();
-          await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-          await new Promise((r) => setTimeout(r, 3000));
-
-          const metadata = await page.evaluate(() => {
-            const dl = window.dataLayer || [];
-            const meta = dl.find((item) => item.event === "pageMeta" || item.event_venue_name);
-            if (meta) {
-              const venue = meta.event_venue_name || null;
-              const city = meta.event_city_name || null;
-              const location = venue && city ? `${venue} - ${city}` : (venue || city || null);
-              return {
-                eventName: meta.event_name || null,
-                eventLocation: location,
-                eventDate: meta.event_date || null,
-              };
-            }
-            return null;
-          });
+          // Tarayıcının sahibi Fansale scheduler process'idir (bkz. fansaleService.js)
+          const snapshot = await fansaleSnapshot(eventId, eventUrl);
+          const metadata = snapshot?.blocked ? null : snapshot?.metadata || null;
 
           if (metadata) {
             setFansaleMetadata(eventId, metadata);

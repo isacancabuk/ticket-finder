@@ -5,6 +5,26 @@ import path from "path";
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const MAX_TOKEN_AGE_MS = 60 * 60 * 1000; // 60 dakika — metadata/categories cache ömrü
 const MAX_SIGNATURE_AGE_MS = 8 * 60 * 1000; // 8 dakika — Eventim API signature süresi
+// Lite mode'da (koltuk haritası yok) sayfadan okunan kategori durumu TEK availability kaynağıdır;
+// bu yüzden lite token'lar kısa tutulur. Harvester tarafındaki lite cache (4 dk) bundan kısa olmalı.
+const MAX_LITE_AGE_MS = 5 * 60 * 1000;
+// Harvester'a ulaşılamazsa eski token'a en fazla bu kadar süre düşülür; daha eskisi hata döner
+// (aksi halde harvester saatlerce kapalıyken sorgular eski veriyle "bilet yok" görünür).
+const MAX_STALE_FALLBACK_MS = 15 * 60 * 1000;
+
+/** Bu token'lar hâlâ taze sayılır mı? (lite: 5 dk, full: imza süresi 8 dk) */
+function isFresh(entry) {
+  if (!entry) return false;
+  const age = Date.now() - entry._harvestedAt;
+  if (age >= MAX_TOKEN_AGE_MS) return false;
+  const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
+  return age <= (isLite ? MAX_LITE_AGE_MS : MAX_SIGNATURE_AGE_MS);
+}
+
+/** Proxy hatasında düşülebilecek kadar yeni mi? */
+function isUsableAsStale(entry) {
+  return Boolean(entry) && Date.now() - entry._harvestedAt <= MAX_STALE_FALLBACK_MS;
+}
 const TOKEN_DIR = path.resolve("ticketone-tokens");
 const PROXY_BASE_URL = "http://localhost:3849";
 
@@ -65,6 +85,26 @@ export function parseSeatmapOptions(html) {
     };
   }
 
+  return null;
+}
+
+/**
+ * Sayfadaki config'ten koltuk haritasının açık olup olmadığını okur.
+ * Tükenmiş / haritasız etkinliklerde `isSeatmapEnabled: false` gelir ve `seatmapOptions`
+ * hiç oluşmaz; harvester bunu görünce beklemeden lite mode'a geçer.
+ * @returns {boolean|null} null = bilgi yok
+ */
+export function parseSeatmapEnabled(html) {
+  const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
+  let match;
+  while ((match = configRegex.exec(html)) !== null) {
+    try {
+      const json = JSON.parse(match[1]);
+      if (typeof json.isSeatmapEnabled === "boolean") return json.isSeatmapEnabled;
+    } catch {
+      // bu blok JSON değil
+    }
+  }
   return null;
 }
 
@@ -146,7 +186,19 @@ export function parsePriceData(html) {
     if (categories.length > 0) return categories;
   }
 
-  // Strategy 2: HTML elementlerinden parse (fallback — sold-out etkinlikler)
+  // Strategy 2: "fast booking" düzeni — kategori listesi fastBookingItem-N öğeleri olarak gelir
+  // (ör. ayakta / tek kategorili etkinlikler). Satıştaki öğede radio + fiyat bulunur; tükenmiş
+  // öğe "fast-booking-disabled" sınıfı ve "Non disponibile" yazısı taşır.
+  const fastCategories = parseFastBookingItems(html);
+  if (fastCategories.length > 0) {
+    console.log(
+      `[TOKEN-TICKETONE] 📋 Fast booking düzeninden ${fastCategories.length} kategori parse edildi ` +
+        `(${fastCategories.filter((c) => c.available).length} satışta)`
+    );
+    return fastCategories;
+  }
+
+  // Strategy 3: HTML elementlerinden parse (fallback — sold-out etkinlikler)
   const categories = [];
   const seenNames = new Set();
 
@@ -225,6 +277,61 @@ export function parsePriceData(html) {
   return categories;
 }
 
+/**
+ * "Fast booking" sayfa düzenindeki kategori öğelerini okur.
+ * @returns {Array<{id:number,name:string,priceAsInt:number,priceEur:number,priceCents:number,formattedPrice:string|null,available:boolean,minAmount?:number,maxAmount?:number}>}
+ */
+export function parseFastBookingItems(html) {
+  const parts = String(html || "").split(/data-qa="fastBookingItem-(\d+)"/);
+  const categories = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const index = parseInt(parts[i], 10);
+    // Öğenin gövdesi bir sonraki liste sarmalayıcısına kadar sürer
+    const body = parts[i + 1].split(/event-list-item-wrapper clearfix/)[0];
+    // Öğenin kendi class'ı data-qa'dan hemen önce yazılır
+    const ownClass = (parts[i - 1].slice(-300).match(/class="([^"]*fastbooking-item[^"]*)"\s*$/) || [])[1] || "";
+
+    const nameMatch = body.match(/pc-list-category[^>]*>\s*<span>\s*([^<]+)/);
+    const name = nameMatch ? nameMatch[1].replace(/&amp;/g, "&").trim() : null;
+    if (!name) continue;
+
+    const attr = (key) => {
+      const m = body.match(new RegExp(`${key}="(\\d+)"`));
+      return m ? parseInt(m[1], 10) : null;
+    };
+    const hasRadio = /data-qa="fastBookingRadio-\d+"/.test(body);
+    const markedUnavailable =
+      /fast-booking-disabled/.test(ownClass) ||
+      /ticket-type-item-wrapper-unavailable/.test(body) ||
+      /Non disponibile/i.test(body);
+
+    // Fiyat: data-unit-value binde bir Euro cinsindedir (99190 → 99,19 €); yoksa görünen metin
+    const unitValue = attr("data-unit-value");
+    let priceEur = unitValue != null ? unitValue / 1000 : 0;
+    const priceText = (body.match(/data-qa="fastBookingItem-\d+-price"[^>]*>\s*([^<]+)/) || [])[1] || null;
+    const formattedPrice = priceText ? priceText.replace(/&nbsp;/g, " ").trim() : null;
+    if (!priceEur && formattedPrice) {
+      priceEur = parseFloat(formattedPrice.replace(/[€\s\u00A0]/g, "").replace(/\./g, "").replace(",", ".")) || 0;
+    }
+
+    const category = {
+      id: index,
+      name,
+      priceAsInt: Math.round(priceEur * 1000),
+      priceEur,
+      priceCents: Math.round(priceEur * 100),
+      formattedPrice,
+      available: hasRadio && !markedUnavailable,
+    };
+    const minAmount = attr("data-min");
+    const maxAmount = attr("data-max");
+    if (minAmount != null) category.minAmount = minAmount;
+    if (maxAmount != null && maxAmount > 0) category.maxAmount = maxAmount;
+    categories.push(category);
+  }
+  return categories;
+}
+
 // ── Dosya Persistansı ─────────────────────────────────────────────────
 
 function getTokenFilePath(eventId) {
@@ -281,10 +388,19 @@ async function fetchFromProxy(eventUrl, eventId) {
     `[TOKEN-TICKETONE] 🔌 Proxy'den token isteniyor — event ${eventId}...`
   );
 
-  const response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
-    params: { eventUrl },
-    timeout: 120000, // 2 dakika — tarayıcı navigasyon uzun sürebilir
-  });
+  let response;
+  try {
+    response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
+      params: { eventUrl },
+      timeout: 120000, // 2 dakika — tarayıcı navigasyon uzun sürebilir
+      proxy: false,
+    });
+  } catch (err) {
+    if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET") {
+      throw new Error("TICKETONE_HARVESTER_DOWN: TicketOne Harvester'a bağlanılamadı (localhost:3849). Harvester çalışmıyor olabilir.");
+    }
+    throw new Error(err.response?.data?.error || err.message);
+  }
 
   if (!response.data?.success) {
     throw new Error(response.data?.error || "Proxy bilinmeyen hata döndürdü");
@@ -332,16 +448,8 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
 
   // Memory cache kontrolü
   const cached = cachedTokensMap[eventId];
-  if (!forceRefresh && cached && Date.now() - cached._harvestedAt < MAX_TOKEN_AGE_MS) {
-    const signatureAge = Date.now() - cached._harvestedAt;
-    if (cached.tokens.seatmapOptions && signatureAge > MAX_SIGNATURE_AGE_MS) {
-      console.log(
-        `[TOKEN-TICKETONE] ⏳ Signature süresi dolmuş — event ${eventId} (${Math.round(signatureAge / 60000)}dk). Yenileniyor...`
-      );
-      // Fall through
-    } else {
-      return cached.tokens;
-    }
+  if (!forceRefresh && isFresh(cached)) {
+    return cached.tokens;
   }
 
   // Dosya cache kontrolü
@@ -349,13 +457,9 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     const loaded = await loadPersistedTokens(eventId);
     if (loaded && cachedTokensMap[eventId]) {
       const fileCached = cachedTokensMap[eventId];
-      const signatureAge = Date.now() - fileCached._harvestedAt;
-      if (!fileCached.tokens.seatmapOptions || signatureAge <= MAX_SIGNATURE_AGE_MS) {
+      if (isFresh(fileCached)) {
         return fileCached.tokens;
       }
-      console.log(
-        `[TOKEN-TICKETONE] ⏳ Dosya cache'deki signature süresi dolmuş — event ${eventId}. Yenileniyor...`
-      );
     }
   }
 
@@ -368,13 +472,12 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
       console.warn(
         `[TOKEN-TICKETONE] ⚠️ Event ${eventId} cooldown'da (${remainingSec}s kaldı)`
       );
-      if (cachedTokensMap[eventId]) return cachedTokensMap[eventId].tokens;
-      const loaded = await loadPersistedTokens(eventId, true);
-      if (loaded && cachedTokensMap[eventId]) {
+      if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+      if (isUsableAsStale(cachedTokensMap[eventId])) {
         console.warn(`[TOKEN-TICKETONE] ⚠️ Stale token'lar kullanılıyor — event ${eventId} (cooldown aktif)`);
         return cachedTokensMap[eventId].tokens;
       }
-      throw new Error(`TicketOne harvester event ${eventId} için cooldown'da ve cache yok.`);
+      throw new Error(`TicketOne harvester event ${eventId} için cooldown'da ve yeterince yeni token yok.`);
     }
   }
 
@@ -402,16 +505,14 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
   try {
     return await harvestPromise;
   } catch (err) {
-    // Fallback 1: memory cache
-    if (cachedTokensMap[eventId]) {
-      console.warn(`[TOKEN-TICKETONE] ⚠️ Proxy hatası, stale memory cache'e düşülüyor — event ${eventId}`);
-      return cachedTokensMap[eventId].tokens;
-    }
-    // Fallback 2: dosya cache
-    const loaded = await loadPersistedTokens(eventId, true);
-    if (loaded && cachedTokensMap[eventId]) {
-      console.warn(`[TOKEN-TICKETONE] ⚠️ Proxy hatası, stale dosya cache'e düşülüyor — event ${eventId}`);
-      return cachedTokensMap[eventId].tokens;
+    // Kısa süreli harvester sorunlarında son token'a düş; ama yalnızca yeterince yeniyse.
+    // Daha eski veriyle "bilet yok" demek yerine hata dönmek gerekir.
+    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+    const stale = cachedTokensMap[eventId];
+    if (isUsableAsStale(stale)) {
+      const ageMin = Math.round((Date.now() - stale._harvestedAt) / 60000);
+      console.warn(`[TOKEN-TICKETONE] ⚠️ Proxy hatası, ${ageMin} dk'lık token'a düşülüyor — event ${eventId}`);
+      return stale.tokens;
     }
     throw err;
   }

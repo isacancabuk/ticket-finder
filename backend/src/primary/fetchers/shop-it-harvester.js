@@ -24,6 +24,9 @@ function clearCrashState(sessionDir) {
 // Cache TTL'leri
 const SHOP_CACHE_AGE_MS = 90 * 60 * 1000; // 1.5 saat — Shop IT session
 const IT_COOKIE_CACHE_AGE_MS = 30 * 60 * 1000; // 30 dakika — Standard TM IT cookie
+// Fetcher "force" ile yeni oturum istediğinde cache atlanır; ama aynı anahtar için bundan
+// daha sık yeniden harvest yapılmaz (kalıcı hatalı bir etkinlik sürekli navigasyon tetiklemesin).
+const FORCE_MIN_INTERVAL_MS = 3 * 60 * 1000;
 
 // In-memory cache'ler
 const shopCredentialsCache = {}; // { [cacheKey]: { cookieString, userAgent, _harvestedAt } }
@@ -113,6 +116,27 @@ function formatCookieString(cookies) {
   return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
+/**
+ * Tarayıcıdaki tüm cookie'ler yerine yalnızca bu adrese gönderilecek olanları seçer
+ * (alan adı + yol eşleşmesi). Böylece başka sitelerin cookie'leri isteğe karışmaz ve
+ * /partner/ ile /partner-02/ gibi farklı yolların aynı adlı oturum cookie'leri çakışmaz.
+ */
+function cookiesForUrl(cookies, targetUrl) {
+  let host, pathname;
+  try {
+    ({ hostname: host, pathname } = new URL(targetUrl));
+  } catch {
+    return cookies;
+  }
+  return cookies.filter((c) => {
+    const domain = String(c.domain || "").replace(/^\./, "");
+    const domainOk = domain && (host === domain || host.endsWith(`.${domain}`));
+    const cookiePath = c.path || "/";
+    const pathOk = cookiePath === "/" || pathname === cookiePath || pathname.startsWith(cookiePath.endsWith("/") ? cookiePath : `${cookiePath}/`);
+    return domainOk && pathOk;
+  });
+}
+
 // ── Imperva/Incapsula Blok Algılama ───────────────────────────────────
 function isImpervaBlocked(html) {
   if (!html || html.length === 0) return { blocked: false, reason: "empty_response" };
@@ -153,6 +177,21 @@ async function harvestShopCredentials(targetUrl, cdApplication) {
   // Imperva blok kontrolü ve kurtarma
   let pageContent = await page.content().catch(() => "");
   let blockResult = isImpervaBlocked(pageContent);
+
+  // Etkinlik sayfası artık yoksa site üst dizine yönlendirir (ör. …/presale-02/). Bu durumda
+  // alınacak oturum o etkinlik için işe yaramaz; boşuna challenge döngüsüne girme, açık hata ver.
+  if (!blockResult.blocked) {
+    try {
+      const wanted = new URL(targetUrl);
+      const landed = new URL(page.url());
+      const idMatch = wanted.pathname.match(/[-_](\d+)\.html$/);
+      if (idMatch && landed.hostname === wanted.hostname && !landed.pathname.includes(idMatch[1])) {
+        throw new Error(`SHOP_EVENT_PAGE_GONE: Etkinlik sayfası bulunamadı — ${landed.pathname} adresine yönlendi`);
+      }
+    } catch (err) {
+      if (/SHOP_EVENT_PAGE_GONE/.test(err.message)) throw err;
+    }
+  }
 
   let reloadCount = 0;
   const MAX_RELOADS = 6;
@@ -330,7 +369,8 @@ async function harvestShopCredentials(targetUrl, cdApplication) {
     const requiresJSession = targetUrl.includes("/partner/") || targetUrl.includes("/partner-02/");
     const isSessionReady = requiresJSession ? (hasJSession && hasIncap) : hasIncap;
 
-    if (isSessionReady && !isChallengePage) {
+    // Sayfa hâlâ blok sayfasıysa eldeki eski cookie'ler "hazır oturum" sayılmaz
+    if (isSessionReady && !isChallengePage && !loopBlockResult.blocked) {
       console.log(`[HARVESTER-IT-SHOP] 🎉 Session hazır! (incap=${hasIncap}, jsession=${hasJSession})`);
       solved = true;
       break;
@@ -343,11 +383,12 @@ async function harvestShopCredentials(targetUrl, cdApplication) {
     throw new Error("Challenge çözülemedi veya cookie alınamadı — timeout");
   }
 
-  const cookies = await getAllCookies(page);
+  const allCookies = await getAllCookies(page);
+  const cookies = cookiesForUrl(allCookies, targetUrl);
   const cookieString = formatCookieString(cookies);
 
   const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-  console.log(`[HARVESTER-IT-SHOP] 🎉 Cookie harvest tamamlandı — ${elapsedSec}s (${cookies.length} cookie)`);
+  console.log(`[HARVESTER-IT-SHOP] 🎉 Cookie harvest tamamlandı — ${elapsedSec}s (${cookies.length}/${allCookies.length} cookie)`);
 
   return { cookieString, userAgent };
 }
@@ -447,6 +488,7 @@ async function main() {
   // ── GET /api/credentials — Shop IT cookie'leri ─────────────────────
   app.get("/api/credentials", async (req, res) => {
     const { eventUrl, cdApplication = "PARTNER2" } = req.query;
+    const force = req.query.force === "1" || req.query.force === "true";
     proxyStats.totalRequests++;
 
     // Cache key hesapla
@@ -460,7 +502,13 @@ async function main() {
 
     // Cache kontrol
     const cached = shopCredentialsCache[cacheKey];
-    if (cached && Date.now() - cached._harvestedAt < SHOP_CACHE_AGE_MS) {
+    const cachedAge = cached ? Date.now() - cached._harvestedAt : Infinity;
+    // force: fetcher bu oturumla 403/412 aldı → cache'i atla. Çok yeni harvest edilmişse tekrar etme.
+    const bypassCache = force && cachedAge >= FORCE_MIN_INTERVAL_MS;
+    if (force && cached && !bypassCache) {
+      console.log(`[HARVESTER-IT-SHOP] ⏱️ Force istendi ama ${cacheKey} ${Math.round(cachedAge / 1000)}s önce yenilendi — aynı oturum döndürülüyor`);
+    }
+    if (cached && cachedAge < SHOP_CACHE_AGE_MS && !bypassCache) {
       console.log(`[HARVESTER-IT-SHOP] 📦 Cache hit — ${cacheKey}`);
       proxyStats.successfulRequests++;
       res.json({
@@ -477,6 +525,8 @@ async function main() {
         ? "https://shop.ticketmaster.it/partner/bruno-mars-the-romantic-tour_spm_15471.html"
         : "https://shop.ticketmaster.it/partner-02/the-weeknd-after-hours-til-dawn-tour_spm_14543.html"
     );
+
+    if (bypassCache) console.log(`[HARVESTER-IT-SHOP] 🔁 Force refresh — ${cacheKey} (önceki oturum ${Math.round(cachedAge / 60000)} dk'lık)`);
 
     try {
       const credentials = await withMutex(() => harvestShopCredentials(targetUrl, cdApplication));

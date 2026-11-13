@@ -9,7 +9,7 @@ import pricingRoutes from "./routes/pricing.routes.js";
 import pricingListingsRoutes from "./routes/pricingListings.routes.js";
 import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
-import { initFansaleSession } from "./primary/utils/fansaleBrowserProvider.js";
+import { startFansaleOwner } from "./primary/utils/fansaleService.js";
 import { startLogMaintenance } from "./shared/logMaintenanceService.js";
 import {
   getNextUKQueryToRun,
@@ -117,11 +117,14 @@ if (mode === "all" || mode === "fifa") {
 if (mode === "all" || mode === "fr") {
   startScheduler("fr", getNextFRQueryToRun, 15 * 1000);
 }
+// Fansale: bu process tarayıcının sahibi olur ve API process'i için proxy açar (port 3853).
+// Onay beklenmez (ENTER yok); challenge çıkarsa pencere öne gelir.
 if (mode === "fansale") {
-  await initFansaleSession();
+  startFansaleOwner({ visible: true, prelaunch: true });
   startScheduler("fansale", getNextFansaleQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "all") {
+  startFansaleOwner({ visible: false, prelaunch: false });
   startScheduler("fansale", getNextFansaleQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "all" || mode === "fifa_shop") {
@@ -148,7 +151,9 @@ if (mode === "stdefrance_cookie") {
   import("./primary/fetchers/stdefrance-harvester.js").catch(console.error);
 }
 if (mode === "all" || mode === "italy") {
-  startScheduler("italy", getNextITQueryToRun, 60 * 1000, 30 * 1000);
+  // Tick başına bir ETKİNLİK grubu çalışır (startScheduler IT gruplaması). 20–30 sn tempo:
+  // istek hızını tick değil fetcher/harvester katmanı sınırlar; uzun süren tur sonraki tick'i atlatır.
+  startScheduler("italy", getNextITQueryToRun, 20 * 1000, 10 * 1000);
 }
 if (mode === "ticketone_harvester") {
   console.log("TicketOne Harvester (Port 3849) çalıştırılıyor...");

@@ -1,25 +1,34 @@
-import { getFansaleBrowserPage } from "../utils/fansaleBrowserProvider.js";
+import { fansaleOffers } from "../utils/fansaleService.js";
 import { normalizeError } from "../utils/normalizeError.js";
+import { memoRequest } from "../utils/shortCache.js";
 
 /**
  * Matches user section input against block names or category names.
  * Splitting is done ONLY by comma to preserve spaces in section names.
  */
-function matchesSection(blockOrCategoryName, targetSection) {
+export function matchesSection(blockOrCategoryName, targetSection) {
   if (!targetSection) return true;
   if (!blockOrCategoryName) return false;
+
+  const tokenize = (str) => String(str).toUpperCase().split(/[^0-9A-ZÀ-Ü]+/).filter(Boolean);
+  const nameTokens = tokenize(blockOrCategoryName);
+  const name = blockOrCategoryName.toUpperCase().trim();
 
   const targets = targetSection
     .split(/,+/)
     .map((t) => t.trim().toUpperCase())
     .filter(Boolean);
-  const name = blockOrCategoryName.toUpperCase();
 
   return targets.some((target) => {
     if (name === target) return true;
-    if (name.includes(target)) return true;
-    if (name.startsWith(`${target} `) || name.endsWith(` ${target}`)) return true;
-    if (name.startsWith(`${target}-`) || name.endsWith(`-${target}`)) return true;
+    // Bütün-token eşleşmesi: hedefin kelimeleri adda aynı sırayla ve bitişik geçmeli.
+    // "TRIBUNA" ↔ "TRIBUNA EST" ve "B1" ↔ "SETTORE B1 FILA 3" eşleşir;
+    // "1" ↔ "101" ve "B1" ↔ "B12" EŞLEŞMEZ (eskiden alt dizgi araması yüzünden eşleşiyordu).
+    const targetTokens = tokenize(target);
+    if (targetTokens.length === 0 || targetTokens.length > nameTokens.length) return false;
+    for (let i = 0; i <= nameTokens.length - targetTokens.length; i++) {
+      if (targetTokens.every((tok, j) => nameTokens[i + j] === tok)) return true;
+    }
     return false;
   });
 }
@@ -55,13 +64,8 @@ function checkConsecutiveSeats(seats, minSeats) {
 /**
  * Fetches ticket availability for a Fansale event.
  *
- * Uses a persistent Chrome browser with a shared isolated profile.
- * This is required because Akamai's _abck cookie needs the browser's
- * JavaScript sensor to run dynamically — static cookies (axios/got-scraping)
- * always get 403.
- *
- * The browser stays on the fansale.it event page and calls the /json/offers/
- * API via same-origin fetch() — no event page navigation needed.
+ * Teklifler kalıcı bir Chrome'un içinden (same-origin fetch) alınır; tarayıcıyı, blok
+ * beklemesini ve oturum sıfırlamayı fansaleService.js yönetir.
  *
  * @param {{
  *   eventId: string,
@@ -77,46 +81,30 @@ export async function fetchFansale({ eventId, section, minSeats, maxPrice, event
   console.log(`[SCRAPER-FANSALE] 🔄 Running availability check for event ${eventId} (url=${eventUrl})...`);
 
   try {
-    const page = await getFansaleBrowserPage();
+    // Teklif listesi Fansale tarayıcısının sahibinden (fansaleService) alınır; aynı etkinliğin
+    // sorguları (grup) yanıtı 30 sn paylaşır. Blok / bekleme durumları cache'lenmez.
+    const { value: outcome } = await memoRequest(
+      `fansale:${eventId}`,
+      () => fansaleOffers(eventId, eventUrl),
+      { keep: (o) => o?.kind === "ok" && Array.isArray(o.data?.offers) },
+    );
 
-    let data;
-    let attempts = 0;
-    const maxAttempts = 3;
-
-    while (attempts < maxAttempts) {
-      attempts++;
-      try {
-        // Navigate to the event page — API returns 403 from homepage but 200 from event page!
-        const currentUrl = page.url();
-        if (!currentUrl.includes(`/${eventId}`)) {
-          console.log(`[SCRAPER-FANSALE] Navigating to event page: ${eventUrl}`);
-          await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-          await new Promise((r) => setTimeout(r, 3000));
-        }
-
-        // Call the API via same-origin fetch from within the browser context
-        const apiUrl = `/json/offers/${eventId}`;
-        console.log(`[SCRAPER-FANSALE] 📡 Calling API from browser context (attempt ${attempts}): ${apiUrl}`);
-
-        data = await page.evaluate(async (url) => {
-          const res = await fetch(url);
-          if (!res.ok) {
-            throw new Error(`HTTP Error status: ${res.status}`);
-          }
-          return await res.json();
-        }, apiUrl);
-
-        break; // Success
-      } catch (err) {
-        console.warn(`[SCRAPER-FANSALE] Attempt ${attempts} failed: ${err.message}`);
-        if (attempts >= maxAttempts) throw err;
-
-        // Try reloading the event page to refresh Akamai sensor
-        console.log(`[SCRAPER-FANSALE] 🔄 Reloading event page to refresh Akamai session...`);
-        await page.goto(eventUrl, { waitUntil: "networkidle2", timeout: 30000 });
-        await new Promise((r) => setTimeout(r, 5000));
-      }
+    if (outcome.kind === "block") {
+      // Geçici engel: runQuery önceki durumu korur (HATA'ya düşürmez), uzarsa HATA olur
+      return {
+        success: false,
+        _softSkip: true,
+        errorMessage: `FANSALE_BLOCK: ${outcome.message}${outcome.retryInSec ? ` — ${Math.ceil(outcome.retryInSec / 60)} dk sonra tekrar denenecek` : ""}`,
+        errorCategory: "AUTH_OR_BLOCK",
+        httpStatus: 403,
+        retryable: true,
+        latencyMs: Date.now() - start,
+      };
     }
+    if (outcome.kind !== "ok") {
+      throw new Error(outcome.message || "Fansale teklifleri alınamadı");
+    }
+    const data = outcome.data;
 
     if (!data || !Array.isArray(data.offers)) {
       throw new Error("Invalid API response: offers array is missing");

@@ -91,14 +91,24 @@ async function persistCredentials(cdApplication, eventUrl, cookieString, userAge
 /**
  * Shop-IT Harvester proxy'sinden (Port 3850) credential alır.
  */
-async function fetchFromProxy(cdApplication, eventUrl) {
+async function fetchFromProxy(cdApplication, eventUrl, force = false) {
   const cacheKey = getCacheKey(cdApplication, eventUrl);
-  console.log(`[COOKIE-IT-SHOP] 🔌 Proxy'den credential isteniyor — ${cacheKey}...`);
+  console.log(`[COOKIE-IT-SHOP] 🔌 Proxy'den credential isteniyor — ${cacheKey}${force ? " (force)" : ""}...`);
 
-  const response = await axios.get(`${PROXY_BASE_URL}/api/credentials`, {
-    params: { eventUrl, cdApplication },
-    timeout: 180000, // 3 dakika — challenge solving uzun sürebilir
-  });
+  let response;
+  try {
+    response = await axios.get(`${PROXY_BASE_URL}/api/credentials`, {
+      // force: harvester kendi cache'ini atlayıp oturumu gerçekten yenilesin
+      params: { eventUrl, cdApplication, ...(force ? { force: 1 } : {}) },
+      timeout: 180000, // 3 dakika — challenge solving uzun sürebilir
+      proxy: false,
+    });
+  } catch (err) {
+    if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET") {
+      throw new Error("IT_SHOP_HARVESTER_DOWN: Shop IT Harvester'a bağlanılamadı (localhost:3850). Harvester çalışmıyor olabilir.");
+    }
+    throw new Error(err.response?.data?.error || err.message);
+  }
 
   if (!response.data?.success) {
     throw new Error(response.data?.error || "Proxy bilinmeyen hata döndürdü");
@@ -201,7 +211,7 @@ export async function getITShopCredentials(cdApplicationOrForce = "PARTNER2", ev
   // Proxy'ye istek at
   activeHarvestPromise = (async () => {
     try {
-      return await fetchFromProxy(app, url);
+      return await fetchFromProxy(app, url, force);
     } catch (err) {
       lastFailureTimeMap[cacheKey] = Date.now();
       console.error(`[COOKIE-IT-SHOP] ❌ Proxy hatası — ${cacheKey}. Cooldown ayarlandı.`);

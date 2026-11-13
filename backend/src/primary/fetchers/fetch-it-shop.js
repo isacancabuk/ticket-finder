@@ -1,6 +1,19 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getITShopCredentials } from "../utils/itShopCookieProvider.js";
+import { memoRequest } from "../utils/shortCache.js";
+
+const MAP_HANDLER_URL = "https://shop.ticketmaster.it/mapHandler.json";
+
+// Aynı etkinliğin sorguları (grup) LOAD / LOADVIEW yanıtlarını 30 sn paylaşır.
+// Yalnızca "OK" yanıtlar cache'lenir; hata ve oturum sorunları her sorguda yeniden denenir.
+async function cachedMapHandlerPost(payload, config) {
+  const key = `itshop:${payload.cdApplication}:${payload.idProduct}:${payload.cdCommand}:${payload.idPerformance ?? ""}:${payload.idVenueSchemaView ?? ""}`;
+  const { value, cached } = await memoRequest(key, () => axios.post(MAP_HANDLER_URL, payload, config), {
+    keep: (res) => res?.data?.cdResponseCode === "OK",
+  });
+  return { res: value, fromCache: cached };
+}
 
 function getHeaders(cookie, userAgent) {
   return {
@@ -99,11 +112,7 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
 
     let loadRes;
     try {
-      loadRes = await axios.post(
-        "https://shop.ticketmaster.it/mapHandler.json",
-        loadPayload,
-        { headers, timeout: 15000 }
-      );
+      ({ res: loadRes } = await cachedMapHandlerPost(loadPayload, { headers, timeout: 15000 }));
     } catch (err) {
       if ((err.response?.status === 403 || err.response?.status === 412) && !selfHealingUsed) {
         console.warn(`[SCRAPER-IT-SHOP] 🛡️ LOAD command got HTTP ${err.response.status}. Attempting cookie self-healing...`);
@@ -243,10 +252,6 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
     let matchedSeats = [];
 
     for (const view of activeViews) {
-      console.log(
-        `[SCRAPER-IT-SHOP] Delaying 2 seconds before requesting seat map for Section ${view.cdSection}...`
-      );
-      await delay(2000);
 
       console.log(
         `[SCRAPER-IT-SHOP] Sending LOADVIEW command for Section ${view.cdSection} (idVenueSchemaView: ${view.idVenueSchemaView})...`
@@ -288,11 +293,10 @@ export async function fetchITShop({ eventId, section, minSeats = 1, maxPrice, ev
 
       let viewRes;
       try {
-        viewRes = await axios.post(
-          "https://shop.ticketmaster.it/mapHandler.json",
-          loadViewPayload,
-          { headers, timeout: 15000 }
-        );
+        let viewFromCache;
+        ({ res: viewRes, fromCache: viewFromCache } = await cachedMapHandlerPost(loadViewPayload, { headers, timeout: 15000 }));
+        // Hız beklemesi yalnızca gerçekten istek atıldıysa (sonraki bölüm isteğinden önce)
+        if (!viewFromCache) await delay(2000);
       } catch (err) {
         if ((err.response?.status === 403 || err.response?.status === 412) && !selfHealingUsed) {
           console.warn(`[SCRAPER-IT-SHOP] 🛡️ LOADVIEW command got HTTP ${err.response.status}. Attempting cookie self-healing...`);

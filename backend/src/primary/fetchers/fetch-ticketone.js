@@ -7,7 +7,16 @@ import {
   buildSeatMapUrl,
 } from "../utils/ticketoneHelpers.js";
 
+import { memoRequest } from "../utils/shortCache.js";
+
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Aynı etkinliğin sorguları (grup) SeatMapHandler / mapping / availability yanıtlarını 30 sn
+// paylaşır. İmzalı URL anahtar olduğu için token yenilenince cache kendiliğinden ayrışır.
+async function cachedGet(url, config) {
+  const { value } = await memoRequest(`t1:${url}`, () => axios.get(url, config));
+  return value;
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
@@ -185,6 +194,7 @@ export async function fetchTicketOne({
       return evaluateLiteMode({
         categories: priceCategories || [],
         section,
+        minSeats,
         maxPrice,
         eventName,
         startTime: start,
@@ -206,7 +216,7 @@ export async function fetchTicketOne({
 
     try {
       const seatMapUrl = buildSeatMapUrl(seatmapOptions);
-      const seatMapRes = await axios.get(seatMapUrl, {
+      const seatMapRes = await cachedGet(seatMapUrl, {
         headers: apiHeaders,
         timeout: 15000,
       });
@@ -232,6 +242,7 @@ export async function fetchTicketOne({
             return evaluateLiteMode({
               categories: tokens.priceCategories || [],
               section,
+              minSeats,
               maxPrice,
               eventName: tokens.metadata?.eventName || eventName,
               startTime: start,
@@ -256,6 +267,7 @@ export async function fetchTicketOne({
           return evaluateLiteMode({
             categories: tokens.priceCategories || [],
             section,
+            minSeats,
             maxPrice,
             eventName: tokens.metadata?.eventName || eventName,
             startTime: start,
@@ -269,6 +281,7 @@ export async function fetchTicketOne({
         return evaluateLiteMode({
           categories: tokens.priceCategories || [],
           section,
+          minSeats,
           maxPrice,
           eventName,
           startTime: start,
@@ -300,6 +313,7 @@ export async function fetchTicketOne({
       return evaluateLiteMode({
         categories: activePriceCategories || [],
         section,
+        minSeats,
         maxPrice,
         eventName,
         startTime: start,
@@ -317,8 +331,8 @@ export async function fetchTicketOne({
     let mappingRes, availRes;
     try {
       [mappingRes, availRes] = await Promise.all([
-        axios.get(mappingUrl, { headers: activeHeaders, timeout: 15000 }),
-        axios.get(availabilityUrl, { headers: activeHeaders, timeout: 15000 }),
+        cachedGet(mappingUrl, { headers: activeHeaders, timeout: 15000 }),
+        cachedGet(availabilityUrl, { headers: activeHeaders, timeout: 15000 }),
       ]);
     } catch (apiErr) {
       console.warn(
@@ -327,6 +341,7 @@ export async function fetchTicketOne({
       return evaluateLiteMode({
         categories: activePriceCategories || [],
         section,
+        minSeats,
         maxPrice,
         eventName,
         startTime: start,
@@ -527,7 +542,7 @@ export async function fetchTicketOne({
         console.log(`[SCRAPER-TICKETONE] 🌐 Fetching area details for matched blocks: ${matchedBlockAreaIds.map(b => b.name).join(", ")}`);
         const areaPromises = matchedBlockAreaIds.map((b) => {
           const areaUrl = buildSeatMapUrl(activeSeatmapOptions, b.areaId);
-          return axios.get(areaUrl, { headers: activeHeaders, timeout: 15000 })
+          return cachedGet(areaUrl, { headers: activeHeaders, timeout: 15000 })
             .then(res => ({ blockName: b.name, data: res.data }));
         });
 
@@ -590,7 +605,8 @@ export async function fetchTicketOne({
       const priceInfo = activePriceCategories.find(
         (p) => `p${p.id}` === pcId || String(p.id) === String(rawId)
       );
-      const priceCents = priceInfo?.priceCents || 0;
+      // Fiyatı bulunamayan kategori 0 € sayılmaz (null = bilinmiyor)
+      const priceCents = priceInfo?.priceCents > 0 ? priceInfo.priceCents : null;
 
       // Available seats in this PC (global across all blocks in this PC)
       const availSeats = pcAvailSeats[pcIndex] || [];
@@ -654,21 +670,23 @@ export async function fetchTicketOne({
       (r) =>
         r.hasMinSeats &&
         r.availCount > 0 &&
-        (!maxPrice || r.priceCents <= maxPrice)
+        (r.priceCents != null ? !maxPrice || r.priceCents <= maxPrice : !maxPrice)
     );
     const overBudget = pcResults.filter(
       (r) =>
         r.hasMinSeats &&
         r.availCount > 0 &&
         maxPrice &&
+        r.priceCents != null &&
         r.priceCents > maxPrice
     );
 
     if (underBudget.length > 0) {
       isAvailable = true;
-      // Find cheapest
-      let cheapest = underBudget[0];
-      for (const r of underBudget) {
+      // Find cheapest (fiyatı bilinenler arasında; hiçbiri bilinmiyorsa fiyatsız bildirilir)
+      const pricedUnder = underBudget.filter((r) => r.priceCents != null);
+      let cheapest = pricedUnder[0] || underBudget[0];
+      for (const r of pricedUnder) {
         if (r.priceCents < cheapest.priceCents) cheapest = r;
       }
       foundPrice = cheapest.priceCents;

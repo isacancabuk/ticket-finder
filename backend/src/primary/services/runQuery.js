@@ -104,10 +104,66 @@ export const EU_DOMAIN_CONFIG = {
  * @returns {Promise<object>}
  */
 
-// FR: geçici blok / sıra beklemesinde önceki durumun korunacağı en uzun süre.
+// Geçici engellerde (FR blok / sıra beklemesi, Fansale blok) önceki durumun korunacağı en uzun süre.
 // queryId → ilk geçici engelin zamanı (başarılı ya da gerçek hatalı her çalışmada silinir).
-const FR_SOFT_SKIP_MAX_MS = 15 * 60 * 1000;
-const frSoftSkipSince = new Map();
+const SOFT_SKIP_MAX_MS = 15 * 60 * 1000;
+const softSkipSince = new Map();
+
+/**
+ * Fetcher geçici bir engel bildirdiyse (`_softSkip` / `_frSoftSkip`) sorguyu HATA'ya düşürmeden
+ * önceki durumunu koruyan sonucu döner. Engel SOFT_SKIP_MAX_MS'ten uzun sürdüyse ya da sonuç
+ * geçici engel değilse null döner (çağıran normal akışa devam eder).
+ */
+async function preserveStateOnSoftSkip(query, queryId, start, sectionResult) {
+  if (!sectionResult?._softSkip && !sectionResult?._frSoftSkip) {
+    softSkipSince.delete(queryId);
+    return null;
+  }
+  const since = softSkipSince.get(queryId) ?? Date.now();
+  softSkipSince.set(queryId, since);
+  if (Date.now() - since > SOFT_SKIP_MAX_MS) return null; // gerçek bir sorun var → normal HATA akışı
+
+  console.log(
+    `[runQuery] ${query.site || query.domain} query ${queryId} geçici engel (${sectionResult.errorMessage}) — önceki durum korunuyor`,
+  );
+  const latencyMs = Date.now() - start;
+  await prisma.checkResult.create({
+    data: {
+      queryId: queryId,
+      status: query.status === "FOUND" ? "FOUND" : "FINDING",
+      isAvailable: query.isAvailable ?? false,
+      foundPrice: query.foundPrice ?? null,
+      priceExceeded: query.priceExceeded ?? false,
+      foundSection: query.foundSection ?? null,
+      placesCount: query.placesCount ?? null,
+      eventName: query.eventName,
+      httpStatus: sectionResult.httpStatus ?? null,
+      errorMessage: sectionResult.errorMessage,
+      latencyMs,
+    },
+  });
+  // Daha önce HATA'daysa geçici engel onu HATA'da tutmasın
+  const softData = { lastCheckedAt: new Date() };
+  if (query.status === "ERROR") {
+    softData.status = query.isAvailable ? "FOUND" : "FINDING";
+    softData.lastErrorMessage = null;
+  }
+  const softQuery = await prisma.query.update({ where: { id: queryId }, data: softData });
+  return {
+    ...softQuery,
+    updatedQuery: softQuery,
+    previousStatus: query.status,
+    previousIsAvailable: query.isAvailable,
+    previousFoundSection: query.foundSection,
+    currentStatus: softQuery.status,
+    currentIsAvailable: softQuery.isAvailable,
+    currentFoundSection: softQuery.foundSection,
+    foundPrice: softQuery.foundPrice,
+    priceExceeded: softQuery.priceExceeded,
+    errorMessage: sectionResult.errorMessage,
+    errorCategory: "COOLDOWN_SKIP",
+  };
+}
 
 export async function runQuery(queryId, options = {}) {
   const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null, andreSharedData = null } = options;
@@ -379,55 +435,8 @@ export async function runQuery(queryId, options = {}) {
           });
 
           // Geçici blok / Queue-it beklemesi: sorguyu HATA'ya düşürme, önceki durumu koru.
-          // Durum FR_SOFT_SKIP_MAX_MS'ten uzun sürerse gerçek bir sorun vardır → normal HATA akışı.
-          if (sectionResult._frSoftSkip) {
-            const since = frSoftSkipSince.get(queryId) ?? Date.now();
-            frSoftSkipSince.set(queryId, since);
-            if (Date.now() - since <= FR_SOFT_SKIP_MAX_MS) {
-              console.log(
-                `[runQuery] FR query ${queryId} geçici engel (${sectionResult.errorMessage}) — önceki durum korunuyor`,
-              );
-              const latencyMs = Date.now() - start;
-              await prisma.checkResult.create({
-                data: {
-                  queryId: queryId,
-                  status: query.status === "FOUND" ? "FOUND" : "FINDING",
-                  isAvailable: query.isAvailable ?? false,
-                  foundPrice: query.foundPrice ?? null,
-                  priceExceeded: query.priceExceeded ?? false,
-                  foundSection: query.foundSection ?? null,
-                  placesCount: query.placesCount ?? null,
-                  eventName: query.eventName,
-                  httpStatus: sectionResult.httpStatus ?? null,
-                  errorMessage: sectionResult.errorMessage,
-                  latencyMs,
-                },
-              });
-              // Daha önce HATA'daysa (ör. eski sistemden kalma) geçici engel onu HATA'da tutmasın
-              const softData = { lastCheckedAt: new Date() };
-              if (query.status === "ERROR") {
-                softData.status = query.isAvailable ? "FOUND" : "FINDING";
-                softData.lastErrorMessage = null;
-              }
-              const softQuery = await prisma.query.update({ where: { id: queryId }, data: softData });
-              return {
-                ...softQuery,
-                updatedQuery: softQuery,
-                previousStatus: query.status,
-                previousIsAvailable: query.isAvailable,
-                previousFoundSection: query.foundSection,
-                currentStatus: softQuery.status,
-                currentIsAvailable: softQuery.isAvailable,
-                currentFoundSection: softQuery.foundSection,
-                foundPrice: softQuery.foundPrice,
-                priceExceeded: softQuery.priceExceeded,
-                errorMessage: sectionResult.errorMessage,
-                errorCategory: "COOLDOWN_SKIP",
-              };
-            }
-          } else {
-            frSoftSkipSince.delete(queryId);
-          }
+          const softResult = await preserveStateOnSoftSkip(query, queryId, start, sectionResult);
+          if (softResult) return softResult;
         } else if (query.domain === "FIFA") {
           // FIFA is resale-only — extract variant and enforce
           let variant = "resale"; // default resale-only
@@ -784,6 +793,10 @@ export async function runQuery(queryId, options = {}) {
             maxPrice: query.maxPrice,
             eventUrl: query.eventUrl,
           });
+
+          // Fansale blok beklemesi: önceki durumu koru (uzarsa HATA olur)
+          const fansaleSoft = await preserveStateOnSoftSkip(query, queryId, start, sectionResult);
+          if (fansaleSoft) return fansaleSoft;
         } else if (query.domain === "IT" && query.site === "TICKETONE") {
           sectionResult = await fetchTicketOne({
             eventId: query.eventId,
