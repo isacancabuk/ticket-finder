@@ -27,6 +27,33 @@ const IT_COOKIE_CACHE_AGE_MS = 30 * 60 * 1000; // 30 dakika — Standard TM IT c
 // Fetcher "force" ile yeni oturum istediğinde cache atlanır; ama aynı anahtar için bundan
 // daha sık yeniden harvest yapılmaz (kalıcı hatalı bir etkinlik sürekli navigasyon tetiklemesin).
 const FORCE_MIN_INTERVAL_MS = 3 * 60 * 1000;
+// Başarısız bir harvest'ten sonra aynı etkinlik için bu süre boyunca sayfa yeniden açılmaz;
+// aksi halde her sorgu turunda güvenlik kontrolü sayfası tekrar tekrar tetiklenir.
+const FAILURE_BACKOFF_MS = 10 * 60 * 1000;
+// Etkinlik sayfası artık yoksa (üst dizine yönleniyorsa) daha uzun süre denenmez.
+const PAGE_GONE_BACKOFF_MS = 60 * 60 * 1000;
+
+// { [cacheKey]: { at, until, message } } — son başarısız harvest
+const harvestFailures = {};
+
+/**
+ * Etkinlik sayfası artık yoksa site üst dizine yönlendirir (ör. …/presale-02/). O durumda
+ * alınacak oturum o etkinlik için işe yaramaz. Sayfa blok / güvenlik kontrolü gösterirken
+ * çağrılmamalıdır (o sırada adres güvenilir değildir).
+ */
+function assertEventPageExists(page, targetUrl) {
+  let wanted, landed;
+  try {
+    wanted = new URL(targetUrl);
+    landed = new URL(page.url());
+  } catch {
+    return;
+  }
+  const idMatch = wanted.pathname.match(/[-_](\d+)\.html$/);
+  if (idMatch && landed.hostname === wanted.hostname && !landed.pathname.includes(idMatch[1])) {
+    throw new Error(`SHOP_EVENT_PAGE_GONE: Etkinlik sayfası bulunamadı — ${landed.pathname} adresine yönlendi. Sorgu büyük olasılıkla artık geçersiz.`);
+  }
+}
 
 // In-memory cache'ler
 const shopCredentialsCache = {}; // { [cacheKey]: { cookieString, userAgent, _harvestedAt } }
@@ -178,20 +205,8 @@ async function harvestShopCredentials(targetUrl, cdApplication) {
   let pageContent = await page.content().catch(() => "");
   let blockResult = isImpervaBlocked(pageContent);
 
-  // Etkinlik sayfası artık yoksa site üst dizine yönlendirir (ör. …/presale-02/). Bu durumda
-  // alınacak oturum o etkinlik için işe yaramaz; boşuna challenge döngüsüne girme, açık hata ver.
-  if (!blockResult.blocked) {
-    try {
-      const wanted = new URL(targetUrl);
-      const landed = new URL(page.url());
-      const idMatch = wanted.pathname.match(/[-_](\d+)\.html$/);
-      if (idMatch && landed.hostname === wanted.hostname && !landed.pathname.includes(idMatch[1])) {
-        throw new Error(`SHOP_EVENT_PAGE_GONE: Etkinlik sayfası bulunamadı — ${landed.pathname} adresine yönlendi`);
-      }
-    } catch (err) {
-      if (/SHOP_EVENT_PAGE_GONE/.test(err.message)) throw err;
-    }
-  }
+  // Etkinlik sayfası artık yoksa boşuna güvenlik kontrolü döngüsüne girme, açık hata ver
+  if (!blockResult.blocked) assertEventPageExists(page, targetUrl);
 
   let reloadCount = 0;
   const MAX_RELOADS = 6;
@@ -379,6 +394,9 @@ async function harvestShopCredentials(targetUrl, cdApplication) {
     await new Promise((r) => setTimeout(r, pollIntervalMs));
   }
 
+  // Güvenlik kontrolü geçildikten sonra da bak: sayfa üst dizine düştüyse etkinlik yoktur
+  if (solved) assertEventPageExists(page, targetUrl);
+
   if (!solved) {
     throw new Error("Challenge çözülemedi veya cookie alınamadı — timeout");
   }
@@ -526,10 +544,21 @@ async function main() {
         : "https://shop.ticketmaster.it/partner-02/the-weeknd-after-hours-til-dawn-tour_spm_14543.html"
     );
 
+    // Yakın zamanda başarısız olduysa sayfayı yeniden açma (güvenlik kontrolünü tekrar tetiklemesin)
+    const lastFailure = harvestFailures[cacheKey];
+    if (lastFailure && Date.now() < lastFailure.until) {
+      const waitMin = Math.ceil((lastFailure.until - Date.now()) / 60000);
+      console.log(`[HARVESTER-IT-SHOP] ⏸️ ${cacheKey} için ${waitMin} dk daha denenmeyecek — son hata: ${lastFailure.message}`);
+      proxyStats.failedRequests++;
+      res.status(500).json({ success: false, error: `${lastFailure.message} (${waitMin} dk sonra yeniden denenecek)` });
+      return;
+    }
+
     if (bypassCache) console.log(`[HARVESTER-IT-SHOP] 🔁 Force refresh — ${cacheKey} (önceki oturum ${Math.round(cachedAge / 60000)} dk'lık)`);
 
     try {
       const credentials = await withMutex(() => harvestShopCredentials(targetUrl, cdApplication));
+      delete harvestFailures[cacheKey];
 
       shopCredentialsCache[cacheKey] = {
         cookieString: credentials.cookieString,
@@ -541,7 +570,10 @@ async function main() {
       res.json({ success: true, credentials, cached: false });
     } catch (err) {
       proxyStats.failedRequests++;
-      console.error(`[HARVESTER-IT-SHOP] ❌ Credential harvest hatası: ${err.message}`);
+      const pageGone = /SHOP_EVENT_PAGE_GONE/.test(err.message);
+      const backoff = pageGone ? PAGE_GONE_BACKOFF_MS : FAILURE_BACKOFF_MS;
+      harvestFailures[cacheKey] = { at: Date.now(), until: Date.now() + backoff, message: err.message };
+      console.error(`[HARVESTER-IT-SHOP] ❌ Credential harvest hatası: ${err.message} — ${Math.round(backoff / 60000)} dk yeniden denenmeyecek`);
       res.status(500).json({ success: false, error: err.message });
     }
   });
