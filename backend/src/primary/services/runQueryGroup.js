@@ -1,7 +1,7 @@
 import prisma from "../../prisma.js";
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
-import { getPriceMap } from "./priceMapFetcher.js";
+import { getPriceContext } from "./priceMapFetcher.js";
 import {
   fetchTicketSelectionData,
   evaluateTicketSelection,
@@ -249,7 +249,7 @@ export async function runQueryGroup(queries) {
   const latencyMs = Date.now() - start;
   const placesCount = calculatePlacesCount(data);
   const offersMap = buildOffersMap(data);
-  const priceMap = await getPriceMap(eventId, config.priceDomain, cookie);
+  const { priceMap, salesClosed } = await getPriceContext(eventId, config.priceDomain, cookie);
 
   // ── Log group header ──────────────────────────────────────────
   // Collect all section keys from the response for the log
@@ -271,6 +271,11 @@ export async function runQueryGroup(queries) {
   console.log(
     `[runQueryGroup]   ├─ Fetched availability: ${placesCount} total seats, ${allAvailableSections.size} sections found [${[...allAvailableSections].slice(0, 15).join(", ")}${allAvailableSections.size > 15 ? "..." : ""}]`,
   );
+  if (salesClosed) {
+    console.log(
+      `[runQueryGroup]   ├─ 🚫 Satış kapalı (hasEnabledTicketTypes=false) — fiyatsız koltuklar bilet sayılmıyor`,
+    );
+  }
 
   // ── Per-query evaluation ──────────────────────────────────────
   const results = [];
@@ -293,6 +298,7 @@ export async function runQueryGroup(queries) {
       placesCount,
       domain: domain,
       enablePrefixMatch: config.enablePrefixMatch ?? false,
+      salesClosed,
     });
 
     results.push(

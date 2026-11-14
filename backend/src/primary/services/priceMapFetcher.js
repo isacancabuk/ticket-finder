@@ -57,16 +57,24 @@ function buildPriceMap(offerTypes) {
 }
 
 /**
- * Fetches the event page HTML, extracts __NEXT_DATA__, and parses the price map.
- * Returns a dictionary mapping priceType -> priceLevel -> priceInCents.
+ * Fetches the event page HTML, extracts __NEXT_DATA__, and parses the price map plus the
+ * ticket selection sale state.
+ *
+ * salesClosed: sayfa okunabildi ve TM satış bloğu açıkça `hasEnabledTicketTypes: false` diyor
+ * (satışa açık bilet tipi yok; ör. ön satış başlamadı / stok satışa kapalı). Sayfa okunamazsa
+ * (Queue-it, blok, timeout) false döner — satış durumu bilinmiyor demektir.
+ * Fiyat haritası bulunduğunda önbelleğe alınır; bulunamazsa her çağrıda sayfa yeniden çekilir,
+ * böylece satış açıldığı an fark edilir.
+ *
+ * @returns {Promise<{priceMap: object|null, salesClosed: boolean}>}
  */
-export async function getPriceMap(eventId, domain, cookie) {
+export async function getPriceContext(eventId, domain, cookie) {
   if (priceCache.has(eventId)) {
-    return priceCache.get(eventId);
+    return { priceMap: priceCache.get(eventId), salesClosed: false };
   }
 
   const url = `https://www.ticketmaster.${domain}/event/${eventId}`;
-  
+
   try {
     const res = await axios.get(url, {
       headers: {
@@ -79,30 +87,51 @@ export async function getPriceMap(eventId, domain, cookie) {
 
     const html = res.data;
     const nextDataMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
-    
+
     if (!nextDataMatch || !nextDataMatch[1]) {
       console.warn(`[priceMapFetcher] Could not find __NEXT_DATA__ for event ${eventId}`);
-      return null;
+      return { priceMap: null, salesClosed: false };
     }
 
     const nextData = JSON.parse(nextDataMatch[1]);
+    const salesClosed = findTicketSelectionQuery(nextData)?.hasEnabledTicketTypes === false;
     const offerTypes = extractTicketTypes(nextData);
 
     if (!offerTypes || !Array.isArray(offerTypes)) {
-      console.warn(`[priceMapFetcher] ⚠️ offerTypes/ticketTypes bulunamadı — event ${eventId}`);
-      return null;
+      console.warn(
+        salesClosed
+          ? `[priceMapFetcher] 🚫 Satış kapalı (hasEnabledTicketTypes=false) — event ${eventId}`
+          : `[priceMapFetcher] ⚠️ offerTypes/ticketTypes bulunamadı — event ${eventId}`,
+      );
+      return { priceMap: null, salesClosed };
     }
 
     const priceMap = buildPriceMap(offerTypes);
 
+    // Boş harita (satış kapalı / henüz bilet tipi yok) önbelleğe alınmaz: alınırsa satış
+    // açıldığında fiyatlar process yeniden başlayana kadar görünmez ve salesClosed kaybolur.
+    if (salesClosed || Object.keys(priceMap).length === 0) {
+      console.warn(
+        `[priceMapFetcher] ${salesClosed ? "🚫 Satış kapalı (hasEnabledTicketTypes=false)" : "⚠️ Fiyat haritası boş"} — event ${eventId}`,
+      );
+      return { priceMap: null, salesClosed };
+    }
+
     priceCache.set(eventId, priceMap);
     console.log(`[priceMapFetcher] Cached price map for event ${eventId}`);
-    return priceMap;
+    return { priceMap, salesClosed };
 
   } catch (err) {
     console.warn(`[priceMapFetcher] Failed to fetch or parse HTML for event ${eventId}: ${err.message}`);
-    return null;
+    return { priceMap: null, salesClosed: false };
   }
+}
+
+/**
+ * Returns a dictionary mapping priceType -> priceLevel -> priceInCents (or null).
+ */
+export async function getPriceMap(eventId, domain, cookie) {
+  return (await getPriceContext(eventId, domain, cookie)).priceMap;
 }
 
 /**

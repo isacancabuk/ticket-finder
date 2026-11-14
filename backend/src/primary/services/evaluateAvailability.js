@@ -182,6 +182,8 @@ function keyMatchesSection(key, targetSection, enablePrefixMatch = false) {
  * @param {number} params.minSeats - Minimum seats required (default 1)
  * @param {number|null} params.maxPrice - Max price in cents (null = no limit)
  * @param {number} params.placesCount - Pre-calculated total seat count
+ * @param {boolean} [params.salesClosed=false] - Event sayfası satışın kapalı olduğunu söylüyorsa
+ *   (hasEnabledTicketTypes=false) fiyatsız ve offer'sız eşleşmeler bilet sayılmaz.
  * @returns {{ isAvailable: boolean, foundPrice: number|null, priceExceeded: boolean, foundSections: string[], placesCount: number }}
  */
 export function evaluateAvailability({
@@ -194,6 +196,7 @@ export function evaluateAvailability({
   placesCount,
   domain,
   enablePrefixMatch = false,
+  salesClosed = false,
 }) {
   let isAvailable = false;
   let priceExceeded = false;
@@ -230,6 +233,7 @@ export function evaluateAvailability({
       minSeats,
       maxPrice,
       enablePrefixMatch,
+      salesClosed,
     });
 
     if (sectionResult.isAvailable) {
@@ -335,7 +339,7 @@ export function evaluateAvailability({
  * @param {number|null} params.maxPrice - Max price in cents
  * @returns {{ isAvailable: boolean, foundPrice: number|null, priceExceeded: boolean }}
  */
-function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false }) {
+function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false, salesClosed = false }) {
   const isBroadMode = !section;
 
   // ── Ayrıştırılmış fiyat ve bölüm takip state'leri ────────────────────────
@@ -477,7 +481,9 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         }
 
         // ── Fiyat yoksa (null) ────────────────────────────────────
+        // Satış kapalıysa fiyatsız offer satın alınabilir bilet değildir
         if (offerPrice == null) {
+          if (salesClosed) continue;
           hasAvailableNullPrice = true;
           groupSectionNames.forEach((s) => nullPriceAvailableSections.add(s));
           continue;
@@ -505,9 +511,11 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
         }
       }
     } else {
-      // offerIds boş → section var ama offer bilgisi yok
-      hasAnyOfferlessMatch = true;
-      groupSectionNames.forEach((s) => offerlessAvailableSections.add(s));
+      // offerIds boş → section var ama offer bilgisi yok (satış kapalıysa bilet sayılmaz)
+      if (!salesClosed) {
+        hasAnyOfferlessMatch = true;
+        groupSectionNames.forEach((s) => offerlessAvailableSections.add(s));
+      }
     }
   }
 
@@ -550,6 +558,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
           }
 
           if (offerPrice == null) {
+            if (salesClosed) continue;
             hasAvailableNullPrice = true;
             gaSectionNames.forEach((s) => nullPriceAvailableSections.add(s));
             continue;
@@ -573,7 +582,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
             gaSectionNames.forEach((s) => priceExceededSectionsByPrice.get(offerPrice).add(s));
           }
         }
-      } else {
+      } else if (!salesClosed) {
         hasAnyOfferlessMatch = true;
         gaSectionNames.forEach((s) => offerlessAvailableSections.add(s));
       }

@@ -13,7 +13,7 @@ import { fetchHU } from "../fetchers/fetch-hu.js";
 import { fetchFansale } from "../fetchers/fetch-fansale.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
-import { getPriceMap } from "./priceMapFetcher.js";
+import { getPriceContext } from "./priceMapFetcher.js";
 import { fetchTicketSelection, TICKET_SELECTION_DOMAINS } from "../utils/fetchTicketSelection.js";
 import { resolvePageExperience } from "../utils/resolvePageExperience.js";
 import {
@@ -243,7 +243,7 @@ export async function runQuery(queryId, options = {}) {
           // Single fetch succeeded — evaluate in memory
           const placesCount = calculatePlacesCount(data);
           const offersMap = buildOffersMap(data);
-          const priceMap = await getPriceMap(query.eventId, config.priceDomain, cookie);
+          const { priceMap, salesClosed } = await getPriceContext(query.eventId, config.priceDomain, cookie);
 
           const sectionString = query.section ? query.section.trim() : null;
           const evalResult = evaluateAvailability({
@@ -256,6 +256,7 @@ export async function runQuery(queryId, options = {}) {
             placesCount,
             domain: query.domain,
             enablePrefixMatch: config.enablePrefixMatch ?? false,
+            salesClosed,
           });
 
           result = {
