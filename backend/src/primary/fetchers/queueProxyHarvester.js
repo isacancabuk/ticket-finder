@@ -62,6 +62,9 @@ const FETCH_TIMEOUT_MS = 30 * 1000;
 
 const BLOCK_COOLDOWN_BASE_MS = 30 * 1000; // 30s → 60s → 120s → … → max 5 dk
 const BLOCK_COOLDOWN_MAX_MS = 5 * 60 * 1000;
+// Blok çoğu zaman kısa sürer: bloklu bir istekten 10–30 sn sonra gelen istek sıklıkla geçer.
+// Bu yüzden blok bildirilmeden önce aynı istek bu aralıklarla yeniden denenir (hız sırasını tutmadan).
+const BLOCK_RETRY_DELAYS_MS = cfg.blockRetryDelaysMs || [15 * 1000, 25 * 1000];
 
 const TOKEN_WAIT_IN_REQUEST_MS = 75 * 1000; // bir istek token için en fazla bu kadar bekler
 const TOKEN_JOB_MAX_MS = 15 * 60 * 1000; // gerçek sırada arka planda en fazla bekleme
@@ -152,7 +155,10 @@ function registerBlock(req) {
   const key = eventKey(req);
   const prev = state.blocks.get(key);
   const streak = prev ? prev.streak + 1 : 1;
-  const cooldown = Math.min(BLOCK_COOLDOWN_BASE_MS * 2 ** (streak - 1), BLOCK_COOLDOWN_MAX_MS);
+  // İlk blokta bekleme yok: istek zaten tur içinde yeniden denendi ve fetcher aynı turdaki diğer
+  // parçaları (ör. ayakta / resale planı) denemeye devam edebilmeli. Bekleme yalnızca art arda
+  // bloklarda başlar: 30s → 60s → … → 5 dk.
+  const cooldown = streak < 2 ? 0 : Math.min(BLOCK_COOLDOWN_BASE_MS * 2 ** (streak - 2), BLOCK_COOLDOWN_MAX_MS);
   state.blocks.set(key, { until: Date.now() + cooldown, streak });
   return { key, streak, retryInSec: Math.ceil(cooldown / 1000) };
 }
@@ -285,10 +291,10 @@ async function rawFetch(req, attempt = 1) {
   }
 
   if (r.status === 403 || r.status === 429) {
-    const b = registerBlock(req);
+    // Bekleme süresi (cooldown) burada değil, tur içi yeniden denemeler bittikten sonra
+    // handleFetch tarafından başlatılır (finalizeBlock).
     const what = r.blockHeader || data?.response === "block" ? '{"response":"block"}' : `HTTP ${r.status}`;
-    warn(`🚫 Blok (${what}) [${b.key}] — bu etkinliğe ${b.retryInSec}s istek atılmayacak (art arda #${b.streak})`);
-    return { kind: "block", status: r.status, retryInSec: b.retryInSec, message: `Geçici blok (${what})` };
+    return { kind: "block", fresh: true, status: r.status, what, message: `Geçici blok (${what})` };
   }
 
   if (r.status >= 200 && r.status < 300) {
@@ -475,6 +481,27 @@ async function handleFetch(req) {
 
   // Bekleme süresindeki etkinlik için hız sırasına hiç girme
   let r = cooldownResult(req) || (await limited(() => rawFetch(req)));
+
+  // Taze blok: aynı isteği kısa aralıklarla yeniden dene. Bekleme hız sırasının dışında yapılır,
+  // diğer etkinliklerin istekleri bu sırada akmaya devam eder.
+  if (r.kind === "block" && r.fresh) {
+    const pathOnly = req.url.slice(ORIGIN.length).split("?")[0];
+    for (let i = 0; i < BLOCK_RETRY_DELAYS_MS.length && r.kind === "block" && r.fresh; i++) {
+      const wait = BLOCK_RETRY_DELAYS_MS[i] + Math.random() * 3000;
+      log(`⏳ Blok (${r.what}) ${pathOnly} — ${Math.round(wait / 1000)}s sonra yeniden denenecek (${i + 1}/${BLOCK_RETRY_DELAYS_MS.length})`);
+      await sleep(wait);
+      r = await limited(() => rawFetch(req));
+      if (r.kind === "ok") {
+        state.stats.blockRecovered = (state.stats.blockRecovered || 0) + 1;
+        log(`✅ ${pathOnly} yeniden denemede geçti (${i + 1}. deneme)`);
+      }
+    }
+    if (r.kind === "block" && r.fresh) {
+      const b = registerBlock(req);
+      warn(`🚫 Blok (${r.what}) ${pathOnly} [${b.key}] — ${BLOCK_RETRY_DELAYS_MS.length} yeniden denemeden sonra da sürüyor; ${b.retryInSec > 0 ? `bu etkinliğe ${b.retryInSec}s istek atılmayacak` : "bekleme yok (ilk blok)"} (art arda #${b.streak})`);
+      r = { kind: "block", status: r.status, retryInSec: b.retryInSec, message: r.message };
+    }
+  }
 
   if (r.kind === "queue" && req.eventUrl) {
     const gotToken = await Promise.race([ensureToken(req, r.room), sleep(TOKEN_WAIT_IN_REQUEST_MS).then(() => null)]);

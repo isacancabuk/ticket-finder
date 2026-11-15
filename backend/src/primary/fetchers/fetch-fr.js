@@ -10,6 +10,34 @@ const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 // Tükenmiş görünen bir séance'ın durumu en fazla bu kadar eski olabilir
 const SOLD_OUT_RECHECK_MS = 2 * 60 * 1000;
 
+// ── Koltuk planı parçaları (e:2 oturmalı, e:3 ayakta, e:5 resale, lot = resale lot API) ──
+// Hangi parçanın bir etkinlikte sonuç vereceği önceden bilinmediği için hepsi denenir.
+// Bir parça "bu etkinlikte yok" anlamına gelen 4xx (400/404/409/410) dönerse o séance için
+// PART_SKIP_MS boyunca atlanır; süre dolunca yeniden denenir, yine 4xx ise yine atlanır.
+const PART_SKIP_MS = 30 * 60 * 1000;
+const NOT_APPLICABLE_STATUSES = new Set([400, 404, 409, 410]);
+const skippedParts = new Map(); // `${idseanc}:${part}` → { until, status }
+
+function isPartSkipped(idseanc, part) {
+  const entry = skippedParts.get(`${idseanc}:${part}`);
+  if (!entry) return false;
+  if (Date.now() >= entry.until) {
+    skippedParts.delete(`${idseanc}:${part}`);
+    return false;
+  }
+  return true;
+}
+
+function markPartSkipped(idseanc, part, status) {
+  skippedParts.set(`${idseanc}:${part}`, { until: Date.now() + PART_SKIP_MS, status });
+  console.log(`[fetch-fr] Séance ${idseanc} ${part}: HTTP ${status} — bu parça ${PART_SKIP_MS / 60000} dk atlanacak`);
+}
+
+/** Proxy'den gelen HTTP hatası "bu parça bu etkinlikte yok" anlamında mı? */
+function isNotApplicable(err) {
+  return err?.kind === "http" && NOT_APPLICABLE_STATUSES.has(err.response?.status);
+}
+
 // "ISM yok ama blok girilmiş" uyarısını séance+section başına bir kez logla
 const loggedBlockOnNonIsm = new Set();
 
@@ -632,28 +660,32 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     let planFetchAttempted = false;
     let planFetchSucceeded = false;
     let lastPlanError = null;
-    // Koltuk/resale isteklerinden biri kuyruk veya bloğa takılırsa eksik veriyi
-    // "bilet yok" diye yorumlamamak için sonucu hata olarak döneriz.
+    // Koltuk/resale parçalarından biri kuyruk veya bloğa takılırsa diğer parçalarla devam edilir.
+    // Kalan parçalarda bilet bulunursa sonuç "bulundu" olur (bulunan bilet kesin veridir);
+    // bulunamazsa eksik veriyle "bilet yok" denmez, geçici engel olarak dönülür.
     let planInfraError = null;
+    const blockedParts = [];
 
     if (cachedSeats) {
       console.log(`[fetch-fr] Using cached seats map for seance ${idseanc}`);
       normalizedSeats = cachedSeats.normalizedSeats;
       isResaleMap = cachedSeats.isResaleMap;
       absoluteTotalPlaces = cachedSeats.absoluteTotalPlaces;
+      blockedParts.push(...(cachedSeats.blockedParts || []));
       planFetchSucceeded = true;
     } else {
       const planUrl = `https://www.ticketmaster.fr/api/ism/donnee-plan-interactif/${idseanc}/${partnerId}/${idmanif}/WEB?ts=${Date.now()}`;
     const fetchPlanData = async (eVal) => {
+      const part = `e:${eVal}`;
+      if (isPartSkipped(idseanc, part)) return null;
       planFetchAttempted = true;
       const payload = {
         idseanc: idseanc.toString(),
         param: JSON.stringify({ e: eVal }),
       };
 
-      if (planInfraError) return null;
-
       let data = null;
+      let jsonNotApplicable = false;
       try {
         const res = await frHttp.post(planUrl, payload, reqOpts);
         if (res.status === 200 && Array.isArray(res.data)) {
@@ -666,8 +698,10 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         lastPlanError = planErr.message;
         if (isFrInfraError(planErr)) {
           planInfraError = planErr;
+          blockedParts.push(part);
           return null;
         }
+        jsonNotApplicable = isNotApplicable(planErr);
         console.warn(`[fetch-fr] JSON payload POST failed for e: ${eVal}, retrying with form-urlencoded...`, planErr.message);
       }
 
@@ -689,8 +723,11 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           lastPlanError = formErr.message;
           if (isFrInfraError(formErr)) {
             planInfraError = formErr;
+            blockedParts.push(part);
             return null;
           }
+          // İki biçim de "yok" dediyse bu parça bu séance'ta yok: bir süre sorma
+          if (jsonNotApplicable && isNotApplicable(formErr)) markPartSkipped(idseanc, part, formErr.response.status);
           console.warn(`[fetch-fr] form-urlencoded POST also failed for e: ${eVal}`, formErr.message);
         }
       }
@@ -836,7 +873,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
 
     // Unconditionally check the resale lots API (lotbilletrevente) to merge them as well
     console.log("[fetch-fr] Checking resale lot API...");
-    if (!planInfraError) try {
+    if (!isPartSkipped(idseanc, "lot")) try {
       const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
       const resalePayload = {
         idseanc: Number(idseanc),
@@ -867,11 +904,18 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         });
       }
     } catch (lotErr) {
-      if (isFrInfraError(lotErr)) planInfraError = lotErr;
+      if (isFrInfraError(lotErr)) {
+        planInfraError = lotErr;
+        blockedParts.push("lot");
+      } else if (isNotApplicable(lotErr)) {
+        markPartSkipped(idseanc, "lot", lotErr.response.status);
+      }
       console.warn("[fetch-fr] Resale lot API failed:", lotErr.message);
     }
 
-    if (planInfraError) return infraFailure(planInfraError);
+    if (blockedParts.length > 0) {
+      console.log(`[fetch-fr] Séance ${idseanc}: engellenen parçalar ${blockedParts.join(", ")} — kalan parçalarla değerlendiriliyor`);
+    }
 
     // Filter duplicates: if the seat is present in both standard and resale lot APIs,
     // we keep the record that has the precise resale price (s.priceCents is not null) or standard one
@@ -915,10 +959,12 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     absoluteTotalPlaces += normalizedSeats.filter(s => !s.isGA).length;
 
     // Cache the result for subsequent queries in the same seance group
+    // Gruptaki diğer sorgular aynı (gerekirse eksik) veriyi ve eksik parça bilgisini paylaşır
     frCache.setSeatsMap(idseanc, {
       normalizedSeats,
       isResaleMap,
-      absoluteTotalPlaces
+      absoluteTotalPlaces,
+      blockedParts: [...blockedParts],
     });
   }
 
@@ -928,6 +974,20 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     if (activeSeance?.infoCategories?.length > 0) {
       hasInfoCategories = true;
     }
+  }
+
+  // Eksik parça varken "bilet yok" denmez: geçici engel olarak dön (runQuery önceki durumu korur)
+  const blockedFailure = () =>
+    infraFailure(
+      planInfraError || {
+        kind: "block",
+        message: `FR_BLOCK: Koltuk planının bazı parçaları engellendi (${blockedParts.join(", ")})`,
+        response: { status: 403 },
+      },
+    );
+
+  if (blockedParts.length > 0 && normalizedSeats.length === 0 && !hasInfoCategories) {
+    return blockedFailure();
   }
 
   if (!planFetchSucceeded && planFetchAttempted && normalizedSeats.length === 0 && !hasInfoCategories) {
@@ -1185,6 +1245,10 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     const latencyMs = Date.now() - start;
 
     if (cheapestAvailableBlocks.length > 0) {
+      // Bulunan bilet kesin veridir: bazı parçalar engellenmiş olsa da "bulundu" bildirilir
+      if (blockedParts.length > 0) {
+        console.log(`[fetch-fr] Bilet bulundu; engellenen parçalar (${blockedParts.join(", ")}) beklenmeden bildiriliyor`);
+      }
       const foundSection = cheapestAvailableBlocks.join(", ");
       return {
         success: true,
@@ -1196,7 +1260,13 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         placesCount: absoluteTotalPlaces,
         latencyMs,
       };
-    } else if (cheapestExceededBlocks.length > 0) {
+    }
+
+    // Bütçe içinde bilet yok. Engellenen parçada (bütçe içinde) bilet olabileceği için eksik veriyle
+    // "fiyat aşıldı" ya da "bilet yok" denmez.
+    if (blockedParts.length > 0) return blockedFailure();
+
+    if (cheapestExceededBlocks.length > 0) {
       const foundSection = cheapestExceededBlocks.join(", ");
       return {
         success: true,
