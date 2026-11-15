@@ -2,6 +2,7 @@ import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 import { getITShopCredentials } from "../utils/itShopCookieProvider.js";
+import { base32Decode } from "../fetchers/fetch-it.js";
 
 const TM_IT_COOKIE = process.env.TM_IT_COOKIE || "";
 
@@ -211,7 +212,22 @@ export async function fetchITManifestSections({ eventId, eventUrl }) {
     // Sort using semantic classification helper
     const sorted = sortManifestSections(uniqueSections);
 
-    return { success: true, sections: sorted };
+    // İlan fiyatlandırma sihirbazı için kategori bilgisi (fiyat bölgesi → zone'lar). Primary ekranı yalnızca
+    // code / name kullanır; kategori alınamazsa liste olduğu gibi döner.
+    const categories = await fetchITZoneCategories(eventId, channel, data).catch((err) => {
+      console.warn(`[fetchITManifestSections] Kategori bilgisi alınamadı: ${err.message}`);
+      return null;
+    });
+    if (!categories) return { success: true, sections: sorted };
+    return {
+      success: true,
+      sections: sorted.map((s) => {
+        const ga = categories.gaZones.get(s.code);
+        if (ga) return { ...s, category: ga, isCategory: true };
+        const category = categories.byZone.get(s.code);
+        return category ? { ...s, category } : s;
+      }),
+    };
   } catch (err) {
     if (err.response?.status === 404) {
       console.log(`[fetchITManifestSections] Received 404 from Ticketmaster IT API for event ${eventId}. Gracefully returning empty sections.`);
@@ -223,6 +239,46 @@ export async function fetchITManifestSections({ eventId, eventUrl }) {
       error: `${normalized.category}: ${normalized.message}`,
     };
   }
+}
+
+/**
+ * map yanıtından zone → fiyat bölgesi ("Primo Settore") ve ayakta alan zone'ları.
+ * Koltuklu bölümlerde zone, seat code'un çözülmüş halinden ("B5:16:8") gelir; bir zone birden fazla bölümde
+ * görünürse (ör. paket) map'teki ilk bölüm kullanılır. Ayakta alan zone'u, adı zone'la aynı olan ya da zone'daki
+ * tek GA bölümünün adıyla kategori olur (fetchIT'nin GA eşleşmesiyle aynı kural).
+ */
+async function fetchITZoneCategories(eventId, channel, statusData) {
+  const res = await axios.get(`https://www.ticketmaster.it/biglietti-web/event-schedules/${eventId}/map/it-IT/${channel}`, {
+    headers: headersIT,
+    timeout: 15000,
+  });
+  const mapData = res.data;
+  if (!mapData || !Array.isArray(mapData.sections)) return null;
+  const norm = (v) => String(v || "").trim().toUpperCase();
+
+  const byZone = new Map();
+  for (const sec of mapData.sections.filter((x) => !x.isGA)) {
+    for (const group of sec.saleGroups || []) {
+      for (const code of group.seatCodes || []) {
+        const zone = norm(base32Decode(code).split(":")[0]);
+        if (zone && !byZone.has(zone)) byZone.set(zone, sec.name);
+      }
+    }
+  }
+
+  const zoneNameById = new Map((statusData.zones || []).map((z) => [z.zoneId, z.zoneName]));
+  const gaByZone = new Map();
+  for (const ga of statusData.gaSections || []) {
+    const zone = zoneNameById.get(ga.externalId);
+    if (!zone) continue;
+    const name = mapData.sections.find((x) => x.sectionId === ga.sectionId)?.name || zone;
+    gaByZone.set(zone, [...(gaByZone.get(zone) || []), name]);
+  }
+  const gaZones = new Map();
+  for (const [zone, names] of gaByZone) {
+    gaZones.set(norm(zone), names.length === 1 ? names[0] : names.find((n) => norm(n) === norm(zone)) || zone);
+  }
+  return { byZone, gaZones };
 }
 
 /**

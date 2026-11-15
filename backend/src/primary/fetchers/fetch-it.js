@@ -26,7 +26,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Base32 Decoder
 const base32Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-function base32Decode(str) {
+export function base32Decode(str) {
   let bits = "";
   for (let i = 0; i < str.length; i++) {
     const char = str[i].toUpperCase();
@@ -77,6 +77,38 @@ function hasConsecutiveSeats(sortedSeats, n) {
     }
   }
   return false;
+}
+
+/**
+ * GA bölümlerinden alınabilir teklifler.
+ * @returns {Array<{section: string, quantity: number, price: number}>} price: bilet başı, cent (fee'li)
+ */
+function collectGaOffers({ mapData, statusData, pricingMap, section }) {
+  const zoneNameById = new Map((statusData.zones || []).map((z) => [z.zoneId, z.zoneName]));
+  const gaList = Array.isArray(statusData.gaSections) ? statusData.gaSections : [];
+  const perZone = new Map();
+  for (const ga of gaList) perZone.set(ga.externalId, (perZone.get(ga.externalId) || 0) + 1);
+  const norm = (v) => String(v || "").trim().toUpperCase();
+
+  const offers = [];
+  for (const ga of gaList) {
+    if (!(ga.quantity > 0)) continue;
+    const sec = (mapData.sections || []).find((x) => x.sectionId === ga.sectionId);
+    const zoneName = zoneNameById.get(ga.externalId) || null;
+    const label = sec?.name || zoneName || ga.sectionCode;
+    const names = [sec?.name, ga.sectionCode];
+    if (zoneName && (perZone.get(ga.externalId) === 1 || norm(sec?.name) === norm(zoneName))) names.push(zoneName);
+    if (section && !names.filter(Boolean).some((n) => matchesSection(n, section))) continue;
+
+    let price = null;
+    for (const pid of sec?.ticketTypeIds || []) {
+      const p = pricingMap.get(pid);
+      if (p && (price === null || p.price < price)) price = p.price;
+    }
+    if (price === null) continue;
+    offers.push({ section: norm(label), quantity: ga.quantity, price });
+  }
+  return offers;
 }
 
 export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventUrl }) {
@@ -213,7 +245,7 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
     }
 
     // C. placesCount is the total number of unique available seats across standard + resale
-    const placesCount = statusData.onSale.length + statusData.resale.length;
+    let placesCount = statusData.onSale.length + statusData.resale.length;
 
     // D. Decrypt and filter available seats
     let matchedSeats = [];
@@ -290,6 +322,13 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
       seat.cheapestPrice = seatCheapestPrice;
     }
     matchedSeats = matchedSeats.filter((seat) => seat.cheapestPrice !== null);
+
+    // GA (ayakta alan, paketler): koltuk kodu yok; müsaitlik status.gaSections[].quantity, fiyat bölümün
+    // ürünlerinden. Aynı zone'da birden fazla GA bölümü varsa (ör. Parterre + VIP paket) zone adı yalnızca
+    // adı zone'la aynı olan bölümü seçer; paketler kendi adlarıyla seçilir.
+    const gaOffers = collectGaOffers({ mapData, statusData, pricingMap, section });
+    // placesCount etkinlik toplamıdır (koltuklarda da section'a göre süzülmez)
+    placesCount += (statusData.gaSections || []).reduce((sum, g) => sum + (g.quantity > 0 ? g.quantity : 0), 0);
 
     // Filter matchedSeats to only keep seats that are part of a valid consecutive run in their row if minSeats > 1
     if (minSeats > 1) {
@@ -447,6 +486,28 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
       }
     }
 
+    // GA bölümleri: istenen adet bölümde kalan adetten fazla olamaz (yan yana kuralı yok)
+    const gaFit = gaOffers.filter((g) => g.quantity >= Math.max(1, minSeats));
+    const gaInBudget = gaFit.filter((g) => !maxPrice || g.price <= maxPrice);
+    if (gaInBudget.length > 0) {
+      const gaMin = Math.min(...gaInBudget.map((g) => g.price));
+      if (!isAvailable || foundPrice === null || gaMin < foundPrice) {
+        isAvailable = true;
+        priceExceeded = false;
+        foundPrice = gaMin;
+        foundSectionsSet.clear();
+      }
+      gaInBudget.filter((g) => g.price === foundPrice).forEach((g) => foundSectionsSet.add(g.section));
+    } else if (!isAvailable && gaFit.length > 0) {
+      const gaMin = Math.min(...gaFit.map((g) => g.price));
+      if (foundPrice === null || gaMin < foundPrice) {
+        foundPrice = gaMin;
+        foundSectionsSet.clear();
+      }
+      priceExceeded = true;
+      gaFit.filter((g) => g.price === foundPrice).forEach((g) => foundSectionsSet.add(g.section));
+    }
+
     let foundSection = null;
     if (foundSectionsSet.size > 0) {
       foundSection = Array.from(foundSectionsSet).join(", ");
@@ -459,6 +520,7 @@ export async function fetchIT({ eventId, section, minSeats = 1, maxPrice, eventU
       priceExceeded,
       foundSection,
       placesCount,
+      maxTickets: mapData.maxTickets || null, // Etkinlikte tek siparişte alınabilecek en fazla bilet
       eventName: priceRows[0]?.productDescription || "Ticketmaster IT Event",
       latencyMs,
     };

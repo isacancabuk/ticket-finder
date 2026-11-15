@@ -39,6 +39,11 @@
       "module": "src/primary/services/priceMapFetcher.js",
       "export": "getPriceMap",
       "positional": true
+    },
+    "tm-it": {
+      "module": "src/primary/fetchers/fetch-it.js",
+      "export": "fetchIT",
+      "minGapMs": 5000
     }
   },
   "inputs": [
@@ -343,6 +348,61 @@
           "env": "TM_ES_COOKIE"
         }
       ]
+    },
+    {
+      "id": "tm-it-hilary-all-2",
+      "target": "tm-it",
+      "args": {
+        "eventId": "segp4wi4du5m",
+        "section": null,
+        "minSeats": 2,
+        "maxPrice": null,
+        "eventUrl": "https://www.ticketmaster.it/biglietti/hilary-duff-the-lucky-me-tour-milano-10-05-2027/event/segp4wi4du5m"
+      }
+    },
+    {
+      "id": "tm-it-hilary-c14-4",
+      "target": "tm-it",
+      "args": {
+        "eventId": "segp4wi4du5m",
+        "section": "C14",
+        "minSeats": 4,
+        "maxPrice": null,
+        "eventUrl": "https://www.ticketmaster.it/biglietti/hilary-duff-the-lucky-me-tour-milano-10-05-2027/event/segp4wi4du5m"
+      }
+    },
+    {
+      "id": "tm-it-muse-resale-2",
+      "target": "tm-it",
+      "args": {
+        "eventId": "7dxucbjp51gm",
+        "section": null,
+        "minSeats": 2,
+        "maxPrice": null,
+        "eventUrl": "https://www.ticketmaster.it/biglietti/muse-the-wow-signal-europa-tour-milano-21-11-2026/event/7dxucbjp51gm"
+      }
+    },
+    {
+      "id": "tm-it-olivia-2",
+      "target": "tm-it",
+      "args": {
+        "eventId": "od0hp0cqsdd9",
+        "section": null,
+        "minSeats": 2,
+        "maxPrice": null,
+        "eventUrl": "https://www.ticketmaster.it/biglietti/olivia-rodrigo-the-unraveled-tour-milano-27-04-2027/event/od0hp0cqsdd9"
+      }
+    },
+    {
+      "id": "tm-it-mengoni-ga-2",
+      "target": "tm-it",
+      "args": {
+        "eventId": "omn3qj2eia7e",
+        "section": null,
+        "minSeats": 2,
+        "maxPrice": null,
+        "eventUrl": "https://www.ticketmaster.it/biglietti/marco-mengoni/event/omn3qj2eia7e"
+      }
     }
   ]
 }

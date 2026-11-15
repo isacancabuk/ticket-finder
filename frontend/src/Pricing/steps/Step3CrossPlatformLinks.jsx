@@ -4,7 +4,7 @@ import Input from "../../Shared/Input";
 import {
   PLATFORM_META,
   PLATFORM_ORDER,
-  AUTO_MATCH_MIN_SCORE,
+  pickAutoMatch,
   searchPlatform,
   initialPlatformState,
   platformSearchKey,
@@ -40,8 +40,7 @@ export default function Step3CrossPlatformLinks({ state, dispatch }) {
       dispatch({ type: "PLATFORM_UPDATE", key, platform, patch: { status: "loading", error: null } });
       searchPlatform(platform, { query, master: event })
         .then((candidates) => {
-          const best = candidates[0];
-          const auto = best && best.score >= AUTO_MATCH_MIN_SCORE ? best : null;
+          const auto = pickAutoMatch(platform, candidates);
           dispatch({
             type: "PLATFORM_UPDATE",
             key,
@@ -260,7 +259,9 @@ function PlatformCard({ platformKey, p, eventDate, onPatch, onRetry }) {
               </option>
               {p.candidates.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {formatDateTR(c.eventDate)} {c.time} · {c.name} · {c.city} (%{c.score})
+                  {formatDateTR(c.eventDate)} {c.time} · {c.name} · {c.city}
+                  {/* Aynı FR konserinin birden fazla linki: idmanif ile ayırt edilir */}
+                  {/idmanif\/(\d+)/.exec(c.url)?.[1] ? ` · idmanif ${/idmanif\/(\d+)/.exec(c.url)[1]}` : ""} (%{c.score})
                 </option>
               ))}
             </SelectField>

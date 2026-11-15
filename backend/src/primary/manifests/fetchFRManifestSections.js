@@ -7,6 +7,27 @@ import { frHttp, frEventPageUrl, isFrInfraError, isFrNonIsmError, frCategoryGrid
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
+// Koltuk planından blok → kategori kodu (séance başına; plan isteğiyle güncellenir)
+const blockCategoryBySeance = new Map();
+
+/**
+ * İlan fiyatlandırma sihirbazı için kategori bilgisi: "Kategori: …" satırları kategori (kendi kodlarıyla seçilebilir),
+ * bloklar koltuk planındaki kategorilerinin altında. Primary ekranı yalnızca code / name kullanır.
+ */
+function annotateCategories(sections, idseanc) {
+  const catName = new Map();
+  for (const s of sections) {
+    const m = /^(?:Paket )?Kategori: (.*?)(?: \([\d.,]+ €\))?$/.exec(s.name);
+    if (m) catName.set(String(s.code), m[1]);
+  }
+  const blockCats = blockCategoryBySeance.get(String(idseanc)) || new Map();
+  return sections.map((s) => {
+    if (catName.has(String(s.code)) && /Kategori: /.test(s.name)) return { ...s, category: catName.get(String(s.code)), isCategory: true };
+    const cat = blockCats.get(String(s.code));
+    return cat && catName.has(cat) ? { ...s, category: catName.get(cat) } : s;
+  });
+}
+
 /**
  * Normalizes the new /api/liste-seance response format to the legacy
  * grille-tarifaire format that downstream code expects.
@@ -196,7 +217,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
             const cats = Array.isArray(gridRes.data?.infoCategories) ? gridRes.data.infoCategories : [];
             return {
               success: true,
-              sections: cats
+              sections: annotateCategories(cats
                 .filter((c) => c && c.codCatPl)
                 .map((c) => {
                   const price = c.priceMin ?? c.priceOrdre;
@@ -204,7 +225,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
                     code: c.codCatPl,
                     name: `Kategori: ${c.llgCatPl || c.llcCatPl || c.codCatPl}${price != null ? ` (${price} €)` : ""}`,
                   };
-                }),
+                }), idseanc),
             };
           }
           console.warn("[fetchFRManifestSections] Price grid fetch failed:", priceErr.message);
@@ -223,7 +244,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
     }
 
     if (isPack) {
-      return { success: true, sections: sectionsList };
+      return { success: true, sections: annotateCategories(sectionsList, idseanc) };
     }
 
     // 3. Fetch Interactive Plan Blocks (for Tribunes)
@@ -269,6 +290,15 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
 
         if (seatsData && Array.isArray(seatsData)) {
           const standardBlocks = seatsData[2] || [];
+          // Koltuk: [.., kategori indeksi (2), .., blok indeksi (4), ..]
+          const planCats = seatsData[1] || [];
+          const blockCats = new Map();
+          for (const seat of seatsData[3] || []) {
+            const cat = planCats[parseInt(seat?.[2], 10)]?.[0];
+            const block = standardBlocks[parseInt(seat?.[4], 10)]?.[1];
+            if (cat && block && !blockCats.has(String(block))) blockCats.set(String(block), String(cat));
+          }
+          if (blockCats.size) blockCategoryBySeance.set(String(idseanc), blockCats);
           if (standardBlocks.length > 0) {
             blocks = standardBlocks;
           } else {
@@ -325,7 +355,7 @@ export async function fetchFRManifestSections({ eventId, seanceId = null, eventU
       return a.code.localeCompare(b.code);
     });
 
-    return { success: true, sections: sectionsList };
+    return { success: true, sections: annotateCategories(sectionsList, idseanc) };
   } catch (err) {
     if (isFrInfraError(err)) return { success: false, error: err.message };
     const normalized = normalizeError(err);

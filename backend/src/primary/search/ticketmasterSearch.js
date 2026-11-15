@@ -122,6 +122,9 @@ function normalizeTicketmasterEvent(ev, defaultCountry = "GB") {
  * Core Ticketmaster Search Implementation
  * ====================================================================== */
 
+// Artist events API sayfa sınırı (20 etkinlik / sayfa → en fazla 200 etkinlik)
+const ARTIST_MAX_PAGES = 10;
+
 /**
  * Searches Ticketmaster for artists, events, and tours.
  * 
@@ -170,22 +173,29 @@ export async function searchTicketmasterRaw(query, options = {}) {
         }
       }
 
-      // 2. Fetch full artist events across Europe if artist ID found
+      // 2. Fetch full artist events across Europe if artist ID found.
+      //    API sayfa başına 20 etkinlik veriyor ve önce bu domain'in ülkesini sıralıyor; diğer ülkelerin
+      //    tarihleri (ör. co.uk'ta Fransa) sonraki sayfalarda kalıyor. `total`'a kadar tüm sayfalar okunur.
       if (foundArtistId) {
         try {
           const artistApiUrl = `${baseUrl}/api/search/events/artist/${foundArtistId}`;
-          const artistRes = await fetch(artistApiUrl, {
-            headers: {
-              "User-Agent": USER_AGENT,
-              Accept: "application/json",
-            },
-          });
-          if (artistRes.ok) {
+          const collected = [];
+          for (let page = 1; page <= ARTIST_MAX_PAGES; page++) {
+            const artistRes = await fetch(page === 1 ? artistApiUrl : `${artistApiUrl}?page=${page}`, {
+              headers: {
+                "User-Agent": USER_AGENT,
+                Accept: "application/json",
+              },
+            });
+            if (!artistRes.ok) break;
             const artistJson = await artistRes.json();
-            if (Array.isArray(artistJson.events) && artistJson.events.length > 0) {
-              rawEvents = artistJson.events;
-              break; // Found events, no need to check other domain
-            }
+            const pageEvents = Array.isArray(artistJson.events) ? artistJson.events : [];
+            collected.push(...pageEvents);
+            if (pageEvents.length === 0 || !(collected.length < (artistJson.total || 0))) break;
+          }
+          if (collected.length > 0) {
+            rawEvents = collected;
+            break; // Found events, no need to check other domain
           }
         } catch (apiErr) {
           console.warn(`[ticketmasterSearch] Artist events API error on ${tld}:`, apiErr.message);

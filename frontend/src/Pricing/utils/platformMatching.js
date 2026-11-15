@@ -139,7 +139,7 @@ function nameTokens(name) {
 }
 
 // Bilet dışı ek ürünler (VIP paket, otopark vb.) — asıl etkinliğin önüne geçmesin
-const ADDON_RE = /\b(backstage|vip|package|packages|hospitality|parking|park(ing)? pass|lounge|upgrade|meet\s*&?\s*greet|soundcheck|experience)\b/i;
+const ADDON_RE = /\b(backstage|vip|package|packages|hospitality|parking|park(ing)? pass|lounge|upgrade|meet\s*&?\s*greet|soundcheck|experience|prestation)\b/i;
 
 function dayDiff(a, b) {
   const ta = Date.parse(`${a}T00:00:00Z`);
@@ -182,6 +182,37 @@ export function scoreCandidate(master, cand) {
 
 /** Otomatik eşleşme kabul eşiği */
 export const AUTO_MATCH_MIN_SCORE = 60;
+
+/**
+ * Otomatik seçilecek aday (yoksa null). Ticketmaster'da en yüksek puanı paylaşan birden fazla farklı link varsa
+ * (ör. aynı FR konserinin birden fazla idmanif'i) seçim kullanıcıya bırakılır.
+ */
+export function pickAutoMatch(platform, candidates) {
+  const [best, second] = candidates;
+  if (!best || best.score < AUTO_MATCH_MIN_SCORE) return null;
+  if (platform === "ticketmaster" && second && second.score === best.score && second.url !== best.url) return null;
+  return best;
+}
+
+/** Arama sonucunda etkinlik linki yerine gelen bekleme odası / kuyruk adresleri */
+const QUEUE_URL_RE = /(^https?:\/\/wait\.ticketmaster\.|queue-it\.net)/i;
+
+/** TM IT'de aynı etkinliğin kanal sonekli linki (…/event/<id>/mastercard-preferred) → etkinlik linki */
+function ticketmasterEventKey(url) {
+  return /^(.*\/event\/[A-Za-z0-9]+)(\/|$)/.exec(url)?.[1] || url;
+}
+
+/** Ticketmaster adayları: kuyruk adresleri çıkarılır, aynı etkinliğin kanal linkleri tek adaya iner (kısa link) */
+function cleanTicketmasterCandidates(candidates) {
+  const byKey = new Map();
+  for (const c of candidates) {
+    if (QUEUE_URL_RE.test(c.url)) continue;
+    const key = ticketmasterEventKey(c.url);
+    const prev = byKey.get(key);
+    if (!prev || c.url.length < prev.url.length) byKey.set(key, c);
+  }
+  return [...byKey.values()];
+}
 
 /** URL'yi platform için temizler (Ticombo'nun ?quantity=0 gibi ekleri) */
 export function cleanPlatformUrl(platform, url) {
@@ -233,7 +264,7 @@ export async function searchPlatform(platform, { query, master }) {
   }
   const data = await res.json();
 
-  return (data.events || [])
+  const candidates = (data.events || [])
     .map((ev) => ({
       id: String(ev.id ?? ev.eventUrl),
       name: ev.name || "",
@@ -248,8 +279,8 @@ export async function searchPlatform(platform, { query, master }) {
       mapUrl: ev.mapUrl || null, // TixStock SVG stadyum haritası (Adım 4 manifesti için)
       score: scoreCandidate(master, { name: ev.name, eventDate: (ev.eventDate || "").slice(0, 10), city: ev.city }),
     }))
-    .filter((c) => c.url && c.score > 0)
-    .sort((a, b) => b.score - a.score);
+    .filter((c) => c.url && c.score > 0);
+  return (platform === "ticketmaster" ? cleanTicketmasterCandidates(candidates) : candidates).sort((a, b) => b.score - a.score);
 }
 
 /** Platform state'inin başlangıç hali */

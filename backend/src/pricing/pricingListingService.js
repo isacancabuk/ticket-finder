@@ -143,7 +143,7 @@ export async function getListing(listingId) {
 
 /** Kart düzeyi alanlar (yetki kontrolü için) */
 export async function getListingOwner(listingId) {
-  return prisma.pricingListing.findFirst({ where: { listingId }, select: { listingId: true, brooker: true, status: true, eventDate: true } });
+  return prisma.pricingListing.findFirst({ where: { listingId }, select: { listingId: true, brooker: true, status: true, eventDate: true, primaryEventUrl: true } });
 }
 
 /** §5.4 — tek transaction içinde tüm kategori satırları aynı listingId ile yazılır */
@@ -246,6 +246,8 @@ export class ActionError extends Error {
   }
 }
 
+const FR_CHECK_NOW_MIN_GAP_MS = 10 * 60 * 1000;
+
 /** "Şimdi kontrol et": tüm sitelerin nextCheckAt = şimdi (§7 Karar 4) */
 export async function checkNow(listingId) {
   const owner = await getListingOwner(listingId);
@@ -253,7 +255,12 @@ export async function checkNow(listingId) {
   if (owner.status === STATUS.STOPPED || owner.status === STATUS.EXPIRED) {
     throw new ActionError("Durdurulmuş ya da tarihi geçmiş ilan kontrol edilemez");
   }
-  const { count } = await prisma.pricingSiteState.updateMany({ where: { listingId }, data: { nextCheckAt: new Date() } });
+  // FR'de blok riski yüzünden Primary en fazla 10 dk'da bir (primary-fr-it.md §6.6)
+  const now = new Date();
+  const frRecent = /ticketmaster\.fr\//i.test(owner.primaryEventUrl || "")
+    ? { OR: [{ site: { not: "ticketmaster" } }, { lastCheckedAt: null }, { lastCheckedAt: { lte: new Date(now - FR_CHECK_NOW_MIN_GAP_MS) } }] }
+    : {};
+  const { count } = await prisma.pricingSiteState.updateMany({ where: { listingId, ...frRecent }, data: { nextCheckAt: now } });
   return { listingId, sites: count };
 }
 

@@ -2,6 +2,7 @@ import prisma from "../../prisma.js";
 import { STATUS } from "../core/constants.js";
 import { localDateString } from "../core/schedule.js";
 import { runPricingQuery } from "../runPricingQuery.js";
+import { syncSiteStates } from "../siteStates.js";
 
 /* ======================================================================
  * Pricing işlerinin site / lane process'lerine bağlanması (backend-scheduler.md §6 Karar 2, §7, §11, §15, §16)
@@ -24,6 +25,8 @@ const LANE_DOMAINS = {
   "non-uk": ["pl", "be", "se", "ch"],
   uk: ["co\\.uk"],
   mx: ["com\\.mx"],
+  fr: ["fr"],
+  italy: ["it"],
 };
 
 export function isPricingEnabled() {
@@ -146,6 +149,24 @@ async function logHourlySummary(site, lane) {
  * Process başına bir kez çağrılır: açılışta ve saatte bir tarih geçme işaretleme + saatlik özet.
  * PRICING_ENABLED değilse hiçbir şey yapmaz.
  */
+/**
+ * Bu lane'in domain'inde Primary linki olup iş satırı olmayan listing'lere satır ekler. Destek sonradan
+ * gelen domain'lerde (FR / IT, 2026-11-14) mevcut listing'ler düzenlenmeden check almaya başlasın diye.
+ */
+async function addMissingPrimaryStates(lane) {
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT DISTINCT l."listingId" FROM "PricingListing" l
+      WHERE l.status NOT IN ('${STATUS.STOPPED}', '${STATUS.EXPIRED}') ${domainFilterSql(lane)}
+        AND NOT EXISTS (SELECT 1 FROM "PricingSiteState" s WHERE s."listingId" = l."listingId" AND s.site = 'ticketmaster')`
+  );
+  let added = 0;
+  for (const { listingId } of rows) {
+    const { created } = await syncSiteStates(listingId);
+    if (created.includes("ticketmaster")) added++;
+  }
+  return added;
+}
+
 export function startPricingHousekeeping(site, { lane } = {}) {
   if (!isPricingEnabled()) return;
   if (site === "ticketmaster" && !laneTakesPricing(lane)) return;
@@ -158,6 +179,11 @@ export function startPricingHousekeeping(site, { lane } = {}) {
       .catch((err) => console.error(`[pricing:${label}] Tarih geçme işaretleme hatası: ${err.message}`));
 
   expire();
+  if (site === "ticketmaster") {
+    addMissingPrimaryStates(lane)
+      .then((n) => n && console.log(`[pricing:${label}] ➕ ${n} listing için Primary iş satırı eklendi`))
+      .catch((err) => console.error(`[pricing:${label}] Primary iş satırı ekleme hatası: ${err.message}`));
+  }
   const timer = setInterval(() => {
     expire();
     logHourlySummary(site, lane).catch((err) => console.error(`[pricing:${label}] Saatlik özet hatası: ${err.message}`));

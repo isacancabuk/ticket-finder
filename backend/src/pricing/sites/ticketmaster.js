@@ -6,6 +6,8 @@ import { calculatePlacesCount } from "../../primary/services/evaluateAvailabilit
 import { getEventPriceData } from "../../primary/services/priceMapFetcher.js";
 import { fetchUK } from "../../primary/fetchers/fetch-uk.js";
 import { fetchMX } from "../../primary/fetchers/fetch-mx.js";
+import { fetchFR } from "../../primary/fetchers/fetch-fr.js";
+import { fetchIT } from "../../primary/fetchers/fetch-it.js";
 import { convert } from "../../shared/fxService.js";
 import { QUANTITIES } from "../core/constants.js";
 import { normalizeLabel } from "../core/matching.js";
@@ -21,7 +23,11 @@ import { emptyBuckets, isTracked, sleep, REQUEST_GAP_MS } from "./common.js";
  *   2'li / 4'lü: seated'da aynı satırda yan yana koltuk; ayakta alanda `placeCount`; resale'de `quantities`.
  *   Sayı: yan yana 2 (4) koltuk alınabilen koltuk sayısı; etkinlik toplamı salondaki boş koltuk sayısı.
  * UK / MX: mevcut fetcher'lar (`qty` / `minSeats` = 2 / 4), fetcher'ın yapabildiği kadar.
- * FR / IT: desteklenmez.
+ * FR: `fetchFR` (FR Harvester proxy'si üzerinden; séance = `primarySeanceId`). Fiyatı grid'de olmayan koltuklar
+ *   (ör. engelli kontenjanı) fiyat üretmez. Koltuk planı 30 sn cache'lendiği için bir check ~3–6 istek.
+ * IT: `fetchIT` (yalnızca www.ticketmaster.it; ayakta alan dahil). Etkinliğin tek sipariş sınırı (`maxTickets`)
+ *   adetten küçükse o adet fiyat almaz. Shop IT desteklenmez.
+ * Ayrıntı: docs/listing-pricing/primary-fr-it.md
  * ====================================================================== */
 
 const SITE = "ticketmaster";
@@ -152,21 +158,60 @@ async function fetchUkMx(domain, eventId, rows, result) {
   }
 }
 
+/** FR / IT fetcher'larına verilecek section filtresi: seçilen kodlar, yoksa kategori kodu / adı */
+function rowSectionFilter(row) {
+  const { level, codes } = rowTarget(row);
+  if (codes.size) return [...codes].join(",");
+  return level || normalizeLabel(row.category).toUpperCase();
+}
+
+async function fetchFrIt(domain, eventId, listing, rows, result) {
+  for (const row of rows) {
+    if (!isTracked(row, SITE)) continue;
+    const section = rowSectionFilter(row);
+    for (const q of QUANTITIES) {
+      result.requestCount++;
+      const r =
+        domain === "FR"
+          ? await fetchFR({
+              eventId,
+              seanceId: listing.primarySeanceId || null,
+              section,
+              minSeats: q,
+              maxPrice: null,
+              eventUrl: listing.primaryEventUrl,
+              dbEventName: listing.eventFullName,
+            })
+          : await fetchIT({ eventId, section, minSeats: q, maxPrice: null, eventUrl: listing.primaryEventUrl });
+      if (!r.success) throw new Error(r.errorMessage || `Ticketmaster ${domain} hata`);
+      if (result.eventTotalListings == null) result.eventTotalListings = r.placesCount ?? null;
+      if (r.maxTickets && q > r.maxTickets) continue;
+      if (r.isAvailable && r.foundPrice != null) {
+        result.rows[row.id][q].section.push({ price: r.foundPrice * q, label: r.foundSection || null });
+      }
+    }
+  }
+}
+
 export async function fetchListingPrices({ listing, rows }) {
   const { domain, eventId } = parseTicketmasterUrl(listing.primaryEventUrl);
   const result = { requestCount: 0, eventTotalListings: null, rows: emptyBuckets(rows) };
 
   if (EU_MAP_DOMAINS.includes(domain)) await fetchEu(domain, eventId, rows, result);
   else if (domain === "UK" || domain === "MX") await fetchUkMx(domain, eventId, rows, result);
+  else if (isSupportedPrimaryUrl(listing.primaryEventUrl)) await fetchFrIt(domain, eventId, listing, rows, result);
   else throw new Error(`Ticketmaster ${domain} listing pricing'de desteklenmiyor (§14)`);
 
   return result;
 }
 
-/** Desteklenen domain'ler (FR / IT hariç, §14 Karar 2) */
+/** Desteklenen domain'ler (§14 Karar 2; FR ve IT 2026-11-14, primary-fr-it.md). IT'de yalnızca www, Shop IT değil. */
 export function isSupportedPrimaryUrl(url) {
   try {
-    const { domain } = parseTicketmasterUrl(url);
+    const { domain, site, eventId } = parseTicketmasterUrl(url);
+    if (site !== "TICKETMASTER") return false;
+    if (domain === "FR") return true;
+    if (domain === "IT") return new URL(url).hostname.replace(/^www\./, "") === "ticketmaster.it" && !/^\d+$/.test(eventId);
     return EU_MAP_DOMAINS.includes(domain) || domain === "UK" || domain === "MX";
   } catch {
     return false;
