@@ -4,6 +4,7 @@ import { useAuth } from "../AuthContext";
 import PricingHeader from "./PricingHeader";
 import ListingWizardModal from "./ListingWizardModal";
 import ListingCard from "./card/ListingCard";
+import ListingQueryModal from "./modal/ListingQueryModal";
 import styles from "./PricingPage.module.css";
 
 /** Karttaki "İlan Fiyatı Düzenle" sihirbazı bu adımda açar (5: Fiyatlar) */
@@ -13,13 +14,14 @@ const PRICE_STEP = 5;
 const REFRESH_MS = 30 * 1000;
 
 export default function PricingPage() {
-  const { token, user } = useAuth();
+  const { token, user, isAdmin } = useAuth();
   const [busyId, setBusyId] = useState(null);
   // null = kapalı; { mode: "create" | "edit", listingId?, step? } = açık
   const [wizard, setWizard] = useState(null);
   const [listings, setListings] = useState(null); // null = yükleniyor
   const [loadError, setLoadError] = useState(null);
   const [toast, setToast] = useState(null);
+  const [openListingId, setOpenListingId] = useState(null); // query modal'ı açık olan kart
 
   const openCreate = useCallback(() => setWizard({ mode: "create" }), []);
   const openEdit = useCallback(() => setWizard({ mode: "edit" }), []);
@@ -127,6 +129,8 @@ export default function PricingPage() {
     [fetchListings]
   );
 
+  const openListing = listings?.find((l) => l.listingId === openListingId) || null;
+
   return (
     <div className="w-full flex flex-col items-center pt-0 pb-0 px-3 md:py-6 md:px-8">
       <PricingHeader onCreate={openCreate} onEdit={openEdit} />
@@ -162,6 +166,7 @@ export default function PricingPage() {
               listing={l}
               canModify={canModify(l)}
               busy={busyId === l.listingId}
+              onOpen={setOpenListingId}
               onEditPrices={openEditPrices}
               onCheckNow={checkNow}
               onToggleNotify={toggleNotify}
@@ -169,6 +174,22 @@ export default function PricingPage() {
             />
           ))}
         </div>
+      )}
+
+      {openListingId && (
+        <ListingQueryModal
+          key={openListingId}
+          listingId={openListingId}
+          initialListing={openListing}
+          canModify={Boolean(openListing && canModify(openListing))}
+          isAdmin={isAdmin}
+          onClose={() => setOpenListingId(null)}
+          onEditPrices={(id) => {
+            setOpenListingId(null);
+            openEditPrices(id);
+          }}
+          onChanged={() => fetchListings()}
+        />
       )}
 
       {wizard && (

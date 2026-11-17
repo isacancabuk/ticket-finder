@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "/node_modules/flag-icons/css/flag-icons.min.css";
 import { PLATFORM_META } from "../utils/platformMatching";
+import { STATUS, SITE_COLUMNS, FLAG_CODE_MAP, CONDITION_GLYPH, formatDate, displayStatus } from "./listingMeta";
 import styles from "./ListingCard.module.css";
 
 /* ======================================================================
@@ -14,47 +15,12 @@ import styles from "./ListingCard.module.css";
  *   category.sites[site] = { state: "none" | "searching" | "error" | "price", dual, quad }   (EUR cent)
  * ====================================================================== */
 
-const STATUS = {
-  PRICE_UP: { label: "FİYAT ARTTIR", tone: "priceUp" },
-  LOW_STOCK: { label: "AZ BİLET VAR", tone: "lowStock" },
-  OPPORTUNITY: { label: "FIRSAT VAR", tone: "opportunity" },
-  STOCKABLE: { label: "STOK YAPILABİLİR", tone: "stockable" },
-  PRICE_DOWN: { label: "FİYAT AZALT", tone: "priceDown" },
-  NORMAL: { label: "NORMAL", tone: "normal" },
-  STOPPED: { label: "DURDURULDU", tone: "stopped" },
-  EXPIRED: { label: "TARİH GEÇTİ", tone: "expired" },
-};
-
-/** Sütunlar: kart her zaman tüm siteleri gösterir; ilanda olmayan site "—" olur */
-const SITE_COLUMNS = [
-  { key: "ticketmaster", label: "Primary", urlField: "primaryEventUrl" },
-  { key: "viagogo", label: "Viagogo", urlField: "viagogoEventUrl" },
-  { key: "stubhub", label: "StubHub", urlField: "stubhubEventUrl" },
-  { key: "gigsberg", label: "Gigsberg", urlField: "gigsbergEventUrl" },
-  { key: "vivid", label: "Vivid", urlField: "vividEventUrl" },
-  { key: "ticombo", label: "Ticombo", urlField: "ticomboEventUrl" },
-  { key: "tixstock", label: "TixStock", urlField: "tixstockEventUrl" },
-];
-
 /** Kartta bildirimi ayrı ayrı açılıp kapatılabilen koşullar (§13 Karar 2) */
 const ALERT_CONDITIONS = ["PRICE_UP", "LOW_STOCK", "OPPORTUNITY", "STOCKABLE", "PRICE_DOWN"];
 
-/** Her koşulun hücredeki işareti (§9 Karar 5) */
-const CONDITION_GLYPH = { PRICE_UP: "▲", PRICE_DOWN: "▼", LOW_STOCK: "!", OPPORTUNITY: "★", STOCKABLE: "◆" };
-
-const FLAG_CODE_MAP = { uk: "gb" };
 
 /** EUR cent → tam euro (tasarımdaki gibi ayraçsız: 2350) */
 const formatPrice = (cents) => (cents == null ? null : String(Math.round(cents / 100)));
-
-const formatDate = (iso) => (iso ? iso.split("-").reverse().join(".") : "");
-
-/** Etkinlik tarihi geçtiyse kayıtlı durumdan bağımsız olarak "Tarih Geçti" */
-function displayStatus(listing) {
-  const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, yerel saat
-  if (listing.eventDate && listing.eventDate < today) return "EXPIRED";
-  return STATUS[listing.status] ? listing.status : "NORMAL";
-}
 
 /** Hücre metinleri (§12 Karar 2): "—", "Aranıyor", "Hata" ya da fiyat; fiyat yoksa o satırda "Aranıyor" */
 function cellLines(cell) {
@@ -79,13 +45,14 @@ function marksFor(category, column, sourceSite, quantity) {
   });
 }
 
-export default function ListingCard({ listing, canModify = false, onEditPrices, onCheckNow, onToggleNotify, onToggleCondition, busy = false }) {
+export default function ListingCard({ listing, canModify = false, onOpen, onEditPrices, onCheckNow, onToggleNotify, onToggleCondition, busy = false }) {
   const status = displayStatus(listing);
   const { label, tone } = STATUS[status];
   const labelTail = label.split(" ").pop(); // İkon son kelimeyle aynı satırda, hemen sağında
   const labelHead = label.slice(0, label.length - labelTail.length).trim();
   const decision = status === listing.status ? listing.decision : null;
-  const badges = (listing.badges || []).filter((b) => STATUS[b] && b !== status);
+  // Durdurulmuş / tarihi geçmiş ilanda eski koşullar rozet olarak gösterilmez (modal ile aynı)
+  const badges = status === "STOPPED" || status === "EXPIRED" ? [] : (listing.badges || []).filter((b) => STATUS[b] && b !== status);
   const inactive = status === "STOPPED" || status === "EXPIRED";
   const marks = (category, column) =>
     inactive ? {} : { 2: marksFor(category, column, listing.sourceSite, 2), 4: marksFor(category, column, listing.sourceSite, 4) };
@@ -94,7 +61,12 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
 
   return (
-    <article className={styles.card} data-tone={tone}>
+    <article
+      className={`${styles.card} ${onOpen ? styles.clickable : ""}`}
+      data-tone={tone}
+      // Kart tıklanınca query modal'ı açılır; butonlar ve linkler kendi işini yapar
+      onClick={(e) => onOpen && !e.target.closest("button, a, input, label") && onOpen(listing.listingId)}
+    >
       {/* ── Not ── */}
       <div className={styles.noteRow}>
         <p className={styles.note}>
@@ -123,6 +95,9 @@ export default function ListingCard({ listing, canModify = false, onEditPrices, 
             <div className={styles.badges}>
               {badges.map((b) => (
                 <span key={b} className={styles.badge} data-tone={STATUS[b].tone}>
+                  <span className={styles.badgeGlyph} aria-hidden="true">
+                    {CONDITION_GLYPH[b]}
+                  </span>
                   {STATUS[b].label}
                 </span>
               ))}

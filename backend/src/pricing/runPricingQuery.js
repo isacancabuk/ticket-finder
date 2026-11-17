@@ -95,6 +95,8 @@ export async function runPricingQuery(listingId, site, { log = console.log, noti
           listingCountDual: s.countDual ?? 0,
           listingCountQuad: s.countQuad ?? 0,
           eventTotalListings: raw.eventTotalListings ?? null,
+          listingPriceDual: row.listingPriceDual ?? null,
+          listingPriceQuad: row.listingPriceQuad ?? null,
         };
       }),
     }),

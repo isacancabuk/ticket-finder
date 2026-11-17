@@ -1,0 +1,621 @@
+/* İlan kartı query modal'ı — Primary / Secondary modallarından daha geniş; renkler ortak tema değişkenlerinden */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal {
+  --tone-rgb: 22, 163, 74;
+  --line: rgba(0, 0, 0, 0.08);
+  --panel: rgba(0, 0, 0, 0.025);
+
+  width: 1440px;
+  max-width: 100%;
+  height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--border-modal);
+  background: var(--bg-modal);
+  color: var(--text-primary);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+}
+
+:global(:root[data-theme="dark"]) .modal {
+  --line: rgba(255, 255, 255, 0.08);
+  --panel: rgba(255, 255, 255, 0.03);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+/* Durum renkleri (kart ile aynı) */
+[data-tone="priceUp"] { --tone-rgb: 220, 38, 38; }
+[data-tone="lowStock"] { --tone-rgb: 234, 88, 12; }
+[data-tone="opportunity"] { --tone-rgb: 37, 99, 235; }
+[data-tone="stockable"] { --tone-rgb: 13, 148, 136; }
+[data-tone="priceDown"] { --tone-rgb: 147, 51, 234; }
+[data-tone="normal"] { --tone-rgb: 22, 163, 74; }
+[data-tone="stopped"],
+[data-tone="expired"] { --tone-rgb: 136, 136, 136; }
+
+.placeholder {
+  margin: auto;
+  padding: 32px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ── Üst şerit ── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 20px 16px 24px;
+  border-bottom: 1px solid var(--line);
+  border-top: 4px solid rgb(var(--tone-rgb));
+}
+
+.headMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.statusPill,
+.badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--tone-rgb), 0.45);
+  background: rgba(var(--tone-rgb), 0.12);
+  color: rgb(var(--tone-rgb));
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  padding: 2px 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.meta b {
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+:global(:root[data-theme="dark"]) .meta b {
+  color: #a78bfa;
+}
+
+.metaFlag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Butonlar: her aksiyonun kendi rengi (kart ile aynı aile: kontrol mavi, düzenle mor), hover'da dolgu koyulaşır */
+.btn {
+  --b-rgb: 113, 113, 122;
+  --b-text: var(--text-primary);
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--b-rgb), 0.35);
+  background: rgba(var(--b-rgb), 0.1);
+  color: var(--b-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(var(--b-rgb), 0.2);
+  border-color: rgba(var(--b-rgb), 0.6);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid rgba(var(--b-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btnCheck { --b-rgb: 37, 99, 235; --b-text: #1d4ed8; }
+.btnEdit { --b-rgb: 124, 58, 237; --b-text: #6d28d9; }
+.btnStop { --b-rgb: 217, 119, 6; --b-text: #b45309; }
+.btnResume { --b-rgb: 22, 163, 74; --b-text: #15803d; }
+.btnDelete { --b-rgb: 220, 38, 38; --b-text: #dc2626; background: transparent; }
+
+:global(:root[data-theme="dark"]) .btnCheck { --b-text: #93c5fd; }
+:global(:root[data-theme="dark"]) .btnEdit { --b-text: #c4b5fd; }
+:global(:root[data-theme="dark"]) .btnStop { --b-text: #fbbf24; }
+:global(:root[data-theme="dark"]) .btnResume { --b-text: #4ade80; }
+:global(:root[data-theme="dark"]) .btnDelete { --b-text: #f87171; }
+
+.btnDelete:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.btnDanger {
+  --b-rgb: 220, 38, 38;
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.btnDanger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.close:hover {
+  background: var(--bg-tab-container);
+  color: var(--text-primary);
+}
+
+.message {
+  padding: 8px 24px;
+  font-size: 13px;
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+.messageError {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+}
+
+/* ── Gövde ── */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+
+.bodyFull {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.siteList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.siteItem {
+  --state: 136, 136, 136;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+}
+
+.siteItem[data-tone="ok"] { --state: 22, 163, 74; }
+.siteItem[data-tone="error"] { --state: 220, 38, 38; border-color: rgba(220, 38, 38, 0.35); }
+.siteItem[data-tone="waiting"] { --state: 99, 102, 241; }
+.siteItem[data-tone="none"] { opacity: 0.6; }
+
+.siteHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.siteLogo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.siteLogo[src*="TicketMaster"] {
+  width: 30px;
+  border-radius: 0;
+}
+
+:global(:root[data-theme="dark"]) .siteLogo[src*="TicketMaster"] {
+  filter: brightness(0) invert(1);
+}
+
+.siteName {
+  font-weight: 700;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+a.siteName:hover {
+  text-decoration: underline;
+}
+
+.sourceTag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(124, 58, 237, 0.12);
+  color: #7c3aed;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.siteState {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--state));
+  white-space: nowrap;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--state));
+}
+
+.siteTimes {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  padding-left: 24px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Site kartlarıyla aynı iç boşluk ve çerçeve */
+.factsCard {
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+}
+
+.historyBtn {
+  --b-rgb: 217, 119, 6;
+  --b-text: #b45309;
+  width: 100%;
+  margin-top: auto;
+}
+
+:global(:root[data-theme="dark"]) .historyBtn {
+  --b-rgb: 249, 115, 22;
+  --b-text: #fb923c;
+}
+
+.historyBtn[aria-pressed="true"] {
+  background: rgba(var(--b-rgb), 0.2);
+}
+
+.mobileDetails summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 4px 0 10px;
+}
+
+.mobileDetails[open] > .facts {
+  margin-top: 8px;
+}
+
+.main {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 24px;
+}
+
+/* ── Grafikler ── */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: var(--text-primary);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: rgba(217, 119, 6, 0.6);
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+:global(:root[data-theme="dark"]) .chip[aria-pressed="true"] {
+  border-color: rgba(249, 115, 22, 0.6);
+  background: rgba(249, 115, 22, 0.14);
+  color: #fb923c;
+}
+
+/* ── Kontrol geçmişi ── */
+.checksTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.checksNote {
+  margin: -6px 0 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-modal);
+  border-bottom: 1px solid var(--line);
+}
+
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.checkResult {
+  font-weight: 700;
+  color: #16a34a;
+}
+
+[data-ok="false"] .checkResult {
+  color: #dc2626;
+}
+
+.table tr[data-ok="false"] {
+  background: rgba(220, 38, 38, 0.05);
+}
+
+.checkError {
+  max-width: 420px;
+  white-space: normal !important;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.checkCards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkCard {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+  font-size: 13px;
+}
+
+.checkCard .checkResult {
+  float: right;
+}
+
+.checkSub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ── Mobil: tam ekran, tek sütun ── */
+@media (max-width: 768px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    padding: 14px 14px 12px;
+  }
+
+  .headMain {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .title {
+    font-size: 19px;
+  }
+
+  .actions {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .close {
+    order: 2;
+  }
+
+  .body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .sidebar {
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+
+  .main {
+    overflow: visible;
+    padding: 14px;
+  }
+
+}

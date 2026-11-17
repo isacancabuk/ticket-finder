@@ -58,6 +58,12 @@ export function requirePricingUser(req, res, next) {
   next();
 }
 
+/** Durdur / devam ettir / sil yalnızca admin (query-modal.md §8) */
+export function requirePricingAdmin(req, res, next) {
+  if (req.pricingUser?.role !== "admin") return res.status(403).json({ error: "Bu işlemi yalnızca admin yapabilir" });
+  next();
+}
+
 /** Admin her ilanı, broker yalnızca kendi ilanını değiştirebilir */
 export function canModifyListing(user, listing) {
   return user?.role === "admin" || (user?.role === "broker" && listing?.brooker === user.name);

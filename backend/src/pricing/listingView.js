@@ -3,6 +3,7 @@ import { ALL_SITES, QUANTITIES, STATUS, statusRank, sourceSiteFor } from "./core
 import { cellState } from "./core/cells.js";
 import { suggestedPrice, opportunitySitesOf } from "./core/decision.js";
 import { perTicket } from "./core/priceCalc.js";
+import { daysToEvent, checkIntervalMs } from "./core/schedule.js";
 import { siteApplies } from "./sites/index.js";
 import { isTracked } from "./sites/common.js";
 import { latestSnapshots, decisionPrices } from "./snapshots.js";
@@ -114,6 +115,9 @@ function buildCard(card, rows, states, snaps, detail) {
     }
     card.statusChangedAt = first.statusChangedAt;
     card.lastDecisionAt = first.lastDecisionAt;
+    // Modal'ın sol paneli: etkinliğe kalan gün ve şu anki kontrol aralığı (§7)
+    card.daysToEvent = daysToEvent(first.eventDate);
+    card.checkIntervalMs = checkIntervalMs(first.eventDate);
   }
   return card;
 }

@@ -23,6 +23,10 @@
   color: var(--text-primary);
 }
 
+.clickable {
+  cursor: pointer;
+}
+
 /* Status renkleri (backend-scheduler.md §9 Karar 1): kırmızı, turuncu, mavi, turkuaz, mor, yeşil, gri */
 .card[data-tone="priceUp"] {
   --tone: #dc2626;
@@ -216,6 +220,9 @@
 
 .badge {
   --badge-rgb: 99, 102, 241;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid rgba(var(--badge-rgb), 0.45);
@@ -722,6 +729,17 @@
 
 :global(:root[data-theme="dark"]) .valueError {
   color: #f87171;
+}
+
+/* Koyu temada "Aranıyor" / "Hata" rengi, koşul işaretli değerin rengini ezmesin (★ Aranıyor mavi kalsın) */
+:global(:root[data-theme="dark"]) .valueMarked {
+  color: rgb(var(--badge-rgb));
+}
+
+/* Rozetteki işaret (hücredekiyle aynı: ▲ ▼ ! ★ ◆) */
+.badgeGlyph {
+  font-size: 10px;
+  line-height: 1;
 }
 
 /* ── Kararı tetikleyen kategori satırı, adet ve site (§10 Karar 7) ── */

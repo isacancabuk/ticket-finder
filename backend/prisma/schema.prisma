@@ -380,6 +380,8 @@ model PricingPriceSnapshot {
   listingCountDual   Int            @default(0) // Primary'de koltuk sayısı
   listingCountQuad   Int            @default(0)
   eventTotalListings Int?
+  listingPriceDual   Int?           // O anki ilan fiyatımız (EUR cent, bilet başı); grafiklerde fiyat geçmişi (query-modal.md §8)
+  listingPriceQuad   Int?
 
   @@index([pricingListingId, site, checkedAt(sort: Desc)])
   @@index([listingId, checkedAt])

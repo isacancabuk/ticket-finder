@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import prisma from "../prisma.js";
-import { STATUS, STATUS_ORDER, ALERT_CONDITIONS } from "./core/constants.js";
+import { STATUS, STATUS_ORDER, ALERT_CONDITIONS, sourceSiteFor } from "./core/constants.js";
+import { perTicket } from "./core/priceCalc.js";
 import { enrichCards } from "./listingView.js";
 import { syncSiteStates } from "./siteStates.js";
 import { recomputeListingDecision } from "./recomputeListingDecision.js";
@@ -235,6 +236,84 @@ export async function deleteListing(listingId) {
     prisma.pricingListing.deleteMany({ where: { listingId } }),
   ]);
   return count;
+}
+
+/**
+ * Modal'daki kontrol geçmişi (query-modal.md §4): check kayıtları en yeni önce. Kayıtlar 30 gün tutulur.
+ * `gapMs`: aynı sitenin bir önceki check'inden geçen süre (kontrol sıklığını görmek için).
+ * @returns {Promise<Array|null>} listing yoksa null
+ */
+export async function listChecks(listingId, { site = null, limit = 1000 } = {}) {
+  if (!(await getListingOwner(listingId))) return null;
+  const rows = await prisma.pricingCheckResult.findMany({
+    where: { listingId, ...(site ? { site } : {}) },
+    orderBy: { checkedAt: "desc" },
+    take: limit,
+  });
+  const nextOlder = new Map();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    const prev = nextOlder.get(r.site);
+    r.gapMs = prev ? r.checkedAt - prev : null;
+    nextOlder.set(r.site, r.checkedAt);
+  }
+  return rows.map(({ id, site: s, checkedAt, success, errorMessage, errorCategory, latencyMs, requestCount, gapMs }) => ({
+    id, site: s, checkedAt, success, errorMessage, errorCategory, latencyMs, requestCount, gapMs,
+  }));
+}
+
+/**
+ * Modal grafikleri (query-modal.md §7): listing'in tüm fiyat kayıtları, category row × site serileri halinde.
+ * Fiyatlar bilet başı (each, cent); kayıtta grup toplamı olduğu için adede bölünür. İlan fiyatı kayıtta each.
+ * Nokta: [zaman (ms), fiyat 2'li, fiyat 4'lü, ilan sayısı 2'li, ilan sayısı 4'lü, etkinlik toplamı, ilan fiyatı 2'li, ilan fiyatı 4'lü]
+ * `failures`: son 30 günün hatalı check'leri [site, zaman (ms)] (grafikte işaret için).
+ * @returns {Promise<object|null>} listing yoksa null
+ */
+export async function getHistory(listingId) {
+  const rows = await prisma.pricingListing.findMany({
+    where: { listingId },
+    orderBy: [{ createdAt: "asc" }, { category: "asc" }],
+    select: { id: true, category: true, eventType: true, eventDate: true, listingPriceDual: true, listingPriceQuad: true, createdAt: true },
+  });
+  if (!rows.length) return null;
+
+  const [snaps, failed] = await Promise.all([
+    prisma.pricingPriceSnapshot.findMany({
+      where: { listingId },
+      orderBy: { checkedAt: "asc" },
+      select: {
+        pricingListingId: true, site: true, checkedAt: true, priceDual: true, priceQuad: true,
+        listingCountDual: true, listingCountQuad: true, eventTotalListings: true, listingPriceDual: true, listingPriceQuad: true,
+      },
+    }),
+    prisma.pricingCheckResult.findMany({ where: { listingId, success: false }, orderBy: { checkedAt: "asc" }, select: { site: true, checkedAt: true } }),
+  ]);
+
+  const series = Object.fromEntries(rows.map((r) => [r.id, {}]));
+  for (const s of snaps) {
+    const bySite = series[s.pricingListingId];
+    if (!bySite) continue;
+    (bySite[s.site] ||= []).push([
+      s.checkedAt.getTime(),
+      perTicket(s.priceDual, 2),
+      perTicket(s.priceQuad, 4),
+      s.listingCountDual,
+      s.listingCountQuad,
+      s.eventTotalListings,
+      s.listingPriceDual,
+      s.listingPriceQuad,
+    ]);
+  }
+
+  return {
+    listingId,
+    eventDate: rows[0].eventDate,
+    sourceSite: sourceSiteFor(rows[0].eventType),
+    startedAt: rows.reduce((min, r) => (r.createdAt < min ? r.createdAt : min), rows[0].createdAt).getTime(),
+    rows: rows.map((r) => ({ id: r.id, category: r.category, listingPriceDual: r.listingPriceDual, listingPriceQuad: r.listingPriceQuad })),
+    series,
+    failures: failed.map((f) => [f.site, f.checkedAt.getTime()]),
+  };
 }
 
 /* ── Aksiyonlar (§12 Karar 4) ─────────────────────────────────────────── */

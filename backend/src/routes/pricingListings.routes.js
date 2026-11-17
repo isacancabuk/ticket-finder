@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requirePricingUser, canModifyListing } from "../middleware/pricingAuth.js";
+import { requirePricingUser, requirePricingAdmin, canModifyListing } from "../middleware/pricingAuth.js";
 import {
   listListings,
   getListing,
@@ -11,6 +11,8 @@ import {
   stopListing,
   resumeListing,
   setTelegramNotify,
+  listChecks,
+  getHistory,
 } from "../pricing/pricingListingService.js";
 
 /* ======================================================================
@@ -64,6 +66,28 @@ router.get("/:listingId", async (req, res) => {
   }
 });
 
+// GET /api/pricing-listings/:listingId/checks?site=  → modal'daki kontrol geçmişi (son 30 gün, en yeni önce)
+router.get("/:listingId/checks", async (req, res) => {
+  try {
+    const checks = await listChecks(req.params.listingId, { site: req.query.site || null });
+    if (!checks) return res.status(404).json({ error: "İlan bulunamadı" });
+    res.json({ checks });
+  } catch (err) {
+    handleError(res, err, "checks");
+  }
+});
+
+// GET /api/pricing-listings/:listingId/history  → modal grafikleri (category row × site serileri, bilet başı)
+router.get("/:listingId/history", async (req, res) => {
+  try {
+    const history = await getHistory(req.params.listingId);
+    if (!history) return res.status(404).json({ error: "İlan bulunamadı" });
+    res.json(history);
+  } catch (err) {
+    handleError(res, err, "history");
+  }
+});
+
 // POST /api/pricing-listings  → { success, listingId, count }; broker kendi adına oluşturur
 router.post("/", async (req, res) => {
   try {
@@ -92,7 +116,7 @@ router.patch("/:listingId", requireOwner, async (req, res) => {
 });
 
 // DELETE /api/pricing-listings/:listingId  → { success }
-router.delete("/:listingId", requireOwner, async (req, res) => {
+router.delete("/:listingId", requirePricingAdmin, requireOwner, async (req, res) => {
   try {
     const count = await deleteListing(req.params.listingId);
     if (!count) return res.status(404).json({ error: "İlan bulunamadı" });
@@ -116,8 +140,8 @@ function action(fn, tag) {
 }
 
 router.post("/:listingId/check-now", requireOwner, action(checkNow, "check-now"));
-router.patch("/:listingId/stop", requireOwner, action(stopListing, "stop"));
-router.patch("/:listingId/resume", requireOwner, action(resumeListing, "resume"));
+router.patch("/:listingId/stop", requirePricingAdmin, requireOwner, action(stopListing, "stop"));
+router.patch("/:listingId/resume", requirePricingAdmin, requireOwner, action(resumeListing, "resume"));
 router.patch("/:listingId/notify", requireOwner, action(setTelegramNotify, "notify"));
 
 export default router;
