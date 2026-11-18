@@ -1,4 +1,4 @@
-import { PLATFORM_META, PLATFORM_ORDER, isValidPlatformUrl, cleanPlatformUrl, platformSearchKey } from "./platformMatching";
+import { PLATFORM_META, isValidPlatformUrl, cleanPlatformUrl, platformSearchKey, platformOrder, sourceOf } from "./platformMatching";
 import { coreBlock, flattenTree, matchCategoryOnTarget } from "./sectionMatching";
 
 /* ======================================================================
@@ -14,11 +14,9 @@ import { coreBlock, flattenTree, matchCategoryOnTarget } from "./sectionMatching
  * Target = { originalCategory, sections: [code], overlap, method, touched }
  * ====================================================================== */
 
-export const SOURCE_PLATFORM = { CONCERT: "viagogo", FOOTBALL: "stubhub" };
-
 /** Kaynak hariç, Adım 3'te dahil edilmiş ve URL'si geçerli hedef platformlar (doğrulama sırasıyla) */
 export function targetPlatforms(state) {
-  return PLATFORM_ORDER[state.eventType].filter((p) => {
+  return platformOrder(state).filter((p) => {
     const st = state.platforms[p];
     return st?.enabled && isValidPlatformUrl(p, st.url);
   });
@@ -26,9 +24,14 @@ export function targetPlatforms(state) {
 
 /** Platform → manifest isteği parametreleri */
 export function manifestParams(state, platform) {
-  const source = SOURCE_PLATFORM[state.eventType];
+  const source = sourceOf(state);
   if (platform === source) {
-    return { eventUrl: state.event[PLATFORM_META[source].urlField] };
+    // Kaynağın linki, FR seansı ve TixStock haritası Adım 2'den
+    return {
+      eventUrl: cleanPlatformUrl(source, state.event[PLATFORM_META[source].urlField]),
+      seanceId: source === "ticketmaster" ? state.event.primarySeanceId || null : null,
+      mapUrl: source === "tixstock" ? state.event.tixstockMapUrl || null : null,
+    };
   }
   const st = state.platforms[platform];
   return {
@@ -108,7 +111,7 @@ export function isStep4Complete(state) {
 /** §2.4.3 / §4 — kategori başına bir satır; Adım 5'e aktarılır */
 export function buildStep4Output(state) {
   const s4 = state.step4;
-  const source = SOURCE_PLATFORM[state.eventType];
+  const source = sourceOf(state);
   const targets = targetPlatforms(state);
   const fieldPrefix = (p) => (p === "ticketmaster" ? "ticketmaster" : p);
 

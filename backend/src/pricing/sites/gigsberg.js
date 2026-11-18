@@ -5,10 +5,11 @@ import { classifyMarketListing } from "../core/matching.js";
 import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents, sleep, REQUEST_GAP_MS } from "./common.js";
 
 /* ======================================================================
- * Gigsberg — her zaman target (§6.1)
+ * Gigsberg — target; "Diğer" etkinlikte source olabilir (§6.1, source-site.md §5)
  *
  * 2'li ve 4'lü için `number_of_tickets` ile tüm sayfalar (500'lük); etkinlik toplamı adet filtresiz istekteki
- * market listing sayısı (§3.9). Fiyat `proceeds` (bilet başı, fee'siz).
+ * market listing sayısı (§3.9). Fiyat (bilet başı): target `proceeds` (fee'siz), source `price` (alıcının ödediği,
+ * fee'li; yoksa proceeds + fee'ler).
  * Section'lılar block numarasıyla (category adı ne olursa olsun), category-only'ler tüm sitelerin orijinal
  * category adlarıyla eşleşir (§4 Karar 7).
  * ====================================================================== */
@@ -17,7 +18,15 @@ const SITE = "gigsberg";
 const MAX_PAGES = 10;
 const ALIAS_SITES = ALL_SITES.filter((s) => s !== SITE);
 
-export async function fetchListingPrices({ listing, rows }) {
+/** Source: alıcı fiyatı (fee'li); target: proceeds (fee'siz) */
+export function gigsbergPerTicket(item, role) {
+  if (role !== "source") return item.proceeds;
+  if (item.price > 0) return item.price;
+  const fees = (item.buyer_fee || 0) + (item.seller_fee || 0) + (item.handling_fee || 0);
+  return item.proceeds != null ? item.proceeds + fees : null;
+}
+
+export async function fetchListingPrices({ listing, rows, role }) {
   const eventId = Number(listing.gigsbergEventId || extractEventId(listing.gigsbergEventUrl));
   if (!eventId) throw new Error("Gigsberg event id bulunamadı");
   const result = { requestCount: 0, eventTotalListings: null, rows: emptyBuckets(rows) };
@@ -36,7 +45,7 @@ export async function fetchListingPrices({ listing, rows }) {
 
   for (const q of QUANTITIES) {
     for (const item of await request(q)) {
-      let price = perTicketToGroupCents(item.proceeds, q);
+      let price = perTicketToGroupCents(gigsbergPerTicket(item, role), q);
       if (price == null) continue;
       if (item.currency_code && item.currency_code !== "EUR") price = await convert(price, item.currency_code, "EUR");
 

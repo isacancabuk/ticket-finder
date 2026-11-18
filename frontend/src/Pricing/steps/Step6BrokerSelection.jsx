@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useAuth } from "../../AuthContext";
-import { BROKERS, pricedCategories, parseEuroToCents } from "../utils/listingPayload";
-import { PLATFORM_META } from "../utils/platformMatching";
-import { SOURCE_PLATFORM, targetPlatforms } from "../utils/step4";
+import { BROKERS, pricedCategories, parseEuroToCents, rangeFor } from "../utils/listingPayload";
+import { PLATFORM_META, sourceOf } from "../utils/platformMatching";
+import { targetPlatforms } from "../utils/step4";
 import stepStyles from "./Steps.module.css";
 import styles from "./Step56.module.css";
 
@@ -78,7 +78,12 @@ const formatDate = (iso) => {
 
 function ListingSummary({ state, rows }) {
   const { event, eventType, step5 } = state;
-  const platforms = [SOURCE_PLATFORM[eventType], ...targetPlatforms(state)];
+  const source = sourceOf(state);
+  const platforms = [source, ...targetPlatforms(state)];
+  const rangeText = (id, field) => {
+    const r = rangeFor(step5, id, field);
+    return `%${r.low} – %${r.high}`;
+  };
   const meta = [formatDate(event?.eventDate), event?.eventLocation].filter(Boolean);
 
   return (
@@ -86,7 +91,8 @@ function ListingSummary({ state, rows }) {
       <header className={styles.summaryHead}>
         <div className={styles.summaryHeadText}>
           <span className={styles.summaryEyebrow}>
-            İlan Özeti · {eventType === "FOOTBALL" ? "Futbol" : "Konser"}
+            İlan Özeti · {eventType === "FOOTBALL" ? "Futbol" : eventType === "OTHER" ? "Diğer" : "Konser"} · Kaynak:{" "}
+            {PLATFORM_META[source].label}
           </span>
           <span className={styles.summaryTitle}>{event?.eventFullName}</span>
           {meta.length > 0 && <span className={styles.summaryMeta}>{meta.join(" · ")}</span>}
@@ -113,8 +119,14 @@ function ListingSummary({ state, rows }) {
           return (
             <div key={r.id} className={styles.summaryRow}>
               <span className={styles.summaryCat}>{r.category}</span>
-              <span className={`${styles.summaryPrice} ${styles.dualCol}`}>{formatEur(parseEuroToCents(p.dual))}</span>
-              <span className={`${styles.summaryPrice} ${styles.quadCol}`}>{formatEur(parseEuroToCents(p.quad))}</span>
+              <span className={`${styles.summaryPrice} ${styles.dualCol}`}>
+                {formatEur(parseEuroToCents(p.dual))}
+                <small className={styles.summaryRange}>{rangeText(r.id, "dual")}</small>
+              </span>
+              <span className={`${styles.summaryPrice} ${styles.quadCol}`}>
+                {formatEur(parseEuroToCents(p.quad))}
+                <small className={styles.summaryRange}>{rangeText(r.id, "quad")}</small>
+              </span>
             </div>
           );
         })}

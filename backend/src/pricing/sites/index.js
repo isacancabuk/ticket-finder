@@ -23,10 +23,10 @@ export const SITE_URL_FIELD = {
   tixstock: "tixstockEventUrl",
 };
 
-/** Listing bu site için pricing işi alır mı (link var; Primary'de yalnızca konser ve desteklenen domain) */
+/** Listing bu site için pricing işi alır mı (link var; Primary'de futbol hariç ve desteklenen domain) */
 export function siteApplies(listing, site) {
   const url = listing[SITE_URL_FIELD[site]];
   if (!url) return false;
-  if (site === "ticketmaster") return listing.eventType === "CONCERT" && ticketmaster.isSupportedPrimaryUrl(url);
+  if (site === "ticketmaster") return listing.eventType !== "FOOTBALL" && ticketmaster.isSupportedPrimaryUrl(url);
   return true;
 }

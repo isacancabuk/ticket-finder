@@ -77,8 +77,35 @@ export function parseFootballEvent({ name, league, eventDate }) {
   return { eventName, eventFootballLeague, eventFootballSeason, eventFullName };
 }
 
+/**
+ * Kaynak sitenin link / id alanları (source-site.md §5): kaynak hangi siteyse onun alanları dolar.
+ * Ticketmaster'da FR seansı aramadan gelirse alınır; TixStock'ta stadyum haritası (Adım 4 manifesti).
+ */
+function sourceFields(source, ev) {
+  const url = ev.eventUrl || null;
+  const id = ev.id != null ? String(ev.id) : null;
+  switch (source) {
+    case "ticketmaster":
+      return { primaryEventUrl: url, primarySeanceId: ev.seanceId || null };
+    case "viagogo":
+      return { viagogoEventUrl: url, viagogoEventId: id };
+    case "stubhub":
+      return { stubhubEventUrl: url, stubhubEventId: id };
+    case "gigsberg":
+      return { gigsbergEventUrl: url, gigsbergEventId: /show-(\d+)/i.exec(url || "")?.[1] || id };
+    case "vivid":
+      return { vividEventUrl: url };
+    case "ticombo":
+      return { ticomboEventUrl: url ? url.split("?")[0] : null };
+    case "tixstock":
+      return { tixstockEventUrl: url, tixstockEventId: /\/events\/([0-9a-z]{10,})/i.exec(url || "")?.[1] || id, tixstockMapUrl: ev.mapUrl || null };
+    default:
+      return {};
+  }
+}
+
 /** Arama sonucunu (normalize edilmiş backend event) wizard master etkinliğine çevirir */
-export function buildMasterEvent(eventType, ev) {
+export function buildMasterEvent(eventType, ev, source = eventType === "FOOTBALL" ? "stubhub" : "viagogo") {
   const city = normalizeCity(ev.city);
   const base = {
     eventDate: ev.eventDate || "",
@@ -90,26 +117,22 @@ export function buildMasterEvent(eventType, ev) {
       time: ev.time || "",
       countryFlag: ev.countryFlag || "",
       country: ev.country || "",
+      sourceId: ev.id != null ? String(ev.id) : null,
     },
   };
 
   if (eventType === "FOOTBALL") {
     const parsed = parseFootballEvent({ name: ev.name, league: ev.league, eventDate: ev.eventDate });
-    return {
-      ...base,
-      ...parsed,
-      stubhubEventUrl: ev.eventUrl || null,
-      stubhubEventId: ev.id != null ? String(ev.id) : null,
-    };
+    return { ...base, ...parsed, ...sourceFields(source, ev) };
   }
 
+  // Konser ve "Diğer": ad olduğu gibi (+ şehir); futbol ad ayrıştırması yok
   return {
     ...base,
     eventName: ev.name || "",
     eventFullName: buildConcertFullName(ev.name, city),
     eventFootballLeague: null,
     eventFootballSeason: null,
-    viagogoEventUrl: ev.eventUrl || null,
-    viagogoEventId: ev.id != null ? String(ev.id) : null,
+    ...sourceFields(source, ev),
   };
 }

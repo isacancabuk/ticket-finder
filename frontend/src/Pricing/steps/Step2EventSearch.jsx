@@ -1,20 +1,44 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { apiFetch } from "../../api";
 import Input from "../../Shared/Input";
 import DateRangePickerPopover from "../../Secondary/DateRangePickerPopover";
 import AnchoredPopover from "../components/AnchoredPopover";
 import SingleDatePopover from "../components/SingleDatePopover";
-import { SEARCH_PROVIDER } from "../useWizardState";
 import { buildMasterEvent } from "../utils/eventNaming";
-import ViagogoLogo from "../../assets/ViaGogo.png";
-import StubHubLogo from "../../assets/StubHub.png";
+import {
+  PLATFORM_META,
+  TM_DOMAIN_BY_COUNTRY,
+  sourceOf,
+  extractPlatformId,
+  isFrenchTicketmaster,
+  pickSeance,
+  seanceDate,
+} from "../utils/platformMatching";
 import secStyles from "../../Secondary/SecondaryHeader.module.css";
 import styles from "./Steps.module.css";
 
-const PROVIDER_META = {
-  viagogo: { logo: ViagogoLogo, label: "Viagogo", placeholder: "Sanatçı / etkinlik adı (örn. Muse)" },
-  stubhub: { logo: StubHubLogo, label: "StubHub", placeholder: "Takım adı (örn. Bayern)" },
-};
+/** Adım 2 arama kaynağı = kaynak site (source-site.md §5) */
+function providerMeta(source, eventType) {
+  const meta = PLATFORM_META[source];
+  const placeholder =
+    eventType === "FOOTBALL" ? "Takım adı (örn. Bayern)" : eventType === "CONCERT" ? "Sanatçı / etkinlik adı (örn. Muse)" : "Etkinlik / sanatçı / takım adı";
+  return { logo: meta.logo, label: meta.label, placeholder };
+}
+
+/** Ticketmaster aramasında ülke domaini (ör. FR → ticketmaster.fr) */
+const TM_DOMAINS = [...new Map(Object.entries(TM_DOMAIN_BY_COUNTRY).map(([cc, d]) => [d, cc])).entries()].map(([domain, cc]) => ({ domain, cc }));
+
+const MONTHS_EN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Ticketmaster sonuçlarında tarih rozeti alanları yok → etkinlik tarihinden */
+function withDateBadge(ev) {
+  if (ev.month && ev.day) return ev;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ev.eventDate || "");
+  if (!m) return ev;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return { ...ev, month: MONTHS_EN[d.getUTCMonth()], day: String(d.getUTCDate()), dayOfWeek: ev.dayOfWeek || DAYS_EN[d.getUTCDay()] };
+}
 
 function formatShortTR(dateStr) {
   const d = new Date(dateStr + "T00:00:00");
@@ -32,9 +56,11 @@ const CalendarIcon = ({ size = 16 }) => (
 
 export default function Step2EventSearch({ state, dispatch }) {
   const { eventType, search, event } = state;
-  const provider = SEARCH_PROVIDER[eventType];
-  const meta = PROVIDER_META[provider];
+  const provider = sourceOf(state);
+  const meta = providerMeta(provider, eventType);
   const isFootball = eventType === "FOOTBALL";
+  const isTm = provider === "ticketmaster";
+  const tmDomain = search.tmDomain || "co.uk";
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -49,7 +75,7 @@ export default function Step2EventSearch({ state, dispatch }) {
 
   /* ── Arama (Secondary sayfasıyla aynı /secondary/search sözleşmesi) ── */
   const runSearch = useCallback(
-    async ({ query, page = 1, dateFrom, dateTo }) => {
+    async ({ query, page = 1, dateFrom, dateTo, domain }) => {
       const q = (query || "").trim();
       if (!q) return;
 
@@ -58,9 +84,15 @@ export default function Step2EventSearch({ state, dispatch }) {
       setError(null);
       if (event) dispatch({ type: "CLEAR_EVENT" });
 
-      let url = `/secondary/search?query=${encodeURIComponent(q)}&page=${page}&site=${provider}`;
-      if (dateFrom && dateTo) {
-        url += `&dateFrom=${encodeURIComponent(`${dateFrom}T00:00:00.000Z`)}&dateTo=${encodeURIComponent(`${dateTo}T23:59:59.999Z`)}`;
+      let url;
+      if (isTm) {
+        url = `/queries/search-events?query=${encodeURIComponent(q)}&page=${page}&domain=${encodeURIComponent(domain || tmDomain)}`;
+        if (dateFrom && dateTo) url += `&dateFrom=${dateFrom}&dateTo=${dateTo}`;
+      } else {
+        url = `/secondary/search?query=${encodeURIComponent(q)}&page=${page}&site=${provider}`;
+        if (dateFrom && dateTo) {
+          url += `&dateFrom=${encodeURIComponent(`${dateFrom}T00:00:00.000Z`)}&dateTo=${encodeURIComponent(`${dateTo}T23:59:59.999Z`)}`;
+        }
       }
 
       try {
@@ -69,7 +101,7 @@ export default function Step2EventSearch({ state, dispatch }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         updateSearch({
-          results: data.events || [],
+          results: (data.events || []).map(withDateBadge),
           // StubHub IE başlığı bulunan performer'dır; Viagogo ise ilk etkinliğin adını döner
           title: provider === "stubhub" && data.title ? data.title : `“${q}” için sonuçlar`,
           total: data.total || 0,
@@ -85,7 +117,7 @@ export default function Step2EventSearch({ state, dispatch }) {
         if (seq === requestSeq.current) setLoading(false);
       }
     },
-    [provider, event, dispatch, updateSearch]
+    [provider, isTm, tmDomain, event, dispatch, updateSearch]
   );
 
   const handleSearch = () =>
@@ -112,7 +144,12 @@ export default function Step2EventSearch({ state, dispatch }) {
     runSearch({ query: search.query, page, dateFrom: search.dateFrom, dateTo: search.dateTo });
   };
 
-  const handleSelect = (ev) => dispatch({ type: "SELECT_EVENT", event: buildMasterEvent(eventType, ev) });
+  const handleSelect = (ev) => dispatch({ type: "SELECT_EVENT", event: buildMasterEvent(eventType, ev, provider) });
+
+  const handleDomainChange = (domain) => {
+    updateSearch({ tmDomain: domain });
+    if (search.hasSearched) runSearch({ query: search.query, dateFrom: search.dateFrom, dateTo: search.dateTo, domain });
+  };
 
   const dateLabel =
     search.dateFrom && search.dateTo
@@ -130,6 +167,22 @@ export default function Step2EventSearch({ state, dispatch }) {
           <img src={meta.logo} alt="" className={styles.sourceBoxLogo} />
           {meta.label}
         </span>
+
+        {isTm && (
+          <select
+            className={styles.domainSelect}
+            value={tmDomain}
+            onChange={(e) => handleDomainChange(e.target.value)}
+            title="Ticketmaster ülke sitesi"
+            aria-label="Ticketmaster ülke sitesi"
+          >
+            {TM_DOMAINS.map(({ domain, cc }) => (
+              <option key={domain} value={domain}>
+                {cc} · ticketmaster.{domain}
+              </option>
+            ))}
+          </select>
+        )}
 
         <div className={`${styles.searchInput} ${styles.accentInput}`}>
           <Input
@@ -185,6 +238,7 @@ export default function Step2EventSearch({ state, dispatch }) {
       {event ? (
         <ConfirmCard
           event={event}
+          source={provider}
           isFootball={isFootball}
           sourceLabel={meta.label}
           sourceLogo={meta.logo}
@@ -300,12 +354,13 @@ function Results({ search, loading, error, onSelect, onPageChange }) {
 /* ======================================================================
  * Önizleme / Düzenleme / Onay kartı (§2.2 "Önizleme, Düzenleme ve Onay")
  * ====================================================================== */
-function ConfirmCard({ event, isFootball, sourceLabel, sourceLogo, onChange, onClear }) {
+function ConfirmCard({ event, source, isFootball, sourceLabel, sourceLogo, onChange, onClear }) {
   const [datePickerRect, setDatePickerRect] = useState(null);
 
-  const sourceUrl = isFootball ? event.stubhubEventUrl : event.viagogoEventUrl;
-  const sourceId = isFootball ? event.stubhubEventId : event.viagogoEventId;
+  const { urlField, idField } = PLATFORM_META[source];
+  const sourceUrl = event[urlField];
   const { display } = event;
+  const sourceId = (idField && event[idField]) || extractPlatformId(source, sourceUrl) || display.sourceId;
 
   const facts = [
     ["Etkinlik Adı", event.eventName],
@@ -390,6 +445,74 @@ function ConfirmCard({ event, isFootball, sourceLabel, sourceLogo, onChange, onC
           </div>
         ))}
       </dl>
+
+      {source === "ticketmaster" && isFrenchTicketmaster(sourceUrl) && (
+        <SourceSeancePicker url={sourceUrl} eventDate={event.eventDate} value={event.primarySeanceId} onChange={(primarySeanceId) => onChange({ primarySeanceId })} />
+      )}
     </div>
+  );
+}
+
+/**
+ * Kaynak Ticketmaster FR ise seans (Adım 3'teki seans seçimiyle aynı kural): URL'deki seans, tek seans
+ * ya da tarihi tutan tek seans otomatik; aksi halde kullanıcı seçer.
+ */
+function SourceSeancePicker({ url, eventDate, value, onChange }) {
+  const [state, setState] = useState({ status: "loading", seances: [], error: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    const urlSeance = /\/idseance\/(\d+)/.exec(url)?.[1] || null;
+    apiFetch(`/queries/seances?url=${encodeURIComponent(url)}`)
+      .then(async (res) => {
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+        return body.seances || [];
+      })
+      .then((seances) => {
+        if (cancelled) return;
+        setState({ status: "ready", seances, error: null });
+        if (!value) {
+          const inList = urlSeance && seances.some((s) => String(s.idseanc) === urlSeance);
+          const picked = inList ? urlSeance : pickSeance(seances, eventDate) || (seances.length ? null : urlSeance);
+          if (picked) onChange(picked);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setState({ status: "error", seances: [], error: err.message });
+        if (!value && urlSeance) onChange(urlSeance);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca link değişince
+  }, [url]);
+
+  if (state.status === "loading") return <div className={styles.seanceBox}>🇫🇷 Seanslar yükleniyor…</div>;
+  if (state.status === "error") {
+    return (
+      <div className={`${styles.seanceBox} ${styles.seanceBoxError}`}>
+        Seanslar alınamadı: {state.error}. {value ? `URL'deki seans kullanılacak (idseance ${value}).` : "Seans ID'si içeren bir link seçin."}
+      </div>
+    );
+  }
+  if (!state.seances.length) return <div className={styles.seanceBox}>Bu etkinlik için seans bilgisi dönmedi.</div>;
+  return (
+    <label className={styles.seanceBox}>
+      <span className={styles.seanceTitle}>🇫🇷 Ticketmaster Fransa seansı</span>
+      <select className={styles.seanceSelect} value={value || ""} onChange={(e) => onChange(e.target.value)}>
+        <option value="" disabled>
+          Seans seçin…
+        </option>
+        {state.seances.map((s) => (
+          <option key={s.idseanc} value={String(s.idseanc)}>
+            {s.dateSeance} {s.llgseanc ? `· ${s.llgseanc}` : ""}
+            {seanceDate(s) === eventDate ? " · önerilen" : ""}
+          </option>
+        ))}
+      </select>
+      {!value && <span className={styles.seanceWarn}>Devam etmek için bir seans seçin.</span>}
+    </label>
   );
 }

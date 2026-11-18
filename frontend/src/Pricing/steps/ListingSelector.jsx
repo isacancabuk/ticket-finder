@@ -112,7 +112,7 @@ export default function ListingSelector({ dispatch }) {
                   </span>
                 </span>
                 <span className={styles.badges}>
-                  <span className={styles.typeBadge}>{l.eventType === "FOOTBALL" ? "Futbol" : "Konser"}</span>
+                  <span className={styles.typeBadge}>{l.eventType === "FOOTBALL" ? "Futbol" : l.eventType === "OTHER" ? "Diğer" : "Konser"}</span>
                   <span className={styles.broker}>{l.brooker}</span>
                 </span>
                 <span className={styles.chevron} aria-hidden="true">

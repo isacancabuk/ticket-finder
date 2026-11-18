@@ -1,5 +1,5 @@
 import prisma from "../prisma.js";
-import { STATUS, sourceSiteFor } from "./core/constants.js";
+import { STATUS, listingSourceSite } from "./core/constants.js";
 import { isEventExpired, nextCheckAfterSuccess, nextCheckAfterError } from "./core/schedule.js";
 import { SITE_ADAPTERS } from "./sites/index.js";
 import { summarizeRows, isTracked } from "./sites/common.js";
@@ -46,7 +46,7 @@ export async function runPricingQuery(listingId, site, { log = console.log, noti
   const adapter = SITE_ADAPTERS[site];
   if (!adapter) return { success: false, skipped: `bilinmeyen site: ${site}` };
 
-  const role = site === sourceSiteFor(listing.eventType) ? "source" : "target";
+  const role = site === listingSourceSite(listing) ? "source" : "target";
   const trackedRows = rows.filter((r) => isTracked(r, site));
   const state = await prisma.pricingSiteState.findUnique({ where: { listingId_site: { listingId, site } } });
   const started = Date.now();
@@ -97,6 +97,10 @@ export async function runPricingQuery(listingId, site, { log = console.log, noti
           eventTotalListings: raw.eventTotalListings ?? null,
           listingPriceDual: row.listingPriceDual ?? null,
           listingPriceQuad: row.listingPriceQuad ?? null,
+          referenceLowDual: row.referenceLowDual ?? null,
+          referenceHighDual: row.referenceHighDual ?? null,
+          referenceLowQuad: row.referenceLowQuad ?? null,
+          referenceHighQuad: row.referenceHighQuad ?? null,
         };
       }),
     }),

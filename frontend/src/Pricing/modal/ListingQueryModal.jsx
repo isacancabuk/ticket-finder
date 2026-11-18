@@ -154,7 +154,7 @@ export default function ListingQueryModal({ listingId, initialListing, canModify
       {canModify && !expired && (
         <button type="button" className={`${styles.btn} ${styles.btnEdit}`} onClick={() => onEditPrices(listingId)}>
           <Icon name="edit" />
-          İlan fiyatı düzenle
+          İlan fiyatı / referans aralığı düzenle
         </button>
       )}
       {isAdmin && !expired && (
@@ -260,7 +260,7 @@ function Header({ listing, status, onClose, actions }) {
 }
 
 function Sidebar({ listing, isMobile, view, onToggleView }) {
-  const source = sourceSiteFor(listing.eventType);
+  const source = listing.sourceSite || sourceSiteFor(listing.eventType);
   const sites = SITE_COLUMNS.filter((s) => listing.eventType !== "FOOTBALL" || s.key !== "ticketmaster");
   const content = (
     <>

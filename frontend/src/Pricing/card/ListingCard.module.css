@@ -7,6 +7,8 @@
   --own-col-bg: rgba(255, 255, 255, 0.3);
   --own-col-edge: rgba(124, 58, 237, 0.1);
   --stripe-bg: rgba(255, 255, 255, 0.2);
+  --source-col-bg: rgba(139, 92, 246, 0.09);
+  --source-col-edge: rgba(124, 58, 237, 0.28);
   --bar-bg: rgba(255, 255, 255, 0.22);
   --notify-panel-bg: #ffffff;
 
@@ -91,6 +93,8 @@
   --own-col-bg: rgba(255, 255, 255, 0.06);
   --own-col-edge: rgba(167, 139, 250, 0.25);
   --stripe-bg: rgba(255, 255, 255, 0.035);
+  --source-col-bg: rgba(167, 139, 250, 0.1);
+  --source-col-edge: rgba(167, 139, 250, 0.4);
   --bar-bg: rgba(0, 0, 0, 0.12);
   --notify-panel-bg: #27272a;
 }
@@ -646,6 +650,48 @@
   border-radius: 0 0 8px 8px;
 }
 
+/* Referans aralığı sütunu (source-site.md §6): İlan Fiyatı'nın yanında, ilana ait ayar */
+.refCol {
+  background: var(--own-col-bg);
+  box-shadow: inset -1px 0 0 var(--own-col-edge);
+}
+
+.table thead .refCol {
+  border-radius: 8px 8px 0 0;
+}
+
+.table tbody tr:last-child .refCol {
+  border-radius: 0 0 8px 8px;
+}
+
+.refCol .siteHead {
+  color: var(--text-primary);
+  white-space: normal;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.refBadge {
+  background: #64748b;
+  font-size: 10px;
+}
+
+.rangeValue {
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rangeCustom {
+  font-weight: 800;
+  color: #7c3aed;
+}
+
+:global(:root[data-theme="dark"]) .rangeCustom {
+  color: #a78bfa;
+}
+
+
 /* Siteler arası dikey ayraç */
 .siteCol {
   border-left: 1px solid var(--line);
@@ -654,6 +700,28 @@
 /* İki sitede bir, İlan Fiyatı sütunundan hafif zemin: siteler birbirinden ayrılsın */
 .stripeCol {
   background: var(--stripe-bg);
+}
+
+/* Kaynak site sütunu: hafif mor zemin, başlıkta mor alt çizgi (decision bu sitenin ortalamasına göre) */
+.sourceCol {
+  background: var(--source-col-bg);
+}
+
+.table thead .sourceCol {
+  border-radius: 8px 8px 0 0;
+  box-shadow: inset 0 -2px 0 var(--source-col-edge);
+}
+
+.table tbody tr:last-child .sourceCol {
+  border-radius: 0 0 8px 8px;
+}
+
+.sourceCol .siteHead {
+  color: #6d28d9;
+}
+
+:global(:root[data-theme="dark"]) .sourceCol .siteHead {
+  color: #c4b5fd;
 }
 
 .table tbody tr {
@@ -749,6 +817,10 @@
 
 .focusRow > .ownCol {
   box-shadow: inset 0 9999px 0 rgba(var(--tone-rgb), 0.14), inset 1px 0 0 var(--own-col-edge), inset -1px 0 0 var(--own-col-edge);
+}
+
+.focusRow > .refCol {
+  box-shadow: inset 0 9999px 0 rgba(var(--tone-rgb), 0.14), inset -1px 0 0 var(--own-col-edge);
 }
 
 .table tbody tr.focusRow {

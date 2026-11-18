@@ -2,7 +2,8 @@
  * Modal grafiklerinin veri hazırlığı (query-modal.md §5, §7)
  *
  * history: GET /pricing-listings/:id/history
- *   series[rowId][site] = [[t, fiyat2, fiyat4, ilan2, ilan4, etkinlikToplamı, ilanFiyatı2, ilanFiyatı4], …]  (cent, each)
+ *   series[rowId][site] = [[t, fiyat2, fiyat4, ilan2, ilan4, etkinlikToplamı, ilanFiyatı2, ilanFiyatı4,
+ *                          refAlt2, refÜst2, refAlt4, refÜst4], …]  (cent, each; referans aralığı yüzde, null = eski kayıt)
  * ====================================================================== */
 
 export const SITE_COLORS = {
@@ -15,8 +16,29 @@ export const SITE_COLORS = {
   ticketmaster: "#0284c7",
 };
 
-const IDX = { 2: { price: 1, count: 3, listing: 6 }, 4: { price: 2, count: 4, listing: 7 } };
+const IDX = {
+  2: { price: 1, count: 3, listing: 6, refLow: 8, refHigh: 9 },
+  4: { price: 2, count: 4, listing: 7, refLow: 10, refHigh: 11 },
+};
 export const qtyIdx = (q) => IDX[q];
+
+/** Referans aralığı varsayılanı (source-site.md §6); aralık kaydı olmayan eski kayıtlarda geçerli olan */
+export const DEFAULT_RANGE = { low: 75, high: 125 };
+
+/** Kayıt anındaki referans aralığı { low, high } */
+export function rangeAt(point, ix) {
+  return { low: point[ix.refLow] ?? DEFAULT_RANGE.low, high: point[ix.refHigh] ?? DEFAULT_RANGE.high };
+}
+
+/** Kaynak kayıtlarından normal aralık sınırları: [[t, alt, üst], …] (alt = M × (1 + low), üst = M × (1 + high)) */
+export function rangeBoundsSeries(raw = [], ix) {
+  return raw.map((p) => {
+    const m = p[ix.price];
+    if (m == null) return [p[0], null, null];
+    const r = rangeAt(p, ix);
+    return [p[0], (m * (100 + r.low)) / 100, (m * (100 + r.high)) / 100];
+  });
+}
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;

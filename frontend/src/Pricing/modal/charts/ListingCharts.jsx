@@ -17,10 +17,58 @@ import {
   formatCount,
   formatTooltipTime,
   themeColors,
+  rangeAt,
+  rangeBoundsSeries,
+  DEFAULT_RANGE,
   baseOption,
   focusStyle,
 } from "./chartData";
 import styles from "./ListingCharts.module.css";
+
+/** Satırın güncel referans aralığı (history.rows) */
+function rangeOf(row, q) {
+  const k = q === 2 ? "Dual" : "Quad";
+  return { low: row?.[`referenceLow${k}`] ?? DEFAULT_RANGE.low, high: row?.[`referenceHigh${k}`] ?? DEFAULT_RANGE.high };
+}
+
+const rangeText = (row, q) => {
+  const r = rangeOf(row, q);
+  return `%${r.low} – %${r.high}`;
+};
+
+const factorText = (pct) => `× ${((100 + pct) / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
+
+/**
+ * Seçili kategori × adet için referans aralığı (source-site.md §6): yüzde ve kaynağın son ortalamasına göre normal
+ * aralık (euro); katsayı, FIRSAT VAR sınırı ve ortalama üzerine gelince. Varsayılandan (75–125) farklıysa vurgulu.
+ */
+function RangeSummary({ row, q, sourceRaw = [], sourceLabel }) {
+  const r = rangeOf(row, q);
+  const ix = qtyIdx(q);
+  const last = [...sourceRaw].reverse().find((p) => p[ix.price] != null);
+  const m = last?.[ix.price] ?? null;
+  const at = (pct) => (m == null ? null : (m * (100 + pct)) / 100);
+  const custom = r.low !== DEFAULT_RANGE.low || r.high !== DEFAULT_RANGE.high;
+  const title = [
+    `Referans aralığı %${r.low} – %${r.high} (${factorText(r.low)} – ${factorText(r.high)}): kaynak ortalamasının bu kadar fazlası normal.`,
+    m != null ? `${sourceLabel} ort. ${formatEur(m)} → normal ${formatEur(at(r.low))} – ${formatEur(at(r.high))}, FIRSAT VAR sınırı ${formatEur(at(r.low))}.` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <div className={styles.rangeSummary} data-custom={custom} title={title}>
+      <span className={styles.rangeLabel}>Referans aralığı</span>
+      <b className={styles.rangeValue}>
+        %{r.low} – %{r.high}
+      </b>
+      {m != null && (
+        <span className={styles.rangeItem}>
+          · <b>{formatEur(at(r.low))} – {formatEur(at(r.high))}</b>
+        </span>
+      )}
+    </div>
+  );
+}
 
 /* ======================================================================
  * İlan modal'ının grafikleri (query-modal.md §4, §5, §7)
@@ -119,6 +167,7 @@ export default function ListingCharts({ listingId, expired }) {
               </button>
             ))}
           </div>
+          <RangeSummary row={row} q={quantity} sourceRaw={bySite[history.sourceSite]} sourceLabel={LABEL[history.sourceSite]} />
           <div className={styles.segmented} role="group" aria-label="Adet">
             {[2, 4].map((q) => (
               <button key={q} type="button" aria-pressed={quantity === q} onClick={() => setQuantity(q)}>
@@ -145,7 +194,7 @@ export default function ListingCharts({ listingId, expired }) {
               >
                 <span className={styles.swatch} aria-hidden="true" />
                 {LABEL[s]}
-                {s === history.sourceSite && <span className={styles.sourceMark}>ort.</span>}
+                {s === history.sourceSite && <span className={styles.sourceMark}>kaynak</span>}
               </button>
             ))}
           </div>
@@ -166,7 +215,7 @@ export default function ListingCharts({ listingId, expired }) {
       <Section
         title="Fiyat"
         scope={`${row?.category} · ${quantity === 2 ? "2'li" : "4'lü"}`}
-        hint="Bilet başı fiyat. Kalın çizgi kaynak sitenin ortalaması, yeşil bant normal aralık (ortalama × 1,75 – 2,25), kesikli çizgi ilan fiyatımız."
+        hint={`Bilet başı fiyat. Kalın çizgi kaynak sitenin ortalaması, yeşil bant normal aralık (referans aralığı ${rangeText(row, quantity)}: ortalamanın bu kadar fazlası), kesikli çizgi ilan fiyatımız.`}
       >
         <PriceChart
           ctx={ctx}
@@ -190,12 +239,14 @@ export default function ListingCharts({ listingId, expired }) {
       </Section>
 
       <div className={styles.grid2}>
-        <Section title="Fırsat makası" scope={`${row?.category} · ${quantity === 2 ? "2'li" : "4'lü"}`} hint="Her sitenin en ucuz fiyatı, kaynak sitenin ortalamasının yüzde kaçı. %175'in üstü FIRSAT VAR.">
+        <Section title="Fırsat makası" scope={`${row?.category} · ${quantity === 2 ? "2'li" : "4'lü"}`} hint={`Her sitenin en ucuz fiyatı, kaynak sitenin ortalamasının yüzde kaçı. %${100 + rangeOf(row, quantity).low}'in üstü FIRSAT VAR (referans aralığının alt sınırı).`}>
           <SpreadChart ctx={ctx} />
         </Section>
-        <Section title="Primary'ye göre prim" scope={`${row?.category} · ${quantity === 2 ? "2'li" : "4'lü"}`} hint="Kaynak sitenin ortalaması, Primary fiyatının yüzde kaçı. %200'ün üstü STOK YAPILABİLİR.">
-          <PrimaryPremiumChart ctx={ctx} />
-        </Section>
+        {history.sourceSite !== "ticketmaster" && (
+          <Section title="Primary'ye göre prim" scope={`${row?.category} · ${quantity === 2 ? "2'li" : "4'lü"}`} hint="Kaynak sitenin ortalaması, Primary fiyatının yüzde kaçı. %200'ün üstü STOK YAPILABİLİR.">
+            <PrimaryPremiumChart ctx={ctx} />
+          </Section>
+        )}
         <Section title="Stok erime hızı" scope={LABEL[history.sourceSite]} hint="Kaynak sitede bir günden ötekine ilan sayısındaki değişim. Kırmızı sütun azalma (satış ya da kaldırma), yeşil artış; kesikli çizgi seçili kategori (sağ eksen).">
           <StockVelocityChart ctx={ctx} />
         </Section>
@@ -297,15 +348,19 @@ function PriceChart({ ctx, onZoom }) {
     const tips = [];
     const srcOn = !focus.size || focus.has(source);
 
-    // Normal aralık bandı: M × 1,75 – M × 2,25 (yığılmış iki seri)
+    // Normal aralık bandı: kayıt anındaki referans aralığıyla M × (1 + alt) – M × (1 + üst) (yığılmış iki seri);
+    // aralık sonradan değiştiyse bant o kayıttan itibaren yeni aralıkla çizilir
     const srcPts = column(bySite[source], ix.price);
+    const bounds = rangeBoundsSeries(bySite[source], ix);
+    const lowerPts = bounds.map(([t, lo]) => [t, lo]);
+    const upperPts = bounds.map(([t, , hi]) => [t, hi]);
     if (srcPts.length) {
-      const lower = withGaps(srcPts.map(([t, m]) => [t, m == null ? null : m * 1.75]), eventDate);
-      const width = withGaps(srcPts.map(([t, m]) => [t, m == null ? null : m * 0.5]), eventDate);
+      const lower = withGaps(lowerPts, eventDate);
+      const width = withGaps(bounds.map(([t, lo, hi]) => [t, lo == null ? null : hi - lo]), eventDate);
       const bandStyle = { symbol: "none", silent: true, stack: "band", lineStyle: { opacity: 0 }, z: 0, tooltip: { show: false } };
       series.push({ type: "line", name: "__bandLow", data: lower, ...bandStyle });
       series.push({ type: "line", name: "__bandWidth", data: width, ...bandStyle, areaStyle: { color: c.band, opacity: srcOn ? 1 : 0.35 } });
-      if (srcOn) values.push(...visibleValues(srcPts, win).flatMap((m) => (m == null ? [] : [m * 1.75, m * 2.25])));
+      if (srcOn) values.push(...visibleValues(lowerPts, win), ...visibleValues(upperPts, win));
     }
 
     for (const site of sites) {
@@ -372,8 +427,9 @@ function PriceChart({ ctx, onZoom }) {
       tooltip: {
         ...base.tooltip,
         formatter: snapshotTooltip(tips, eventDate, (t) => {
-          const m = valueNear(srcPts, t, eventDate);
-          return m == null ? [] : [{ name: "Normal aralık", value: `${formatEur(m * 1.75)} – ${formatEur(m * 2.25)}`, color: c.bandEdge }];
+          const lo = valueNear(lowerPts, t, eventDate);
+          const hi = valueNear(upperPts, t, eventDate);
+          return lo == null || hi == null ? [] : [{ name: "Normal aralık", value: `${formatEur(lo)} – ${formatEur(hi)}`, color: c.bandEdge }];
         }),
       },
       series,
@@ -480,7 +536,10 @@ function SpreadChart({ ctx }) {
     if (!srcPts.length || !targets.length || !win) return null;
     const c = themeColors();
     const series = [];
-    const values = [175];
+    // FIRSAT VAR sınırı = 100 + referans aralığının alt ucu (kayıt anındaki); aralık değiştiyse basamaklı çizgi
+    const limits = (bySite[source] || []).filter((p) => p[ix.price] != null).map((p) => [p[0], 100 + rangeAt(p, ix).low]);
+    const distinct = [...new Set(limits.map(([, v]) => v))];
+    const values = [...distinct];
     const tips = [];
     for (const site of targets) {
       const ratio = column(bySite[site], ix.price).map(([t, v]) => {
@@ -494,7 +553,25 @@ function SpreadChart({ ctx }) {
       tips.push({ name: LABEL[site], color, points: ratio, format: formatPct, on: f.on });
       if (f.on) values.push(...visibleValues(pts, win));
     }
-    series.push(thresholdLine(175, "Fırsat sınırı %175", "#2563eb"));
+    if (distinct.length <= 1) {
+      const limit = distinct[0] ?? 100 + DEFAULT_RANGE.low;
+      series.push(thresholdLine(limit, `Fırsat sınırı %${limit}`, "#2563eb"));
+    } else {
+      const last = limits[limits.length - 1][1];
+      series.push({
+        type: "line",
+        name: "__fırsatSınırı",
+        data: [...limits, [Date.now(), last]],
+        step: "end",
+        symbol: "none",
+        silent: true,
+        animation: false,
+        tooltip: { show: false },
+        lineStyle: { color: "#2563eb", type: [6, 4], width: 1.4 },
+        // Etiket çizginin sonunda, üstte ve sola hizalı (eşik çizgilerindeki "insideEndTop" gibi; sağ kenarda kesilmesin)
+        endLabel: { show: true, formatter: `Fırsat sınırı %${last}`, color: "#2563eb", fontSize: 11, fontWeight: 600, align: "right", verticalAlign: "bottom", offset: [-2, -4] },
+      });
+    }
     const y = niceExtent(values);
     const base = baseOption(c, win);
     return {
@@ -562,7 +639,7 @@ function PrimaryPremiumChart({ ctx }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history, bySite, q, win, themeKey, source]);
-  return <Chart option={option} height={240} emptyText="Primary fiyatı yok (Primary yalnızca konserlerde)" />;
+  return <Chart option={option} height={240} emptyText="Primary fiyatı yok (futbolda ya da linki eklenmemiş ilanda Primary takip edilmez)" />;
 }
 
 /* ── 6. Stok erime hızı ─────────────────────────────────────────────── */

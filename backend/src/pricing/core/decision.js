@@ -1,4 +1,4 @@
-import { STATUS, THRESHOLDS, ALERT_CONDITIONS, PRIMARY_SITE, statusRank } from "./constants.js";
+import { STATUS, THRESHOLDS, REFERENCE_RANGE, ALERT_CONDITIONS, PRIMARY_SITE, statusRank } from "./constants.js";
 
 /* ======================================================================
  * Decision engine (§10)
@@ -8,20 +8,32 @@ import { STATUS, THRESHOLDS, ALERT_CONDITIONS, PRIMARY_SITE, statusRank } from "
  *   targets = { site: T } target sites'ın site min price'ları (Primary dahil değil, §14);
  *     T = null: site başarıyla kontrol edildi, ilan yok (hücrede "Aranıyor"). Kontrol edilmemiş site anahtar olarak yoktur.
  *   P = Primary fiyatı (yalnızca STOK YAPILABİLİR için, §14).
+ *   range = satırın referans aralığı { low, high }: M'nin yüzde kaç fazlası (75–125 → M × 1,75 – M × 2,25).
  * ====================================================================== */
 
 const pct = (value, percent) => (value * percent) / 100;
+const DEFAULT_RANGE = { low: REFERENCE_RANGE.low, high: REFERENCE_RANGE.high };
+
+/** Referans aralığının fiyat sınırları: [M × (1 + low), M × (1 + high)] */
+export function rangeBounds(marketReference, range = DEFAULT_RANGE) {
+  return [pct(marketReference, 100 + range.low), pct(marketReference, 100 + range.high)];
+}
 
 function sortByRank(statuses) {
   return [...statuses].sort((a, b) => statusRank(a) - statusRank(b));
+}
+
+/** FIRSAT VAR sınırı: referans aralığının alt ucu (2026-11-18) */
+export function opportunityLimit(marketReference, range = DEFAULT_RANGE) {
+  return rangeBounds(marketReference, range)[0];
 }
 
 /**
  * FIRSAT VAR'ı tetikleyen target'lar (§10 Karar 1): önce sınırı geçen en pahalı site (varsa), sonra ilanı olmayan siteler.
  * @returns {string[]} Boşsa koşul yok; ilk eleman bildirimin linki
  */
-export function opportunitySitesOf(marketReference, targets = {}) {
-  const limit = pct(marketReference, THRESHOLDS.opportunityPct);
+export function opportunitySitesOf(marketReference, targets = {}, range = DEFAULT_RANGE) {
+  const limit = opportunityLimit(marketReference, range);
   let best = null;
   const empty = [];
   for (const [site, T] of Object.entries(targets)) {
@@ -41,10 +53,11 @@ export function opportunitySitesOf(marketReference, targets = {}) {
  * @param {Object<string, number|null>} [p.targets] - { site: T }; null = kontrol edildi, ilan yok
  * @param {number|null} [p.primaryPrice] - P; yoksa null
  * @param {string} p.sourceSite
+ * @param {{low: number, high: number}} [p.range] - Referans aralığı (varsayılan 75–125)
  * @returns {{status: string, conditions: string[], decisionSite: string|null, opportunitySite: string|null}}
  *   opportunitySite: FIRSAT VAR'ı tetikleyen ilk target (satırın status'ü başka olsa da; bildirim linki için)
  */
-export function evaluateRow({ listingPrice, source, targets = {}, primaryPrice = null, sourceSite }) {
+export function evaluateRow({ listingPrice, source, targets = {}, primaryPrice = null, sourceSite, range = DEFAULT_RANGE }) {
   if (!source) return { status: STATUS.NORMAL, conditions: [], decisionSite: null, opportunitySite: null };
 
   const { marketReference: M, count: N } = source;
@@ -55,18 +68,21 @@ export function evaluateRow({ listingPrice, source, targets = {}, primaryPrice =
 
   // N = 0 → M hesaplanamaz; fiyat koşulları ve FIRSAT VAR hesaplanmaz
   if (M != null && N > 0) {
-    if (listingPrice < pct(M, THRESHOLDS.lowerPct)) conditions.push(STATUS.PRICE_UP);
-    else if (listingPrice > pct(M, THRESHOLDS.upperPct)) conditions.push(STATUS.PRICE_DOWN);
+    const [lower, upper] = rangeBounds(M, range);
+    if (listingPrice < lower) conditions.push(STATUS.PRICE_UP);
+    else if (listingPrice > upper) conditions.push(STATUS.PRICE_DOWN);
 
-    // FIRSAT VAR: en az bir target site T > M × 1,75 ya da target'ta ilan yok
-    const opportunitySites = opportunitySitesOf(M, targets);
+    // FIRSAT VAR: en az bir target site T > M × (1 + alt uç) ya da target'ta ilan yok
+    const opportunitySites = opportunitySitesOf(M, targets, range);
     if (opportunitySites.length) {
       conditions.push(STATUS.OPPORTUNITY);
       opportunitySite = opportunitySites[0];
     }
 
-    // STOK YAPILABİLİR: P × 2 < M
-    if (primaryPrice != null && pct(primaryPrice, THRESHOLDS.stockablePct) < M) conditions.push(STATUS.STOCKABLE);
+    // STOK YAPILABİLİR: P × 2 < M (source Primary ise kendisiyle karşılaştırılmaz, koşul yok)
+    if (sourceSite !== PRIMARY_SITE && primaryPrice != null && pct(primaryPrice, THRESHOLDS.stockablePct) < M) {
+      conditions.push(STATUS.STOCKABLE);
+    }
   }
 
   const ordered = sortByRank(conditions);
@@ -114,13 +130,14 @@ export function isConditionNotified(listing, condition) {
 }
 
 /**
- * Edit ekranındaki önerilen fiyat (§10 Karar 9, §12 Karar 3): M × 2, aralık M × 1,75 – M × 2,25.
+ * Önerilen fiyat (§10 Karar 9, §12 Karar 3): referans aralığının ortası; 75–125 → M × 2, aralık M × 1,75 – M × 2,25.
  * @returns {{suggested: number, range: [number, number]} | null}
  */
-export function suggestedPrice(marketReference) {
+export function suggestedPrice(marketReference, range = DEFAULT_RANGE) {
   if (marketReference == null) return null;
+  const [lower, upper] = rangeBounds(marketReference, range);
   return {
-    suggested: Math.round(pct(marketReference, THRESHOLDS.suggestedPct)),
-    range: [Math.round(pct(marketReference, THRESHOLDS.lowerPct)), Math.round(pct(marketReference, THRESHOLDS.upperPct))],
+    suggested: Math.round(pct(marketReference, 100 + (range.low + range.high) / 2)),
+    range: [Math.round(lower), Math.round(upper)],
   };
 }

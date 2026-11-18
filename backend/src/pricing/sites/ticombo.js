@@ -1,12 +1,12 @@
 import { fetchTicomboUrl } from "../../secondary/fetch/fetchTicomboAvailability.js";
 import { extractTicomboEventId } from "../../secondary/manifest/fetchTicomboManifestSections.js";
 import { TICOMBO_BASE, reloadTicomboCookiesFromDisk } from "../../secondary/shared/ticomboCookieStore.js";
-import { QUANTITIES } from "../core/constants.js";
+import { QUANTITIES, MARKET_REFERENCE } from "../core/constants.js";
 import { classifyMarketListing } from "../core/matching.js";
 import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents, sleep, REQUEST_GAP_MS } from "./common.js";
 
 /* ======================================================================
- * Ticombo — her zaman target (§6.1)
+ * Ticombo — target; "Diğer" etkinlikte source olabilir (§6.1, source-site.md §5)
  *
  * Her category × 2'li / 4'lü: `categories` filtresi (row'un Ticombo VE TixStock adları, §4 Karar 5; ayrıca kullanıcının
  * category adı) +
@@ -14,6 +14,7 @@ import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents
  * Sayı: filtreli isteğin `meta.total`'ı; etkinlik toplamı filtresiz isteğin `meta.total`'ı (§3.9).
  * Fiyat (bilet başı, fee'siz) = `price.sellingEur / (1 + commissionRate / 100)` (2026-11-02, kullanıcı kararı):
  * `price.originalEur` "external" / "user" kaynaklı market listing'lerde güvenilir değil (48 € / 262 €, 358 € / 238 €).
+ * Source: fiyat `price.sellingEur` (alıcı fiyatı, fee'li); sayfalar medyan için 10 section market listing'e kadar.
  * ====================================================================== */
 
 const SITE = "ticombo";
@@ -37,7 +38,7 @@ function categoriesParam(names) {
   return `&categories=${encodeURIComponent(names.map((n) => `1:${n}|4:${n}`).join("|"))}`;
 }
 
-export async function fetchListingPrices({ listing, rows }) {
+export async function fetchListingPrices({ listing, rows, role }) {
   const eventId = extractTicomboEventId(listing.ticomboEventUrl);
   if (!eventId) throw new Error("Ticombo event id bulunamadı");
   const result = { requestCount: 0, eventTotalListings: null, rows: emptyBuckets(rows) };
@@ -79,12 +80,14 @@ export async function fetchListingPrices({ listing, rows }) {
           if (item.status && item.status !== "ACTIVE") continue;
           const ticket = item.ticket || {};
           const kind = classifyMarketListing({ section: ticket.section, categoryLabel: ticket.category }, ctx);
-          const price = perTicketToGroupCents(feeFreePerTicket(item.price), q);
+          const perTicket = role === "source" ? Number(item.price?.sellingEur) || null : feeFreePerTicket(item.price);
+          const price = perTicketToGroupCents(perTicket, q);
           if (price != null) addToBucket(bucket, kind, { price, label: ticket.section || ticket.category });
         }
 
         const next = data.meta?.cursor?.next;
-        url = bucket.section.length === 0 && next ? `${listingsUrl(eventId, `&quantity=${q}${categoriesParam([...new Set(names)])}`)}&page=${encodeURIComponent(next)}` : null;
+        const enough = role === "source" ? bucket.section.length >= MARKET_REFERENCE.medianWindow : bucket.section.length > 0;
+        url = !enough && next ? `${listingsUrl(eventId, `&quantity=${q}${categoriesParam([...new Set(names)])}`)}&page=${encodeURIComponent(next)}` : null;
       }
     }
   }

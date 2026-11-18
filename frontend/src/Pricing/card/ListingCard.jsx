@@ -7,7 +7,7 @@ import styles from "./ListingCard.module.css";
 /* ======================================================================
  * İlan Fiyatlandırma kartı (tasarım: "İlan Fiyatlandırma kart tasarımı")
  *
- * Satırlar ilanın kategorileri, sütunlar İlan Fiyatı + Primary + secondary siteler.
+ * Satırlar ilanın kategorileri, sütunlar İlan Fiyatı + Referans Aralığı + Primary + secondary siteler.
  * Veri backend'den hazır gelir (docs/listing-pricing/backend-scheduler.md §12):
  *   listing.status, listing.badges, listing.decision = { rowId, quantity, site }, listing.sourceSite,
  *   listing.telegramNotify, listing.telegramMutedConditions
@@ -59,6 +59,10 @@ export default function ListingCard({ listing, canModify = false, onOpen, onEdit
 
   const rawCC = (listing.eventCountry || "").toLowerCase();
   const flagCode = FLAG_CODE_MAP[rawCC] || rawCC;
+
+  // Kaynak sitenin sütunu hafif mor zeminle ayrılır (source-site.md §5); diğerlerinde iki sitede bir şerit
+  const colClass = (site, i) =>
+    [styles.siteCol, site.key === listing.sourceSite ? styles.sourceCol : i % 2 ? styles.stripeCol : ""].join(" ");
 
   return (
     <article
@@ -146,7 +150,7 @@ export default function ListingCard({ listing, canModify = false, onOpen, onEdit
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
             </svg>
-            İlan Fiyatı Düzenle
+            İlan Fiyatı / Referans Aralığı Düzenle
           </button>
         </div>
       )}
@@ -163,8 +167,18 @@ export default function ListingCard({ listing, canModify = false, onOpen, onEdit
                   İlan Fiyatı
                 </span>
               </th>
+              <th className={styles.refCol}>
+                <span className={styles.siteHead} title="Kaynak ortalamasının yüzde kaç fazlası normal sayılır (75–125 = × 1,75 – × 2,25)">
+                  <span className={`${styles.ownBadge} ${styles.refBadge}`} aria-hidden="true">%</span>
+                  Referans Aralığı
+                </span>
+              </th>
               {SITE_COLUMNS.map((site, i) => (
-                <th key={site.key} className={`${styles.siteCol} ${i % 2 ? styles.stripeCol : ""}`}>
+                <th
+                  key={site.key}
+                  className={colClass(site, i)}
+                  title={site.key === listing.sourceSite ? `Kaynak site: ortalama ve AZ BİLET VAR ${site.label} ilanlarından hesaplanır` : undefined}
+                >
                   <SiteHead site={site} url={listing[site.urlField]} />
                 </th>
               ))}
@@ -189,11 +203,14 @@ export default function ListingCard({ listing, canModify = false, onOpen, onEdit
                       marks={marks(category, "own")}
                     />
                   </td>
+                  <td className={styles.refCol}>
+                    <RangePair category={category} />
+                  </td>
                   {SITE_COLUMNS.map((site, i) => {
                     const cell = cellLines(category.sites?.[site.key]);
                     const decides = focus && decision.site === site.key;
                     return (
-                      <td key={site.key} className={`${styles.siteCol} ${i % 2 ? styles.stripeCol : ""}`}>
+                      <td key={site.key} className={colClass(site, i)}>
                         <PricePair dual={cell.dual} quad={cell.quad} kind={cell.kind} cell={cell} focusQty={decides ? focusQty : null} marks={marks(category, site.key)} />
                       </td>
                     );
@@ -205,6 +222,33 @@ export default function ListingCard({ listing, canModify = false, onOpen, onEdit
         </table>
       </div>
     </article>
+  );
+}
+
+/** Referans aralığı sütunu (source-site.md §6): varsayılandan (75–125) farklıysa vurgulu */
+function RangePair({ category }) {
+  return (
+    <div className={styles.pair}>
+      {[
+        ["Dual", "2'li"],
+        ["Quad", "4'lü"],
+      ].map(([k, qty]) => {
+        const low = category[`referenceLow${k}`] ?? 75;
+        const high = category[`referenceHigh${k}`] ?? 125;
+        const custom = low !== 75 || high !== 125;
+        return (
+          <div key={k} className={styles.line}>
+            <span className={styles.qty}>{qty}</span>
+            <span
+              className={`${styles.value} ${styles.rangeValue} ${custom ? styles.rangeCustom : ""}`}
+              title={`Kaynak ortalaması × ${((100 + low) / 100).toLocaleString("tr-TR")} – × ${((100 + high) / 100).toLocaleString("tr-TR")}`}
+            >
+              %{low}–{high}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

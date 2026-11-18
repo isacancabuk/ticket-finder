@@ -111,6 +111,69 @@
   color: var(--text-muted);
 }
 
+/* Seçili kategori × adet referans aralığı (source-site.md §6) */
+.rangeSummary {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 58, 237, 0.18);
+  background: rgba(139, 92, 246, 0.06);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.rangeSummary[data-custom="true"] {
+  border-color: rgba(124, 58, 237, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.rangeSummary + .segmented {
+  margin-left: 0;
+}
+
+.rangeSummary {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.rangeLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7c3aed;
+}
+
+.rangeValue {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rangeItem b {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+:global(:root[data-theme="dark"]) .rangeSummary {
+  border-color: rgba(167, 139, 250, 0.25);
+  background: rgba(167, 139, 250, 0.08);
+}
+
+:global(:root[data-theme="dark"]) .rangeSummary[data-custom="true"] {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(167, 139, 250, 0.15);
+}
+
+:global(:root[data-theme="dark"]) .rangeLabel {
+  color: #c4b5fd;
+}
+
 .segmented {
   margin-left: auto;
   display: inline-flex;
@@ -259,5 +322,19 @@
 
   .section {
     padding: 12px 8px 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .rangeSummary {
+    order: 3;
+    margin-left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+
+  .rangeSummary + .segmented {
+    margin-left: auto;
   }
 }

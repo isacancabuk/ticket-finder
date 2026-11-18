@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { apiFetch } from "../../api";
 import Input from "../../Shared/Input";
 import {
   PLATFORM_META,
-  PLATFORM_ORDER,
+  platformOrder,
+  sourceOf,
   pickAutoMatch,
   searchPlatform,
   initialPlatformState,
@@ -23,10 +24,11 @@ function formatDateTR(dateStr) {
 
 export default function Step3CrossPlatformLinks({ state, dispatch }) {
   const { eventType, event, platforms, platformsKey } = state;
-  const order = PLATFORM_ORDER[eventType];
+  const sourcePlatform = sourceOf(state);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sıra yalnızca tip ve kaynağa bağlı
+  const order = useMemo(() => platformOrder(state), [eventType, sourcePlatform]);
   const currentKey = platformSearchKey(state);
   const query = state.search.query.trim() || event.eventName;
-  const sourcePlatform = eventType === "FOOTBALL" ? "stubhub" : "viagogo";
   const startedKeyRef = useRef(null);
 
   const update = useCallback(

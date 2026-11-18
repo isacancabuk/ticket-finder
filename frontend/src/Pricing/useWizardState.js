@@ -1,7 +1,7 @@
 import { useReducer } from "react";
-import { isPlatformStepComplete } from "./utils/platformMatching";
+import { isPlatformStepComplete, isFrenchTicketmaster, DEFAULT_SOURCE } from "./utils/platformMatching";
 import { isStep4Complete } from "./utils/step4";
-import { isStep5Complete } from "./utils/listingPayload";
+import { isStep5Complete, DEFAULT_REFERENCE_RANGE } from "./utils/listingPayload";
 
 /* ======================================================================
  * Listing Wizard state — tek reducer, adımlar arası gezinmede veri kaybolmaz.
@@ -17,11 +17,6 @@ export const WIZARD_STEPS = [
   { id: 6, label: "Broker" },
 ];
 
-/** Etkinlik tipine göre Adım 2 arama sağlayıcısı (§2.1 Provider Routing) */
-export const SEARCH_PROVIDER = {
-  CONCERT: "viagogo", // stubhub.com altyapısı
-  FOOTBALL: "stubhub", // stubhub.ie altyapısı
-};
 
 const INITIAL_SEARCH = {
   query: "",
@@ -40,7 +35,9 @@ function createInitialState(mode = "create") {
     mode,
     step: 1,
     maxReachedStep: 1,
-    eventType: null, // "CONCERT" | "FOOTBALL"
+    eventType: null, // "CONCERT" | "FOOTBALL" | "OTHER"
+    // Kaynak site (source-site.md §5): konser → viagogo, futbol → stubhub, "Diğer"de seçilir. Adım 2 bu sitede arar.
+    sourceSite: null,
     search: INITIAL_SEARCH,
     // Adım 2'de seçilen ve onay kartında düzenlenen master etkinlik
     event: null,
@@ -51,7 +48,8 @@ function createInitialState(mode = "create") {
     // Adım 4: kategori & section (bkz. utils/step4.js)
     step4: null,
     // Adım 5: kart açıklaması + kategori id → { dual, quad } (EUR, kullanıcının yazdığı metin)
-    step5: { description: "", prices: {} },
+    // Referans aralığı: genel aralık + kategori id → { dual, quad: { low, high } } (yüzde metni; source-site.md §6)
+    step5: { description: "", prices: {}, globalRange: DEFAULT_REFERENCE_RANGE, ranges: {} },
     // Adım 6: sorumlu broker ve kayıt durumu
     step6: { brooker: null, submitting: false, error: null },
     // Düzenleme modu: { listingId, rowIds } — ilan seçilene kadar null
@@ -92,11 +90,32 @@ function reducer(state, action) {
       return { ...state, step: Math.max(state.step - 1, state.editing ? EDIT_FIRST_STEP : 1) };
 
     case "SELECT_EVENT_TYPE": {
+      // "Diğer": kart genişler, kaynak site seçilince Adım 2'ye geçilir
+      if (action.eventType === "OTHER") {
+        if (state.eventType === "OTHER") return state;
+        return { ...state, eventType: "OTHER", sourceSite: null, search: INITIAL_SEARCH, event: null, platforms: {}, platformsKey: null, maxReachedStep: 1 };
+      }
       // Tip değişirse arama sağlayıcısı da değişir → Adım 2 ve sonrası geçersiz
       if (state.eventType === action.eventType) return goTo(state, 2);
       return {
         ...state,
         eventType: action.eventType,
+        sourceSite: DEFAULT_SOURCE[action.eventType],
+        search: INITIAL_SEARCH,
+        event: null,
+        platforms: {},
+        platformsKey: null,
+        step: 2,
+        maxReachedStep: 2,
+      };
+    }
+
+    case "SELECT_SOURCE_SITE": {
+      // Kaynak değişirse Adım 2 araması o sitede yapılır → sonraki adımlar geçersiz
+      if (state.sourceSite === action.sourceSite) return goTo(state, 2);
+      return {
+        ...state,
+        sourceSite: action.sourceSite,
         search: INITIAL_SEARCH,
         event: null,
         platforms: {},
@@ -142,6 +161,25 @@ function reducer(state, action) {
       };
     }
 
+    case "SET_GLOBAL_RANGE": {
+      // Genel aralık değişince tüm kategoriler ve 2'li / 4'lü birlikte değişir (kategoriye özel girişler ezilir)
+      const globalRange = { ...state.step5.globalRange, [action.field]: action.value };
+      return { ...state, step5: { ...state.step5, globalRange, ranges: {} } };
+    }
+
+    case "SET_RANGE": {
+      const { categoryId, qty, field, value } = action;
+      const byCat = state.step5.ranges[categoryId] || {};
+      const current = byCat[qty] || state.step5.globalRange;
+      return {
+        ...state,
+        step5: {
+          ...state.step5,
+          ranges: { ...state.step5.ranges, [categoryId]: { ...byCat, [qty]: { ...current, [field]: value } } },
+        },
+      };
+    }
+
     case "UPDATE_STEP6":
       return { ...state, step6: { ...state.step6, ...action.patch } };
 
@@ -171,12 +209,14 @@ export function isWizardDirty(state) {
 export function canProceed(state) {
   switch (state.step) {
     case 1:
-      return Boolean(state.eventType);
+      return Boolean(state.eventType && state.sourceSite);
     case 2:
       return Boolean(
         state.event &&
           state.event.eventFullName.trim() &&
-          /^\d{4}-\d{2}-\d{2}$/.test(state.event.eventDate)
+          /^\d{4}-\d{2}-\d{2}$/.test(state.event.eventDate) &&
+          // Kaynak Ticketmaster FR ise seans seçilmeli
+          !(state.sourceSite === "ticketmaster" && isFrenchTicketmaster(state.event.primaryEventUrl) && !state.event.primarySeanceId)
       );
     case 3:
       return isPlatformStepComplete(state);

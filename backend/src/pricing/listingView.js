@@ -1,5 +1,5 @@
 import prisma from "../prisma.js";
-import { ALL_SITES, QUANTITIES, STATUS, statusRank, sourceSiteFor } from "./core/constants.js";
+import { ALL_SITES, QUANTITIES, STATUS, statusRank, listingSourceSite, referenceRangeOf } from "./core/constants.js";
 import { cellState } from "./core/cells.js";
 import { suggestedPrice, opportunitySitesOf } from "./core/decision.js";
 import { perTicket } from "./core/priceCalc.js";
@@ -14,7 +14,7 @@ import { latestSnapshots, decisionPrices } from "./snapshots.js";
  * Mevcut kart alanlarına (etkinlik, linkler, category eşleştirme alanları) eklenenler:
  *   kart: status, badges, decision { rowId, quantity, site }, sourceSite, telegramNotify, telegramMutedConditions
  *   category: statusDual / statusQuad, conditionsDual / conditionsQuad, opportunitySitesDual / opportunitySitesQuad,
- *             sites: { [site]: cellState }
+ *             referenceLow / referenceHigh (Dual / Quad), sites: { [site]: cellState }
  * Detay (modal / edit ekranı) ayrıca: hücre başına sayılar ve zaman, sitesState, önerilen fiyat.
  * Tüm fiyatlar bilet başı (each); snapshot'taki grup toplamı burada bölünür (2026-11-07).
  * ====================================================================== */
@@ -38,7 +38,7 @@ function badgesFor(rows, status) {
  */
 function buildCard(card, rows, states, snaps, detail) {
   const first = rows[0];
-  const sourceSite = sourceSiteFor(first.eventType);
+  const sourceSite = listingSourceSite(first);
   const stateBySite = new Map(states.map((s) => [s.site, s]));
 
   card.status = first.status;
@@ -54,6 +54,12 @@ function buildCard(card, rows, states, snaps, detail) {
     category.statusQuad = row.statusQuad || STATUS.NORMAL;
     category.conditionsDual = row.conditionsDual || [];
     category.conditionsQuad = row.conditionsQuad || [];
+    // Referans aralığı (kartta sütun; source-site.md §6)
+    for (const q of QUANTITIES) {
+      const { low, high } = referenceRangeOf(row, q);
+      category[`referenceLow${key(q)}`] = low;
+      category[`referenceHigh${key(q)}`] = high;
+    }
     category.sites = {};
 
     for (const site of ALL_SITES) {
@@ -80,7 +86,8 @@ function buildCard(card, rows, states, snaps, detail) {
       const k = key(q);
       const M = snaps.get(`${row.id}|${sourceSite}`)?.[`price${k}`];
       const { targets } = decisionPrices({ row, sites: new Set(stateBySite.keys()), sourceSite, snaps, key: k });
-      category[`opportunitySites${k}`] = category[`conditions${k}`].includes(STATUS.OPPORTUNITY) && M != null ? opportunitySitesOf(M, targets) : [];
+      category[`opportunitySites${k}`] =
+        category[`conditions${k}`].includes(STATUS.OPPORTUNITY) && M != null ? opportunitySitesOf(M, targets, referenceRangeOf(row, q)) : [];
     }
 
     if (detail) {
@@ -90,7 +97,7 @@ function buildCard(card, rows, states, snaps, detail) {
       for (const q of QUANTITIES) {
         const k = key(q);
         const M = src ? perTicket(src[`price${k}`], q) : null;
-        const s = suggestedPrice(M);
+        const s = suggestedPrice(M, referenceRangeOf(row, q));
         category[`marketReference${k}`] = M ?? null;
         category[`suggested${k}`] = s?.suggested ?? null;
         category[`suggestedRange${k}`] = s?.range ?? null;

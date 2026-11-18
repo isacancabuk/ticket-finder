@@ -1,5 +1,5 @@
-import { STATUS, THRESHOLDS, sourceSiteFor } from "../core/constants.js";
-import { suggestedPrice } from "../core/decision.js";
+import { STATUS, THRESHOLDS, REFERENCE_RANGE, listingSourceSite } from "../core/constants.js";
+import { suggestedPrice, opportunityLimit } from "../core/decision.js";
 
 /* ======================================================================
  * Telegram mesaj metni (backend-scheduler.md §13 Karar 4)
@@ -97,12 +97,26 @@ function noteText(description, test = process.env.PRICING_TELEGRAM_TEST === "tru
  * @param {{marketReference: number|null, count: number}} p.source - M ve N
  * @param {Object<string, number|null>} p.targets - { site: T }; null = o sitede ilan yok
  * @param {number|null} [p.primaryPrice] - P (STOK YAPILABİLİR)
+ * @param {{low: number, high: number}} [p.range] - Satırın referans aralığı (varsayılan 75–125)
+ * @param {string} [p.sourceSite] - Verilmezse listing'in kayıtlı kaynağı
  * @param {string|null} p.site - Tetikleyen site (link için)
  * @param {string|null} p.siteUrl
  * @returns {string}
  */
-export function buildPricingTelegramMessage({ listing, row, quantity, condition, listingPrice, source, targets = {}, primaryPrice = null, site, siteUrl }) {
-  const sourceSite = sourceSiteFor(listing.eventType);
+export function buildPricingTelegramMessage({
+  listing,
+  row,
+  quantity,
+  condition,
+  listingPrice,
+  source,
+  targets = {},
+  primaryPrice = null,
+  range = { low: REFERENCE_RANGE.low, high: REFERENCE_RANGE.high },
+  sourceSite = listingSourceSite(listing),
+  site,
+  siteUrl,
+}) {
   const sourceLabel = SITE_LABELS[sourceSite];
   const place = [countryFlag(listing.eventCountry), listing.eventLocation].filter(Boolean).join(" ");
   const M = source?.marketReference ?? null;
@@ -117,7 +131,7 @@ export function buildPricingTelegramMessage({ listing, row, quantity, condition,
   ];
 
   if (condition === STATUS.PRICE_UP || condition === STATUS.PRICE_DOWN) {
-    const s = suggestedPrice(M);
+    const s = suggestedPrice(M, range);
     lines.push(
       `   İlan fiyatımız: ${formatEuro(listingPrice)}`,
       `   ${sourceLabel} ortalaması: ${formatEuro(M)} → normal aralık ${formatEuro(s?.range[0])} – ${formatEuro(s?.range[1])}`,
@@ -128,7 +142,7 @@ export function buildPricingTelegramMessage({ listing, row, quantity, condition,
     if (M != null) lines.push(`   ${sourceLabel} ortalaması: ${formatEuro(M)} · İlan fiyatımız: ${formatEuro(listingPrice)}`);
   } else if (condition === STATUS.OPPORTUNITY) {
     lines.push(
-      `   ${sourceLabel} ortalaması: ${formatEuro(M)} → sınır ${formatEuro(pct(M, THRESHOLDS.opportunityPct))}`,
+      `   ${sourceLabel} ortalaması: ${formatEuro(M)} → sınır ${formatEuro(M == null ? null : opportunityLimit(M, range))}`,
       targets[site] == null ? `   ${SITE_LABELS[site] || site}: ilan yok` : `   ${SITE_LABELS[site] || site} en ucuz: ${formatEuro(targets[site])}`
     );
     const others = Object.entries(targets)

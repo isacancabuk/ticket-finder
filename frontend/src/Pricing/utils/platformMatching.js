@@ -80,14 +80,25 @@ export const PLATFORM_META = {
   },
 };
 
-/** Doğrulama sırası (§2.4.2-B ile aynı). Futbolda Ticketmaster KESİNLİKLE yok. */
-export const PLATFORM_ORDER = {
-  CONCERT: ["ticketmaster", "stubhub", "gigsberg", "vivid", "ticombo", "tixstock"],
-  FOOTBALL: ["viagogo", "gigsberg", "vivid", "ticombo", "tixstock"],
-};
+/** Tüm platformlar, doğrulama sırasıyla (§2.4.2-B) */
+export const ALL_PLATFORMS = ["ticketmaster", "viagogo", "stubhub", "gigsberg", "vivid", "ticombo", "tixstock"];
+
+/** Etkinlik tipine göre varsayılan kaynak (source-site.md §5): konser → Viagogo, futbol → StubHub; "Diğer"de seçilir */
+export const DEFAULT_SOURCE = { CONCERT: "viagogo", FOOTBALL: "stubhub" };
+
+/** Wizard'daki kaynak site */
+export function sourceOf(state) {
+  return state.sourceSite || DEFAULT_SOURCE[state.eventType] || null;
+}
+
+/** Kaynak dışındaki platformlar (doğrulama sırasıyla). Futbolda Ticketmaster KESİNLİKLE yok. */
+export function platformOrder(state) {
+  const source = sourceOf(state);
+  return ALL_PLATFORMS.filter((p) => p !== source && !(state.eventType === "FOOTBALL" && p === "ticketmaster"));
+}
 
 /** Ülke kodu → Ticketmaster arama domaini (servis bulamazsa co.uk/de'ye düşer) */
-const TM_DOMAIN_BY_COUNTRY = {
+export const TM_DOMAIN_BY_COUNTRY = {
   GB: "co.uk", IE: "ie", DE: "de", AT: "at", NL: "nl", BE: "be", ES: "es", FR: "fr",
   CH: "ch", PL: "pl", SE: "se", DK: "dk", NO: "no", FI: "fi", IT: "it", MX: "com.mx",
 };
@@ -306,7 +317,8 @@ export function initialPlatformState() {
 export function platformSearchKey(state) {
   const { event, eventType } = state;
   if (!event) return null;
-  return [eventType, event.eventDate, event.viagogoEventUrl || event.stubhubEventUrl, event.eventName].join("|");
+  const source = sourceOf(state);
+  return [eventType, source, event.eventDate, event[PLATFORM_META[source]?.urlField], event.eventName].join("|");
 }
 
 /* ── FR seans yardımcıları ─────────────────────────────────────────── */
@@ -353,13 +365,16 @@ export function buildPlatformOutput(state) {
   };
 
   const tm = platforms.ticketmaster;
-  const primaryEventUrl = eventType === "FOOTBALL" ? null : linkOf("ticketmaster");
+  const sourceIsTm = sourceOf(state) === "ticketmaster";
+  // Kaynak Ticketmaster ise link ve FR seansı Adım 2'den gelir
+  const primaryEventUrl = eventType === "FOOTBALL" ? null : sourceIsTm ? event.primaryEventUrl || null : linkOf("ticketmaster");
+  const primarySeanceId = sourceIsTm ? event.primarySeanceId || null : tm?.seanceId || null;
 
   const secondarySites = {};
   ["viagogo", "stubhub", "gigsberg", "vivid", "ticombo", "tixstock"].forEach((key) => {
     const { urlField, idField } = PLATFORM_META[key];
     // Kaynak site URL'si Adım 2'den gelir
-    const url = event[urlField] || linkOf(key);
+    const url = (event[urlField] && cleanPlatformUrl(key, event[urlField])) || linkOf(key);
     secondarySites[urlField] = url;
     if (key === "gigsberg" || key === "tixstock") secondarySites[idField] = extractPlatformId(key, url);
   });
@@ -378,7 +393,7 @@ export function buildPlatformOutput(state) {
     primarySite: {
       enabled: Boolean(primaryEventUrl),
       primaryEventUrl,
-      primarySeanceId: primaryEventUrl && isFrenchTicketmaster(primaryEventUrl) ? tm?.seanceId || null : null,
+      primarySeanceId: primaryEventUrl && isFrenchTicketmaster(primaryEventUrl) ? primarySeanceId : null,
     },
     secondarySites,
   };

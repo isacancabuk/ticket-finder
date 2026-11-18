@@ -11,12 +11,8 @@ import Step6BrokerSelection from "./steps/Step6BrokerSelection";
 import ListingSelector from "./steps/ListingSelector";
 import { buildListingPayload } from "./utils/listingPayload";
 import { buildUpdatePayload, loadListingForEdit } from "./utils/editListing";
-import {
-  SOURCE_PLATFORM,
-  targetPlatforms,
-  autoMatchTargets,
-  includedCategories,
-} from "./utils/step4";
+import { targetPlatforms, autoMatchTargets, includedCategories } from "./utils/step4";
+import { sourceOf } from "./utils/platformMatching";
 import styles from "./ListingWizardModal.module.css";
 
 const PRIMARY_LABEL = {
@@ -75,7 +71,7 @@ function footerActions(state, dispatch, onSaved) {
   const s4 = state.step4;
   if (state.step !== 4 || !s4) return defaults;
 
-  const source = SOURCE_PLATFORM[state.eventType];
+  const source = sourceOf(state);
   const setStage = (updater) => dispatch({ type: "STEP4_UPDATE", key: s4.key, updater });
 
   if (s4.stage === 1) {
@@ -212,7 +208,9 @@ export default function ListingWizardModal({ mode, editListingId = null, editSte
           ) : state.step === 1 ? (
             <Step1EventType
               value={state.eventType}
+              sourceSite={state.sourceSite}
               onSelect={(eventType) => dispatch({ type: "SELECT_EVENT_TYPE", eventType })}
+              onSelectSource={(sourceSite) => dispatch({ type: "SELECT_SOURCE_SITE", sourceSite })}
             />
           ) : state.step === 2 ? (
             <Step2EventSearch state={state} dispatch={dispatch} />

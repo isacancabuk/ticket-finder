@@ -15,7 +15,8 @@ import { seatsInAdjacentRuns } from "../core/quantity.js";
 import { emptyBuckets, isTracked, sleep, REQUEST_GAP_MS } from "./common.js";
 
 /* ======================================================================
- * Ticketmaster (Primary sütunu, yalnızca gösterilir; §14)
+ * Ticketmaster (Primary sütunu, yalnızca gösterilir; §14). "Diğer" etkinlikte source olabilir (source-site.md §5):
+ * fiyatlar zaten fee'li; ortalama aynı market reference kuralıyla, sayı koltuk sayısı. STOK YAPILABİLİR o zaman yok.
  *
  * Kıta Avrupası (DE, ES, NL, BE, CH, SE, PL):
  *   Müsaitlik yanıtı (tüm satıştaki koltuklar) + etkinlik sayfası (`getEventPriceData`, her check'te).

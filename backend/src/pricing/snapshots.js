@@ -42,5 +42,7 @@ export function decisionPrices({ row, sites, sourceSite, snaps, key }) {
   for (const site of SECONDARY_SITES) {
     if (site !== sourceSite && available(site)) targets[site] = priceOf(site) ?? null;
   }
-  return { targets, primaryPrice: available(PRIMARY_SITE) ? (priceOf(PRIMARY_SITE) ?? null) : null };
+  // Source Primary ise STOK YAPILABİLİR yok (Primary kendisiyle karşılaştırılmaz)
+  const primaryOn = sourceSite !== PRIMARY_SITE && available(PRIMARY_SITE);
+  return { targets, primaryPrice: primaryOn ? (priceOf(PRIMARY_SITE) ?? null) : null };
 }

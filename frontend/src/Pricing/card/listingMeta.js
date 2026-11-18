@@ -39,4 +39,5 @@ export function displayStatus(listing) {
 }
 
 /** Source site (§2): konserde Viagogo, futbolda StubHub */
+/** Varsayılan kaynak (eski kayıtlar için); kayıtlı kaynak `listing.sourceSite` (source-site.md §5) */
 export const sourceSiteFor = (eventType) => (eventType === "FOOTBALL" ? "stubhub" : "viagogo");

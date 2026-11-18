@@ -1,3 +1,4 @@
+import { PLATFORM_META, ALL_PLATFORMS } from "../utils/platformMatching";
 import styles from "./Steps.module.css";
 
 const iconProps = {
@@ -27,18 +28,63 @@ const FootballIcon = () => (
   </svg>
 );
 
+const OtherIcon = () => (
+  <svg {...iconProps}>
+    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+    <path d="M13 5v2M13 17v2M13 11v2" />
+  </svg>
+);
+
 const EVENT_TYPES = [
-  { value: "CONCERT", title: "Konser", icon: <MicrophoneIcon /> },
-  { value: "FOOTBALL", title: "Futbol", icon: <FootballIcon /> },
+  { value: "CONCERT", title: "Konser", sub: "Kaynak: Viagogo", icon: <MicrophoneIcon /> },
+  { value: "FOOTBALL", title: "Futbol", sub: "Kaynak: StubHub", icon: <FootballIcon /> },
+  { value: "OTHER", title: "Diğer", sub: "Kaynak siteyi siz seçin", icon: <OtherIcon /> },
 ];
 
-export default function Step1EventType({ value, onSelect }) {
+/** "Diğer"de kaynak olabilecek siteler (source-site.md §5: Primary dahil hepsi) */
+function SourcePicker({ value, onSelect }) {
+  return (
+    <div className={styles.sourcePicker} id="wizard-source-picker">
+      <div className={styles.sourcePickerHead}>
+        <span className={styles.sourcePickerTitle}>Kaynak site</span>
+        <span className={styles.sourcePickerHint}>
+          Etkinlik, kategoriler ve bloklar bu siteye göre belirlenir; piyasa ortalaması bu siteden hesaplanır. Kaynak
+          ilan oluşturulduktan sonra değiştirilemez.
+        </span>
+      </div>
+      <div className={styles.sourceGrid}>
+        {ALL_PLATFORMS.map((p) => {
+          const meta = PLATFORM_META[p];
+          const selected = value === p;
+          return (
+            <button
+              key={p}
+              type="button"
+              className={`${styles.sourceOption} ${selected ? styles.sourceOptionSelected : ""}`}
+              onClick={() => onSelect(p)}
+              aria-pressed={selected}
+              id={`wizard-source-${p}`}
+            >
+              <img src={meta.logo} alt="" className={styles.sourceOptionLogo} />
+              <span className={styles.sourceOptionLabel}>
+                {meta.label}
+                <span className={styles.sourceOptionKind}>{meta.kind}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function Step1EventType({ value, sourceSite, onSelect, onSelectSource }) {
   return (
     <div className={styles.stepRoot}>
       <p className={styles.stepIntro}>İlan vereceğiniz etkinliğin türünü seçin.</p>
 
       <div className={styles.typeGrid}>
-        {EVENT_TYPES.map(({ value: type, title, icon }) => {
+        {EVENT_TYPES.map(({ value: type, title, sub, icon }) => {
           const isSelected = value === type;
           return (
             <button
@@ -51,10 +97,13 @@ export default function Step1EventType({ value, onSelect }) {
             >
               <span className={styles.typeIcon}>{icon}</span>
               <span className={styles.typeTitle}>{title}</span>
+              <span className={styles.typeSub}>{sub}</span>
             </button>
           );
         })}
       </div>
+
+      {value === "OTHER" && <SourcePicker value={sourceSite} onSelect={onSelectSource} />}
     </div>
   );
 }

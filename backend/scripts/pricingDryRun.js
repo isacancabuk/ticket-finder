@@ -13,7 +13,7 @@ syncBuiltinESMExports();
 const { default: prisma } = await import("../src/prisma.js");
 const { SITE_ADAPTERS, siteApplies } = await import("../src/pricing/sites/index.js");
 const { summarizeRows, sleep } = await import("../src/pricing/sites/common.js");
-const { ALL_SITES, PRIMARY_SITE, QUANTITIES, sourceSiteFor } = await import("../src/pricing/core/constants.js");
+const { ALL_SITES, PRIMARY_SITE, QUANTITIES, listingSourceSite, referenceRangeOf } = await import("../src/pricing/core/constants.js");
 const { evaluateRow, aggregateListing, newAlertConditions } = await import("../src/pricing/core/decision.js");
 
 /* ======================================================================
@@ -78,7 +78,7 @@ function printBlock(site, role, listing, rows, raw, summary, ms) {
 async function main() {
   const { listing, rows } = await loadListing();
   const onlySite = arg("site");
-  const sourceSite = sourceSiteFor(listing.eventType);
+  const sourceSite = listingSourceSite(listing);
   const sites = ALL_SITES.filter((s) => siteApplies(listing, s) && (!onlySite || s === onlySite));
   if (!sites.length) throw new Error("Bu listing için çalıştırılacak site yok");
 
@@ -117,7 +117,7 @@ async function main() {
           targets[site] = summaries[site][row.id]?.[`price${key}`] ?? null;
         }
         const listingPrice = row[`listingPrice${key}`];
-        const r = evaluateRow({ listingPrice: listingPrice * q, source, targets, sourceSite });
+        const r = evaluateRow({ listingPrice: listingPrice * q, source, targets, sourceSite, range: referenceRangeOf(row, q) });
         decisionRows.push({ rowId: row.id, order, quantity: q, ...r });
         const alerts = newAlertConditions([], r.conditions);
         console.log(

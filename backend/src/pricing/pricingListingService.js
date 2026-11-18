@@ -1,6 +1,15 @@
 import { randomUUID } from "crypto";
 import prisma from "../prisma.js";
-import { STATUS, STATUS_ORDER, ALERT_CONDITIONS, sourceSiteFor } from "./core/constants.js";
+import {
+  STATUS,
+  STATUS_ORDER,
+  ALERT_CONDITIONS,
+  ALL_SITES,
+  EVENT_TYPES,
+  REFERENCE_RANGE,
+  sourceSiteFor,
+  listingSourceSite,
+} from "./core/constants.js";
 import { perTicket } from "./core/priceCalc.js";
 import { enrichCards } from "./listingView.js";
 import { syncSiteStates } from "./siteStates.js";
@@ -14,7 +23,7 @@ import { recomputeListingDecision } from "./recomputeListingDecision.js";
  * ====================================================================== */
 
 export const BROKERS = ["Cafer", "Kadir", "Okan", "Gizem"];
-export const EVENT_TYPES = ["CONCERT", "FOOTBALL"];
+export { EVENT_TYPES };
 // Kart durumu (backend-scheduler.md §9): yeni ilan NORMAL başlar; PRICE_UP … PRICE_DOWN decision engine'den,
 // STOPPED kullanıcıdan, EXPIRED sistemden gelir. Sıra pricing/core/constants.js'teki STATUS_ORDER'da.
 export const STATUSES = STATUS_ORDER;
@@ -35,6 +44,19 @@ const URL_FIELDS = [
 ];
 
 const SITE_PREFIXES = ["ticketmaster", "viagogo", "stubhub", "vivid", "gigsberg", "ticombo", "tixstock"];
+
+/** Source site'ın link alanı (kayıtta kaynağın linki zorunlu) */
+const SOURCE_URL_FIELD = {
+  ticketmaster: "primaryEventUrl",
+  viagogo: "viagogoEventUrl",
+  stubhub: "stubhubEventUrl",
+  gigsberg: "gigsbergEventUrl",
+  vivid: "vividEventUrl",
+  ticombo: "ticomboEventUrl",
+  tixstock: "tixstockEventUrl",
+};
+
+const REFERENCE_FIELDS = ["referenceLowDual", "referenceHighDual", "referenceLowQuad", "referenceHighQuad"];
 const CATEGORY_MATCH_FIELDS = SITE_PREFIXES.flatMap((p) => [`${p}OriginalCategory`, `${p}Sections`]);
 
 export class ValidationError extends Error {
@@ -58,6 +80,29 @@ function toCents(value, label) {
   return n;
 }
 
+/**
+ * Referans aralığı (source-site.md §6): gönderilmeyen alanlar yazılmaz (kayıtta DB varsayılanı 75 / 125,
+ * düzenlemede mevcut değer korunur). Gönderildiyse tam sayı, 0–1000, alt < üst.
+ */
+function referenceFields(cat, category) {
+  const out = {};
+  for (const f of REFERENCE_FIELDS) {
+    if (cat[f] == null || cat[f] === "") continue;
+    const n = Number(cat[f]);
+    if (!Number.isInteger(n) || n < REFERENCE_RANGE.min || n > REFERENCE_RANGE.max) {
+      throw new ValidationError(`"${category}" referans aralığı ${REFERENCE_RANGE.min}–${REFERENCE_RANGE.max} arası tam sayı olmalı`);
+    }
+    out[f] = n;
+  }
+  for (const [k, label] of [["Dual", "2'li"], ["Quad", "4'lü"]]) {
+    const low = out[`referenceLow${k}`];
+    const high = out[`referenceHigh${k}`];
+    if ((low == null) !== (high == null)) throw new ValidationError(`"${category}" ${label} referans aralığının iki ucu birlikte gönderilmeli`);
+    if (low != null && low >= high) throw new ValidationError(`"${category}" ${label} referans aralığında alt sınır üst sınırdan küçük olmalı`);
+  }
+  return out;
+}
+
 /** Kategori satırının yalnızca izin verilen alanları */
 function categoryRow(cat, i) {
   const category = str(cat?.category);
@@ -66,8 +111,20 @@ function categoryRow(cat, i) {
     category,
     listingPriceDual: toCents(cat.listingPriceDual, `"${category}" 2'li ilan fiyatı`),
     listingPriceQuad: toCents(cat.listingPriceQuad, `"${category}" 4'lü ilan fiyatı`),
+    ...referenceFields(cat, category),
     ...pick(cat, CATEGORY_MATCH_FIELDS),
   };
+}
+
+/**
+ * Kayıttaki source site (source-site.md §5): konser → Viagogo, futbol → StubHub, "Diğer" → seçilen site
+ * (Primary dahil). Kaynağın linki zorunlu. Sonradan değiştirilemez (güncelleme gövdesinden alınmaz).
+ */
+function resolveSourceSite(body, common) {
+  const sourceSite = common.eventType === "OTHER" ? str(body.sourceSite) : sourceSiteFor(common.eventType);
+  if (!ALL_SITES.includes(sourceSite)) throw new ValidationError(`sourceSite şunlardan biri olmalı: ${ALL_SITES.join(", ")}`);
+  if (!common[SOURCE_URL_FIELD[sourceSite]]) throw new ValidationError("Kaynak sitenin etkinlik linki zorunludur");
+  return sourceSite;
 }
 
 /** Ortak (kart düzeyi) alanlar */
@@ -81,7 +138,7 @@ function commonFields(body, { partial = false } = {}) {
   // status gövdeden alınmaz: durdur / devam ettir endpoint'leri ve decision engine yazar (backend-scheduler.md §12)
 
   if (!partial || "eventType" in master) {
-    if (!EVENT_TYPES.includes(common.eventType)) throw new ValidationError("eventType CONCERT veya FOOTBALL olmalı");
+    if (!EVENT_TYPES.includes(common.eventType)) throw new ValidationError(`eventType şunlardan biri olmalı: ${EVENT_TYPES.join(", ")}`);
   }
   if (!partial) {
     for (const f of ["eventName", "eventFullName", "eventDate"]) {
@@ -109,7 +166,13 @@ function groupRows(rows) {
     let card = byListing.get(row.listingId);
     if (!card) {
       const { category, listingPriceDual, listingPriceQuad, ...rest } = row;
-      card = { ...pick(rest, ["listingId", ...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]), createdAt: row.createdAt, updatedAt: row.updatedAt, categories: [] };
+      card = {
+        ...pick(rest, ["listingId", ...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]),
+        sourceSite: listingSourceSite(row),
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        categories: [],
+      };
       byListing.set(row.listingId, card);
     }
     if (row.updatedAt > card.updatedAt) card.updatedAt = row.updatedAt;
@@ -118,6 +181,7 @@ function groupRows(rows) {
       category: row.category,
       listingPriceDual: row.listingPriceDual,
       listingPriceQuad: row.listingPriceQuad,
+      ...Object.fromEntries(REFERENCE_FIELDS.map((f) => [f, row[f]])),
       ...Object.fromEntries(CATEGORY_MATCH_FIELDS.map((f) => [f, row[f]])),
     });
   }
@@ -153,9 +217,10 @@ export async function createListing(body) {
   const categories = Array.isArray(body.categories) ? body.categories : [];
   if (!categories.length) throw new ValidationError("En az bir kategori gerekli");
 
+  const sourceSite = resolveSourceSite(body, common);
   const listingId = randomUUID();
   const data = categories.map((c, i) => {
-    const row = { ...common, ...categoryRow(c, i), listingId };
+    const row = { ...common, ...categoryRow(c, i), sourceSite, listingId };
     if (common.eventType === "FOOTBALL") {
       row.ticketmasterOriginalCategory = null;
       row.ticketmasterSections = null;
@@ -184,6 +249,10 @@ export async function updateListing(listingId, body) {
 
   const common = commonFields(body, { partial: true });
   Object.keys(common).forEach((k) => common[k] === undefined && delete common[k]);
+  // Etkinlik tipi ve kaynak sonradan değişmez (source-site.md §5 Karar 4); kaynağın linki silinemez
+  delete common.eventType;
+  const sourceUrlField = SOURCE_URL_FIELD[listingSourceSite(existing[0])];
+  if (sourceUrlField in common && !common[sourceUrlField]) throw new ValidationError("Kaynak sitenin etkinlik linki silinemez");
   const ops = [];
   const base = existing[0];
   let recheckAll = false; // category / section değişti, ekleme ya da çıkarma var → yeniden check (§7 Karar 8)
@@ -203,6 +272,7 @@ export async function updateListing(listingId, body) {
         recheckAll = true;
         const shared = {
           ...pick(base, [...MASTER_FIELDS, ...URL_FIELDS, "description", "brooker", "status"]),
+          sourceSite: listingSourceSite(base),
           telegramNotify: base.telegramNotify,
           telegramMutedConditions: base.telegramMutedConditions,
         };
@@ -265,7 +335,8 @@ export async function listChecks(listingId, { site = null, limit = 1000 } = {}) 
 /**
  * Modal grafikleri (query-modal.md §7): listing'in tüm fiyat kayıtları, category row × site serileri halinde.
  * Fiyatlar bilet başı (each, cent); kayıtta grup toplamı olduğu için adede bölünür. İlan fiyatı kayıtta each.
- * Nokta: [zaman (ms), fiyat 2'li, fiyat 4'lü, ilan sayısı 2'li, ilan sayısı 4'lü, etkinlik toplamı, ilan fiyatı 2'li, ilan fiyatı 4'lü]
+ * Nokta: [zaman (ms), fiyat 2'li, fiyat 4'lü, ilan sayısı 2'li, ilan sayısı 4'lü, etkinlik toplamı, ilan fiyatı 2'li, ilan fiyatı 4'lü,
+ *         referans alt 2'li, üst 2'li, alt 4'lü, üst 4'lü] (referans null = eski kayıt, 75–125)
  * `failures`: son 30 günün hatalı check'leri [site, zaman (ms)] (grafikte işaret için).
  * @returns {Promise<object|null>} listing yoksa null
  */
@@ -273,7 +344,10 @@ export async function getHistory(listingId) {
   const rows = await prisma.pricingListing.findMany({
     where: { listingId },
     orderBy: [{ createdAt: "asc" }, { category: "asc" }],
-    select: { id: true, category: true, eventType: true, eventDate: true, listingPriceDual: true, listingPriceQuad: true, createdAt: true },
+    select: {
+      id: true, category: true, eventType: true, sourceSite: true, eventDate: true, listingPriceDual: true, listingPriceQuad: true, createdAt: true,
+      referenceLowDual: true, referenceHighDual: true, referenceLowQuad: true, referenceHighQuad: true,
+    },
   });
   if (!rows.length) return null;
 
@@ -284,6 +358,7 @@ export async function getHistory(listingId) {
       select: {
         pricingListingId: true, site: true, checkedAt: true, priceDual: true, priceQuad: true,
         listingCountDual: true, listingCountQuad: true, eventTotalListings: true, listingPriceDual: true, listingPriceQuad: true,
+        referenceLowDual: true, referenceHighDual: true, referenceLowQuad: true, referenceHighQuad: true,
       },
     }),
     prisma.pricingCheckResult.findMany({ where: { listingId, success: false }, orderBy: { checkedAt: "asc" }, select: { site: true, checkedAt: true } }),
@@ -302,15 +377,25 @@ export async function getHistory(listingId) {
       s.eventTotalListings,
       s.listingPriceDual,
       s.listingPriceQuad,
+      s.referenceLowDual,
+      s.referenceHighDual,
+      s.referenceLowQuad,
+      s.referenceHighQuad,
     ]);
   }
 
   return {
     listingId,
     eventDate: rows[0].eventDate,
-    sourceSite: sourceSiteFor(rows[0].eventType),
+    sourceSite: listingSourceSite(rows[0]),
     startedAt: rows.reduce((min, r) => (r.createdAt < min ? r.createdAt : min), rows[0].createdAt).getTime(),
-    rows: rows.map((r) => ({ id: r.id, category: r.category, listingPriceDual: r.listingPriceDual, listingPriceQuad: r.listingPriceQuad })),
+    rows: rows.map((r) => ({
+      id: r.id,
+      category: r.category,
+      listingPriceDual: r.listingPriceDual,
+      listingPriceQuad: r.listingPriceQuad,
+      ...Object.fromEntries(REFERENCE_FIELDS.map((f) => [f, r[f]])),
+    })),
     series,
     failures: failed.map((f) => [f.site, f.checkedAt.getTime()]),
   };

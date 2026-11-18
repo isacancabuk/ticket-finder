@@ -252,7 +252,8 @@ model PricingListing {
 
   // ── Ortak ilan kimliği ve master etkinlik ──────────────────────────
   listingId           String   // Tüm kategori satırlarını bağlayan ortak UUID
-  eventType           String   // "CONCERT" | "FOOTBALL"
+  eventType           String   // "CONCERT" | "FOOTBALL" | "OTHER"
+  sourceSite          String   // Kaynak site (source-site.md §5): konser → viagogo, futbol → stubhub, diğer → seçilen; sonradan değişmez
   eventName           String
   eventFullName       String
   eventDate           String   // YYYY-MM-DD
@@ -280,6 +281,11 @@ model PricingListing {
   category            String   // Kullanıcının gördüğü kategori adı
   listingPriceDual    Int      // 2'li ilan fiyatı (EUR cent)
   listingPriceQuad    Int      // 4'lü ilan fiyatı (EUR cent)
+  // Referans aralığı (source-site.md §6): kaynak ortalamasının yüzde kaç fazlası normal; 75–125 = × 1,75 – × 2,25
+  referenceLowDual    Int      @default(75)
+  referenceHighDual   Int      @default(125)
+  referenceLowQuad    Int      @default(75)
+  referenceHighQuad   Int      @default(125)
 
   // ── Çapraz platform orijinal kategori ve bloklar (Adım 4) ──────────
   ticketmasterOriginalCategory String?
@@ -382,6 +388,10 @@ model PricingPriceSnapshot {
   eventTotalListings Int?
   listingPriceDual   Int?           // O anki ilan fiyatımız (EUR cent, bilet başı); grafiklerde fiyat geçmişi (query-modal.md §8)
   listingPriceQuad   Int?
+  referenceLowDual   Int?           // O anki referans aralığı (grafikte bandın geçmişi; null = eski kayıt, 75–125)
+  referenceHighDual  Int?
+  referenceLowQuad   Int?
+  referenceHighQuad  Int?
 
   @@index([pricingListingId, site, checkedAt(sort: Desc)])
   @@index([listingId, checkedAt])

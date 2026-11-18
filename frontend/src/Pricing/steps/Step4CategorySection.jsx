@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "../../api";
+import { sourceOf } from "../utils/platformMatching";
 import {
-  SOURCE_PLATFORM,
   targetPlatforms,
   manifestParams,
   step4Key,
@@ -24,7 +24,7 @@ async function fetchManifest(platform, { eventUrl, seanceId, mapUrl }) {
 
 /** Adım 4 — Kategori ve Section seçimi (§2.4): manifestleri yükler, iki aşamayı yönetir */
 export default function Step4CategorySection({ state, dispatch }) {
-  const source = SOURCE_PLATFORM[state.eventType];
+  const source = sourceOf(state);
   const targets = targetPlatforms(state);
   const key = step4Key(state);
   const s4 = state.step4;

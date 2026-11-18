@@ -46,7 +46,7 @@
 
 .priceRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px 220px;
+  grid-template-columns: minmax(0, 1fr) 250px 250px;
   align-items: stretch;
   border-top: 1px solid var(--border-card);
 }
@@ -376,6 +376,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.summaryRow > .summaryPrice {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.summaryRange {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .errorBox {
   padding: 12px 14px;
   border-radius: 10px;
@@ -471,4 +484,163 @@
 
 .suggestionRange {
   opacity: 0.85;
+}
+
+/* ── Referans aralığı (source-site.md §6) ── */
+.globalRange {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-card));
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-card));
+}
+
+.globalRangeText {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.globalRangeHint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.globalRangeHint b {
+  color: var(--text-primary);
+}
+
+.rangeError {
+  color: var(--text-danger);
+  font-weight: 600;
+}
+
+.rangeInputs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
+.rangeInputsLarge {
+  flex: none;
+  flex-basis: auto;
+  margin-top: 0;
+}
+
+.rangeLabel {
+  margin-right: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rangeCustom .rangeLabel {
+  color: var(--accent);
+}
+
+.quadCol .rangeCustom .rangeLabel {
+  color: var(--quad);
+}
+
+.rangeDash {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.percentWrap {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-input);
+  background: var(--bg-modal);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.rangeInputsLarge .percentWrap {
+  height: 40px;
+  border-width: 2px;
+  border-radius: 10px;
+}
+
+.percentSign {
+  padding: 0 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.percentInput {
+  width: 40px;
+  height: 100%;
+  padding: 0 8px 0 3px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.rangeInputsLarge .percentInput {
+  width: 50px;
+  font-size: 16px;
+}
+
+.rangeInputsLarge .percentSign {
+  font-size: 14px;
+  padding-left: 10px;
+}
+
+.percentWrap:focus-within {
+  border-color: var(--accent);
+}
+
+.quadCol .percentWrap:focus-within {
+  border-color: var(--quad);
+}
+
+.rangeCustom .percentWrap {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-input));
+}
+
+.quadCol .rangeCustom .percentWrap {
+  border-color: color-mix(in srgb, var(--quad) 55%, var(--border-input));
+}
+
+.rangeInvalid .percentWrap,
+.rangeInvalid .percentWrap:focus-within {
+  border-color: var(--text-danger);
+}
+
+@media (max-width: 767px) {
+  .globalRange {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+  }
+
+  .rangeInputsLarge {
+    justify-content: flex-end;
+  }
+
+  .rangeLabel {
+    font-size: 11px;
+  }
+
+  .percentInput {
+    width: 34px;
+  }
 }

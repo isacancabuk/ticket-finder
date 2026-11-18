@@ -187,3 +187,45 @@ test("perTicket: grup toplamı → bilet başı; fiyat yoksa null", () => {
   assert.equal(perTicket(EUR(1566), 4), 39150);
   assert.equal(perTicket(null, 2), null);
 });
+
+/* ── Referans aralığı ve seçilebilir kaynak (source-site.md §5–6, 2026-11-18) ── */
+
+const ranged = (L, source, targets, range, extra = {}) =>
+  evaluateRow({
+    listingPrice: EUR(L),
+    source,
+    targets: Object.fromEntries(Object.entries(targets).map(([k, v]) => [k, v == null ? null : EUR(v)])),
+    sourceSite: "viagogo",
+    range,
+    ...extra,
+  });
+
+test("Referans aralığı 50–100: M 1.000 → normal 1.500 – 2.000", () => {
+  const range = { low: 50, high: 100 };
+  assert.equal(ranged(1500, src(1000), {}, range).status, STATUS.NORMAL);
+  assert.equal(ranged(2000, src(1000), {}, range).status, STATUS.NORMAL);
+  assert.equal(ranged(1499, src(1000), {}, range).status, STATUS.PRICE_UP);
+  assert.equal(ranged(2001, src(1000), {}, range).status, STATUS.PRICE_DOWN);
+});
+
+test("FIRSAT VAR sınırı referans aralığının alt ucunu izler", () => {
+  // 50–100 → sınır 1.500: Gigsberg 1.600 fırsat; varsayılan 75–125'te (sınır 1.750) değil
+  assert.deepEqual(ranged(1800, src(1000), { gigsberg: 1600 }, { low: 50, high: 100 }).conditions, [STATUS.OPPORTUNITY]);
+  assert.deepEqual(ranged(2000, src(1000), { gigsberg: 1600 }, { low: 75, high: 125 }).conditions, []);
+  assert.deepEqual(opportunitySitesOf(EUR(1000), { gigsberg: EUR(1600) }, { low: 50, high: 100 }), ["gigsberg"]);
+});
+
+test("STOK YAPILABİLİR sınırı referans aralığından bağımsız (P × 2 < M)", () => {
+  const r = ranged(2000, src(1000), {}, { low: 10, high: 300 }, { primaryPrice: EUR(400) });
+  assert.deepEqual(r.conditions, [STATUS.STOCKABLE]);
+});
+
+test("Kaynak Primary ise STOK YAPILABİLİR yok", () => {
+  const r = ranged(2000, src(1000), {}, { low: 75, high: 125 }, { primaryPrice: EUR(400), sourceSite: "ticketmaster" });
+  assert.deepEqual(r.conditions, []);
+});
+
+test("Önerilen fiyat referans aralığının ortası", () => {
+  assert.deepEqual(suggestedPrice(EUR(1000), { low: 50, high: 100 }), { suggested: EUR(1750), range: [EUR(1500), EUR(2000)] });
+  assert.deepEqual(suggestedPrice(EUR(1000), { low: 75, high: 125 }), suggestedPrice(EUR(1000)));
+});

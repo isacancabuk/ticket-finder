@@ -4,6 +4,8 @@ import axios from "axios";
  * Listing pricing Telegram grubuna mesaj gönderir (backend-scheduler.md §13).
  * Bot Secondary ile aynı (TELEGRAM_BOT_TOKEN), grup TELEGRAM_PRICING_CHAT_ID.
  * Chat id boşsa gönderilmez; çağıran log'a yazar.
+ * Lokal ortamda (PRICING_TELEGRAM_TEST=true) hiç gönderilmez, yalnızca log (2026-11-18, kullanıcı isteği:
+ * test verisi canlı gruba bildirim düşürmesin). Canlıda (Mac mini) bu değişken tanımlı değil.
  *
  * @param {string} text
  * @param {object} [opts]
@@ -11,6 +13,7 @@ import axios from "axios";
  * @returns {Promise<{sent: boolean, reason?: string}>}
  */
 export async function sendPricingTelegramMessage(text, { entities = [] } = {}) {
+  if (process.env.PRICING_TELEGRAM_TEST === "true") return { sent: false, reason: "lokal ortam (PRICING_TELEGRAM_TEST), gönderim kapalı" };
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_PRICING_CHAT_ID;
   if (!token || !chatId) return { sent: false, reason: "TELEGRAM_PRICING_CHAT_ID tanımlı değil" };

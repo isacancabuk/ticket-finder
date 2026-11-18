@@ -1,7 +1,7 @@
 import { apiFetch } from "../../api";
-import { PLATFORM_META, PLATFORM_ORDER, initialPlatformState, platformSearchKey } from "./platformMatching";
-import { SOURCE_PLATFORM, targetPlatforms, step4Key, buildStep4Output } from "./step4";
-import { parseEuroToCents } from "./listingPayload";
+import { PLATFORM_META, DEFAULT_SOURCE, initialPlatformState, platformSearchKey, platformOrder } from "./platformMatching";
+import { targetPlatforms, step4Key, buildStep4Output } from "./step4";
+import { parseEuroToCents, referencePayload, DEFAULT_REFERENCE_RANGE } from "./listingPayload";
 
 /* ======================================================================
  * İlan Düzenleme (spec: header-inputs.md §3) — kayıtlı ilanı sihirbaz state'ine
@@ -26,10 +26,45 @@ const splitSections = (text) =>
         .filter(Boolean)
     : [];
 
+/** Kaynağın link / id alanları (kayıttan); Adım 4 manifesti ve PATCH bunlarla çalışır */
+function sourceEventFields(listing, source) {
+  const { urlField, idField } = PLATFORM_META[source];
+  const out = { [urlField]: listing[urlField] || null };
+  if (idField) out[idField] = listing[idField] || null;
+  if (source === "ticketmaster") out.primarySeanceId = listing.primarySeanceId || null;
+  if (source === "tixstock") out.tixstockMapUrl = listing.tixstockMapUrl || null;
+  return out;
+}
+
+/**
+ * Kayıttaki referans aralıkları → Adım 5 state'i: en sık kullanılan aralık "genel", farklı hücreler kendine özel.
+ * (source-site.md §6)
+ */
+function rangesFromListing(categories) {
+  const text = (low, high) => ({ low: String(low ?? DEFAULT_REFERENCE_RANGE.low), high: String(high ?? DEFAULT_REFERENCE_RANGE.high) });
+  const cells = categories.flatMap((r) => [
+    { id: r.id, field: "dual", range: text(r.referenceLowDual, r.referenceHighDual) },
+    { id: r.id, field: "quad", range: text(r.referenceLowQuad, r.referenceHighQuad) },
+  ]);
+  const counts = new Map();
+  for (const c of cells) {
+    const k = `${c.range.low}-${c.range.high}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const [topKey] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+  const globalRange = cells.find((c) => `${c.range.low}-${c.range.high}` === topKey)?.range || DEFAULT_REFERENCE_RANGE;
+  const ranges = {};
+  for (const c of cells) {
+    if (c.range.low === globalRange.low && c.range.high === globalRange.high) continue;
+    (ranges[c.id] ||= {})[c.field] = c.range;
+  }
+  return { globalRange, ranges };
+}
+
 /** GET /api/pricing-listings/:listingId kartı → sihirbaz state parçası (reducer LOAD_LISTING) */
 export function buildEditState(listing) {
   const eventType = listing.eventType;
-  const source = SOURCE_PLATFORM[eventType];
+  const source = listing.sourceSite || DEFAULT_SOURCE[eventType];
 
   const event = {
     eventName: listing.eventName || "",
@@ -39,16 +74,13 @@ export function buildEditState(listing) {
     eventCountry: listing.eventCountry || "",
     eventFootballLeague: listing.eventFootballLeague || null,
     eventFootballSeason: listing.eventFootballSeason || null,
-    viagogoEventUrl: eventType === "CONCERT" ? listing.viagogoEventUrl : null,
-    viagogoEventId: eventType === "CONCERT" ? listing.viagogoEventId : null,
-    stubhubEventUrl: eventType === "FOOTBALL" ? listing.stubhubEventUrl : null,
-    stubhubEventId: eventType === "FOOTBALL" ? listing.stubhubEventId : null,
+    ...sourceEventFields(listing, source),
     display: {},
   };
 
   // Adım 3: kayıtlı URL'si olan hedef platformlar dahil, diğerleri ("-") dışarıda
   const platforms = {};
-  PLATFORM_ORDER[eventType].forEach((p) => {
+  platformOrder({ eventType, sourceSite: source }).forEach((p) => {
     const url = listing[PLATFORM_META[p].urlField] || "";
     platforms[p] = {
       ...initialPlatformState(),
@@ -62,7 +94,7 @@ export function buildEditState(listing) {
     };
   });
 
-  const partial = { eventType, event, platforms };
+  const partial = { eventType, sourceSite: source, event, platforms };
   const platformsKey = platformSearchKey(partial);
   const withPlatforms = { ...partial, platformsKey };
   const targets = targetPlatforms(withPlatforms);
@@ -109,6 +141,7 @@ export function buildEditState(listing) {
       visited: targets,
     },
     step5: {
+      ...rangesFromListing(listing.categories),
       description: listing.description || "",
       prices: Object.fromEntries(
         listing.categories.map((r) => [
@@ -116,15 +149,9 @@ export function buildEditState(listing) {
           { dual: centsToEuroText(r.listingPriceDual), quad: centsToEuroText(r.listingPriceQuad) },
         ])
       ),
-      // Önerilen fiyat (backend-scheduler.md §10 Karar 9): source site ortalaması × 2, aralık × 1,75 – × 2,25
+      // Önerilen fiyat için kaynak ortalaması (each, cent); öneri Adım 5'te referans aralığının ortasından hesaplanır
       suggestions: Object.fromEntries(
-        listing.categories.map((r) => [
-          r.id,
-          {
-            dual: r.suggestedDual != null ? { suggested: r.suggestedDual, range: r.suggestedRangeDual } : null,
-            quad: r.suggestedQuad != null ? { suggested: r.suggestedQuad, range: r.suggestedRangeQuad } : null,
-          },
-        ])
+        listing.categories.map((r) => [r.id, { dual: r.marketReferenceDual ?? null, quad: r.marketReferenceQuad ?? null }])
       ),
     },
     step6: { brooker: listing.brooker || null, submitting: false, error: null },
@@ -147,6 +174,7 @@ export function buildUpdatePayload(state) {
     ...row,
     listingPriceDual: parseEuroToCents(state.step5.prices[id]?.dual),
     listingPriceQuad: parseEuroToCents(state.step5.prices[id]?.quad),
+    ...referencePayload(state.step5, id),
   }));
 
   return {

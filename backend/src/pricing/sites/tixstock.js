@@ -6,7 +6,8 @@ import { tixstockCanBuyExactly } from "../core/quantity.js";
 import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents, sleep, REQUEST_GAP_MS } from "./common.js";
 
 /* ======================================================================
- * TixStock — her zaman target (§6.1)
+ * TixStock — target; "Diğer" etkinlikte source olabilir (§6.1, source-site.md §5). Fee'li fiyat yok: source'ta da
+ * `proceed_price` kullanılır (kullanıcı kararı 2026-11-18).
  *
  * `min_quantity=1`, `per_page=500` ile tüm sayfalar (Secondary'deki 4 sayfa sınırı yok, §5 Karar 5);
  * 2'li / 4'lü bizde ayrılır: market listing ancak TAM 2 / 4 bilet alınabiliyorsa sayılır.

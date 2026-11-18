@@ -5,16 +5,17 @@ import { vividCanBuy } from "../core/quantity.js";
 import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents } from "./common.js";
 
 /* ======================================================================
- * Vivid Seats — her zaman target (§6.1)
+ * Vivid Seats — target; "Diğer" etkinlikte source olabilir (§6.1, source-site.md §5)
  *
  * Tek request'te tüm market listing'ler; 2'li / 4'lü `m` (satın alınabilir adetler) ile ayrılır.
- * Category = `groups` içinde `c` id'sinin adı; section = `s`. Fiyat `localPrices.p` (bilet başı EUR, fee'siz).
+ * Category = `groups` içinde `c` id'sinin adı; section = `s`. Fiyat (bilet başı EUR): target `localPrices.p`
+ * (fee'siz), source `localPrices.aip` (all-in, fee'li; yoksa p).
  * Etkinlik toplamı `global[0].listingCount` (§3.9).
  * ====================================================================== */
 
 const SITE = "vivid";
 
-export async function fetchListingPrices({ listing, rows }) {
+export async function fetchListingPrices({ listing, rows, role }) {
   const result = { requestCount: 1, eventTotalListings: null, rows: emptyBuckets(rows) };
 
   const res = await fetchVividListings(listing.vividEventUrl);
@@ -36,7 +37,8 @@ export async function fetchListingPrices({ listing, rows }) {
       if (!kind) continue;
       for (const q of QUANTITIES) {
         if (!vividCanBuy(t.m, q)) continue;
-        const price = perTicketToGroupCents(t.localPrices?.p, q);
+        const perTicket = role === "source" ? t.localPrices?.aip || t.localPrices?.p : t.localPrices?.p;
+        const price = perTicketToGroupCents(perTicket, q);
         if (price != null) addToBucket(result.rows[row.id][q], kind, { price, label: section || categoryLabel });
       }
       break;

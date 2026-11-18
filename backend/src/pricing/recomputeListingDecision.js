@@ -1,5 +1,5 @@
 import prisma from "../prisma.js";
-import { QUANTITIES, PRIMARY_SITE, STATUS, sourceSiteFor } from "./core/constants.js";
+import { QUANTITIES, PRIMARY_SITE, STATUS, listingSourceSite, referenceRangeOf } from "./core/constants.js";
 import { evaluateRow, aggregateListing, newAlertConditions, isConditionNotified } from "./core/decision.js";
 import { groupTotal, perTicket } from "./core/priceCalc.js";
 import { isEventExpired } from "./core/schedule.js";
@@ -43,7 +43,7 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
     return { skipped: listing.status };
   }
 
-  const sourceSite = sourceSiteFor(listing.eventType);
+  const sourceSite = listingSourceSite(listing);
   const states = await prisma.pricingSiteState.findMany({ where: { listingId } });
   const okSites = new Set(states.filter((s) => !s.lastError).map((s) => s.site));
   const sites = new Set(states.map((s) => s.site));
@@ -57,9 +57,10 @@ export async function recomputeListingDecision(listingId, { notify = true, log =
       const source = srcSnap ? { marketReference: srcSnap[`price${k}`], count: srcSnap[`listingCount${k}`] } : null;
       const { targets, primaryPrice } = decisionPrices({ row, sites, sourceSite, snaps, key: k });
       const listingPrice = row[`listingPrice${k}`];
-      const result = evaluateRow({ listingPrice: groupTotal(listingPrice, q), source, targets, primaryPrice, sourceSite });
+      const range = referenceRangeOf(row, q);
+      const result = evaluateRow({ listingPrice: groupTotal(listingPrice, q), source, targets, primaryPrice, sourceSite, range });
       const alerts = newAlertConditions(row[`conditions${k}`] || [], result.conditions);
-      evaluated.push({ row, rowId: row.id, order, quantity: q, listingPrice, source, targets, primaryPrice, alerts, ...result });
+      evaluated.push({ row, rowId: row.id, order, quantity: q, listingPrice, source, targets, primaryPrice, range, alerts, ...result });
     }
   });
 
@@ -118,6 +119,8 @@ async function sendAlerts(listing, alerts, log) {
       source: e.source && { ...e.source, marketReference: each(e.source.marketReference) },
       targets: Object.fromEntries(Object.entries(e.targets).map(([s, T]) => [s, each(T)])),
       primaryPrice: each(e.primaryPrice),
+      range: e.range,
+      sourceSite: listingSourceSite(listing),
       site,
       siteUrl: listing[SITE_URL_FIELD[site]] || null,
     });
