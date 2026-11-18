@@ -528,6 +528,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventUrl: selectedEventUrl,
+          site,
           eventName: evName,
           eventDate: evDate,
           eventCountry: selectedEvent?.countryCode || "",
@@ -562,7 +563,7 @@ export default function SecondaryHeader({ onQueryCreated }) {
       setSubmitting(false);
     }
   }, [
-    selectedEventUrl, selectedEventId, events, searchDateFrom,
+    selectedEventUrl, selectedEventId, events, searchDateFrom, site,
     orderNo, section, minSeats, maxPrice, salePrice, saleCurrency, saleSite, note,
     onQueryCreated,
   ]);

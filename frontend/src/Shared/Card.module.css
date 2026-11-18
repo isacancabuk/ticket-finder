@@ -705,6 +705,19 @@
   gap: 5px;
 }
 
+.footerSiteLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.footerSiteLink:hover .footerSiteLabel {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .footerSiteLogo {
   height: 15px;
   width: auto;

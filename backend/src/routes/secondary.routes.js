@@ -231,7 +231,7 @@ router.get("/manifest-sections", async (req, res) => {
     let result;
     if (site === "tixstock" || eventUrl.includes("tixstock") || eventUrl.includes("tx-trade")) {
       result = await fetchTixstockManifestSections({ eventId, eventUrl, mapUrl });
-    } else if (site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("/E-") || eventUrl.includes("E-") || eventUrl.includes("stubhub.com")) {
+    } else if (site === "viagogo" || eventUrl.includes("viagogo.") || /\/E-\d+(?:[/?#]|$)/.test(eventUrl) || eventUrl.includes("stubhub.com")) {
       result = await fetchViagogoManifestSections({ eventUrl });
     } else if (site === "stubhub" || eventUrl.includes("stubhub.ie") || eventUrl.includes("stubhub.")) {
       result = await fetchStubhubManifestSections({ eventUrl });
@@ -281,6 +281,35 @@ router.get("/queries", async (_req, res) => {
   }
 });
 
+/**
+ * Determines which site's columns an event URL belongs to.
+ *
+ * The host decides first; the explicit `site` from the form is used only when the
+ * host is ambiguous. Viagogo pages live on stubhub.com, the StubHub site is stubhub.ie.
+ * The Viagogo "E-123" check matches a whole path segment, case-sensitive: a
+ * case-insensitive match anywhere in the URL caught StubHub slugs like
+ * ".../nfl-mexico-city-game-2026-tickets/event/..." ("e-2026") and wrote the StubHub
+ * link into the Viagogo columns.
+ */
+function detectSecondarySite(eventUrl, site) {
+  const url = String(eventUrl || "");
+  const requested = String(site || "").toLowerCase();
+
+  if (url.includes("tixstock") || url.includes("tx-trade")) return "tixstock";
+  if (url.includes("ticombo.")) return "ticombo";
+  if (url.includes("vividseats.")) return "vivid";
+  if (url.includes("gigsberg.")) return "gigsberg";
+  if (url.includes("viagogo.")) return "viagogo";
+  if (url.includes("stubhub.ie")) return "stubhub";
+  if (url.includes("stubhub.com")) return "viagogo";
+  if (/\/E-\d+(?:[/?#]|$)/.test(url)) return "viagogo";
+  if (url.includes("stubhub.")) return requested === "viagogo" ? "viagogo" : "stubhub";
+  if (SITE_FIELDS_KEYS.includes(requested)) return requested;
+  return "viagogo";
+}
+
+const SITE_FIELDS_KEYS = ["viagogo", "stubhub", "gigsberg", "vivid", "ticombo", "tixstock"];
+
 /* ======================================================================
  * POST /api/secondary/queries
  *   Create a new secondary query.
@@ -308,12 +337,13 @@ router.post("/queries", requireAuth, async (req, res) => {
   }
 
   // Detect which site this URL belongs to
-  const isViagogo = req.body.site === "viagogo" || eventUrl.includes("viagogo.") || eventUrl.includes("stubhub.com") || /E-\d+/i.test(eventUrl);
-  const isStubHub = !isViagogo && (eventUrl.includes("stubhub.ie") || (eventUrl.includes("stubhub.") && req.body.site === "stubhub"));
-  const isGigsberg = eventUrl.includes("gigsberg.");
-  const isVivid = eventUrl.includes("vividseats.");
-  const isTicombo = eventUrl.includes("ticombo.");
-  const isTixstock = eventUrl.includes("tixstock") || eventUrl.includes("tx-trade") || (req.body.site === "tixstock");
+  const detectedSite = detectSecondarySite(eventUrl, req.body.site);
+  const isViagogo = detectedSite === "viagogo";
+  const isStubHub = detectedSite === "stubhub";
+  const isGigsberg = detectedSite === "gigsberg";
+  const isVivid = detectedSite === "vivid";
+  const isTicombo = detectedSite === "ticombo";
+  const isTixstock = detectedSite === "tixstock";
   const trimmedOrderNo = (orderNo || "").trim();
 
   // Extract Gigsberg event ID from URL (show-251478 → 251478)

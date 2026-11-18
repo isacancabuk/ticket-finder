@@ -81,6 +81,29 @@ const STATUS_CLASS_MAP = {
   price_exceeded: styles.statusPriceExceeded,
 };
 
+/** Alt satırdaki site adı: kartta o sitenin linki varsa etkinlik sayfasını yeni sekmede açar */
+function FooterSiteHead({ logo, label, url }) {
+  const content = (
+    <>
+      <img src={logo} alt={label} className={styles.footerSiteLogo} />
+      <span className={styles.footerSiteLabel}>{label}:</span>
+    </>
+  );
+  if (!/^https?:\/\//i.test(url || "")) return content;
+  return (
+    <a
+      className={styles.footerSiteLink}
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${label} sayfasını aç`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {content}
+    </a>
+  );
+}
+
 export default function SecondaryCard({ query, onRefresh, onClick }) {
   const {
     eventName,
@@ -536,8 +559,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* Viagogo */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={ViagogoLogo} alt="Viagogo" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>Viagogo:</span>
+            <FooterSiteHead logo={ViagogoLogo} label="Viagogo" url={safeViagogoUrl} />
             <span className={styles.footerSitePrice}>
               {viagogoPrice != null ? (
                 formatPrice(viagogoPrice, "EUR", true)
@@ -564,8 +586,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* StubHub */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={StubHubLogo} alt="StubHub" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>StubHub:</span>
+            <FooterSiteHead logo={StubHubLogo} label="StubHub" url={stubhubEventUrl} />
             <span className={styles.footerSitePrice}>
               {stubhubPrice != null ? (
                 formatPrice(stubhubPrice, "EUR", true)
@@ -592,8 +613,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* Gigsberg */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={GigsbergLogo} alt="Gigsberg" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>Gigsberg:</span>
+            <FooterSiteHead logo={GigsbergLogo} label="Gigsberg" url={gigsbergEventUrl} />
             <span className={styles.footerSitePrice}>
               {gigsbergPrice != null ? (
                 formatPrice(gigsbergPrice, "EUR", true)
@@ -620,8 +640,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* Vivid */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={VividLogo} alt="Vivid" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>Vivid:</span>
+            <FooterSiteHead logo={VividLogo} label="Vivid" url={vividEventUrl} />
             <span className={styles.footerSitePrice}>
               {vividPrice != null ? (
                 formatPrice(vividPrice, "EUR", true)
@@ -648,8 +667,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* Ticombo */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={TicomboLogo} alt="Ticombo" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>Ticombo:</span>
+            <FooterSiteHead logo={TicomboLogo} label="Ticombo" url={safeTicomboUrl} />
             <span className={styles.footerSitePrice}>
               {ticomboPrice != null ? (
                 formatPrice(ticomboPrice, "EUR", true)
@@ -676,8 +694,7 @@ export default function SecondaryCard({ query, onRefresh, onClick }) {
         {/* TixStock */}
         <div className={styles.footerSiteCol}>
           <div className={styles.footerSite}>
-            <img src={TixStockLogo} alt="TixStock" className={styles.footerSiteLogo} />
-            <span className={styles.footerSiteLabel}>TixStock:</span>
+            <FooterSiteHead logo={TixStockLogo} label="TixStock" url={tixstockEventUrl} />
             <span className={styles.footerSitePrice}>
               {tixstockPrice != null ? (
                 formatPrice(tixstockPrice, "EUR", true)
