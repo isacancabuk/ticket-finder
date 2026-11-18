@@ -6,7 +6,7 @@ const TM_UK_COOKIE = process.env.TM_UK_COOKIE || "";
 
 if (!TM_UK_COOKIE) {
   console.warn(
-    "[SCRAPER-UK] UYARI: TM_UK_COOKIE .env içinde tanımlı değil — UK istekleri başarısız olacak.",
+    "[SCRAPER-UK] UYARI: TM_UK_COOKIE PrimaryCookies.env içinde tanımlı değil — UK istekleri başarısız olacak.",
   );
 }
 

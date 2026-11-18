@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../src/loadEnv.js";
 import fs from "fs";
 import { syncBuiltinESMExports } from "module";
 

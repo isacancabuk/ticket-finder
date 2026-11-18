@@ -28,6 +28,10 @@ backend/shop-it-cookies.json
 backend/stdefrance-cookies.json
 backend/fr-queueit-targets.json
 
+# Primary TM cookies (TeamViewer ile aktarılır, git'e gitmez)
+PrimaryCookies.env
+backend/PrimaryCookies.env
+
 # Secondary cookies & sessions
 SecondaryCookies.env
 backend/SecondaryCookies.env

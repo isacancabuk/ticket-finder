@@ -6,7 +6,7 @@ const TM_MX_COOKIE = process.env.TM_MX_COOKIE || "";
 
 if (!TM_MX_COOKIE) {
   console.warn(
-    "[SCRAPER-MX] ⚠️ UYARI: TM_MX_COOKIE .env içinde tanımlı değil — MX istekleri başarısız olacak.",
+    "[SCRAPER-MX] ⚠️ UYARI: TM_MX_COOKIE PrimaryCookies.env içinde tanımlı değil — MX istekleri başarısız olacak.",
   );
 }
 
