@@ -4,6 +4,7 @@ import { frHttp } from "./frProxyClient.js";
 import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
 import { fansaleSnapshot } from "./fansaleService.js";
+import { paylogicGet } from "./andreTelemetryProvider.js";
 
 
 /**
@@ -103,23 +104,15 @@ export async function fetchEventMetadata(eventUrl) {
       if (eventId) {
         // 1. Fetch JWT token from sales API
         const salesUrl = `https://shopping-api.protected.paylogic.com/sales/${eventId}`;
-        const salesRes = await axios.get(salesUrl, {
-          timeout: 10000,
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-            Accept: "application/json, text/plain, */*",
-          },
-        });
+        const salesRes = await paylogicGet(salesUrl, { timeout: 10000 });
         const token = salesRes.data?.jwt_token;
 
         if (token) {
-          // 2. Fetch storefront using the JWT Bearer token
+          // 2. Fetch storefront using the JWT Bearer token + fresh Akamai telemetry
           const metadataUrl = `https://shopping-api.protected.paylogic.com/storefront?sale=https://shopping-api.protected.paylogic.com/sales/${eventId}`;
-          const res = await axios.get(metadataUrl, {
+          const res = await paylogicGet(metadataUrl, {
             timeout: 10000,
             headers: {
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-              Accept: "application/json, text/plain, */*",
               Authorization: `Bearer ${token}`,
             },
           });
@@ -127,7 +120,11 @@ export async function fetchEventMetadata(eventUrl) {
           if (res.status === 200 && res.data) {
             const event = res.data._embedded?.["shop:event"];
             if (event) {
-              const title = event.title?.en || event.title?.nl || "Andre Rieu Event";
+              const title =
+                event.title?.en ||
+                event.title?.nl ||
+                Object.values(event.title || {}).find(Boolean) ||
+                "Andre Rieu Event";
               const locationName = event.location?.name || "";
               const city = event.location?.city || "";
               const country = event.location?.country || "";

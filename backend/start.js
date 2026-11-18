@@ -111,6 +111,11 @@ const PRIMARY_HARVESTERS = [
     value: 'shop_it_harvester',
     description: 'Persistent Chromium ile Shop IT cookie proxy\'si çalıştırır.',
   },
+  {
+    name: '🎻 Andre Rieu Harvester (Port 3854)',
+    value: 'andre_harvester',
+    description: 'Headless Chromium ile Paylogic (Akamai) telemetri proxy\'si çalıştırır.',
+  },
 ];
 
 const SECONDARY_SCHEDULERS = [

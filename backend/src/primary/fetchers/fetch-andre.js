@@ -1,12 +1,7 @@
-import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { paylogicGet } from "../utils/andreTelemetryProvider.js";
 
 const PAYLOGIC_API = "https://shopping-api.protected.paylogic.com";
-
-const headers = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-  Accept: "application/json, text/plain, */*",
-};
 
 /**
  * Extracts the UUID (last path segment) from a Paylogic href URL.
@@ -38,17 +33,17 @@ function extractUUID(href) {
 export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sharedData = null }) {
   const start = Date.now();
 
-  // Parse target sections if specified (comma or space separated)
+  // Parse target sections if specified (comma-separated; spaces are valid inside section codes like "202 NOORD")
   let targetSections = null;
   if (section) {
     targetSections = section
-      .split(/[\s,]+/)
+      .split(/,+/)
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
   }
 
   try {
-    let productMap, sectionMap, eventName, seats;
+    let productMap, sectionMap, eventName, eventDate, seats;
 
     if (_sharedData) {
       // ── Grouped execution: skip all HTTP calls, use shared data ──
@@ -58,6 +53,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       productMap = _sharedData.productMap;
       sectionMap = _sharedData.sectionMap;
       eventName = _sharedData.eventName;
+      eventDate = _sharedData.eventDate ?? null;
       seats = _sharedData.seats;
     } else {
       // ── Full API fetch ──
@@ -66,7 +62,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       const salesUrl = `${PAYLOGIC_API}/sales/${eventId}`;
       let token = null;
       try {
-        const salesRes = await axios.get(salesUrl, { headers, timeout: 10000 });
+        const salesRes = await paylogicGet(salesUrl, { timeout: 10000 });
         token = salesRes.data?.jwt_token;
       } catch (err) {
         const status = err.response?.status;
@@ -77,6 +73,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
             foundPrice: null,
             priceExceeded: false,
             placesCount: 0,
+            foundSection: null,
             eventName: "Andre Rieu Event",
             latencyMs: Date.now() - start,
           };
@@ -89,7 +86,6 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       }
 
       const authHeaders = {
-        ...headers,
         Authorization: `Bearer ${token}`,
       };
 
@@ -97,7 +93,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       const storefrontUrl = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${eventId}`;
       let storefrontRes;
       try {
-        storefrontRes = await axios.get(storefrontUrl, {
+        storefrontRes = await paylogicGet(storefrontUrl, {
           headers: authHeaders,
           timeout: 10000,
         });
@@ -111,6 +107,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
             foundPrice: null,
             priceExceeded: false,
             placesCount: 0,
+            foundSection: null,
             eventName: "Andre Rieu Event",
             latencyMs: Date.now() - start,
           };
@@ -169,13 +166,18 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
 
       // Get event info
       const eventInfo = storefrontData._embedded?.["shop:event"];
-      eventName = eventInfo?.title?.en || eventInfo?.title?.nl || "Andre Rieu Event";
+      eventName =
+        eventInfo?.title?.en ||
+        eventInfo?.title?.nl ||
+        Object.values(eventInfo?.title || {}).find(Boolean) ||
+        "Andre Rieu Event";
+      eventDate = eventInfo?.event_start ? eventInfo.event_start.split("T")[0] : null;
 
       // 2. Fetch seating status using the JWT Bearer token
       const seatingUrl = `${PAYLOGIC_API}/storefront/seating?sale=${PAYLOGIC_API}/sales/${eventId}&cache_allowed=true`;
       let seatingRes;
       try {
-        seatingRes = await axios.get(seatingUrl, {
+        seatingRes = await paylogicGet(seatingUrl, {
           headers: authHeaders,
           timeout: 15000,
         });
@@ -188,7 +190,9 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
             foundPrice: null,
             priceExceeded: false,
             placesCount: 0,
+            foundSection: null,
             eventName,
+            eventDate,
             latencyMs: Date.now() - start,
           };
         }
@@ -205,10 +209,6 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
 
     // ── Evaluate seats against query criteria ──
 
-    let isAvailable = false;
-    let cheapestMatchingPrice = null;
-    let priceExceeded = false;
-    let matchedSectionsSet = new Set();
     let totalAvailableSeatsCount = 0;
     let unmappedSectionCount = 0;
     let unmappedProductCount = 0;
@@ -260,71 +260,60 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       sectionRowSeats[secKey][rowName].push({ position, priceCents });
     }
 
-    // Phase 2: Evaluate each section's rows for consecutive seats.
-    // Price and section tracking ONLY happens for valid consecutive groups.
+    // Phase 2: Her sıradaki ardışık koltuk dizilerinde minSeats genişliğinde kayan pencere.
+    // Pencere fiyatı = penceredeki en pahalı koltuk (minSeats bilet alınınca bilet başı tavan);
+    // pencere bütçe içindeyse bilet bulunmuştur. Böylece pahalı koltuklarla aynı dizideki
+    // ucuz bir 2'li de yakalanır.
+    const windowSize = Math.max(1, minSeats || 1);
+    let bestAvailablePrice = null;
+    let bestExceededPrice = null;
+    const availableSections = new Set();
+    const exceededSectionsByPrice = new Map(); // price -> Set<sectionCode>
+
     for (const [secCode, rows] of Object.entries(sectionRowSeats)) {
-      for (const [rowName, rowSeats] of Object.entries(rows)) {
+      for (const rowSeats of Object.values(rows)) {
         // Sort by position for adjacency detection
         rowSeats.sort((a, b) => a.position - b.position);
 
-        if (minSeats <= 1) {
-          // minSeats=1: any single seat is enough — track its price
-          for (const s of rowSeats) {
-            // Track price for this qualifying seat
-            if (cheapestMatchingPrice === null || s.priceCents < cheapestMatchingPrice) {
-              cheapestMatchingPrice = s.priceCents;
-            }
-            if (!maxPrice || s.priceCents <= maxPrice) {
-              isAvailable = true;
-              if (secCode !== "UNKNOWN") matchedSectionsSet.add(secCode);
-            } else {
-              if (secCode !== "UNKNOWN") matchedSectionsSet.add(secCode);
-            }
-          }
-        } else {
-          // minSeats > 1: find all consecutive runs, only track price for valid groups.
-          // Use a sliding window to find all consecutive runs.
-          let runStart = 0;
-          for (let i = 1; i <= rowSeats.length; i++) {
-            const isConsecutive = i < rowSeats.length && rowSeats[i].position === rowSeats[i - 1].position + 1;
+        // Ardışık dizilere böl (position farkı 1)
+        const runs = [];
+        for (const s of rowSeats) {
+          const run = runs[runs.length - 1];
+          if (run && s.position === run[run.length - 1].position + 1) run.push(s);
+          else runs.push([s]);
+        }
 
-            if (!isConsecutive) {
-              // End of a run: runStart..i-1
-              const runLength = i - runStart;
+        for (const run of runs) {
+          for (let i = 0; i + windowSize <= run.length; i++) {
+            const windowPrice = Math.max(...run.slice(i, i + windowSize).map((s) => s.priceCents));
 
-              if (runLength >= minSeats) {
-                // This is a valid consecutive group — now evaluate price
-                const runSeats = rowSeats.slice(runStart, i);
-                const runCheapest = Math.min(...runSeats.map((s) => s.priceCents));
-                const allWithinBudget = runSeats.every((s) => !maxPrice || s.priceCents <= maxPrice);
-
-                // Track cheapest price among valid consecutive groups
-                if (cheapestMatchingPrice === null || runCheapest < cheapestMatchingPrice) {
-                  cheapestMatchingPrice = runCheapest;
-                }
-
-                if (allWithinBudget) {
-                  isAvailable = true;
-                  if (secCode !== "UNKNOWN") matchedSectionsSet.add(secCode);
-                } else {
-                  // Consecutive seats exist but above budget
-                  if (secCode !== "UNKNOWN") matchedSectionsSet.add(secCode);
-                }
+            if (!maxPrice || windowPrice <= maxPrice) {
+              if (bestAvailablePrice === null || windowPrice < bestAvailablePrice) {
+                bestAvailablePrice = windowPrice;
               }
-              // No else — scattered seats below minSeats contribute nothing
-
-              runStart = i;
+              if (secCode !== "UNKNOWN") availableSections.add(secCode);
+            } else {
+              if (bestExceededPrice === null || windowPrice < bestExceededPrice) {
+                bestExceededPrice = windowPrice;
+              }
+              if (secCode !== "UNKNOWN") {
+                if (!exceededSectionsByPrice.has(windowPrice)) exceededSectionsByPrice.set(windowPrice, new Set());
+                exceededSectionsByPrice.get(windowPrice).add(secCode);
+              }
             }
           }
         }
       }
     }
 
-    // priceExceeded is ONLY true when consecutive groups exist but all exceed maxPrice.
-    // If no consecutive groups exist at all, cheapestMatchingPrice stays null → no priceExceeded.
-    if (cheapestMatchingPrice !== null && !isAvailable) {
-      priceExceeded = true;
-    }
+    // priceExceeded yalnızca kriterlere uyan grup var ama hepsi maxPrice'ı aşıyorsa true olur.
+    const isAvailable = bestAvailablePrice !== null;
+    const priceExceeded = !isAvailable && bestExceededPrice !== null;
+    const cheapestMatchingPrice = isAvailable ? bestAvailablePrice : bestExceededPrice;
+    // Bulunan bölüm: bütçe içi pencere olan section'lar; yoksa en ucuz aşan fiyattaki section'lar
+    const matchedSectionsSet = isAvailable
+      ? availableSections
+      : exceededSectionsByPrice.get(bestExceededPrice) || new Set();
 
     // Log warnings for unmapped sections/products (helps debug mapping issues)
     if (unmappedSectionCount > 0) {
@@ -348,15 +337,22 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       placesCount: totalAvailableSeatsCount,
       foundSection,
       eventName,
+      eventDate,
       latencyMs: Date.now() - start,
       // Shared payload for grouped execution (only on full fetch, not shared data re-evaluation)
-      _sharedPayload: !_sharedData ? { productMap, sectionMap, eventName, seats } : undefined,
+      _sharedPayload: !_sharedData ? { productMap, sectionMap, eventName, eventDate, seats } : undefined,
     };
 
   } catch (err) {
     const normalized = normalizeError(err);
     return {
       success: false,
+      isAvailable: false,
+      foundPrice: null,
+      priceExceeded: false,
+      placesCount: 0,
+      foundSection: null,
+      eventName: null,
       errorMessage: `${normalized.category}: ${normalized.message}`,
       errorCategory: normalized.category,
       httpStatus: normalized.httpStatus,

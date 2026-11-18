@@ -16,6 +16,14 @@ let ratesCache = {};
 let lastFetchedAt = null;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// Concurrent callers share one in-flight request. Without this, a cold cache hit by
+// many convert() calls at once (e.g. enriching every query in GET /api/queries)
+// fired one Frankfurter request per call.
+const inFlight = {};
+// After a failed fetch, wait before retrying instead of retrying on every call
+let lastFailedAt = null;
+const FAILURE_RETRY_MS = 60 * 1000;
+
 /**
  * Fetch latest rates from Frankfurter for a given base currency.
  * Caches the result in memory.
@@ -37,6 +45,7 @@ async function fetchRates(base = "EUR") {
       );
     }
   } catch (err) {
+    lastFailedAt = Date.now();
     console.error(`[fxService] Failed to fetch rates: ${err.message}`);
     // Keep stale cache if available — never block on failure
   }
@@ -54,9 +63,16 @@ function isCacheStale() {
  * Ensure rates are loaded and reasonably fresh.
  */
 async function ensureRates(base = "EUR") {
-  if (isCacheStale() || !ratesCache[base]) {
-    await fetchRates(base);
+  if (!isCacheStale() && ratesCache[base]) return;
+  // Recent failure and stale rates exist → keep using them until the retry window passes
+  if (ratesCache[base] && lastFailedAt && Date.now() - lastFailedAt < FAILURE_RETRY_MS) return;
+
+  if (!inFlight[base]) {
+    inFlight[base] = fetchRates(base).finally(() => {
+      delete inFlight[base];
+    });
   }
+  await inFlight[base];
 }
 
 /**
