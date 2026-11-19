@@ -21,32 +21,32 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🇬🇧 UK Scheduler',
     value: 'uk',
-    description: 'Sadece Ticketmaster UK sorgularını çalıştırır. (30sn aralıkla)',
+    description: 'Sadece Ticketmaster UK sorgularını çalıştırır. (40sn aralıkla)',
   },
   {
     name: '🇪🇺 Non-UK Scheduler',
     value: 'non_uk',
-    description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (6sn aralıkla)',
+    description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (16sn aralıkla)',
   },
   {
     name: '🇲🇽 MX Scheduler',
     value: 'mx',
-    description: 'MX sorgularını çalıştırır. (30sn aralıkla)',
+    description: 'MX sorgularını çalıştırır. (40sn aralıkla)',
   },
   {
     name: '🇩🇪 DE Scheduler',
     value: 'de',
-    description: 'Ticketmaster DE sorgularını çalıştırır. (6sn aralıkla)',
+    description: 'Ticketmaster DE sorgularını çalıştırır. (16sn aralıkla)',
   },
   {
     name: '🇪🇸 ES Scheduler',
     value: 'es',
-    description: 'Ticketmaster ES sorgularını çalıştırır. (6sn aralıkla)',
+    description: 'Ticketmaster ES sorgularını çalıştırır. (16sn aralıkla)',
   },
   {
     name: '🇳🇱 NL Scheduler',
     value: 'nl',
-    description: 'Ticketmaster NL sorgularını çalıştırır. (6sn aralıkla)',
+    description: 'Ticketmaster NL sorgularını çalıştırır. (16sn aralıkla)',
   },
   {
     name: '⚽ FIFA Scheduler',

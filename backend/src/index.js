@@ -94,22 +94,22 @@ if (process.ppid !== 1) {
 }
 
 if (mode === "all" || mode === "uk") {
-  startScheduler("uk", getNextUKQueryToRun, 30 * 1000);
+  startScheduler("uk", getNextUKQueryToRun, 40 * 1000);
 }
 if (mode === "all" || mode === "non_uk") {
-  startScheduler("non-uk", getNextNonUKQueryToRun, 6 * 1000);
+  startScheduler("non-uk", getNextNonUKQueryToRun, 16 * 1000);
 }
 if (mode === "all" || mode === "de") {
-  startScheduler("de", getNextDEQueryToRun, 6 * 1000);
+  startScheduler("de", getNextDEQueryToRun, 16 * 1000);
 }
 if (mode === "all" || mode === "es") {
-  startScheduler("es", getNextESQueryToRun, 6 * 1000);
+  startScheduler("es", getNextESQueryToRun, 16 * 1000);
 }
 if (mode === "all" || mode === "nl") {
-  startScheduler("nl", getNextNLQueryToRun, 6 * 1000);
+  startScheduler("nl", getNextNLQueryToRun, 16 * 1000);
 }
 if (mode === "all" || mode === "mx") {
-  startScheduler("mx", getNextMXQueryToRun, 30 * 1000);
+  startScheduler("mx", getNextMXQueryToRun, 40 * 1000);
 }
 if (mode === "all" || mode === "fifa") {
   startScheduler("fifa", getNextFIFAQueryToRun, 60 * 1000, 30 * 1000);
