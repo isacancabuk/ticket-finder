@@ -1,10 +1,10 @@
 ---
 name: refresh-primary-cookies
 description: >-
-  Refresh expired Ticketmaster Primary cookies in backend/PrimaryCookies.env using Chrome DevTools via the browser subagent.
-  Use when Primary lanes fail with 403 / block responses or when the user asks to capture, refresh, or update
-  TM_DE_COOKIE, TM_ES_COOKIE, TM_NL_COOKIE, TM_PL_COOKIE, TM_BE_COOKIE, TM_SE_COOKIE, TM_CH_COOKIE, TM_UK_COOKIE, or TM_MX_COOKIE
-  (e.g., "cookieler patladı", "PrimaryCookies.env güncelle").
+  Detect and refresh expired Ticketmaster Primary cookies in backend/PrimaryCookies.env using Chrome DevTools via the browser subagent.
+  Use when Primary lanes fail with 403 / block responses or when the user triggers the Primary cookie refresh protocol
+  (e.g., "Primary cookie yenileme protokolünü gerçekleştir", "cookieler patladı", "PrimaryCookies.env güncelle",
+  TM_DE_COOKIE through TM_MX_COOKIE).
 ---
 
 # Primary Ticketmaster Cookie Yenileme Rehberi
@@ -41,6 +41,19 @@ Primary taraftaki EU Map (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`), `UK` ve `MX
    - `chrome://inspect/#remote-debugging` adresini açıp **Allow remote debugging for this browser instance** seçeneğini işaretlemesi (varsa onay penceresine izin vermesi).
    - Kullanıcı hazır dediğinde yeni subagent açmak yerine mevcut idle subagent'a `send_message` ile devam et.
 3. **Anti-bot / CAPTCHA kuralı:** Hiçbir CAPTCHA, "Verify you are human", Queue-it bekleme odası veya bot doğrulamasını aşmaya/çözmeye çalışma. Böyle bir ekran çıkarsa o domainde dur ve kullanıcının görünür Chrome penceresinde tamamlamasını bekle. (Standart GDPR/OneTrust çerez onay banner'ı kabul edilebilir.)
+
+---
+
+## Adım 0: Bozuk Cookie'leri Tespit Et (Tek Seferde Başlat)
+
+Kullanıcı *"Primary cookie yenileme protokolünü gerçekleştir"* veya benzeri bir komut verdiğinde soru sormadan doğrudan şu sırayı işlet:
+
+1. Önce mevcut cookie'lerden hangilerinin bozuk (`ok=false` / `403`) olduğunu tespit et:
+   ```bash
+   node .agents/skills/refresh-primary-cookies/scripts/verify-cookies.mjs
+   ```
+   *(Varsayılan test etkinliklerinden biri artık kapanmış/404 dönüyorsa Adım 1'de güncel `eventId` alıp `--events` ile geç.)*
+2. Yalnızca `ok=false` dönen domain'leri hedef listeye al (`ok=true` dönenleri — ör. genelde sağlam kalan `MX`'i — gereksiz yere Chrome'da açma; kullanıcı özellikle tümünü istemedikçe sadece bozuk olanları yenile).
 
 ---
 

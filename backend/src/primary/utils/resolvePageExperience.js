@@ -12,6 +12,10 @@ import axios from "axios";
  * @param {string|null} currentEventLocation
  * @returns {Promise<string>} 'staticMap' | 'ismAvailable' | ...
  */
+// Sayfa okunamazsa (blok vb.) her tick'te yeniden çekilmesin: domain:eventId → yeniden deneme zamanı
+const FAILURE_RETRY_MS = 10 * 60 * 1000;
+const failedUntil = new Map();
+
 export async function resolvePageExperience(domain, eventId, eventUrl, currentEventLocation) {
   const locStr = currentEventLocation || "";
 
@@ -19,6 +23,12 @@ export async function resolvePageExperience(domain, eventId, eventUrl, currentEv
   if (locStr.includes("||")) {
     const parts = locStr.split("||");
     return parts[parts.length - 1]; // e.g. "staticMap" or "ismAvailable"
+  }
+
+  // Son deneme başarısızdı → bekleme süresi dolana kadar sayfayı tekrar çekme
+  const failKey = `${domain}:${eventId}`;
+  if ((failedUntil.get(failKey) ?? 0) > Date.now()) {
+    return "ismAvailable";
   }
 
   // 2. Otherwise, fetch the HTML once to resolve and cache it
@@ -71,7 +81,8 @@ export async function resolvePageExperience(domain, eventId, eventUrl, currentEv
 
     return pageExperience;
   } catch (err) {
-    console.error(`[resolvePageExperience] Failed to resolve for eventId=${eventId}: ${err.message}`);
+    console.error(`[resolvePageExperience] Failed to resolve for eventId=${eventId}: ${err.message} (10 dk sonra tekrar)`);
+    failedUntil.set(failKey, Date.now() + FAILURE_RETRY_MS);
     // If request fails (e.g. 403), do not write anything to avoid corrupting, just return ismAvailable as safe default
     return "ismAvailable";
   }

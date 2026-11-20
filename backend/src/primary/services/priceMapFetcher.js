@@ -1,7 +1,20 @@
 import axios from "axios";
 
-// Map to store eventId -> price map
+// eventId -> { priceMap, salesClosed, expiresAt } — event sayfası (www.ticketmaster.xx/event/…)
+// her tick'te çekilmesin diye her sonuç önbelleğe alınır; süre sonuca göre değişir.
 const priceCache = new Map();
+
+/** Fiyat haritası bulundu (satış açık): süresiz (önceki davranış). */
+const PRICE_MAP_TTL_MS = Infinity;
+/** Satış kapalı / boş fiyat haritası: satış açılınca en geç bu sürede fark edilir. */
+const SALES_CLOSED_TTL_MS = 20 * 60 * 1000;
+/** Sayfa okunamadı (blok, Queue-it, timeout, __NEXT_DATA__ yok): kısa bekleyip yeniden dener. */
+const FAILURE_TTL_MS = 5 * 60 * 1000;
+
+function cacheContext(eventId, context, ttlMs) {
+  priceCache.set(eventId, { ...context, expiresAt: Date.now() + ttlMs });
+  return context;
+}
 
 /**
  * __NEXT_DATA__ içinden ticket type listesini bulur.
@@ -69,11 +82,13 @@ function buildPriceMap(offerTypes) {
  * @returns {Promise<{priceMap: object|null, salesClosed: boolean}>}
  */
 export async function getPriceContext(eventId, domain, cookie) {
-  if (priceCache.has(eventId)) {
-    return { priceMap: priceCache.get(eventId), salesClosed: false };
+  const cached = priceCache.get(eventId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { priceMap: cached.priceMap, salesClosed: cached.salesClosed };
   }
 
   const url = `https://www.ticketmaster.${domain}/event/${eventId}`;
+  const failure = { priceMap: null, salesClosed: false };
 
   try {
     const res = await axios.get(url, {
@@ -85,45 +100,33 @@ export async function getPriceContext(eventId, domain, cookie) {
       timeout: 10000,
     });
 
-    const html = res.data;
+    const html = typeof res.data === "string" ? res.data : "";
     const nextDataMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
 
     if (!nextDataMatch || !nextDataMatch[1]) {
-      console.warn(`[priceMapFetcher] Could not find __NEXT_DATA__ for event ${eventId}`);
-      return { priceMap: null, salesClosed: false };
+      console.warn(`[priceMapFetcher] Could not find __NEXT_DATA__ for event ${eventId} (5 dk sonra tekrar)`);
+      return cacheContext(eventId, failure, FAILURE_TTL_MS);
     }
 
     const nextData = JSON.parse(nextDataMatch[1]);
     const salesClosed = findTicketSelectionQuery(nextData)?.hasEnabledTicketTypes === false;
     const offerTypes = extractTicketTypes(nextData);
+    const priceMap = Array.isArray(offerTypes) ? buildPriceMap(offerTypes) : {};
 
-    if (!offerTypes || !Array.isArray(offerTypes)) {
-      console.warn(
-        salesClosed
-          ? `[priceMapFetcher] 🚫 Satış kapalı (hasEnabledTicketTypes=false) — event ${eventId}`
-          : `[priceMapFetcher] ⚠️ offerTypes/ticketTypes bulunamadı — event ${eventId}`,
-      );
-      return { priceMap: null, salesClosed };
-    }
-
-    const priceMap = buildPriceMap(offerTypes);
-
-    // Boş harita (satış kapalı / henüz bilet tipi yok) önbelleğe alınmaz: alınırsa satış
-    // açıldığında fiyatlar process yeniden başlayana kadar görünmez ve salesClosed kaybolur.
+    // Satış kapalı ya da harita boş: kısa süreli önbellek (satış açılınca fiyatlar görünsün)
     if (salesClosed || Object.keys(priceMap).length === 0) {
       console.warn(
-        `[priceMapFetcher] ${salesClosed ? "🚫 Satış kapalı (hasEnabledTicketTypes=false)" : "⚠️ Fiyat haritası boş"} — event ${eventId}`,
+        `[priceMapFetcher] ${salesClosed ? "🚫 Satış kapalı (hasEnabledTicketTypes=false)" : "⚠️ Fiyat haritası boş"} — event ${eventId} (20 dk sonra tekrar)`,
       );
-      return { priceMap: null, salesClosed };
+      return cacheContext(eventId, { priceMap: null, salesClosed }, SALES_CLOSED_TTL_MS);
     }
 
-    priceCache.set(eventId, priceMap);
     console.log(`[priceMapFetcher] Cached price map for event ${eventId}`);
-    return { priceMap, salesClosed };
+    return cacheContext(eventId, { priceMap, salesClosed }, PRICE_MAP_TTL_MS);
 
   } catch (err) {
-    console.warn(`[priceMapFetcher] Failed to fetch or parse HTML for event ${eventId}: ${err.message}`);
-    return { priceMap: null, salesClosed: false };
+    console.warn(`[priceMapFetcher] Failed to fetch or parse HTML for event ${eventId}: ${err.message} (5 dk sonra tekrar)`);
+    return cacheContext(eventId, failure, FAILURE_TTL_MS);
   }
 }
 

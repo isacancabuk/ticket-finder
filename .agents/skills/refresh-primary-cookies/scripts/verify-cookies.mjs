@@ -19,11 +19,22 @@ const { default: axios } = await import(
   pathToFileURL(path.join(BACKEND_DIR, "node_modules/axios/index.js")).href
 );
 
+const DEFAULT_EVENTS = {
+  DE: "488042471",
+  ES: "1441158375",
+  NL: "1280221009",
+  PL: "712885958",
+  BE: "1526392094",
+  SE: "2084373550",
+  CH: "1727051108",
+  UK: "360065667A811BF7",
+  MX: "14006549B9C6C87F",
+};
+
 function parseEventsArg(argv) {
   const idx = argv.indexOf("--events");
   if (idx === -1 || !argv[idx + 1]) {
-    console.error("Usage: verify-cookies.mjs --events DE=<id>,ES=<id>,...");
-    process.exit(2);
+    return { ...DEFAULT_EVENTS };
   }
   const map = {};
   for (const pair of argv[idx + 1].split(",")) {
