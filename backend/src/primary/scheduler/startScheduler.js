@@ -6,7 +6,11 @@ import { buildNotificationDecision } from "../services/buildNotificationDecision
 import { buildTelegramMessage } from "../services/buildTelegramMessage.js";
 import { sendTelegramMessage } from "../services/sendTelegramMessage.js";
 import { runNextPricingJob, startPricingHousekeeping } from "../../pricing/scheduler/pricingJobs.js";
-import { startTmCookieMonitor } from "../utils/tmCookieHarvester.js";
+import {
+  ensureTmCookiesReadyForQuery,
+  startTmCookieMonitor,
+  waitForActiveTmHarvest,
+} from "../utils/tmCookieHarvester.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
 
@@ -56,6 +60,9 @@ export function startScheduler(
         await new Promise((r) => setTimeout(r, delay));
       }
 
+      // Cookie yenilemesi devam ediyorsa aynı anda API isteği atıp IP'yi yormamak için bitmesini bekle
+      await waitForActiveTmHarvest();
+
       // Listing pricing: bu lane'in Ticketmaster domain'lerinde zamanı gelmiş pricing işi varsa önce o
       // (PRICING_ENABLED=true iken; backend-scheduler.md §14 Karar 10)
       if (await runNextPricingJob("ticketmaster", { lane })) return;
@@ -64,6 +71,11 @@ export function startScheduler(
 
       if (!query) {
         console.log(`[scheduler-${lane}] No active queries`);
+        return;
+      }
+
+      // Sorgunun çalışacağı TM domain'inin cookie'si >6sa (kesin ölü) ise 403 fırtınası yaratmadan önce yenilemeyi bekle
+      if (!(await ensureTmCookiesReadyForQuery(query.domain, lane))) {
         return;
       }
 

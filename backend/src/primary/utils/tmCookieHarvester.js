@@ -26,18 +26,26 @@ const STATE_FILE_PATH = path.join(BACKEND_DIR, ".tm-cookie-state.json");
 // tmpt v2 ömrü ~6 saat (360 dk). 5 saati (300 dk) dolduran cookie proaktif yenilenir.
 export const TM_COOKIE_PROACTIVE_MAX_AGE_MS =
   (Number(process.env.TM_COOKIE_MAX_AGE_MIN) || 300) * 60 * 1000;
-// Bir yenileme başladığında yaşı 4 saati (240 dk) geçmiş diğer EU/UK cookie'leri de aynı turda tazelenir
-const BATCH_SYNC_AGE_MS = 240 * 60 * 1000;
+// Kesin ölüm sınırı (~6 saat = 355 dk): bu yaşı geçmiş cookie ile scheduler hiç istek atmaz, önce yenilemeyi bekler
+export const TM_COOKIE_HARD_EXPIRED_AGE_MS = 355 * 60 * 1000;
+// Bir yenileme başladığında yaşı 4.5 saati (270 dk) geçmiş diğer EU/UK cookie'leri de aynı turda tazelenir
+// (Henüz taze olan <4.5sa cookie'lere DOKUNULMAZ; gereksiz site açılımı önlenir)
+const BATCH_SYNC_AGE_MS = 270 * 60 * 1000;
+// Tek bir Chrome oturumunda art arda açılacak maksimum domain sayısı (anti-bot hız sınırını aşmamak için)
+const MAX_DOMAINS_PER_BROWSER_RUN = 4;
+// Domain geçişleri arasında insan benzeri bekleme süresi (ms)
+const DOMAIN_NAV_DELAY_MIN_MS = 6000;
+const DOMAIN_NAV_DELAY_MAX_MS = 9000;
 // Ardışık kaç 403 (dynamic_block / block) alındığında otomatik harvest tetiklensin
 const CONSECUTIVE_403_THRESHOLD = Number(process.env.TM_403_HARVEST_THRESHOLD) || 3;
-// Başarılı harvest sonrası minimum bekleme (aynı anda/art arda gereksiz Chrome açılmasını önler)
-const MIN_HARVEST_INTERVAL_MS = 5 * 60 * 1000;
-// Başarısız harvest sonrası bekleme
+// Tüm domain'ler güncelse minimum tekrar kontrol aralığı
+const MIN_HARVEST_INTERVAL_MS = 2 * 60 * 1000;
+// Başarısız / Paused harvest sonrası bekleme (IP'yi dinlendirme süresi)
 const FAILURE_COOLDOWN_MS = 3 * 60 * 1000;
 // Lock dosyası maksimum geçerlilik süresi (öksüz kilit koruması)
 const MAX_LOCK_AGE_MS = 10 * 60 * 1000;
 // Scheduler içinde periyodik sağlık kontrolü aralığı
-const MONITOR_INTERVAL_MS = 5 * 60 * 1000;
+const MONITOR_INTERVAL_MS = 2 * 60 * 1000;
 
 const DOMAIN_CONFIG = {
   DE: {
@@ -259,6 +267,25 @@ function restoreFocusOnMac(previousApp) {
   );
 }
 
+/**
+ * Şu anda herhangi bir process'in cookie harvest kilidini tutup tutmadığını döndürür.
+ */
+export function isTmHarvestInProgress() {
+  return Boolean(readLockFile());
+}
+
+/**
+ * Aktif bir harvest kilidi varsa bitmesini bekler ve güncel PrimaryCookies.env'yi yükler.
+ */
+export async function waitForActiveTmHarvest() {
+  if (readLockFile()) {
+    await waitForOtherProcessLock();
+    return true;
+  }
+  syncTmCookiesFromDisk();
+  return false;
+}
+
 // ── Canlı HTTP Doğrulama (axios ile gerçekten çalıştığını kanıtla) ───
 
 /**
@@ -329,55 +356,65 @@ export async function verifyDomainCookieLive(domain, cookieStr, customEventId = 
 }
 
 /**
- * Tüm 9 domain için canlı doğrulama + yaş kontrolü yapar ve yenilenmesi gerekenleri belirler.
+ * Yenilenmesi gereken domain'leri belirler.
+ * ÖNEMLİ:
+ * - Yaşı zaten >= 5 saat (veya tmpt eksik) olan ölü cookie'lerle gereksiz yere canlı API'ye
+ *   istek atıp IP'ye 403 damgası vurdurmaz; doğrudan yenileme listesine alır.
+ * - Yaşı < 4.5 saat olan ve 403 hatası bildirmemiş taze cookie'lere (örn. az önce yenilenmiş
+ *   DE, ES, NL, PL, BE) DOKUNMAZ; Chrome'da tekrar açmaz.
  */
 async function determineDomainsToHarvest({ force = false } = {}) {
   syncTmCookiesFromDisk();
-  const checks = await Promise.all(
-    TM_COOKIE_DOMAINS.map(async (domain) => {
-      const cookie = getTmCookie(domain);
-      const live = await verifyDomainCookieLive(domain, cookie);
-      return { domain, live };
-    })
-  );
+  const state = readSharedState();
+  const forceAll = process.env.FORCE_ALL_TM_COOKIES === "true";
 
-  const brokenOrStale = [];
-  for (const { domain, live } of checks) {
+  const domainsToHarvest = [];
+
+  for (const domain of TM_COOKIE_DOMAINS) {
+    const cookie = getTmCookie(domain);
+    const info = decodeTmptInfo(cookie);
     const isSixHourDomain = TM_SIX_HOUR_DOMAINS.includes(domain);
-    const ageMs = live.info?.ageMs ?? Infinity;
-    const isStale = isSixHourDomain && ageMs >= TM_COOKIE_PROACTIVE_MAX_AGE_MS;
+    const ageMs = info.ageMs ?? Infinity;
+    const recent403s = state.domainConsecutive403s?.[domain] || 0;
 
-    if (!live.ok || isStale) {
-      brokenOrStale.push(domain);
+    // 1. Cookie veya tmpt hiç yoksa doğrudan yenile
+    if (!cookie || !info.hasTmpt) {
+      domainsToHarvest.push(domain);
+      continue;
     }
+
+    // 2. FORCE_ALL_TM_COOKIES=true ise hepsini yenile
+    if (forceAll) {
+      domainsToHarvest.push(domain);
+      continue;
+    }
+
+    // 3. EU/UK 6 saatlik domain'lerde yaş >= 4.5 saat (BATCH_SYNC_AGE_MS) ise canlı 403 isteği
+    //    atmadan doğrudan yenileme listesine ekle (IP'yi 403 ile yorma)
+    if (isSixHourDomain && ageMs >= BATCH_SYNC_AGE_MS) {
+      domainsToHarvest.push(domain);
+      continue;
+    }
+
+    // 4. EU/UK domain henüz tazeyse (< 4.5 saat) ve ardışık 403 hatası yoksa (ve force değilse) DOKUNMA
+    if (isSixHourDomain && ageMs < BATCH_SYNC_AGE_MS && recent403s === 0 && !force) {
+      continue;
+    }
+
+    // 5. Şüpheli (403 almış taze cookie), MX veya manuel RUN_MODE=tm_cookie kontrolü:
+    //    Paralel burst yerine sırayla nazikçe kontrol et; 200 dönüyorsa Chrome'da açma!
+    if (!isSixHourDomain && recent403s === 0 && !force) {
+      continue;
+    }
+
+    const live = await verifyDomainCookieLive(domain, cookie);
+    if (!live.ok) {
+      domainsToHarvest.push(domain);
+    }
+    await sleep(300);
   }
 
-  // Eğer en az bir EU/UK cookie bozulduysa veya süresi dolduysa, 4 saati geçmiş diğer EU/UK
-  // cookie'lerini de aynı turda yenile ki 6 saatlik sayaçları birlikte sıfırlansın.
-  if (force || brokenOrStale.some((d) => TM_SIX_HOUR_DOMAINS.includes(d))) {
-    const batchSet = new Set(brokenOrStale);
-    for (const { domain, live } of checks) {
-      if (TM_SIX_HOUR_DOMAINS.includes(domain)) {
-        const ageMs = live.info?.ageMs ?? Infinity;
-        if (force || !live.ok || ageMs >= BATCH_SYNC_AGE_MS) {
-          batchSet.add(domain);
-        }
-      }
-    }
-    // Eğer tüm 8 EU/UK domain aynı anda sıfırlansın isteniyorsa (veya çoğu bozuksa) 8'ini de dahil et
-    if (batchSet.size >= 1) {
-      for (const d of TM_SIX_HOUR_DOMAINS) batchSet.add(d);
-    }
-    return {
-      domainsToHarvest: [...batchSet],
-      initialChecks: checks,
-    };
-  }
-
-  return {
-    domainsToHarvest: brokenOrStale,
-    initialChecks: checks,
-  };
+  return { domainsToHarvest };
 }
 
 // ── Aday Etkinlik Seçimi (DB + Fallback + Ana Sayfa Keşfi) ──────────
@@ -421,19 +458,36 @@ async function getCandidateEventsForDomain(domain) {
 }
 
 /**
+ * Sayfada Ticketmaster'ın "Your Browsing Activity Has Been Paused" / "Pardon Our Interruption"
+ * hız sınırı ekranının çıkıp çıkmadığını kontrol eder.
+ */
+async function isBrowsingPausedInPage(page) {
+  return page
+    .evaluate(() => {
+      const title = (document.title || "").toLowerCase();
+      const bodyText = (document.body?.innerText || "").slice(0, 1500).toLowerCase();
+      return (
+        bodyText.includes("your browsing activity has been paused") ||
+        bodyText.includes("detected unusual behaviour") ||
+        bodyText.includes("detected unusual behavior") ||
+        bodyText.includes("pardon our interruption") ||
+        title.includes("pardon our interruption")
+      );
+    })
+    .catch(() => false);
+}
+
+/**
  * Tek bir domain için açık Chrome sekmesinde yeni cookie yakalar ve canlı doğrular.
+ * @returns {Promise<{ cookie: string|null, paused: boolean }>}
  */
 async function harvestDomainInPage(page, cdp, domain) {
   const cfg = DOMAIN_CONFIG[domain];
   const candidates = await getCandidateEventsForDomain(domain);
 
-  // Önce bu domain'in eski tmpt / SID / eps_sid çerezlerini tarayıcıdan sil ki
-  // Ticketmaster edge katmanı taze f3 zaman damgalı yeni tmpt üretsin.
-  for (const cookieName of ["tmpt", "SID", "eps_sid"]) {
-    for (const dom of [`.ticketmaster.${cfg.tld}`, `www.ticketmaster.${cfg.tld}`, `availability.ticketmaster.${cfg.tld}`]) {
-      await cdp.send("Network.deleteCookies", { name: cookieName, domain: dom }).catch(() => {});
-    }
-  }
+  // Önceki domain'den kalan TÜM çerezleri (.ticketmaster.com, BID, eps_sid, OneTrust vb.)
+  // tarayıcıdan tamamen temizle ki Ticketmaster ülke geçişlerini tek bir bot oturumu olarak ilişkilendirmesin.
+  await cdp.send("Network.clearBrowserCookies").catch(() => {});
 
   let capturedWireCookie = null;
   let targetApi200Seen = false;
@@ -481,19 +535,26 @@ async function harvestDomainInPage(page, cdp, domain) {
   cdp.on("Network.responseReceived", onResponseReceived);
 
   try {
-    for (const candidate of candidates) {
+    for (const candidate of candidates.slice(0, 2)) {
       capturedWireCookie = null;
       targetApi200Seen = false;
 
       console.log(`[tm-harvester]   🌐 [${domain}] Açılıyor (${candidate.source}): ${candidate.url}`);
       await page.goto(candidate.url, { waitUntil: "domcontentloaded", timeout: 35000 }).catch(() => {});
 
-      // Standart GDPR çerez banner'ı çıkarsa kabul et (anti-bot/captcha değil)
-      const deadline = Date.now() + 18000;
+      const deadline = Date.now() + 16000;
       let consentClicked = false;
 
       while (Date.now() < deadline) {
-        await sleep(1000);
+        await sleep(1200);
+
+        // "Your Browsing Activity Has Been Paused" ekranı çıktıysa daha fazla sayfa açıp IP'yi yorma!
+        if (await isBrowsingPausedInPage(page)) {
+          console.warn(
+            `[tm-harvester]   🛑 [${domain}] Ticketmaster "Your Browsing Activity Has Been Paused" ekranı algılandı! Tarayıcı zorlanmadan kapatılıyor (cooldown sonrası kalan domain'ler devam edecek).`
+          );
+          return { cookie: null, paused: true };
+        }
 
         const currentUrl = page.url();
         // Queue-it bekleme odasına düştüyse bu etkinliği atla, sıradaki adaya geç
@@ -535,52 +596,14 @@ async function harvestDomainInPage(page, cdp, domain) {
             console.log(
               `[tm-harvester]   ✅ [${domain}] Yeni cookie doğrulandı — tmpt=#${info.shortId} (yaş: ${info.ageMin ?? 0}dk, HTTP ${check.status})`
             );
-            return bestCookie;
+            return { cookie: bestCookie, paused: false };
           }
         }
       }
     }
 
-    // Tüm adaylar tükendiyse ana sayfadan rastgele bir /event/ linki bulup son kez dene
-    const homeUrl = `https://www.ticketmaster.${cfg.tld}/`;
-    console.log(`[tm-harvester]   🔎 [${domain}] Aday etkinliklerden sonuç alınamadı, ana sayfadan etkinlik aranıyor: ${homeUrl}`);
-    await page.goto(homeUrl, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
-    await sleep(3000);
-
-    const discoveredUrl = await page
-      .evaluate((tld) => {
-        const links = Array.from(document.querySelectorAll("a[href*='/event/']"));
-        for (const a of links) {
-          const href = a.href;
-          if (href && href.includes(`ticketmaster.${tld}/event/`)) return href;
-        }
-        return null;
-      }, cfg.tld)
-      .catch(() => null);
-
-    if (discoveredUrl) {
-      await page.goto(discoveredUrl, { waitUntil: "domcontentloaded", timeout: 35000 }).catch(() => {});
-      await sleep(5000);
-      const { cookies } = await cdp.send("Network.getAllCookies").catch(() => ({ cookies: [] }));
-      const domainCookies = cookies.filter((c) =>
-        (c.domain || "").replace(/^\./, "").endsWith(`ticketmaster.${cfg.tld}`)
-      );
-      const cdpCookieStr = domainCookies.map((c) => `${c.name}=${c.value}`).join("; ");
-      const bestCookie =
-        capturedWireCookie && capturedWireCookie.includes("tmpt=")
-          ? capturedWireCookie
-          : cdpCookieStr;
-      const check = await verifyDomainCookieLive(domain, bestCookie);
-      if (check.ok) {
-        console.log(
-          `[tm-harvester]   ✅ [${domain}] Ana sayfadan keşfedilen etkinlikle cookie doğrulandı — tmpt=#${check.info?.shortId}`
-        );
-        return bestCookie;
-      }
-    }
-
     console.warn(`[tm-harvester]   ❌ [${domain}] Geçerli yeni cookie alınamadı`);
-    return null;
+    return { cookie: null, paused: false };
   } finally {
     cdp.off("Network.requestWillBeSent", onRequestWillBeSent);
     cdp.off("Network.requestWillBeSentExtraInfo", onRequestExtraInfo);
@@ -589,15 +612,10 @@ async function harvestDomainInPage(page, cdp, domain) {
 }
 
 /**
- * Tek bir Chrome oturumu açarak hedef domain'lerin tümü için sırayla yeni cookie toplar,
- * her birini axios ile doğruladıktan sonra PrimaryCookies.env dosyasına yazar.
+ * Tek bir Chrome dalgasında (maksimum 4 domain) aralarında 6-9sn bekleyerek ve
+ * her domain öncesi tarayıcı çerezlerini sıfırlayarak yeni cookie toplar.
  */
-async function runBatchBrowserHarvest(domainsToHarvest) {
-  const start = Date.now();
-  console.log(
-    `[tm-harvester] 🚀 Tek Chrome oturumuyla toplu cookie yenileme başlıyor: [${domainsToHarvest.join(", ")}]`
-  );
-
+async function runSingleWaveBrowserHarvest(waveDomains) {
   await killStaleProfileChrome(ISOLATED_SESSION_DIR, "[tm-harvester]");
   clearCrashState(ISOLATED_SESSION_DIR);
   const previousApp = await getFrontmostApp();
@@ -610,28 +628,53 @@ async function runBatchBrowserHarvest(domainsToHarvest) {
       "--hide-crash-restore-bubble",
       "--disable-session-crashed-bubble",
       `--user-data-dir=${ISOLATED_SESSION_DIR}`,
-      "--window-position=-2400,-2400",
-      "--window-size=1440,900",
+      "--window-position=1350,650",
+      "--window-size=520,400",
       "--disable-background-timer-throttling",
       "--disable-backgrounding-occluded-windows",
       "--disable-renderer-backgrounding",
     ],
   });
 
-  restoreFocusOnMac(previousApp);
+  setTimeout(() => restoreFocusOnMac(previousApp), 750);
+  setTimeout(() => restoreFocusOnMac(previousApp), 2200);
 
   const harvested = {};
+  let hitPauseScreen = false;
+
   try {
     const cdp = await page.target().createCDPSession();
     await cdp.send("Network.enable");
 
-    for (const domain of domainsToHarvest) {
+    for (let i = 0; i < waveDomains.length; i++) {
+      const domain = waveDomains[i];
+
+      // Ardışık site açılımlarının anti-bot ("Browsing Activity Paused") tetiklememesi için
+      // domain'ler arasında about:blank üzerinde 6-9 saniye insan benzeri bekleme yap.
+      if (i > 0) {
+        const waitMs =
+          DOMAIN_NAV_DELAY_MIN_MS +
+          Math.floor(Math.random() * (DOMAIN_NAV_DELAY_MAX_MS - DOMAIN_NAV_DELAY_MIN_MS));
+        console.log(
+          `[tm-harvester]   ⏳ Art arda açılım engeline takılmamak için ${ (waitMs / 1000).toFixed(1) }sn bekleniyor (sonraki: ${domain})...`
+        );
+        await page.goto("about:blank").catch(() => {});
+        await sleep(waitMs);
+      }
+
       try {
-        const freshCookie = await harvestDomainInPage(page, cdp, domain);
+        const { cookie: freshCookie, paused } = await harvestDomainInPage(page, cdp, domain);
         if (freshCookie) {
           harvested[domain] = freshCookie;
-          // Her başarılı domain sonrası diske de yaz ki diğer lane'ler hemen faydalanabilsin
+          // Her başarılı domain sonrası hemen PrimaryCookies.env'ye yaz (kısmi başarı kaybolmasın)
           writeTmCookiesToEnv({ [domain]: freshCookie });
+          writeSharedState({
+            domainConsecutive403s: { [domain]: 0 },
+          });
+        }
+        if (paused) {
+          hitPauseScreen = true;
+          break;
         }
       } catch (err) {
         console.warn(`[tm-harvester]   ⚠️ [${domain}] Harvest hatası: ${err.message}`);
@@ -641,12 +684,54 @@ async function runBatchBrowserHarvest(domainsToHarvest) {
     await browser.close().catch(() => {});
   }
 
-  const count = Object.keys(harvested).length;
+  return { harvested, hitPauseScreen };
+}
+
+/**
+ * Hedef domain'leri güvenli dalgalar (maksimum 4'erli gruplar + aralarında 12sn mola)
+ * halinde toplar; herhangi bir adımda "Browsing Activity Paused" görülürse hemen durup
+ * cooldown'a geçer.
+ */
+async function runBatchBrowserHarvest(domainsToHarvest) {
+  const start = Date.now();
+  console.log(
+    `[tm-harvester] 🚀 Güvenli aralıklı toplu cookie yenileme başlıyor (${domainsToHarvest.length} domain): [${domainsToHarvest.join(", ")}]`
+  );
+
+  const allHarvested = {};
+  let paused = false;
+
+  for (let offset = 0; offset < domainsToHarvest.length; offset += MAX_DOMAINS_PER_BROWSER_RUN) {
+    const wave = domainsToHarvest.slice(offset, offset + MAX_DOMAINS_PER_BROWSER_RUN);
+    if (offset > 0) {
+      console.log(
+        `[tm-harvester] ⏸️ İlk ${offset} domain tamamlandı — sonraki grup ([${wave.join(", ")}]) öncesi tarayıcı oturumu 12sn dinlendiriliyor...`
+      );
+      await sleep(12000);
+    }
+
+    const { harvested, hitPauseScreen } = await runSingleWaveBrowserHarvest(wave);
+    Object.assign(allHarvested, harvested);
+
+    if (hitPauseScreen) {
+      paused = true;
+      break;
+    }
+  }
+
+  const count = Object.keys(allHarvested).length;
   const elapsed = ((Date.now() - start) / 1000).toFixed(1);
   console.log(
-    `[tm-harvester] 🎉 Toplu cookie yenileme tamamlandı (${count}/${domainsToHarvest.length} domain, ${elapsed}s)`
+    `[tm-harvester] 🎉 Toplu cookie yenileme turu bitti (${count}/${domainsToHarvest.length} domain yenilendi, ${elapsed}s${paused ? ", PAUSE_SCREEN_ALGILANDI" : ""})`
   );
-  return count > 0;
+
+  return {
+    allSucceeded: !paused && count === domainsToHarvest.length,
+    anySucceeded: count > 0,
+    paused,
+    harvestedCount: count,
+    totalCount: domainsToHarvest.length,
+  };
 }
 
 // ── Dışa Açık Koordinasyon Fonksiyonları ──────────────────────────────
@@ -671,13 +756,18 @@ export async function refreshPrimaryTmCookies({
 
   if (!force) {
     const state = readSharedState();
-    const sinceSuccess = Date.now() - (state.lastSuccessAt || 0);
-    if (sinceSuccess < MIN_HARVEST_INTERVAL_MS) {
-      return false;
-    }
     const sinceFailure = Date.now() - (state.lastFailureAt || 0);
     if (sinceFailure < FAILURE_COOLDOWN_MS) {
+      const remainSec = Math.ceil((FAILURE_COOLDOWN_MS - sinceFailure) / 1000);
+      console.log(
+        `[tm-harvester] ⏳ Son deneme sonrası IP dinlendirme (cooldown) aktif (${remainSec}sn kaldı) — yeni Chrome açılmıyor.`
+      );
       return false;
+    }
+    const { expiredDomains } = getTmCookiesHealthReport(TM_COOKIE_PROACTIVE_MAX_AGE_MS);
+    const sinceSuccess = Date.now() - (state.lastSuccessAt || 0);
+    if (expiredDomains.length === 0 && sinceSuccess < MIN_HARVEST_INTERVAL_MS) {
+      return true;
     }
   }
 
@@ -694,7 +784,7 @@ export async function refreshPrimaryTmCookies({
     try {
       const { domainsToHarvest } = await determineDomainsToHarvest({ force });
       if (domainsToHarvest.length === 0) {
-        console.log(`[tm-harvester] ✅ Tüm Primary TM cookie'leri güncel ve canlı doğrulamadan geçti (${reason})`);
+        console.log(`[tm-harvester] ✅ Tüm Primary TM cookie'leri güncel (${reason})`);
         writeSharedState({
           lastSuccessAt: Date.now(),
           globalConsecutive403s: 0,
@@ -704,20 +794,26 @@ export async function refreshPrimaryTmCookies({
       }
 
       console.log(
-        `[tm-harvester] 🔁 Cookie yenileme tetiklendi (${reason}) — yenilenecek: [${domainsToHarvest.join(", ")}]`
+        `[tm-harvester] 🔁 Cookie yenileme tetiklendi (${reason}) — sadece şu domain'ler yenilenecek: [${domainsToHarvest.join(", ")}]`
       );
 
-      const ok = await runBatchBrowserHarvest(domainsToHarvest);
-      if (ok) {
+      const result = await runBatchBrowserHarvest(domainsToHarvest);
+      if (result.allSucceeded) {
         writeSharedState({
           lastSuccessAt: Date.now(),
+          lastFailureAt: 0,
           globalConsecutive403s: 0,
           domainConsecutive403s: Object.fromEntries(TM_COOKIE_DOMAINS.map((d) => [d, 0])),
         });
       } else {
-        writeSharedState({ lastFailureAt: Date.now() });
+        // Kısmi başarı (örn. 5/8) veya Pause ekranı durumunda 3dk cooldown uygula ki
+        // kalan domain'ler için IP dinlendikten sonra devam edilsin.
+        writeSharedState({
+          lastFailureAt: Date.now(),
+          globalConsecutive403s: 0,
+        });
       }
-      return ok;
+      return result.anySucceeded;
     } catch (err) {
       writeSharedState({ lastFailureAt: Date.now() });
       console.error(`[tm-harvester] ❌ Toplu cookie yenileme hatası: ${err.message}`);
@@ -729,6 +825,48 @@ export async function refreshPrimaryTmCookies({
   })();
 
   return activeLocalHarvestPromise;
+}
+
+/**
+ * Scheduler bir sorguyu çalıştırmadan HEMEN ÖNCE çağrılır:
+ * 1. Başka bir lane şu an Chrome ile cookie topluyorsa, aynı anda API isteği atıp IP'yi
+ *    yormamak için kilidin bitmesini bekler.
+ * 2. Sorgunun çalışacağı domain'in cookie'si kesin ölüm sınırını (>= 5sa 55dk) geçmişse,
+ *    ölü cookie ile 403 isteği atmak yerine önce cookie yenilemeyi tetikler; eğer cooldown
+ *    nedeniyle henüz yenilenememişse false döndürerek scheduler'ın o tick'te istek atmasını engeller.
+ */
+export async function ensureTmCookiesReadyForQuery(domain, lane = "all") {
+  if (!domain || !TM_COOKIE_DOMAINS.includes(domain)) return true;
+
+  // 1. Aktif harvest varsa bitmesini bekle (harvest sırasında asla paralel API isteği atma)
+  if (readLockFile()) {
+    console.log(
+      `[scheduler-${lane}] ⏳ Cookie yenileme işlemi devam ediyor — [${domain}] sorgusu yeni cookie'ler gelene kadar bekliyor...`
+    );
+    await waitForOtherProcessLock();
+  } else {
+    syncTmCookiesFromDisk();
+  }
+
+  // 2. EU/UK 6 saatlik domain'lerde cookie yaşı kesin sınırı (>= 5sa 55dk) geçtiyse ölü cookie ile istek atma
+  if (TM_SIX_HOUR_DOMAINS.includes(domain)) {
+    let info = decodeTmptInfo(getTmCookie(domain));
+    if (!info.hasTmpt || (info.ageMs != null && info.ageMs >= TM_COOKIE_HARD_EXPIRED_AGE_MS)) {
+      await refreshPrimaryTmCookies({
+        lane,
+        reason: `${domain} sorgu öncesi süresi dolmuş cookie (${info.ageMin ?? "?"}dk)`,
+      });
+      info = decodeTmptInfo(getTmCookie(domain));
+      if (!info.hasTmpt || (info.ageMs != null && info.ageMs >= TM_COOKIE_HARD_EXPIRED_AGE_MS)) {
+        console.warn(
+          `[scheduler-${lane}] ⏸️ [${domain}] Cookie süresi dolmuş (${info.ageMin ?? "?"}dk) ve IP cooldown bekleniyor — 403 tetiklememek için bu tick atlanıyor.`
+        );
+        return false;
+      }
+    }
+  }
+
+  return true;
 }
 
 /**
