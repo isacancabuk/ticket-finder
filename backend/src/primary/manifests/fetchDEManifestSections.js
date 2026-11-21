@@ -1,15 +1,16 @@
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 import { fetchSuffixStyleManifest } from "./euManifestHelpers.js";
-
-const TM_DE_COOKIE = process.env.TM_DE_COOKIE || "";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
 const headersDE = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.de/",
   Origin: "https://www.ticketmaster.de",
-  Cookie: TM_DE_COOKIE,
+  get Cookie() {
+    return getTmCookie("DE");
+  },
 };
 
 /**

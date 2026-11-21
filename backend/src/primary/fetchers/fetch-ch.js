@@ -1,10 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "../services/priceMapFetcher.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const TM_CH_COOKIE = process.env.TM_CH_COOKIE || "";
-
-if (!TM_CH_COOKIE) {
+if (!getTmCookie("CH")) {
   console.warn(
     "[fetch-ch] WARNING: TM_CH_COOKIE is not set in .env — CH requests will fail."
   );
@@ -15,7 +14,9 @@ const headersCH = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.ch/",
   Origin: "https://www.ticketmaster.ch",
-  Cookie: TM_CH_COOKIE,
+  get Cookie() {
+    return getTmCookie("CH");
+  },
 };
 
 /**
@@ -118,7 +119,7 @@ export async function fetchCH({ eventId, section, minSeats = 1, maxPrice }) {
       }
     }
 
-    const priceMap = await getPriceMap(eventId, "ch", TM_CH_COOKIE);
+    const priceMap = await getPriceMap(eventId, "ch", getTmCookie("CH"));
 
     let isAvailable = false;
     let foundPrice = null;

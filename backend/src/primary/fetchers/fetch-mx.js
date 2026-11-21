@@ -1,10 +1,10 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { matchesSection } from "../utils/mxSectionMapper.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
+import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
 
-const TM_MX_COOKIE = process.env.TM_MX_COOKIE || "";
-
-if (!TM_MX_COOKIE) {
+if (!getTmCookie("MX")) {
   console.warn(
     "[SCRAPER-MX] ⚠️ UYARI: TM_MX_COOKIE PrimaryCookies.env içinde tanımlı değil — MX istekleri başarısız olacak.",
   );
@@ -15,7 +15,9 @@ const headersMX = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.com.mx/",
   Origin: "https://www.ticketmaster.com.mx",
-  Cookie: TM_MX_COOKIE,
+  get Cookie() {
+    return getTmCookie("MX");
+  },
 };
 
 // ── Pagination sabitleri ──────────────────────────────────────
@@ -177,6 +179,9 @@ export async function fetchMX({ eventId, sectionsToCheck = null, minSeats = 1, m
       if (!firstPageValidated) {
         const latencyMs = Date.now() - start;
         const normalized = normalizeError(err);
+        if (normalized.httpStatus === 403 || normalized.category === "BLOCK") {
+          await reportTmBlock("MX", `quickpicks ${normalized.httpStatus ?? "block"}`);
+        }
         console.error(
           `[SCRAPER-MX] ❌ İlk sayfa başarısız — category=${normalized.category}, message="${normalized.message}"`,
         );
@@ -222,6 +227,7 @@ export async function fetchMX({ eventId, sectionsToCheck = null, minSeats = 1, m
       }
       totalFromApi = typeof data.total === "number" ? data.total : null;
       firstPageValidated = true;
+      reportTmSuccess("MX");
     }
 
     // ── picks + promoted birleştirme (deduplicate) ────────────

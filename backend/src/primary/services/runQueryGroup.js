@@ -17,6 +17,8 @@ import {
   normalizePricesToEUR,
   calculateProfitLoss,
 } from "../utils/enrichQueryResponse.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
+import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
 
 /**
  * Domain-specific configuration for the availability API.
@@ -94,7 +96,7 @@ export async function runQueryGroup(queries) {
     throw new Error(`[runQueryGroup] Unsupported domain for grouping: ${domain}`);
   }
 
-  const cookie = process.env[config.cookieEnv] || "";
+  const cookie = getTmCookie(domain);
   const url = `${config.baseUrl}/${eventId}?subChannelId=1`;
   const headers = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
@@ -135,7 +137,7 @@ export async function runQueryGroup(queries) {
 
     if (
       res.status === 403 ||
-      (data && typeof data === "object" && data.response === "block") ||
+      (data && typeof data === "object" && (data.response === "block" || data.response === "dynamic_block")) ||
       (data && Array.isArray(data.groups) && data.groups.length === 0)
     ) {
       hasBlockOrEmpty = true;
@@ -186,8 +188,12 @@ export async function runQueryGroup(queries) {
       // Tek HTTP isteği; hata tüm gruba yayılır ve önceki durum korunur
       const ticketSelection = await fetchTicketSelectionData(eventId, domain);
       if (!ticketSelection.success) {
+        if (ticketSelection.httpStatus === 403 || ticketSelection.errorCategory === "BLOCK") {
+          await reportTmBlock(domain, `ticketSelection ${ticketSelection.httpStatus ?? "block"}`);
+        }
         return handleGroupError(queries, ticketSelection, start);
       }
+      reportTmSuccess(domain);
 
       const latencyMs = Date.now() - start;
       console.log(
@@ -229,9 +235,10 @@ export async function runQueryGroup(queries) {
   if (hasBlockOrEmpty) {
     const isActualBlock =
       res?.status === 403 ||
-      (data && typeof data === "object" && data.response === "block");
+      (data && typeof data === "object" && (data.response === "block" || data.response === "dynamic_block"));
 
     if (isActualBlock) {
+      await reportTmBlock(domain, `HTTP ${res?.status ?? "block"}`);
       const errorResult = {
         success: false,
         errorMessage: `BLOCK: API returned ${res?.status ?? "unknown"} / block response`,
@@ -244,6 +251,8 @@ export async function runQueryGroup(queries) {
     // else: 200 + empty groups → fall through to normal evaluation
     // data.groups is [] so calculatePlacesCount → 0, evaluateAvailability → isAvailable:false
   }
+
+  reportTmSuccess(domain);
 
   // ── Shared pre-computation ────────────────────────────────────
   const latencyMs = Date.now() - start;

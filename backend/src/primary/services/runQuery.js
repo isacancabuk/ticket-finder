@@ -25,6 +25,8 @@ import {
   normalizePricesToEUR,
   calculateProfitLoss,
 } from "../utils/enrichQueryResponse.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
+import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
 
 /**
  * EU map-based domains that return ALL sections in a single API response.
@@ -202,7 +204,7 @@ export async function runQuery(queryId, options = {}) {
     // priceMap call, then evaluate section criteria entirely in memory.
     if (EU_MAP_DOMAINS.includes(query.domain)) {
       const config = EU_DOMAIN_CONFIG[query.domain];
-      const cookie = process.env[config.cookieEnv] || "";
+      const cookie = getTmCookie(query.domain);
       const apiUrl = `${config.baseUrl}/${query.eventId}?subChannelId=1`;
       const headers = {
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
@@ -226,7 +228,7 @@ export async function runQuery(queryId, options = {}) {
 
         if (
           res.status === 403 ||
-          (data && typeof data === "object" && data.response === "block") ||
+          (data && typeof data === "object" && (data.response === "block" || data.response === "dynamic_block")) ||
           (data && Array.isArray(data.groups) && data.groups.length === 0)
         ) {
           hasBlockOrEmpty = true;
@@ -240,6 +242,7 @@ export async function runQuery(queryId, options = {}) {
             httpStatus: res.status,
           };
         } else if (!hasBlockOrEmpty) {
+          reportTmSuccess(query.domain);
           // Single fetch succeeded — evaluate in memory
           const placesCount = calculatePlacesCount(data);
           const offersMap = buildOffersMap(data);
@@ -326,9 +329,10 @@ export async function runQuery(queryId, options = {}) {
       if (!result) {
         const isActualBlock =
           res?.status === 403 ||
-          (data && typeof data === "object" && data.response === "block");
+          (data && typeof data === "object" && (data.response === "block" || data.response === "dynamic_block"));
 
         if (isActualBlock) {
+          await reportTmBlock(query.domain, `HTTP ${res?.status ?? "block"}`);
           result = {
             success: false,
             errorMessage: `BLOCK: API returned ${res?.status ?? "unknown"} / block response`,
@@ -337,6 +341,7 @@ export async function runQuery(queryId, options = {}) {
             retryable: true,
           };
         } else {
+          reportTmSuccess(query.domain);
           // 200 + empty groups = etkinlikte bilet yok, bu normal bir sonuç
           result = {
             success: true,

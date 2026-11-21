@@ -51,4 +51,7 @@ backend/fr-known-blocks.json
 
 # Grid kontrol dosyaları ve tek seferlik test çıktıları
 backend/.grid-session-*.json
+backend/.tm-*.json
+backend/.tm-*.lock
+backend/PrimaryCookies.env.tmp*
 backend/*-test-results-*.json

@@ -1,10 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "../services/priceMapFetcher.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const TM_BE_COOKIE = process.env.TM_BE_COOKIE || "";
-
-if (!TM_BE_COOKIE) {
+if (!getTmCookie("BE")) {
   console.warn(
     "[fetch-be] WARNING: TM_BE_COOKIE is not set in .env — BE requests will fail."
   );
@@ -16,7 +15,9 @@ const headersBE = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.be/",
   Origin: "https://www.ticketmaster.be",
-  Cookie: TM_BE_COOKIE,
+  get Cookie() {
+    return getTmCookie("BE");
+  },
 };
 
 /**
@@ -116,7 +117,7 @@ export async function fetchBE({ eventId, section, minSeats = 1, maxPrice }) {
     }
 
     // Fetch the price map (Next.js __NEXT_DATA__ fallback for standard ticket pricing)
-    const priceMap = await getPriceMap(eventId, "be", TM_BE_COOKIE);
+    const priceMap = await getPriceMap(eventId, "be", getTmCookie("BE"));
 
     // ── Three-stage matching: section → seats → price ─────────
     let isAvailable = false;

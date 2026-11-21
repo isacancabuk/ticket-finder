@@ -3,15 +3,16 @@ import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 import { getITShopCredentials } from "../utils/itShopCookieProvider.js";
 import { base32Decode } from "../fetchers/fetch-it.js";
-
-const TM_IT_COOKIE = process.env.TM_IT_COOKIE || "";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
 const headersIT = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.it/",
   Origin: "https://www.ticketmaster.it",
-  Cookie: TM_IT_COOKIE,
+  get Cookie() {
+    return getTmCookie("IT");
+  },
 };
 
 /**

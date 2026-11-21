@@ -2,6 +2,7 @@ import axios from "axios";
 import { parseTicketmasterUrl } from "../../primary/utils/parseTicketmasterUrl.js";
 import { DOMAIN_CURRENCY } from "../../primary/utils/currencyConfig.js";
 import { EU_DOMAIN_CONFIG, EU_MAP_DOMAINS } from "../../primary/services/runQuery.js";
+import { getTmCookie } from "../../primary/utils/tmCookieStore.js";
 import { calculatePlacesCount } from "../../primary/services/evaluateAvailability.js";
 import { getEventPriceData } from "../../primary/services/priceMapFetcher.js";
 import { fetchUK } from "../../primary/fetchers/fetch-uk.js";
@@ -63,7 +64,7 @@ function offerPricePerTicket(offer, priceMap) {
 
 async function fetchEu(domain, eventId, rows, result) {
   const config = EU_DOMAIN_CONFIG[domain];
-  const cookie = process.env[config.cookieEnv] || "";
+  const cookie = getTmCookie(domain);
   const headers = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
     Accept: "application/json, text/plain, */*",

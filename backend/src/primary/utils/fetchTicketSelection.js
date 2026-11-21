@@ -1,5 +1,6 @@
 import axios from "axios";
 import { normalizeError } from "./normalizeError.js";
+import { getTmCookie } from "./tmCookieStore.js";
 
 const DOMAIN_CONFIG = {
   ES: {
@@ -42,7 +43,7 @@ export async function fetchTicketSelectionData(eventId, domain) {
     };
   }
 
-  const cookie = process.env[config.cookieEnv] || "";
+  const cookie = getTmCookie(domain);
   const url = `${config.baseUrl}/${eventId}?subChannelId=1`;
   const headers = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

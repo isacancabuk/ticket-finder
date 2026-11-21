@@ -1,10 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "../services/priceMapFetcher.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const TM_NL_COOKIE = process.env.TM_NL_COOKIE || "";
-
-if (!TM_NL_COOKIE) {
+if (!getTmCookie("NL")) {
   console.warn(
     "[fetch-nl] WARNING: TM_NL_COOKIE is not set in .env — NL requests will fail."
   );
@@ -16,7 +15,9 @@ const headersNL = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.nl/",
   Origin: "https://www.ticketmaster.nl",
-  Cookie: TM_NL_COOKIE,
+  get Cookie() {
+    return getTmCookie("NL");
+  },
 };
 
 /**
@@ -116,7 +117,7 @@ export async function fetchNL({ eventId, section, minSeats = 1, maxPrice }) {
     }
 
     // Fetch the price map (Next.js __NEXT_DATA__ fallback for standard ticket pricing)
-    const priceMap = await getPriceMap(eventId, "nl", TM_NL_COOKIE);
+    const priceMap = await getPriceMap(eventId, "nl", getTmCookie("NL"));
 
     // ── Three-stage matching: section → seats → price ─────────
     let isAvailable = false;

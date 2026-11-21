@@ -1,5 +1,6 @@
 import prisma from "../../prisma.js";
 import axios from "axios";
+import { getTmCookie } from "./tmCookieStore.js";
 
 /**
  * Resolves the pageExperience of an event.
@@ -48,8 +49,9 @@ export async function resolvePageExperience(domain, eventId, eventUrl, currentEv
       CH: "TM_CH_COOKIE",
     };
     const envVar = cookieEnvMap[domain];
-    if (envVar && process.env[envVar]) {
-      config.headers["Cookie"] = process.env[envVar];
+    const domainCookie = envVar ? getTmCookie(domain) : "";
+    if (domainCookie) {
+      config.headers["Cookie"] = domainCookie;
       config.headers["Referer"] = `https://www.ticketmaster.${domain.toLowerCase()}/`;
       config.headers["Origin"] = `https://www.ticketmaster.${domain.toLowerCase()}`;
     }

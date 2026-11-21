@@ -2,15 +2,16 @@ import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 import { getDisplayName } from "../utils/ukSectionMapper.js";
-
-const TM_UK_COOKIE = process.env.TM_UK_COOKIE || "";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
 const headersUK = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.co.uk/",
   Origin: "https://www.ticketmaster.co.uk",
-  Cookie: TM_UK_COOKIE,
+  get Cookie() {
+    return getTmCookie("UK");
+  },
 };
 
 /**

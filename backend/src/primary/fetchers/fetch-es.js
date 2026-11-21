@@ -1,10 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "../services/priceMapFetcher.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const TM_ES_COOKIE = process.env.TM_ES_COOKIE || "";
-
-if (!TM_ES_COOKIE) {
+if (!getTmCookie("ES")) {
   console.warn(
     "[fetch-es] WARNING: TM_ES_COOKIE is not set in .env — ES requests will fail."
   );
@@ -16,7 +15,9 @@ const headersES = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.es/",
   Origin: "https://www.ticketmaster.es",
-  Cookie: TM_ES_COOKIE,
+  get Cookie() {
+    return getTmCookie("ES");
+  },
 };
 
 /**
@@ -116,7 +117,7 @@ export async function fetchES({ eventId, section, minSeats = 1, maxPrice }) {
     }
 
     // Fetch the price map
-    const priceMap = await getPriceMap(eventId, "es", TM_ES_COOKIE);
+    const priceMap = await getPriceMap(eventId, "es", getTmCookie("ES"));
 
     // ── Three-stage matching: section → seats → price ─────────
     let isAvailable = false;

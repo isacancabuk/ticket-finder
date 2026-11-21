@@ -1,10 +1,10 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { matchesSection, getDisplayName } from "../utils/ukSectionMapper.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
+import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
 
-const TM_UK_COOKIE = process.env.TM_UK_COOKIE || "";
-
-if (!TM_UK_COOKIE) {
+if (!getTmCookie("UK")) {
   console.warn(
     "[SCRAPER-UK] UYARI: TM_UK_COOKIE PrimaryCookies.env içinde tanımlı değil — UK istekleri başarısız olacak.",
   );
@@ -15,7 +15,9 @@ const headersUK = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.co.uk/",
   Origin: "https://www.ticketmaster.co.uk",
-  Cookie: TM_UK_COOKIE,
+  get Cookie() {
+    return getTmCookie("UK");
+  },
 };
 
 // ── Pagination sabitleri ──────────────────────────────────────
@@ -128,6 +130,9 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
         // İlk sayfa başarısız → tam hata döndür
         const latencyMs = Date.now() - start;
         const normalized = normalizeError(err);
+        if (normalized.httpStatus === 403 || normalized.category === "BLOCK") {
+          await reportTmBlock("UK", `quickpicks ${normalized.httpStatus ?? "block"}`);
+        }
         console.error(
           `[SCRAPER-UK] ❌ İlk sayfa başarısız — category=${normalized.category}, message="${normalized.message}"`,
         );
@@ -174,6 +179,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
       }
       totalFromApi = typeof data.total === "number" ? data.total : null;
       firstPageValidated = true;
+      reportTmSuccess("UK");
     }
 
     // ── picks + promoted birleştirme (deduplicate) ────────────

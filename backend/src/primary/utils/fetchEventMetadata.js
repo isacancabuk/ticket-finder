@@ -5,6 +5,7 @@ import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
 import { fansaleSnapshot } from "./fansaleService.js";
 import { paylogicGet } from "./andreTelemetryProvider.js";
+import { getTmCookie } from "./tmCookieStore.js";
 
 
 /**
@@ -195,70 +196,70 @@ export async function fetchEventMetadata(eventUrl) {
     };
 
     if (eventUrl.includes("ticketmaster.de")) {
-      const tmDeCookie = process.env.TM_DE_COOKIE || "";
+      const tmDeCookie = getTmCookie("DE");
       if (tmDeCookie) {
          headers["Cookie"] = tmDeCookie;
          headers["Referer"] = "https://www.ticketmaster.de/";
          headers["Origin"] = "https://www.ticketmaster.de";
       }
     } else if (eventUrl.includes("ticketmaster.es")) {
-      const tmEsCookie = process.env.TM_ES_COOKIE || "";
+      const tmEsCookie = getTmCookie("ES");
       if (tmEsCookie) {
          headers["Cookie"] = tmEsCookie;
          headers["Referer"] = "https://www.ticketmaster.es/";
          headers["Origin"] = "https://www.ticketmaster.es";
       }
     } else if (eventUrl.includes("ticketmaster.nl")) {
-      const tmNlCookie = process.env.TM_NL_COOKIE || "";
+      const tmNlCookie = getTmCookie("NL");
       if (tmNlCookie) {
          headers["Cookie"] = tmNlCookie;
          headers["Referer"] = "https://www.ticketmaster.nl/";
          headers["Origin"] = "https://www.ticketmaster.nl";
       }
     } else if (eventUrl.includes("ticketmaster.pl")) {
-      const tmPlCookie = process.env.TM_PL_COOKIE || "";
+      const tmPlCookie = getTmCookie("PL");
       if (tmPlCookie) {
          headers["Cookie"] = tmPlCookie;
          headers["Referer"] = "https://www.ticketmaster.pl/";
          headers["Origin"] = "https://www.ticketmaster.pl";
       }
     } else if (eventUrl.includes("ticketmaster.be")) {
-      const tmBeCookie = process.env.TM_BE_COOKIE || "";
+      const tmBeCookie = getTmCookie("BE");
       if (tmBeCookie) {
          headers["Cookie"] = tmBeCookie;
          headers["Referer"] = "https://www.ticketmaster.be/";
          headers["Origin"] = "https://www.ticketmaster.be";
       }
     } else if (eventUrl.includes("ticketmaster.se")) {
-      const tmSeCookie = process.env.TM_SE_COOKIE || "";
+      const tmSeCookie = getTmCookie("SE");
       if (tmSeCookie) {
          headers["Cookie"] = tmSeCookie;
          headers["Referer"] = "https://www.ticketmaster.se/";
          headers["Origin"] = "https://www.ticketmaster.se";
       }
     } else if (eventUrl.includes("ticketmaster.ch")) {
-      const tmChCookie = process.env.TM_CH_COOKIE || "";
+      const tmChCookie = getTmCookie("CH");
       if (tmChCookie) {
          headers["Cookie"] = tmChCookie;
          headers["Referer"] = "https://www.ticketmaster.ch/";
          headers["Origin"] = "https://www.ticketmaster.ch";
       }
     } else if (eventUrl.includes("ticketmaster.com.mx")) {
-      const tmMxCookie = process.env.TM_MX_COOKIE || "";
+      const tmMxCookie = getTmCookie("MX");
       if (tmMxCookie) {
          headers["Cookie"] = tmMxCookie;
          headers["Referer"] = "https://www.ticketmaster.com.mx/";
          headers["Origin"] = "https://www.ticketmaster.com.mx";
       }
     } else if (eventUrl.includes("ticketmaster.co.uk")) {
-      const tmUkCookie = process.env.TM_UK_COOKIE || "";
+      const tmUkCookie = getTmCookie("UK");
       if (tmUkCookie) {
          headers["Cookie"] = tmUkCookie;
          headers["Referer"] = "https://www.ticketmaster.co.uk/";
          headers["Origin"] = "https://www.ticketmaster.co.uk";
       }
     } else if (eventUrl.includes("ticketmaster.it")) {
-      const tmItCookie = process.env.TM_IT_COOKIE || "";
+      const tmItCookie = getTmCookie("IT");
       if (tmItCookie) {
          headers["Cookie"] = tmItCookie;
          headers["Referer"] = "https://www.ticketmaster.it/";

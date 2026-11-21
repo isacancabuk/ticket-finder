@@ -21,32 +21,32 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🇬🇧 UK Scheduler',
     value: 'uk',
-    description: 'Sadece Ticketmaster UK sorgularını çalıştırır. (40sn aralıkla)',
+    description: 'Sadece Ticketmaster UK sorgularını çalıştırır. (30sn aralıkla)',
   },
   {
     name: '🇪🇺 Non-UK Scheduler',
     value: 'non_uk',
-    description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (16sn aralıkla)',
+    description: 'PL, BE, SE, CH, ANDRE, HU sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
     name: '🇲🇽 MX Scheduler',
     value: 'mx',
-    description: 'MX sorgularını çalıştırır. (40sn aralıkla)',
+    description: 'MX sorgularını çalıştırır. (30sn aralıkla)',
   },
   {
     name: '🇩🇪 DE Scheduler',
     value: 'de',
-    description: 'Ticketmaster DE sorgularını çalıştırır. (16sn aralıkla)',
+    description: 'Ticketmaster DE sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
     name: '🇪🇸 ES Scheduler',
     value: 'es',
-    description: 'Ticketmaster ES sorgularını çalıştırır. (16sn aralıkla)',
+    description: 'Ticketmaster ES sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
     name: '🇳🇱 NL Scheduler',
     value: 'nl',
-    description: 'Ticketmaster NL sorgularını çalıştırır. (16sn aralıkla)',
+    description: 'Ticketmaster NL sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
     name: '⚽ FIFA Scheduler',
@@ -81,6 +81,11 @@ const PRIMARY_SCHEDULERS = [
 ];
 
 const PRIMARY_HARVESTERS = [
+  {
+    name: '🍪 Primary TM Cookie Harvester (DE, ES, NL, PL, BE, SE, CH, UK, MX)',
+    value: 'tm_cookie',
+    description: 'Tek Chrome oturumuyla bozuk/süresi dolan Primary TM cookie\'lerini toplar, doğrular ve PrimaryCookies.env\'ye yazar.',
+  },
   {
     name: '🇫🇷 FR Cookie Harvester',
     value: 'fr_cookie',
@@ -315,7 +320,7 @@ async function start() {
 
   // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
   const nodemonBin = path.join(__dirname, 'node_modules', 'nodemon', 'bin', 'nodemon.js');
-  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

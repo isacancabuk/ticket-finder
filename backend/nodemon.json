@@ -2,11 +2,15 @@
   "exec": "node --max-http-header-size=1048576",
   "watch": [
     "src",
-    ".env",
-    "PrimaryCookies.env"
+    ".env"
   ],
   "ext": "js,mjs,cjs,json",
   "ignore": [
+    "PrimaryCookies.env",
+    "PrimaryCookies.env.tmp*",
+    ".tm-*.json",
+    ".tm-*.lock",
+    "tm-primary-session-puppeteer/**",
     "fifa-cookies.json",
     "fr-cookies.json",
     "fifa-shop-cookies.json",

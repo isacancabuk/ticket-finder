@@ -6,6 +6,7 @@ import { buildNotificationDecision } from "../services/buildNotificationDecision
 import { buildTelegramMessage } from "../services/buildTelegramMessage.js";
 import { sendTelegramMessage } from "../services/sendTelegramMessage.js";
 import { runNextPricingJob, startPricingHousekeeping } from "../../pricing/scheduler/pricingJobs.js";
+import { startTmCookieMonitor } from "../utils/tmCookieHarvester.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
 
@@ -38,6 +39,7 @@ export function startScheduler(
     `[scheduler-${lane}] Scheduler started (tick every ${tickIntervalMs}ms${jitterStr})`,
   );
   startPricingHousekeeping("ticketmaster", { lane });
+  startTmCookieMonitor(lane);
 
   setInterval(async () => {
     if (isRunning) {

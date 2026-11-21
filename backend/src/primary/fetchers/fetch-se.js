@@ -1,10 +1,9 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceMap } from "../services/priceMapFetcher.js";
+import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const TM_SE_COOKIE = process.env.TM_SE_COOKIE || "";
-
-if (!TM_SE_COOKIE) {
+if (!getTmCookie("SE")) {
   console.warn(
     "[fetch-se] WARNING: TM_SE_COOKIE is not set in .env — SE requests will fail."
   );
@@ -15,7 +14,9 @@ const headersSE = {
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.se/",
   Origin: "https://www.ticketmaster.se",
-  Cookie: TM_SE_COOKIE,
+  get Cookie() {
+    return getTmCookie("SE");
+  },
 };
 
 /**
@@ -118,7 +119,7 @@ export async function fetchSE({ eventId, section, minSeats = 1, maxPrice }) {
       }
     }
 
-    const priceMap = await getPriceMap(eventId, "se", TM_SE_COOKIE);
+    const priceMap = await getPriceMap(eventId, "se", getTmCookie("SE"));
 
     let isAvailable = false;
     let foundPrice = null;
