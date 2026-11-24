@@ -15,6 +15,12 @@ import {
   getFrGlobalCooldownSec,
   syncFrHarvesterState,
 } from "../utils/frProxyClient.js";
+import {
+  markTickEnd,
+  markTickStart,
+  recordTick,
+  summarizePrimaryResults,
+} from "../../shared/health/heartbeat.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
 
@@ -56,6 +62,7 @@ export function startScheduler(
     }
 
     isRunning = true;
+    markTickStart();
 
     try {
       // Apply random jitter before running the query
@@ -73,23 +80,29 @@ export function startScheduler(
         const globalSec = getFrGlobalCooldownSec();
         if (globalSec > 0) {
           console.log(`[scheduler-${lane}] ⏸ Global blok bekleme süresi aktif (${globalSec}s) — tick atlandı`);
+          recordTick("blocked", `FR global blok (${globalSec}s kaldı)`);
           return;
         }
       }
 
       // Listing pricing: bu lane'in Ticketmaster domain'lerinde zamanı gelmiş pricing işi varsa önce o
       // (PRICING_ENABLED=true iken; backend-scheduler.md §14 Karar 10)
-      if (await runNextPricingJob("ticketmaster", { lane })) return;
+      if (await runNextPricingJob("ticketmaster", { lane })) {
+        recordTick("ok");
+        return;
+      }
 
       const query = await querySelectorFn();
 
       if (!query) {
         console.log(`[scheduler-${lane}] No active queries`);
+        recordTick("ok");
         return;
       }
 
       // Sorgunun çalışacağı TM domain'inin cookie'si >6sa (kesin ölü) ise 403 fırtınası yaratmadan önce yenilemeyi bekle
       if (!(await ensureTmCookiesReadyForQuery(query.domain, lane))) {
+        recordTick("blocked", `${query.domain} TM cookie'si hazır değil (yenileme bekleniyor)`);
         return;
       }
 
@@ -522,6 +535,11 @@ export function startScheduler(
         results = [result];
       }
 
+      {
+        const { outcome, detail } = summarizePrimaryResults(results);
+        recordTick(outcome, detail);
+      }
+
       // ── Per-query notification decisions ────────────────────
       for (const result of results) {
         try {
@@ -549,8 +567,10 @@ export function startScheduler(
       }
     } catch (err) {
       console.error(`[scheduler-${lane}] Error:`, err.message);
+      recordTick("error", err.message);
     } finally {
       isRunning = false;
+      markTickEnd();
     }
   }, tickIntervalMs);
 }

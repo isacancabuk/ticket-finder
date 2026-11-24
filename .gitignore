@@ -54,6 +54,8 @@ backend/fr-cache-state.json.*.tmp
 
 # Grid kontrol dosyaları ve tek seferlik test çıktıları
 backend/.grid-session-*.json
+# Sistem sağlığı heartbeat'leri ve watchdog durumu (runtime)
+backend/.health/
 backend/.tm-*.json
 backend/.tm-*.lock
 backend/PrimaryCookies.env.tmp*

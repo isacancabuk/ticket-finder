@@ -11,6 +11,8 @@ import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
 import { startFansaleOwner } from "./primary/utils/fansaleService.js";
 import { startLogMaintenance } from "./shared/logMaintenanceService.js";
+import { startHeartbeat } from "./shared/health/heartbeat.js";
+import { startHealthWatchdog } from "./shared/health/healthWatchdog.js";
 import {
   getNextUKQueryToRun,
   getNextNonUKQueryToRun,
@@ -72,6 +74,15 @@ if (mode === "all" || mode === "api") {
 
   // Start periodic log maintenance (downsampling & cleanup) — every 6 hours
   startLogMaintenance();
+
+  // Sistem sağlığı → Telegram sağlık grubu (yalnızca TELEGRAM_HEALTH_CHAT_ID tanımlıysa)
+  if (mode === "api") startHealthWatchdog();
+}
+
+// Her sürekli çalışan süreç (scheduler/harvester) .health/<mode>.json heartbeat'i yazar.
+// "all" tek süreçte her şeyi çalıştırır (canlıda kullanılmıyor); tek seferlik modlar izlenmez.
+if (!["all", "api", "tm_cookie", "viagogo_cookie"].includes(mode)) {
+  startHeartbeat(mode, { kind: /_cookie$|_harvester$/.test(mode) ? "harvester" : "scheduler" });
 }
 
 if (mode !== "api") {

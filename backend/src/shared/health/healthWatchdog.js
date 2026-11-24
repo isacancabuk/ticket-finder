@@ -1,0 +1,298 @@
+/**
+ * Sistem sağlığı watchdog'u — API sürecinde (RUN_MODE=api) çalışır, TELEGRAM_HEALTH_CHAT_ID
+ * tanımlıysa başlar.
+ *
+ *  1. Her dakika heartbeat dosyalarını, süreçleri, harvester /health'lerini, DB'yi ve tüneli kontrol eder.
+ *  2. Gruptaki sabitlenmiş (pinned) durum mesajını sessizce düzenler.
+ *  3. Bir bileşen ❌ olunca (2 kontrol üst üste) bildirimli uyarı yollar; düzelince (2 kontrol üst üste)
+ *     o uyarı mesajını siler.
+ *  4. İzleme uzun süre kesildiyse (elektrik/internet) yeniden başlarken bunu gruba yazar.
+ *
+ * Durum (mesaj id'leri, açık uyarılar) `.health/watchdog-state.json`'da tutulur; API yeniden
+ * başlasa da aynı mesaj düzenlenir ve aynı sorun için ikinci uyarı gitmez.
+ */
+import fs from "fs";
+import path from "path";
+import { HEALTH_DIR } from "./heartbeat.js";
+import { getMonitoredGroups } from "./components.js";
+import {
+  DEFAULT_RULES,
+  evaluateComponent,
+  formatClock,
+  formatDuration,
+  renderDownAlert,
+  renderResolvedAlert,
+  renderStatusMessage,
+} from "./healthRules.js";
+import {
+  checkDatabase,
+  checkTunnel,
+  fetchHarvesterHealth,
+  isPidAlive,
+  readHeartbeat,
+} from "./healthProbes.js";
+import { callTelegram, getHealthTelegramConfig } from "./telegramHealthClient.js";
+
+const STATE_FILE = path.join(HEALTH_DIR, "watchdog-state.json");
+const TAG = "[health-watchdog]";
+
+const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
+
+function getConfig(env = process.env) {
+  return {
+    intervalMs: num(env.HEALTH_CHECK_INTERVAL_SEC, 60) * 1000,
+    startupGraceMs: num(env.HEALTH_STARTUP_GRACE_MIN, 3) * 60000,
+    outageNoticeMs: num(env.HEALTH_OUTAGE_NOTICE_MIN, 5) * 60000,
+    confirmChecks: num(env.HEALTH_CONFIRM_CHECKS, 2),
+    checkTunnel: env.HEALTH_CHECK_TUNNEL !== "false",
+    dryRun: env.HEALTH_TELEGRAM_DRY_RUN === "true",
+    rules: {
+      ...DEFAULT_RULES,
+      downAfterMin: num(env.HEALTH_DOWN_AFTER_MIN, DEFAULT_RULES.downAfterMin),
+      warnEscalateMin: num(env.HEALTH_WARN_ESCALATE_MIN, DEFAULT_RULES.warnEscalateMin),
+    },
+  };
+}
+
+// ── Anlık görüntü ───────────────────────────────────────────────────
+
+/**
+ * Tüm bileşenleri değerlendirir.
+ * @param {number} now
+ * @param {Record<string, {warnSince?: number|null}>} prev önceki kontrolün bileşen hafızası (eskalasyon için)
+ */
+export async function buildSnapshot(now = Date.now(), prev = {}, config = getConfig()) {
+  const { rules } = config;
+  const flat = [];
+
+  const system = [{ key: "sys:api", label: "API", status: "ok", reason: null }];
+  const db = await checkDatabase();
+  system.push({ key: "sys:db", label: "DB", ...db });
+  if (config.checkTunnel) system.push({ key: "sys:tunnel", label: "Tunnel", ...(await checkTunnel()) });
+  for (const s of system) flat.push({ ...s, groupLabel: "Sistem" });
+
+  const groups = [];
+  for (const g of getMonitoredGroups()) {
+    const items = await Promise.all(
+      g.components.map(async (comp) => {
+        const hb = readHeartbeat(comp.mode);
+        const pidAlive = hb ? isPidAlive(hb.pid) : null;
+        const health = comp.healthPort && hb && pidAlive && !hb.exitedAt ? await fetchHarvesterHealth(comp.healthPort) : null;
+        let { status, reason } = evaluateComponent(comp, hb, { pidAlive, health }, now, rules);
+
+        // ⚠️ uzun sürerse ❌'e yükselt
+        let warnSince = null;
+        if (status === "warn") {
+          warnSince = prev[comp.mode]?.warnSince ?? now;
+          const lasted = now - warnSince;
+          if (lasted > rules.warnEscalateMin * 60000) {
+            status = "down";
+            reason = `${reason} (${formatDuration(lasted)} süredir)`;
+          }
+        }
+        return { key: comp.mode, label: comp.label, status, reason, warnSince };
+      }),
+    );
+    groups.push({ label: g.label, items });
+    for (const i of items) flat.push({ ...i, groupLabel: g.label });
+  }
+
+  return { now, system, groups, flat };
+}
+
+// ── Kalıcı durum ────────────────────────────────────────────────────
+
+function loadState() {
+  try {
+    return JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function saveState(state) {
+  try {
+    fs.mkdirSync(HEALTH_DIR, { recursive: true });
+    const tmp = `${STATE_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+    fs.renameSync(tmp, STATE_FILE);
+  } catch (err) {
+    console.warn(`${TAG} Durum dosyası yazılamadı: ${err.message}`);
+  }
+}
+
+// ── Watchdog ────────────────────────────────────────────────────────
+
+export function startHealthWatchdog() {
+  const { token, chatId: configuredChatId } = getHealthTelegramConfig();
+  if (!configuredChatId) return;
+  if (!token) {
+    console.warn(`${TAG} TELEGRAM_HEALTH_CHAT_ID var ama bot token'ı yok — watchdog başlatılmadı`);
+    return;
+  }
+  const config = getConfig();
+  const startedAt = Date.now();
+
+  const loaded = loadState();
+  const state = {
+    chatId: configuredChatId,
+    statusMessageId: null,
+    lastCheckAt: null,
+    comps: {},
+    alerts: [],
+    ...(loaded && String(loaded.chatId) === String(configuredChatId) ? loaded : {}),
+  };
+  state.chatId = configuredChatId;
+  const previousCheckAt = state.lastCheckAt;
+
+  console.log(
+    `${TAG} Başladı — her ${config.intervalMs / 1000} sn kontrol, chat=${configuredChatId}` +
+      (config.dryRun ? " (DRY RUN: Telegram'a gönderilmez)" : ""),
+  );
+
+  async function tg(method, params) {
+    if (config.dryRun) {
+      console.log(`${TAG} [dry-run] ${method}: ${String(params.text || "").split("\n")[0]}`);
+      return method === "sendMessage" ? { message_id: -1 } : true;
+    }
+    try {
+      return await callTelegram(token, method, { chat_id: state.chatId, ...params });
+    } catch (err) {
+      if (err.migrateTo) {
+        console.warn(
+          `${TAG} ⚠️ Grup supergroup'a dönüşmüş. Yeni chat id: ${err.migrateTo} — .env'de TELEGRAM_HEALTH_CHAT_ID'yi güncelleyin.`,
+        );
+        state.chatId = String(err.migrateTo);
+        state.statusMessageId = null;
+        return callTelegram(token, method, { chat_id: state.chatId, ...params });
+      }
+      throw err;
+    }
+  }
+
+  async function upsertStatusMessage(text) {
+    if (state.statusMessageId) {
+      try {
+        await tg("editMessageText", {
+          message_id: state.statusMessageId,
+          text,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        });
+        return;
+      } catch (err) {
+        if (/message is not modified/i.test(err.message)) return;
+        console.warn(`${TAG} Durum mesajı düzenlenemedi (${err.message}) — yeni mesaj gönderilecek`);
+        state.statusMessageId = null;
+      }
+    }
+    const msg = await tg("sendMessage", { text, parse_mode: "HTML", disable_notification: true, disable_web_page_preview: true });
+    state.statusMessageId = msg.message_id;
+    try {
+      await tg("pinChatMessage", { message_id: msg.message_id, disable_notification: true });
+    } catch (err) {
+      console.warn(`${TAG} Mesaj sabitlenemedi (${err.message}) — botu admin yapıp "mesaj sabitleme" izni verin`);
+    }
+  }
+
+  async function sendOutageNoticeIfNeeded() {
+    if (!previousCheckAt) return;
+    const gap = startedAt - previousCheckAt;
+    if (gap < config.outageNoticeMs) return;
+    const text =
+      `♻️ <b>İzleme yeniden başladı</b>\n` +
+      `Önceki son kontrol: ${formatClock(previousCheckAt)} (${formatDuration(gap)} kesinti).\n` +
+      `Elektrik/internet kesintisi olmuş ya da API kapalı kalmış olabilir. Grid'ler açık mı kontrol edin.`;
+    try {
+      await tg("sendMessage", { text, parse_mode: "HTML" });
+    } catch (err) {
+      console.warn(`${TAG} Yeniden başlama mesajı gönderilemedi: ${err.message}`);
+    }
+  }
+
+  async function processAlerts(snapshot) {
+    const inGrace = snapshot.now - startedAt < config.startupGraceMs;
+    const alertedKeys = new Set(state.alerts.flatMap((a) => a.keys));
+
+    // Sayaçlar
+    for (const item of snapshot.flat) {
+      const c = (state.comps[item.key] ||= { downCount: 0, okCount: 0 });
+      if (item.status === "down") {
+        c.downCount += 1;
+        c.okCount = 0;
+      } else {
+        c.okCount += 1;
+        c.downCount = 0;
+      }
+      c.warnSince = item.warnSince ?? null;
+    }
+
+    // Yeni ❌'ler → tek mesajda bildir
+    if (!inGrace) {
+      const newlyDown = snapshot.flat.filter(
+        (i) => i.status === "down" && !alertedKeys.has(i.key) && state.comps[i.key].downCount >= config.confirmChecks,
+      );
+      if (newlyDown.length) {
+        const items = newlyDown.map((i) => ({ key: i.key, groupLabel: i.groupLabel, label: i.label, reason: i.reason }));
+        try {
+          const msg = await tg("sendMessage", { text: renderDownAlert(items), parse_mode: "HTML" });
+          state.alerts.push({ messageId: msg.message_id, keys: items.map((i) => i.key), items, sentAt: snapshot.now });
+          console.warn(`${TAG} 🚨 Uyarı gönderildi: ${items.map((i) => `${i.groupLabel}/${i.label}`).join(", ")}`);
+        } catch (err) {
+          console.error(`${TAG} Uyarı gönderilemedi: ${err.message}`);
+        }
+      }
+    }
+
+    // Tüm bileşenleri düzelen uyarıları kaldır. İzlemeden çıkarılan bileşen (HEALTH_IGNORE) düzelmiş sayılır.
+    const present = new Set(snapshot.flat.map((i) => i.key));
+    const recovered = (key) => !present.has(key) || (state.comps[key]?.okCount ?? 0) >= config.confirmChecks;
+    const remaining = [];
+    for (const alert of state.alerts) {
+      if (!alert.keys.every(recovered)) {
+        remaining.push(alert);
+        continue;
+      }
+      try {
+        await tg("deleteMessage", { message_id: alert.messageId });
+        console.log(`${TAG} ✅ Düzeldi, uyarı silindi: ${alert.items.map((i) => i.label).join(", ")}`);
+      } catch (err) {
+        // 48 saatten eski mesajlar silinemez → üzerine "düzeldi" yaz
+        try {
+          await tg("editMessageText", {
+            message_id: alert.messageId,
+            text: renderResolvedAlert(alert.items, snapshot.now),
+            parse_mode: "HTML",
+          });
+        } catch (editErr) {
+          console.warn(`${TAG} Uyarı mesajı kaldırılamadı: ${err.message} / ${editErr.message}`);
+        }
+      }
+    }
+    state.alerts = remaining;
+  }
+
+  let stopped = false;
+  async function loop() {
+    if (stopped) return;
+    try {
+      const snapshot = await buildSnapshot(Date.now(), state.comps, config);
+      await processAlerts(snapshot);
+      await upsertStatusMessage(renderStatusMessage(snapshot));
+      state.lastCheckAt = snapshot.now;
+      saveState(state);
+    } catch (err) {
+      console.error(`${TAG} Kontrol hatası: ${err.message}`);
+    } finally {
+      setTimeout(loop, config.intervalMs).unref();
+    }
+  }
+
+  sendOutageNoticeIfNeeded().finally(() => {
+    setTimeout(loop, 15 * 1000).unref();
+  });
+
+  return () => {
+    stopped = true;
+  };
+}

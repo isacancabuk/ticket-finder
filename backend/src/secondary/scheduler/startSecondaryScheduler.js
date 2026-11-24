@@ -1,6 +1,12 @@
 import { getNextSecondaryQueryForSite } from "./getNextSecondaryQuery.js";
 import { runSecondaryQuery } from "./runSecondaryQuery.js";
 import { runNextPricingJob, startPricingHousekeeping } from "../../pricing/scheduler/pricingJobs.js";
+import {
+  markTickEnd,
+  markTickStart,
+  recordTick,
+  summarizeSecondaryResult,
+} from "../../shared/health/heartbeat.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 15 * 1000;
 
@@ -31,25 +37,34 @@ export function startSecondaryScheduler(
     }
 
     isRunning = true;
+    markTickStart();
 
     try {
       // Listing pricing: zamanı gelmiş pricing işi varsa önce o (PRICING_ENABLED=true iken; backend-scheduler.md §7)
-      if (await runNextPricingJob(site)) return;
+      if (await runNextPricingJob(site)) {
+        recordTick("ok");
+        return;
+      }
 
       const query = await getNextSecondaryQueryForSite(site);
 
       if (!query) {
         // No eligible queries — skip tick silently
+        recordTick("ok");
         return;
       }
 
-      await runSecondaryQuery(query, site);
+      const result = await runSecondaryQuery(query, site);
+      const { outcome, detail } = summarizeSecondaryResult(result);
+      recordTick(outcome, detail);
     } catch (err) {
       console.error(
         `[secondary-${site}] Unhandled error: ${err.message}`
       );
+      recordTick("error", err.message);
     } finally {
       isRunning = false;
+      markTickEnd();
     }
   }, tickIntervalMs);
 }
