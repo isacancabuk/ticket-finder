@@ -3,7 +3,6 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { createQueueProxyGuard } from "../utils/queueProxyGuard.js";
-import { sendTelegramMessage } from "../services/sendTelegramMessage.js";
 
 // ══════════════════════════════════════════════════════════════════════
 // Queue-it korumalı Ticketmaster siteleri için ortak harvester çekirdeği
@@ -70,7 +69,6 @@ const GLOBAL_COOLDOWN_MAX_MS = cfg.globalCooldownMaxMs || 15 * 60 * 1000;
 // Varsayılan: blokta aynı isteği art arda tekrar vurmak yerine soğumaya bırak.
 // İsteyen harvester cfg.blockRetryDelaysMs ile özel dizi verebilir.
 const BLOCK_RETRY_DELAYS_MS = Array.isArray(cfg.blockRetryDelaysMs) ? cfg.blockRetryDelaysMs : [];
-const ENABLE_TELEGRAM_ALERT = Boolean(cfg.enableTelegramAlert);
 
 const TOKEN_WAIT_IN_REQUEST_MS = 75 * 1000; // bir istek token için en fazla bu kadar bekler
 const TOKEN_JOB_MAX_MS = 15 * 60 * 1000; // gerçek sırada arka planda en fazla bekleme
@@ -116,6 +114,7 @@ const state = {
   redirects: new Map(), // url → Location (proxy sekmesindeki 3xx yanıtları)
   tokenJobs: new Map(), // key → job
   lastEventUrl: null,
+  lastWarm: null,
   stats: { total: 0, ok: 0, queue: 0, block: 0, http: 0, network: 0, tokenJobsOk: 0, tokenJobsFailed: 0 },
 };
 
@@ -154,15 +153,6 @@ function eventKey(req) {
     if (key) return key;
   } catch {}
   return "genel";
-}
-
-async function notifyOperator(text) {
-  if (!ENABLE_TELEGRAM_ALERT) return;
-  try {
-    await sendTelegramMessage(text);
-  } catch (e) {
-    warn(`Telegram uyarısı gönderilemedi: ${e.message}`);
-  }
 }
 
 // ── Proxy sekmesi ────────────────────────────────────────────────────
@@ -522,9 +512,6 @@ async function handleFetch(req) {
       guardFinalized = true;
       if (rec.recoveredFromGlobal) {
         log(`🟢 Global blok toparlandı (${pathOnly}); istek aralığı ${(rec.gapMs / 1000).toFixed(1)}s`);
-        if (rec.shouldSendRecoveryAlert) {
-          notifyOperator(`✅ [${cfg.tag}] Global blok sona erdi, istekler yeniden akıyor (aralık: ${(rec.gapMs / 1000).toFixed(1)}s).`).catch(() => {});
-        }
       }
     } else if (r.kind === "block" && r.fresh) {
       const b = guard.recordBlock(key, isProbe);
@@ -533,14 +520,6 @@ async function handleFetch(req) {
         warn(
           `🛑 GLOBAL DEVRE KESİCİ AÇILDI (${r.what}) ${pathOnly} [${b.key}] — tüm istekler ${b.globalRetryInSec}s durduruldu (global seri #${b.globalStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
         );
-        if (b.shouldAlert) {
-          const nextProbeAt = new Date(Date.now() + b.globalRetryInSec * 1000).toLocaleTimeString("tr-TR");
-          notifyOperator(
-            `⚠️ [${cfg.tag}] Uzun süreli global blok (seri #${b.globalStreak}).\n` +
-              `İstekler ${Math.round(b.globalRetryInSec / 60)} dk duraklatıldı (sonraki test: ${nextProbeAt}).\n` +
-              `Devam ederse Chrome penceresini kontrol edin.`,
-          ).catch(() => {});
-        }
       } else {
         warn(
           `🚫 Blok (${r.what}) ${pathOnly} [${b.key}] — bu etkinliğe ${b.retryInSec}s istek atılmayacak (etkinlik #${b.eventStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
@@ -567,6 +546,47 @@ async function handleFetch(req) {
   return r;
 }
 
+async function acceptCookieBanner(page) {
+  try {
+    const clicked = await page.evaluate(() => {
+      const otBtn = document.querySelector("#onetrust-accept-btn-handler");
+      if (otBtn && otBtn.offsetParent !== null) {
+        otBtn.click();
+        return "onetrust";
+      }
+      const re = /^(tout accepter|accept all|accept cookies|accepter et fermer|accept and close|j'accepte)$/i;
+      const btns = [...document.querySelectorAll("button, a[role='button'], input[type='button']")];
+      const match = btns.find((el) => {
+        if (el.offsetParent === null) return false;
+        const txt = (el.textContent || el.value || "").trim().replace(/\s+/g, " ");
+        return txt.length <= 40 && re.test(txt);
+      });
+      if (match) {
+        const label = (match.textContent || match.value || "").trim().slice(0, 40);
+        match.click();
+        return label;
+      }
+      return null;
+    });
+    if (clicked) {
+      log(`🍪 Çerez onayı kabul edildi (${clicked})`);
+      await sleep(1500);
+    }
+    return clicked;
+  } catch {
+    return null;
+  }
+}
+
+async function originCookieSummary(page) {
+  try {
+    const cookies = await page.cookies(`${ORIGIN}/`);
+    return { count: cookies.length, names: cookies.map((c) => c.name) };
+  } catch {
+    return { count: 0, names: [] };
+  }
+}
+
 // ── Oturum ısıtma: gerçek bir sayfa ziyareti (hız sırasına saygılı, global blokta atlanır) ──
 async function warmSession(reason) {
   if (!state.ready) return;
@@ -579,12 +599,23 @@ async function warmSession(reason) {
     let page;
     try {
       page = await state.browser.newPage();
-      await page.goto(WARM_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
-      await sleep(3000);
+      const res = await page.goto(WARM_URL, { waitUntil: "load", timeout: 45000 }).catch(() => null);
+      const status = res?.status?.() ?? null;
+      await sleep(2500);
+      const accepted = await acceptCookieBanner(page);
       if (hostOf(page.url()) === WWW_HOST) {
         await humanMoves(page);
-        await sleep(2000);
-        log(`💓 Oturum ısıtıldı (${reason})`);
+        await sleep(1500);
+        const cookieInfo = await originCookieSummary(page);
+        state.lastWarm = {
+          at: new Date().toISOString(),
+          reason,
+          status,
+          url: page.url(),
+          cookieBannerAccepted: accepted,
+          cookieCount: cookieInfo.count,
+        };
+        log(`💓 Oturum ısıtıldı (${reason}) — HTTP ${status ?? "?"} | çerez: ${cookieInfo.count} adet${accepted ? ` | onay: ${accepted}` : ""}`);
       } else {
         log(`💓 Oturum ısıtma atlandı — ana sayfa ${hostOf(page.url()) || "?"} adresine yönlendi`);
       }
@@ -626,6 +657,7 @@ function startProxyServer() {
       pacing: snap.pacing,
       recent: snap.recent,
       blockedEvents: snap.blockedEvents,
+      lastWarm: state.lastWarm,
       queueTokens: state.ready ? await queueTokenSummary() : [],
       tokenJobs: [...state.tokenJobs.values()].map((j) => ({
         key: j.key,
@@ -720,10 +752,29 @@ async function launchBrowser() {
   state.browserStartedAt = Date.now();
   state.tokenJobs.clear();
 
-  // Temel oturum cookie'leri için önce gerçek ana sayfa, sonra sade proxy sayfası
-  await page.goto(WARM_URL, { waitUntil: "domcontentloaded", timeout: 60000 }).catch((e) => warn(`Ana sayfa yüklenemedi: ${e.message.slice(0, 100)}`));
-  await sleep(3000);
+  // Temel oturum cookie'leri için önce gerçek ana sayfa (tam yükleme + GDPR çerez onayı), sonra sade proxy sayfası
+  const warmRes = await page
+    .goto(WARM_URL, { waitUntil: "load", timeout: 45000 })
+    .catch((e) => {
+      warn(`Ana sayfa yüklenemedi: ${e.message.slice(0, 100)}`);
+      return null;
+    });
+  const warmStatus = warmRes?.status?.() ?? null;
+  await sleep(2500);
+  const acceptedBanner = await acceptCookieBanner(page);
   await humanMoves(page);
+  await sleep(1500);
+  const cookieInfo = await originCookieSummary(page);
+  state.lastWarm = {
+    at: new Date().toISOString(),
+    reason: "başlangıç",
+    status: warmStatus,
+    url: page.url(),
+    cookieBannerAccepted: acceptedBanner,
+    cookieCount: cookieInfo.count,
+  };
+  log(`🌡️ Başlangıç ısıtması: HTTP ${warmStatus ?? "?"} | çerez: ${cookieInfo.count} adet${acceptedBanner ? ` | onay: ${acceptedBanner}` : ""}`);
+
   await page.goto(PROXY_HOME_URL, { waitUntil: "domcontentloaded", timeout: 30000 });
   if (hostOf(page.url()) !== WWW_HOST) {
     warn(`Proxy sayfası ${hostOf(page.url()) || "?"} adresine yönlendi — ilk istekte yeniden denenecek`);

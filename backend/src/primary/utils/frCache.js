@@ -21,6 +21,7 @@ const SEATS_MAP_TTL_MS = 30 * 1000; // 30 saniye (yalnızca bellek)
 const DEFAULT_PART_SKIP_MS = 30 * 60 * 1000; // 30 dakika
 const RESALE_FALSE_RECHECK_MS = 10 * 60 * 1000; // resaleAvailable=false iken 10 dk
 const RESALE_UNKNOWN_RECHECK_MS = 5 * 60 * 1000; // bilinmiyorken boş dönmüşse 5 dk
+const DEFAULT_EMPTY_SEANCE_TTL_MS = 5 * 60 * 1000; // "No séances found" yanıtı için 5 dk
 
 export function createFrCache(opts = {}) {
   const storeFile = opts.storeFile === undefined ? DEFAULT_STORE_FILE : opts.storeFile;
@@ -29,6 +30,7 @@ export function createFrCache(opts = {}) {
 
   const cache = {
     seances: new Map(), // idmanif -> { idseanc, seancesArray, timestamp }
+    emptySeances: new Map(), // idmanif -> untilMs (boş liste-seance yanıtı)
     priceMaps: new Map(), // idseanc -> { priceMap, categoryNames, timestamp }
     blocks: new Map(), // idseanc -> { blocks, timestamp }
     metadata: new Map(), // idmanif -> { eventLocation, eventDate, timestamp }
@@ -100,6 +102,14 @@ export function createFrCache(opts = {}) {
         }
       }
 
+      if (parsed.emptySeances && typeof parsed.emptySeances === "object") {
+        for (const [k, until] of Object.entries(parsed.emptySeances)) {
+          if (typeof until !== "number" || now >= until) continue;
+          const cur = cache.emptySeances.get(k);
+          if (!cur || cur < until) cache.emptySeances.set(k, until);
+        }
+      }
+
       loadedMtimeMs = mtimeMs;
     } catch (err) {
       if (err.code === "ENOENT") loadedMtimeMs = -1;
@@ -126,6 +136,7 @@ export function createFrCache(opts = {}) {
       const now = nowFn();
       const payload = {
         seances: serializeAlive(cache.seances, (v) => now - v.timestamp < SEANCE_TTL_MS),
+        emptySeances: serializeAlive(cache.emptySeances, (until) => now < until),
         priceMaps: serializeAlive(cache.priceMaps, (v) => now - v.timestamp < PRICE_TTL_MS),
         blocks: serializeAlive(cache.blocks, (v) => now - v.timestamp < BLOCKS_TTL_MS),
         metadata: serializeAlive(cache.metadata, (v) => now - v.timestamp < METADATA_TTL_MS),
@@ -164,6 +175,7 @@ export function createFrCache(opts = {}) {
         const parsed = JSON.parse(fs.readFileSync(storeFile, "utf-8"));
         const now = nowFn();
         pruneAndLoadBucket(cache.seances, parsed.seances, (v) => typeof v.timestamp === "number" && now - v.timestamp < SEANCE_TTL_MS);
+        pruneAndLoadBucket(cache.emptySeances, parsed.emptySeances, (until) => typeof until === "number" && now < until);
         pruneAndLoadBucket(cache.priceMaps, parsed.priceMaps, (v) => typeof v.timestamp === "number" && now - v.timestamp < PRICE_TTL_MS);
         pruneAndLoadBucket(cache.blocks, parsed.blocks, (v) => typeof v.timestamp === "number" && now - v.timestamp < BLOCKS_TTL_MS);
         pruneAndLoadBucket(cache.metadata, parsed.metadata, (v) => typeof v.timestamp === "number" && now - v.timestamp < METADATA_TTL_MS);
@@ -188,11 +200,30 @@ export function createFrCache(opts = {}) {
     },
 
     setSeance(idmanif, idseanc, seancesArray) {
-      cache.seances.set(idmanif.toString(), {
+      const key = idmanif.toString();
+      cache.emptySeances.delete(key);
+      cache.seances.set(key, {
         idseanc,
         seancesArray,
         timestamp: nowFn(),
       });
+      scheduleSave();
+    },
+
+    isEmptySeance(idmanif) {
+      reloadIfChanged();
+      const key = idmanif.toString();
+      const until = cache.emptySeances.get(key);
+      if (!until) return false;
+      if (nowFn() >= until) {
+        cache.emptySeances.delete(key);
+        return false;
+      }
+      return true;
+    },
+
+    setEmptySeance(idmanif, ttlMs = DEFAULT_EMPTY_SEANCE_TTL_MS) {
+      cache.emptySeances.set(idmanif.toString(), nowFn() + ttlMs);
       scheduleSave();
     },
 

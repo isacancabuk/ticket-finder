@@ -382,10 +382,22 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
         }
       }
     } else if (!skippedSeanceFetch) {
+      if (frCache.isEmptySeance(idmanif)) {
+        console.log(`[fetch-fr] Cached empty séance list for event ${idmanif}`);
+        return {
+          success: true,
+          isAvailable: false,
+          foundPrice: null,
+          priceExceeded: false,
+          placesCount: 0,
+          latencyMs: Date.now() - start,
+        };
+      }
       const seanceRes = await fetchSeanceList();
       if (seanceRes.infraErr) return infraFailure(seanceRes.infraErr);
       if (seanceRes.ok && seanceRes.empty) {
-        console.log(`[fetch-fr] No séances found for event ${idmanif}`);
+        frCache.setEmptySeance(idmanif);
+        console.log(`[fetch-fr] No séances found for event ${idmanif} (cached 5m)`);
         return {
           success: true,
           isAvailable: false,

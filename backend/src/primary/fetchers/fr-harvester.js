@@ -20,7 +20,6 @@ startQueueProxyHarvester({
     : [],
   globalCooldownBaseMs: Number(process.env.FR_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000,
   globalCooldownMaxMs: Number(process.env.FR_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000,
-  enableTelegramAlert: process.env.FR_BLOCK_TELEGRAM_ALERT !== "false",
   // Sıraya girme butonu ("Rejoindre la file d'attente") ve sıra hata ekranındaki yeniden
   // sıraya girme butonu ("Obtenir une nouvelle place dans la file" — queues…/error?er=…)
   joinRegex: /^(rejoindre|obtenir une nouvelle place|join the queue|join queue|get a new place)/i,

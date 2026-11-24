@@ -158,6 +158,20 @@ test("frCache: persists metadata/seances/skippedParts across restart, excludes s
     // 10 dk dolunca explicit false da kontrol edilir
     now += 5 * 60 * 1000;
     assert.equal(c2.shouldCheckResale("4353952", false), true);
+
+    // Boş liste-seance (No séances found) 5 dk cache'lenir ve restart'ta korunur
+    c2.setEmptySeance("646616");
+    c2.flushSync();
+    const c3 = createFrCache({ storeFile, now: () => now, saveDebounceMs: 0 });
+    assert.equal(c3.isEmptySeance("646616"), true);
+    now += 5 * 60 * 1000;
+    assert.equal(c3.isEmptySeance("646616"), false);
+
+    // Non-empty seance kaydedilince emptySeance temizlenir
+    c3.setEmptySeance("646616");
+    assert.equal(c3.isEmptySeance("646616"), true);
+    c3.setSeance("646616", "9999", [{ idseanc: "9999", hasPlacesDispo: true }]);
+    assert.equal(c3.isEmptySeance("646616"), false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
