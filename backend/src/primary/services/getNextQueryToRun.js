@@ -1,4 +1,5 @@
 import prisma from "../../prisma.js";
+import { isFrEventCoolingDown } from "../utils/frProxyClient.js";
 
 /**
  * Tracks the domain of the last selected query so the scheduler can
@@ -297,17 +298,19 @@ export async function getNextNLQueryToRun() {
  * @returns {Promise<import("@prisma/client").Query | null>}
  */
 export async function getNextFRQueryToRun() {
-  // Prioritise never-checked queries
-  const neverChecked = await prisma.query.findFirst({
+  // Prioritise never-checked queries (soğuma süresinde olmayanlar)
+  const neverCheckedList = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "FR",
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  if (neverChecked) return neverChecked;
+  const eligibleNeverChecked = neverCheckedList.find((q) => !isFrEventCoolingDown(q.eventId));
+  if (eligibleNeverChecked) return eligibleNeverChecked;
 
   const candidates = await prisma.query.findMany({
     where: {
@@ -318,7 +321,13 @@ export async function getNextFRQueryToRun() {
     take: CANDIDATE_POOL_SIZE,
   });
 
-  return selectByPriorityScore(candidates);
+  const nonCooling = candidates.filter((q) => !isFrEventCoolingDown(q.eventId));
+  if (nonCooling.length === 0) {
+    // Tüm FR etkinlikleri şu an blok soğuma süresinde — gereksiz proxy/DB yükü yaratma
+    return null;
+  }
+
+  return selectByPriorityScore(nonCooling);
 }
 
 /**

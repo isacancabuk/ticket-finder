@@ -11,6 +11,10 @@ import {
   startTmCookieMonitor,
   waitForActiveTmHarvest,
 } from "../utils/tmCookieHarvester.js";
+import {
+  getFrGlobalCooldownSec,
+  syncFrHarvesterState,
+} from "../utils/frProxyClient.js";
 
 const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
 
@@ -62,6 +66,16 @@ export function startScheduler(
 
       // Cookie yenilemesi devam ediyorsa aynı anda API isteği atıp IP'yi yormamak için bitmesini bekle
       await waitForActiveTmHarvest();
+
+      // FR lane: harvester global devre kesicideyse hiç sorgu/DB yükü oluşturmadan tick'i atla
+      if (lane === "fr") {
+        await syncFrHarvesterState();
+        const globalSec = getFrGlobalCooldownSec();
+        if (globalSec > 0) {
+          console.log(`[scheduler-${lane}] ⏸ Global blok bekleme süresi aktif (${globalSec}s) — tick atlandı`);
+          return;
+        }
+      }
 
       // Listing pricing: bu lane'in Ticketmaster domain'lerinde zamanı gelmiş pricing işi varsa önce o
       // (PRICING_ENABLED=true iken; backend-scheduler.md §14 Karar 10)
@@ -172,6 +186,18 @@ export function startScheduler(
               console.log(
                 `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
               );
+
+              // Geçici blok / kuyruk / harvester kapalı: kalan kardeş sorguları aynı turda tekrar vurma
+              const hitFrInfraStop =
+                result.errorCategory === "COOLDOWN_SKIP" ||
+                Boolean(result._frGlobalBlock) ||
+                (result.currentStatus === "ERROR" && /FR_BLOCK|FR_QUEUE|FR_HARVESTER_DOWN/.test(result.errorMessage || ""));
+              if (hitFrInfraStop && !isLast) {
+                console.log(
+                  `[scheduler-${lane}]   ⏭️ Kalan ${queryCount - 1 - i} kardeş sorgu geçici engel nedeniyle atlandı`,
+                );
+                break;
+              }
             } catch (err) {
               console.error(
                 `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,

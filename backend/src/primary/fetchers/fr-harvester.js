@@ -10,7 +10,17 @@ startQueueProxyHarvester({
   wwwHost: "www.ticketmaster.fr",
   queueHost: "queues.ticketmaster.fr",
   apiPath: "/api/",
-  minGapMs: Number(process.env.FR_PROXY_MIN_GAP_MS) || 2500,
+  minGapMs: Number(process.env.FR_PROXY_MIN_GAP_MS) || 8000,
+  gapJitterMs: Number(process.env.FR_PROXY_GAP_JITTER_MS) || 2000,
+  maxGapMs: Number(process.env.FR_PROXY_MAX_GAP_MS) || 25000,
+  // Blok geldiğinde aynı isteği art arda tekrar vurmak yerine hemen soğumaya bırak
+  // (env ile açıkça verilmedikçe istek içi retry kapalı)
+  blockRetryDelaysMs: process.env.FR_PROXY_BLOCK_RETRY_MS
+    ? process.env.FR_PROXY_BLOCK_RETRY_MS.split(",").map((v) => Number(v.trim())).filter((n) => n > 0)
+    : [],
+  globalCooldownBaseMs: Number(process.env.FR_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000,
+  globalCooldownMaxMs: Number(process.env.FR_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000,
+  enableTelegramAlert: process.env.FR_BLOCK_TELEGRAM_ALERT !== "false",
   // Sıraya girme butonu ("Rejoindre la file d'attente") ve sıra hata ekranındaki yeniden
   // sıraya girme butonu ("Obtenir une nouvelle place dans la file" — queues…/error?er=…)
   joinRegex: /^(rejoindre|obtenir une nouvelle place|join the queue|join queue|get a new place)/i,

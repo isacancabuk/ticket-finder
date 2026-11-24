@@ -109,6 +109,7 @@ export const EU_DOMAIN_CONFIG = {
 // Geçici engellerde (FR blok / sıra beklemesi, Fansale blok) önceki durumun korunacağı en uzun süre.
 // queryId → ilk geçici engelin zamanı (başarılı ya da gerçek hatalı her çalışmada silinir).
 const SOFT_SKIP_MAX_MS = 15 * 60 * 1000;
+const GLOBAL_BLOCK_SOFT_SKIP_MAX_MS = 30 * 60 * 1000;
 const softSkipSince = new Map();
 
 /**
@@ -123,7 +124,8 @@ async function preserveStateOnSoftSkip(query, queryId, start, sectionResult) {
   }
   const since = softSkipSince.get(queryId) ?? Date.now();
   softSkipSince.set(queryId, since);
-  if (Date.now() - since > SOFT_SKIP_MAX_MS) return null; // gerçek bir sorun var → normal HATA akışı
+  const maxSoftMs = sectionResult._frGlobalBlock ? GLOBAL_BLOCK_SOFT_SKIP_MAX_MS : SOFT_SKIP_MAX_MS;
+  if (Date.now() - since > maxSoftMs) return null; // gerçek bir sorun var → normal HATA akışı
 
   console.log(
     `[runQuery] ${query.site || query.domain} query ${queryId} geçici engel (${sectionResult.errorMessage}) — önceki durum korunuyor`,
@@ -164,6 +166,7 @@ async function preserveStateOnSoftSkip(query, queryId, start, sectionResult) {
     priceExceeded: softQuery.priceExceeded,
     errorMessage: sectionResult.errorMessage,
     errorCategory: "COOLDOWN_SKIP",
+    _frGlobalBlock: Boolean(sectionResult._frGlobalBlock),
   };
 }
 

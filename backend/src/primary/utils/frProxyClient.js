@@ -5,7 +5,7 @@ import axios from "axios";
  *
  * Tüm FR API istekleri doğrudan axios ile değil, FR Harvester'ın (fr-harvester.js)
  * tarayıcı proxy'si üzerinden atılır. Harvester; Queue-it oda token'larını toplar,
- * istek hızını sınırlar ve blok durumunda bekleme uygular.
+ * istek hızını sınırlar, global devre kesiciyi ve etkinlik cooldown'larını yönetir.
  */
 
 const PROXY_PORT = Number(process.env.FR_PROXY_PORT) || 3852;
@@ -13,9 +13,115 @@ const PROXY_BASE_URL = `http://127.0.0.1:${PROXY_PORT}`;
 
 // Harvester bir isteği token beklerken ~75 sn tutabilir; üstüne hız sırası biner
 const CLIENT_TIMEOUT_MS = 150 * 1000;
+const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
 
 /** Harvester'ın ulaşamadığı / engellendiği durumlar (HTTP hatası DEĞİL). */
 const INFRA_KINDS = new Set(["queue", "block", "harvester_down", "network", "timeout"]);
+
+// ── İstemci tarafı cooldown yansıması (scheduler & getNextFRQueryToRun için) ──
+let globalBlockedUntil = 0;
+/** @type {Map<string, number>} eventId (sayısal) → untilMs */
+const eventBlockedUntil = new Map();
+let lastHealthSyncAt = 0;
+
+function extractEventIdFromUrls(eventUrl, url) {
+  for (const candidate of [eventUrl, url]) {
+    if (typeof candidate !== "string") continue;
+    const m = /\/(?:idmanif|idpack)\/(\d+)/i.exec(candidate);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function recordClientCooldown(r, eventUrl, url) {
+  const now = Date.now();
+  const retryMs = Number(r?.retryInSec) > 0 ? Number(r.retryInSec) * 1000 : 0;
+
+  if (r?.kind === "ok") {
+    globalBlockedUntil = 0;
+    const evId = extractEventIdFromUrls(eventUrl, url);
+    if (evId) eventBlockedUntil.delete(evId);
+    return;
+  }
+
+  if (r?.kind === "block" && retryMs > 0) {
+    if (r.globalCooldown) {
+      globalBlockedUntil = Math.max(globalBlockedUntil, now + retryMs);
+    } else {
+      const evId = extractEventIdFromUrls(eventUrl, url);
+      if (evId) {
+        const prev = eventBlockedUntil.get(evId) || 0;
+        eventBlockedUntil.set(evId, Math.max(prev, now + retryMs));
+      }
+    }
+  }
+}
+
+/**
+ * Harvester `/health` ucundan global blok ve etkinlik cooldown listesini senkronlar.
+ * En fazla 10 saniyede bir ağ çağrısı yapar; harvester kapalıysa sessizce döner.
+ */
+export async function syncFrHarvesterState({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastHealthSyncAt < HEALTH_SYNC_INTERVAL_MS) return;
+  lastHealthSyncAt = now;
+
+  try {
+    const res = await axios.get(`${PROXY_BASE_URL}/health`, { timeout: 3000, proxy: false });
+    const data = res.data || {};
+
+    if (data.globalBlock?.active && Number(data.globalBlock.retryInSec) > 0) {
+      globalBlockedUntil = Date.now() + Number(data.globalBlock.retryInSec) * 1000;
+    } else if (data.globalBlock && !data.globalBlock.active && !data.globalBlock.probeInFlight) {
+      globalBlockedUntil = 0;
+    }
+
+    if (Array.isArray(data.blockedEvents)) {
+      const activeIds = new Set();
+      for (const b of data.blockedEvents) {
+        const m = /^(?:idmanif|idpack):(\d+)$/i.exec(String(b?.key || ""));
+        if (m && Number(b?.retryInSec) > 0) {
+          activeIds.add(m[1]);
+          eventBlockedUntil.set(m[1], Date.now() + Number(b.retryInSec) * 1000);
+        }
+      }
+      // Harvester'da artık bloklu görünmeyen etkinlikleri temizle
+      for (const [evId, until] of eventBlockedUntil) {
+        if (!activeIds.has(evId) || until <= Date.now()) {
+          eventBlockedUntil.delete(evId);
+        }
+      }
+    }
+  } catch {
+    // Harvester kapalı veya ulaşılamıyorsa mevcut durumu koru
+  }
+}
+
+/** Global devre kesici aktifse kalan saniyeyi, değilse 0 döner. */
+export function getFrGlobalCooldownSec() {
+  const remaining = globalBlockedUntil - Date.now();
+  return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+}
+
+/** Verilen FR eventId şu an etkinlik cooldown'ında mı? */
+export function isFrEventCoolingDown(eventId) {
+  if (!eventId) return false;
+  const key = String(eventId);
+  const until = eventBlockedUntil.get(key);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    eventBlockedUntil.delete(key);
+    return false;
+  }
+  return true;
+}
+
+/** Testler için istemci cooldown durumunu sıfırlar. */
+export function resetFrClientCooldownState() {
+  globalBlockedUntil = 0;
+  eventBlockedUntil.clear();
+  lastHealthSyncAt = 0;
+}
 
 export class FrProxyError extends Error {
   /**
@@ -23,11 +129,14 @@ export class FrProxyError extends Error {
    * @param {string} message
    * @param {number|null} status
    * @param {any} data
+   * @param {{ globalCooldown?: boolean, retryInSec?: number|null }} [meta]
    */
-  constructor(kind, message, status = null, data = null) {
+  constructor(kind, message, status = null, data = null, meta = {}) {
     super(message);
     this.name = "FrProxyError";
     this.kind = kind;
+    this.globalCooldown = Boolean(meta.globalCooldown);
+    this.retryInSec = meta.retryInSec ?? null;
     // axios hata şekliyle uyum: mevcut kod err.response?.status / .data okuyor
     this.response = status != null ? { status, data } : undefined;
   }
@@ -81,12 +190,17 @@ export async function frRequest({ method = "GET", url, body = null, contentType 
   }
 
   const r = res.data || {};
+  recordClientCooldown(r, eventUrl, url);
+
   if (r.kind === "ok") return { status: r.status, data: r.data };
   if (r.kind === "http") {
     throw new FrProxyError("http", r.message || `Request failed with status code ${r.status}`, r.status, r.data);
   }
   const build = KIND_MESSAGES[r.kind] || KIND_MESSAGES.network;
-  throw new FrProxyError(r.kind || "network", build(r), r.status ?? null, r.data ?? null);
+  throw new FrProxyError(r.kind || "network", build(r), r.status ?? null, r.data ?? null, {
+    globalCooldown: Boolean(r.globalCooldown),
+    retryInSec: r.retryInSec ?? null,
+  });
 }
 
 /**

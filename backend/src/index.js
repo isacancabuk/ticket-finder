@@ -121,7 +121,12 @@ if (mode === "all" || mode === "fifa") {
   startScheduler("fifa", getNextFIFAQueryToRun, 60 * 1000, 30 * 1000);
 }
 if (mode === "all" || mode === "fr") {
-  startScheduler("fr", getNextFRQueryToRun, 15 * 1000);
+  startScheduler(
+    "fr",
+    getNextFRQueryToRun,
+    Number(process.env.FR_SCHEDULER_TICK_MS) || 25 * 1000,
+    Number(process.env.FR_SCHEDULER_JITTER_MS) || 10 * 1000,
+  );
 }
 // Fansale: bu process tarayıcının sahibi olur ve API process'i için proxy açar (port 3853).
 // Onay beklenmez (ENTER yok); challenge çıkarsa pencere öne gelir.

@@ -2,6 +2,8 @@ import { connect } from "puppeteer-real-browser";
 import express from "express";
 import fs from "fs";
 import path from "path";
+import { createQueueProxyGuard } from "../utils/queueProxyGuard.js";
+import { sendTelegramMessage } from "../services/sendTelegramMessage.js";
 
 // ══════════════════════════════════════════════════════════════════════
 // Queue-it korumalı Ticketmaster siteleri için ortak harvester çekirdeği
@@ -56,15 +58,19 @@ const PROXY_HOME_URL = `${ORIGIN}/robots.txt`; // site JS'i yok → sekme kendi 
 const WARM_URL = `${ORIGIN}/`;
 const WINDOW_POS_ENV = cfg.windowPosEnv === undefined ? "CHROME_WINDOW_POS" : cfg.windowPosEnv;
 
-const MIN_GAP_MS = cfg.minGapMs || 2500; // istekler arası taban süre
-const GAP_JITTER_MS = 1000;
+const MIN_GAP_MS = cfg.minGapMs || 8000; // istekler arası taban süre (AIMD ile dinamik uyarlanır)
+const GAP_JITTER_MS = cfg.gapJitterMs ?? 2000;
+const MAX_GAP_MS = cfg.maxGapMs || 25000;
 const FETCH_TIMEOUT_MS = 30 * 1000;
 
-const BLOCK_COOLDOWN_BASE_MS = 30 * 1000; // 30s → 60s → 120s → … → max 5 dk
-const BLOCK_COOLDOWN_MAX_MS = 5 * 60 * 1000;
-// Blok çoğu zaman kısa sürer: bloklu bir istekten 10–30 sn sonra gelen istek sıklıkla geçer.
-// Bu yüzden blok bildirilmeden önce aynı istek bu aralıklarla yeniden denenir (hız sırasını tutmadan).
-const BLOCK_RETRY_DELAYS_MS = cfg.blockRetryDelaysMs || [15 * 1000, 25 * 1000];
+const BLOCK_COOLDOWN_BASE_MS = cfg.blockCooldownBaseMs || 30 * 1000; // 30s → 60s → 120s → … → max 5 dk
+const BLOCK_COOLDOWN_MAX_MS = cfg.blockCooldownMaxMs || 5 * 60 * 1000;
+const GLOBAL_COOLDOWN_BASE_MS = cfg.globalCooldownBaseMs || 3 * 60 * 1000; // 3 dk → 6 dk → 12 dk → max 15 dk
+const GLOBAL_COOLDOWN_MAX_MS = cfg.globalCooldownMaxMs || 15 * 60 * 1000;
+// Varsayılan: blokta aynı isteği art arda tekrar vurmak yerine soğumaya bırak.
+// İsteyen harvester cfg.blockRetryDelaysMs ile özel dizi verebilir.
+const BLOCK_RETRY_DELAYS_MS = Array.isArray(cfg.blockRetryDelaysMs) ? cfg.blockRetryDelaysMs : [];
+const ENABLE_TELEGRAM_ALERT = Boolean(cfg.enableTelegramAlert);
 
 const TOKEN_WAIT_IN_REQUEST_MS = 75 * 1000; // bir istek token için en fazla bu kadar bekler
 const TOKEN_JOB_MAX_MS = 15 * 60 * 1000; // gerçek sırada arka planda en fazla bekleme
@@ -108,11 +114,20 @@ const state = {
   startedAt: Date.now(),
   browserStartedAt: null,
   redirects: new Map(), // url → Location (proxy sekmesindeki 3xx yanıtları)
-  blocks: new Map(), // etkinlik anahtarı → { until, streak } (blok etkinlik bazlı gelir)
   tokenJobs: new Map(), // key → job
   lastEventUrl: null,
   stats: { total: 0, ok: 0, queue: 0, block: 0, http: 0, network: 0, tokenJobsOk: 0, tokenJobsFailed: 0 },
 };
+
+// ── Global devre kesici + etkinlik cooldown + AIMD hız uyarlayıcı ────────
+const guard = createQueueProxyGuard({
+  baseGapMs: MIN_GAP_MS,
+  maxGapMs: MAX_GAP_MS,
+  eventCooldownBaseMs: BLOCK_COOLDOWN_BASE_MS,
+  eventCooldownMaxMs: BLOCK_COOLDOWN_MAX_MS,
+  globalCooldownBaseMs: GLOBAL_COOLDOWN_BASE_MS,
+  globalCooldownMaxMs: GLOBAL_COOLDOWN_MAX_MS,
+});
 
 // ── Hız sınırlayıcı: tüm tarayıcı-içi istekler tek sıradan geçer ─────────
 let chain = Promise.resolve();
@@ -120,7 +135,8 @@ let lastRequestAt = 0;
 
 function limited(fn) {
   const run = chain.then(async () => {
-    const wait = lastRequestAt + MIN_GAP_MS + Math.random() * GAP_JITTER_MS - Date.now();
+    const gap = guard.getCurrentGapMs();
+    const wait = lastRequestAt + gap + Math.random() * GAP_JITTER_MS - Date.now();
     if (wait > 0) await sleep(wait);
     try {
       return await fn();
@@ -132,10 +148,6 @@ function limited(fn) {
   return run;
 }
 
-// ── Blok bekleme süresi (etkinlik bazlı) ─────────────────────────────
-// {"response":"block"} yanıtı oturumun tamamına değil tek tek etkinliklere gelir:
-// bir etkinlik bloklanırken diğerleri çalışmaya devam eder. Bu yüzden bekleme de
-// etkinlik bazlı tutulur.
 function eventKey(req) {
   try {
     const key = req.eventUrl ? cfg.eventKeyFromUrl(req.eventUrl) : null;
@@ -144,31 +156,13 @@ function eventKey(req) {
   return "genel";
 }
 
-function cooldownResult(req) {
-  const b = state.blocks.get(eventKey(req));
-  if (!b || Date.now() >= b.until) return null;
-  const retryInSec = Math.ceil((b.until - Date.now()) / 1000);
-  return { kind: "block", status: 403, cooldown: true, retryInSec, message: `Blok bekleme süresi aktif (${retryInSec}s)` };
-}
-
-function registerBlock(req) {
-  const key = eventKey(req);
-  const prev = state.blocks.get(key);
-  const streak = prev ? prev.streak + 1 : 1;
-  // İlk blokta bekleme yok: istek zaten tur içinde yeniden denendi ve fetcher aynı turdaki diğer
-  // parçaları (ör. ayakta / resale planı) denemeye devam edebilmeli. Bekleme yalnızca art arda
-  // bloklarda başlar: 30s → 60s → … → 5 dk.
-  const cooldown = streak < 2 ? 0 : Math.min(BLOCK_COOLDOWN_BASE_MS * 2 ** (streak - 2), BLOCK_COOLDOWN_MAX_MS);
-  state.blocks.set(key, { until: Date.now() + cooldown, streak });
-  return { key, streak, retryInSec: Math.ceil(cooldown / 1000) };
-}
-
-function activeBlocks() {
-  const out = [];
-  for (const [key, b] of state.blocks) {
-    if (Date.now() < b.until) out.push({ key, streak: b.streak, retryInSec: Math.ceil((b.until - Date.now()) / 1000) });
+async function notifyOperator(text) {
+  if (!ENABLE_TELEGRAM_ALERT) return;
+  try {
+    await sendTelegramMessage(text);
+  } catch (e) {
+    warn(`Telegram uyarısı gönderilemedi: ${e.message}`);
   }
-  return out;
 }
 
 // ── Proxy sekmesi ────────────────────────────────────────────────────
@@ -193,9 +187,6 @@ async function ensureProxyPage() {
  * @returns {Promise<{kind: string, status?: number, data?: any, message?: string, room?: string, retryInSec?: number}>}
  */
 async function rawFetch(req, attempt = 1) {
-  const cooling = cooldownResult(req);
-  if (cooling) return cooling;
-
   let page;
   try {
     page = await ensureProxyPage();
@@ -298,9 +289,6 @@ async function rawFetch(req, attempt = 1) {
   }
 
   if (r.status >= 200 && r.status < 300) {
-    // Blok çoğu zaman aralıklı gelir (bir istek geçer, sonraki takılır); bekleme süresi
-    // sadece ART ARDA bloklarda uzasın diye başarılı istekte seri sıfırlanır.
-    state.blocks.delete(eventKey(req));
     return { kind: "ok", status: r.status, data };
   }
   return { kind: "http", status: r.status, data, message: `Request failed with status code ${r.status}` };
@@ -410,9 +398,12 @@ async function runTokenJob(job) {
           await humanMoves(page);
         }
         // Sayfa bir süre www'de kaldıysa asıl isteği tekrar dene: yönlenmiyorsa token var demektir
-        if (Date.now() - wwwSince >= 4000 && Date.now() - lastProbe >= 8000) {
+        if (Date.now() - wwwSince >= 4000 && Date.now() - lastProbe >= 8000 && !guard.isGlobalBlocked()) {
           lastProbe = Date.now();
           const r = await limited(() => rawFetch(job.probeReq));
+          if (r.kind === "ok") {
+            guard.recordSuccess(eventKey(job.probeReq));
+          }
           if (r.kind !== "queue") {
             log(`✅ [${job.key}] Token alındı (${Math.round((Date.now() - job.startedAt) / 1000)}s)`);
             state.stats.tokenJobsOk++;
@@ -474,72 +465,137 @@ function ensureToken(req, room) {
   return job.promise;
 }
 
-// ── İstek işleme (hız sınırı + kuyruk toparlama) ─────────────────────
+// ── İstek işleme (global devre kesici + hız sınırı + kuyruk toparlama) ──
 async function handleFetch(req) {
   state.stats.total++;
   if (req.eventUrl) state.lastEventUrl = req.eventUrl;
 
-  // Bekleme süresindeki etkinlik için hız sırasına hiç girme
-  let r = cooldownResult(req) || (await limited(() => rawFetch(req)));
+  const key = eventKey(req);
+  const pathOnly = req.url.slice(ORIGIN.length).split("?")[0];
 
-  // Taze blok: aynı isteği kısa aralıklarla yeniden dene. Bekleme hız sırasının dışında yapılır,
-  // diğer etkinliklerin istekleri bu sırada akmaya devam eder.
-  if (r.kind === "block" && r.fresh) {
-    const pathOnly = req.url.slice(ORIGIN.length).split("?")[0];
-    for (let i = 0; i < BLOCK_RETRY_DELAYS_MS.length && r.kind === "block" && r.fresh; i++) {
-      const wait = BLOCK_RETRY_DELAYS_MS[i] + Math.random() * 3000;
-      log(`⏳ Blok (${r.what}) ${pathOnly} — ${Math.round(wait / 1000)}s sonra yeniden denenecek (${i + 1}/${BLOCK_RETRY_DELAYS_MS.length})`);
-      await sleep(wait);
-      r = await limited(() => rawFetch(req));
-      if (r.kind === "ok") {
-        state.stats.blockRecovered = (state.stats.blockRecovered || 0) + 1;
-        log(`✅ ${pathOnly} yeniden denemede geçti (${i + 1}. deneme)`);
-      }
-    }
-    if (r.kind === "block" && r.fresh) {
-      const b = registerBlock(req);
-      warn(`🚫 Blok (${r.what}) ${pathOnly} [${b.key}] — ${BLOCK_RETRY_DELAYS_MS.length} yeniden denemeden sonra da sürüyor; ${b.retryInSec > 0 ? `bu etkinliğe ${b.retryInSec}s istek atılmayacak` : "bekleme yok (ilk blok)"} (art arda #${b.streak})`);
-      r = { kind: "block", status: r.status, retryInSec: b.retryInSec, message: r.message };
-    }
+  // Global devre kesici veya etkinlik cooldown aktifse hız sırasına hiç girme
+  const acq = guard.acquire(key);
+  if (acq.blocked) {
+    state.stats.block = (state.stats.block || 0) + 1;
+    return acq.result;
   }
 
-  if (r.kind === "queue" && req.eventUrl) {
-    const gotToken = await Promise.race([ensureToken(req, r.room), sleep(TOKEN_WAIT_IN_REQUEST_MS).then(() => null)]);
-    if (gotToken) {
-      r = await limited(() => rawFetch(req));
-    } else if (gotToken === null) {
-      r.message = `${r.message} — sırada bekleniyor, token alınınca sorgular kendiliğinden düzelecek`;
-    } else {
-      r.message = `${r.message} — token alınamadı`;
+  const isProbe = Boolean(acq.isProbe);
+  if (isProbe) {
+    log(`🩺 Global blok toparlanma testi (probe) gönderiliyor: ${pathOnly} [${key}]`);
+  }
+
+  let r;
+  let guardFinalized = false;
+  try {
+    r = await limited(() => rawFetch(req));
+
+    // Taze blok: yalnızca yapılandırılmışsa ve global blok/probe modunda DEĞİLSEK yeniden dene
+    if (r.kind === "block" && r.fresh && !isProbe && guard.getGlobalStreak() === 0 && BLOCK_RETRY_DELAYS_MS.length > 0) {
+      for (let i = 0; i < BLOCK_RETRY_DELAYS_MS.length && r.kind === "block" && r.fresh; i++) {
+        if (guard.isGlobalBlocked()) break;
+        const wait = BLOCK_RETRY_DELAYS_MS[i] + Math.random() * 3000;
+        log(`⏳ Blok (${r.what}) ${pathOnly} — ${Math.round(wait / 1000)}s sonra yeniden denenecek (${i + 1}/${BLOCK_RETRY_DELAYS_MS.length})`);
+        await sleep(wait);
+        if (guard.isGlobalBlocked()) break;
+        r = await limited(() => rawFetch(req));
+        if (r.kind === "ok") {
+          state.stats.blockRecovered = (state.stats.blockRecovered || 0) + 1;
+          log(`✅ ${pathOnly} yeniden denemede geçti (${i + 1}. deneme)`);
+        }
+      }
     }
+
+    if (r.kind === "queue" && req.eventUrl && !isProbe) {
+      const gotToken = await Promise.race([ensureToken(req, r.room), sleep(TOKEN_WAIT_IN_REQUEST_MS).then(() => null)]);
+      if (gotToken) {
+        r = await limited(() => rawFetch(req));
+      } else if (gotToken === null) {
+        r.message = `${r.message} — sırada bekleniyor, token alınınca sorgular kendiliğinden düzelecek`;
+      } else {
+        r.message = `${r.message} — token alınamadı`;
+      }
+    }
+
+    if (r.kind === "ok") {
+      const rec = guard.recordSuccess(key, isProbe);
+      guardFinalized = true;
+      if (rec.recoveredFromGlobal) {
+        log(`🟢 Global blok toparlandı (${pathOnly}); istek aralığı ${(rec.gapMs / 1000).toFixed(1)}s`);
+        if (rec.shouldSendRecoveryAlert) {
+          notifyOperator(`✅ [${cfg.tag}] Global blok sona erdi, istekler yeniden akıyor (aralık: ${(rec.gapMs / 1000).toFixed(1)}s).`).catch(() => {});
+        }
+      }
+    } else if (r.kind === "block" && r.fresh) {
+      const b = guard.recordBlock(key, isProbe);
+      guardFinalized = true;
+      if (b.globalTriggered) {
+        warn(
+          `🛑 GLOBAL DEVRE KESİCİ AÇILDI (${r.what}) ${pathOnly} [${b.key}] — tüm istekler ${b.globalRetryInSec}s durduruldu (global seri #${b.globalStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
+        );
+        if (b.shouldAlert) {
+          const nextProbeAt = new Date(Date.now() + b.globalRetryInSec * 1000).toLocaleTimeString("tr-TR");
+          notifyOperator(
+            `⚠️ [${cfg.tag}] Uzun süreli global blok (seri #${b.globalStreak}).\n` +
+              `İstekler ${Math.round(b.globalRetryInSec / 60)} dk duraklatıldı (sonraki test: ${nextProbeAt}).\n` +
+              `Devam ederse Chrome penceresini kontrol edin.`,
+          ).catch(() => {});
+        }
+      } else {
+        warn(
+          `🚫 Blok (${r.what}) ${pathOnly} [${b.key}] — bu etkinliğe ${b.retryInSec}s istek atılmayacak (etkinlik #${b.eventStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
+        );
+      }
+      r = {
+        kind: "block",
+        status: r.status,
+        globalCooldown: b.globalTriggered,
+        retryInSec: b.retryInSec,
+        message: b.globalTriggered
+          ? `Global blok bekleme süresi başlatıldı (${b.globalRetryInSec}s)`
+          : r.message,
+      };
+    } else {
+      guard.recordOther(isProbe);
+      guardFinalized = true;
+    }
+  } finally {
+    if (!guardFinalized) guard.releaseProbeIfNeeded(isProbe);
   }
 
   state.stats[r.kind === "timeout" ? "network" : r.kind] = (state.stats[r.kind === "timeout" ? "network" : r.kind] || 0) + 1;
   return r;
 }
 
-// ── Oturum ısıtma: gerçek bir sayfa ziyareti (bot koruması telemetrisi için) ──
+// ── Oturum ısıtma: gerçek bir sayfa ziyareti (hız sırasına saygılı, global blokta atlanır) ──
 async function warmSession(reason) {
   if (!state.ready) return;
-  let page;
-  try {
-    page = await state.browser.newPage();
-    await page.goto(WARM_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await sleep(3000);
-    if (hostOf(page.url()) === WWW_HOST) {
-      await humanMoves(page);
-      await sleep(2000);
-      log(`💓 Oturum ısıtıldı (${reason})`);
-    } else {
-      log(`💓 Oturum ısıtma atlandı — ana sayfa ${hostOf(page.url()) || "?"} adresine yönlendi`);
-    }
-  } catch (e) {
-    warn(`Oturum ısıtma hatası: ${e.message.slice(0, 100)}`);
-  } finally {
-    try {
-      if (page && !page.isClosed()) await page.close();
-    } catch {}
+  if (guard.isGlobalBlocked()) {
+    log(`💓 Oturum ısıtma atlandı (${reason}) — global blok bekleme süresi aktif`);
+    return;
   }
+  await limited(async () => {
+    if (!state.ready || guard.isGlobalBlocked()) return;
+    let page;
+    try {
+      page = await state.browser.newPage();
+      await page.goto(WARM_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+      await sleep(3000);
+      if (hostOf(page.url()) === WWW_HOST) {
+        await humanMoves(page);
+        await sleep(2000);
+        log(`💓 Oturum ısıtıldı (${reason})`);
+      } else {
+        log(`💓 Oturum ısıtma atlandı — ana sayfa ${hostOf(page.url()) || "?"} adresine yönlendi`);
+      }
+    } catch (e) {
+      warn(`Oturum ısıtma hatası: ${e.message.slice(0, 100)}`);
+    } finally {
+      try {
+        if (page && !page.isClosed()) await page.close();
+      } catch {}
+    }
+  });
 }
 
 async function queueTokenSummary() {
@@ -562,10 +618,14 @@ function startProxyServer() {
   app.use(express.json({ limit: "2mb" }));
 
   app.get("/health", async (_req, res) => {
+    const snap = guard.getSnapshot();
     res.json({
-      status: !state.ready ? "starting" : "ok",
+      status: !state.ready ? "starting" : snap.globalBlock.active ? "global_cooldown" : "ok",
       browserAlive: state.ready,
-      blockedEvents: activeBlocks(),
+      globalBlock: snap.globalBlock,
+      pacing: snap.pacing,
+      recent: snap.recent,
+      blockedEvents: snap.blockedEvents,
       queueTokens: state.ready ? await queueTokenSummary() : [],
       tokenJobs: [...state.tokenJobs.values()].map((j) => ({
         key: j.key,
@@ -683,7 +743,8 @@ async function main() {
   console.log(`${"═".repeat(70)}`);
   console.log(`Session Dir:  ${ISOLATED_SESSION_DIR}`);
   console.log(`Proxy:        http://127.0.0.1:${PROXY_PORT}`);
-  console.log(`İstek aralığı: ${MIN_GAP_MS}–${MIN_GAP_MS + GAP_JITTER_MS}ms`);
+  console.log(`İstek aralığı: ${MIN_GAP_MS}–${MIN_GAP_MS + GAP_JITTER_MS}ms (adaptif tavan: ${MAX_GAP_MS}ms)`);
+  console.log(`Global blok:   ${Math.round(GLOBAL_COOLDOWN_BASE_MS / 1000)}s → max ${Math.round(GLOBAL_COOLDOWN_MAX_MS / 1000)}s | İstek içi retry: ${BLOCK_RETRY_DELAYS_MS.length}`);
   console.log(`${"═".repeat(70)}\n`);
 
   startProxyServer();

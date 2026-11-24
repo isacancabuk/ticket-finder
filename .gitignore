@@ -46,8 +46,11 @@ backend/vivid-session-puppeteer/
 # Documentation
 docs/
 
-# FR: görülmüş blok kaydı (scheduler/API runtime verisi)
+# FR: görülmüş blok ve önbellek kayıtları (scheduler/API runtime verisi)
 backend/fr-known-blocks.json
+backend/fr-known-blocks.json.*.tmp
+backend/fr-cache-state.json
+backend/fr-cache-state.json.*.tmp
 
 # Grid kontrol dosyaları ve tek seferlik test çıktıları
 backend/.grid-session-*.json

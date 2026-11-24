@@ -66,7 +66,7 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🇫🇷 FR Scheduler',
     value: 'fr',
-    description: 'FR sorgularını çalıştırır. (15sn aralıkla)',
+    description: 'FR sorgularını çalıştırır. (25–35sn aralıkla)',
   },
   {
     name: '🏟️ Stade de France Scheduler',
@@ -320,7 +320,7 @@ async function start() {
 
   // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
   const nodemonBin = path.join(__dirname, 'node_modules', 'nodemon', 'bin', 'nodemon.js');
-  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fr-cache-state.json', '--ignore', 'fr-known-blocks.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

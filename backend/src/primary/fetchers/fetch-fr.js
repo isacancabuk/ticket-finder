@@ -7,29 +7,21 @@ import { frHttp, frEventPageUrl, isFrInfraError, isFrNonIsmError, frCategoryGrid
 
 const partnerId = "78768"; // Standard partner ID for ticketmaster.fr
 
-// Tükenmiş görünen bir séance'ın durumu en fazla bu kadar eski olabilir
-const SOLD_OUT_RECHECK_MS = 2 * 60 * 1000;
+// Tükenmiş görünen bir séance'ın durumu en fazla bu kadar eski olabilir (varsayılan 10 dk)
+const SOLD_OUT_RECHECK_MS = Number(process.env.FR_SOLD_OUT_RECHECK_MS) || 10 * 60 * 1000;
 
 // ── Koltuk planı parçaları (e:2 oturmalı, e:3 ayakta, e:5 resale, lot = resale lot API) ──
-// Hangi parçanın bir etkinlikte sonuç vereceği önceden bilinmediği için hepsi denenir.
 // Bir parça "bu etkinlikte yok" anlamına gelen 4xx (400/404/409/410) dönerse o séance için
-// PART_SKIP_MS boyunca atlanır; süre dolunca yeniden denenir, yine 4xx ise yine atlanır.
+// PART_SKIP_MS boyunca atlanır (frCache üzerinden kalıcı saklanır).
 const PART_SKIP_MS = 30 * 60 * 1000;
 const NOT_APPLICABLE_STATUSES = new Set([400, 404, 409, 410]);
-const skippedParts = new Map(); // `${idseanc}:${part}` → { until, status }
 
 function isPartSkipped(idseanc, part) {
-  const entry = skippedParts.get(`${idseanc}:${part}`);
-  if (!entry) return false;
-  if (Date.now() >= entry.until) {
-    skippedParts.delete(`${idseanc}:${part}`);
-    return false;
-  }
-  return true;
+  return frCache.isPartSkipped(idseanc, part);
 }
 
 function markPartSkipped(idseanc, part, status) {
-  skippedParts.set(`${idseanc}:${part}`, { until: Date.now() + PART_SKIP_MS, status });
+  frCache.markPartSkipped(idseanc, part, status, PART_SKIP_MS);
   console.log(`[fetch-fr] Séance ${idseanc} ${part}: HTTP ${status} — bu parça ${PART_SKIP_MS / 60000} dk atlanacak`);
 }
 
@@ -250,6 +242,8 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     success: false,
     // Blok ve sıra bekleme geçicidir: runQuery önceki durumu korur (HATA'ya düşürmez)
     _frSoftSkip: err.kind === "block" || err.kind === "queue",
+    _frGlobalBlock: Boolean(err.globalCooldown),
+    retryInSec: err.retryInSec ?? null,
     errorMessage: err.message,
     errorCategory: "AUTH_OR_BLOCK",
     httpStatus: err.response?.status ?? null,
@@ -289,30 +283,20 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       }
     }
 
-    if (cachedSeance) {
-      if (!idseanc) {
-        idseanc = cachedSeance.idseanc ? cachedSeance.idseanc.toString() : null;
-      }
-      seancesArray = cachedSeance.seancesArray || [];
-      if (seancesArray.length > 0 && idseanc) {
-        const matchingSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
-        if (matchingSeance && matchingSeance.dateSeance) {
-          activeSeanceDate = matchingSeance.dateSeance.split("T")[0];
-        }
-      }
-    } else {
+    // Standart (pack olmayan) etkinliklerde seanceId zaten DB/URL'den biliniyorsa soğuk başlangıçta
+    // gereksiz liste-seance çağrısı yapma; sadece seanceId yoksa, pack ise veya pricing 400 dönerse çağır.
+    const fetchSeanceList = async () => {
       let fetchSuccess = false;
       let rawSeances = [];
       let lastErrorMessage = null;
       let lastHttpStatus = null;
 
-      // Try the new liste-seance endpoint first (grille-tarifaire was deprecated and returns 404)
       try {
         const seancesUrl = isPack
           ? `https://www.ticketmaster.fr/api/grille-tarifaire/pack/idpack/${idmanif}/${partnerId}?codLang=FR&codCoMod=WEB`
           : `https://www.ticketmaster.fr/api/liste-seance/manifestation/idmanif/${idmanif}/idtier/${partnerId}?codLang=FR&codmodco=WEB`;
         const res = await frHttp.get(seancesUrl, reqOpts);
-        
+
         const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
         if (!isHtml && res.status === 200) {
           if (isPack && res.data?.seances) {
@@ -333,7 +317,7 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           }
         }
       } catch (err) {
-        if (isFrInfraError(err)) return infraFailure(err);
+        if (isFrInfraError(err)) return { infraErr: err };
         console.warn(`[fetch-fr] liste-seance API call failed, will try fallback if seanceId is available:`, err.message);
         lastErrorMessage = `liste-seance API error: ${err.message}`;
         lastHttpStatus = err.response?.status;
@@ -348,20 +332,15 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           const isHtml = typeof res.data === "string" && res.data.trim().startsWith("<");
           if (!isHtml && res.status === 200 && res.data && typeof res.data === "object" && (res.data.idseanc || res.data.idSeance)) {
             const normalized = res.data.idSeance ? normalizeSeanceResponse([res.data])[0] : res.data;
-            const seanceObj = {
-              ...normalized,
-              fromNewApi: true
-            };
-            rawSeances = [seanceObj];
+            rawSeances = [{ ...normalized, fromNewApi: true }];
             fetchSuccess = true;
           } else if (isHtml) {
             lastErrorMessage = "Ticketmaster FR tekil seans API bot korumasına (HTML) takıldı.";
             lastHttpStatus = res.status;
           }
         } catch (err) {
-          if (isFrInfraError(err)) return infraFailure(err);
+          if (isFrInfraError(err)) return { infraErr: err };
           console.error(`[fetch-fr] Single-seance fallback API also failed:`, err.message);
-          // İlk hatayı ezme: asıl neden çoğunlukla liste-seance yanıtındadır
           lastErrorMessage = lastErrorMessage
             ? `${lastErrorMessage} | fallback: ${err.message}`
             : `Single-seance fallback error: ${err.message}`;
@@ -375,17 +354,37 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           const activeSeance = rawSeances.find(s => s.hasPlacesDispo) || rawSeances[0];
           idseanc = activeSeance.idseanc ? activeSeance.idseanc.toString() : null;
         }
-        
         if (idseanc) {
           const matchingSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
           if (matchingSeance && matchingSeance.dateSeance) {
             activeSeanceDate = matchingSeance.dateSeance.split("T")[0];
           }
         }
-        
         frCache.setSeance(idmanif, idseanc, rawSeances);
-      } else if (fetchSuccess && rawSeances.length === 0) {
-        // API succeeded with valid JSON, but array is empty -> event has no séances
+        return { ok: true, empty: false };
+      }
+      if (fetchSuccess && rawSeances.length === 0) {
+        return { ok: true, empty: true };
+      }
+      return { ok: false, lastErrorMessage, lastHttpStatus };
+    };
+
+    const skippedSeanceFetch = Boolean(!cachedSeance && !isPack && idseanc);
+    if (cachedSeance) {
+      if (!idseanc) {
+        idseanc = cachedSeance.idseanc ? cachedSeance.idseanc.toString() : null;
+      }
+      seancesArray = cachedSeance.seancesArray || [];
+      if (seancesArray.length > 0 && idseanc) {
+        const matchingSeance = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
+        if (matchingSeance && matchingSeance.dateSeance) {
+          activeSeanceDate = matchingSeance.dateSeance.split("T")[0];
+        }
+      }
+    } else if (!skippedSeanceFetch) {
+      const seanceRes = await fetchSeanceList();
+      if (seanceRes.infraErr) return infraFailure(seanceRes.infraErr);
+      if (seanceRes.ok && seanceRes.empty) {
         console.log(`[fetch-fr] No séances found for event ${idmanif}`);
         return {
           success: true,
@@ -395,12 +394,13 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
           placesCount: 0,
           latencyMs: Date.now() - start,
         };
-      } else {
+      }
+      if (!seanceRes.ok) {
         return {
           success: false,
-          errorMessage: lastErrorMessage || "Ticketmaster FR séance listesi alınamadı (beklenmeyen yanıt).",
+          errorMessage: seanceRes.lastErrorMessage || "Ticketmaster FR séance listesi alınamadı (beklenmeyen yanıt).",
           errorCategory: "AUTH_OR_BLOCK",
-          httpStatus: lastHttpStatus,
+          httpStatus: seanceRes.lastHttpStatus,
           latencyMs: Date.now() - start,
         };
       }
@@ -538,6 +538,24 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
             return await runCategoryGridMode();
           }
           const pricingHttpStatus = priceErr.response?.status;
+          // liste-seance atlandıysa ve pricing 400 döndüyse séance tükenmiş olabilir → bir kez doğrula
+          if (skippedSeanceFetch && pricingHttpStatus === 400) {
+            const checkRes = await fetchSeanceList();
+            if (checkRes.infraErr) return infraFailure(checkRes.infraErr);
+            const verified = seancesArray.find(s => s.idseanc && s.idseanc.toString() === idseanc);
+            if (verified && verified.hasPlacesDispo === false && !verified.resaleAvailable) {
+              console.log(`[fetch-fr] Séance ${idseanc} tükenmiş (pricing 400 sonrası doğrulandı) — bilet yok dönülüyor`);
+              return {
+                success: true,
+                isAvailable: false,
+                foundPrice: null,
+                priceExceeded: false,
+                eventDate: activeSeanceDate,
+                placesCount: 0,
+                latencyMs: Date.now() - start,
+              };
+            }
+          }
           return {
             success: false,
             errorMessage: `FAILED_TO_FETCH_PRICING_GRID: ${priceErr.message}`,
@@ -852,65 +870,82 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
       normalizedSeats.push(...parsed.norm);
     }
 
-    console.log("[fetch-fr] Fetching GA/Standing seats map (e:3)...");
-    gaSeatsData = await fetchPlanData(3);
-    if (gaSeatsData) {
-      const parsed = getNormalizedSeats(gaSeatsData);
-      normalizedSeats.push(...parsed.norm);
-    }
-
-    // Unconditionally check for resale tickets with e:5 to merge them with standard tickets
-    console.log("[fetch-fr] Checking resale seats with e:5...");
-    const resaleSeatsData = await fetchPlanData(5);
-    if (resaleSeatsData) {
-      const parsed = getNormalizedSeats(resaleSeatsData);
-      if (parsed.norm.length > 0) {
-        console.log(`[fetch-fr] Found ${parsed.norm.length} resale seats with e:5!`);
-        isResaleMap = isResaleMap || parsed.detectResale;
+    // Bir parça blok/kuyruk/harvester hatası aldıysa aynı turda kalan parçalara yüklenme
+    if (!planInfraError) {
+      console.log("[fetch-fr] Fetching GA/Standing seats map (e:3)...");
+      gaSeatsData = await fetchPlanData(3);
+      if (gaSeatsData) {
+        const parsed = getNormalizedSeats(gaSeatsData);
         normalizedSeats.push(...parsed.norm);
       }
     }
 
-    // Unconditionally check the resale lots API (lotbilletrevente) to merge them as well
-    console.log("[fetch-fr] Checking resale lot API...");
-    if (!isPartSkipped(idseanc, "lot")) try {
-      const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
-      const resalePayload = {
-        idseanc: Number(idseanc),
-        nbrbillets: 1
-      };
-      const res = await frHttp.post(resaleLotUrl, resalePayload, reqOpts);
-      if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
-        const lotSections = res.data.map(lot => {
-          const blockName = lot.billetsRevente?.[0]?.refzone || lot.categoryCode || "unknown";
-          return blockName;
-        });
-        console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API! (Sections: ${lotSections.join(", ")})`);
-        isResaleMap = true;
-        res.data.forEach(lot => {
-          const categoryCode = lot.categoryCode;
-          const blockName = lot.billetsRevente?.[0]?.refzone;
-          lot.billetsRevente?.forEach(ticket => {
-            normalizedSeats.push({
-              seatId: ticket.ordonnancementPlace?.toString() || ticket.numeroFiscal?.toString(),
-              categoryCode,
-              blockName: ticket.refzone || blockName,
-              rowName: ticket.rangPlace,
-              seatNum: parseInt(ticket.numeroPlace, 10),
-              rowId: `${ticket.refzone || blockName}_${ticket.rangPlace}`,
-              priceCents: ticket.montantRevente != null ? Math.round(ticket.montantRevente * 100) : null
+    // Resale (e:5 + lot): resaleAvailable=true veya son kontrolde resale varsa her tur,
+    // yoksa (resaleAvailable=false → 10 dk, bilinmiyor → 5 dk) seyrek kontrol et.
+    const shouldCheckResale = !planInfraError && frCache.shouldCheckResale(idseanc, selectedSeance?.resaleAvailable);
+    if (shouldCheckResale) {
+      let foundResaleInThisCheck = false;
+
+      console.log("[fetch-fr] Checking resale seats with e:5...");
+      const resaleSeatsData = await fetchPlanData(5);
+      if (resaleSeatsData) {
+        const parsed = getNormalizedSeats(resaleSeatsData);
+        if (parsed.norm.length > 0) {
+          console.log(`[fetch-fr] Found ${parsed.norm.length} resale seats with e:5!`);
+          isResaleMap = isResaleMap || parsed.detectResale;
+          normalizedSeats.push(...parsed.norm);
+          foundResaleInThisCheck = true;
+        }
+      }
+
+      if (!planInfraError && !isPartSkipped(idseanc, "lot")) {
+        console.log("[fetch-fr] Checking resale lot API...");
+        try {
+          const resaleLotUrl = `https://www.ticketmaster.fr/api/seance/lotbilletrevente/manifestation/idmanif/${idmanif}/seance/idseance/${idseanc}/${partnerId}`;
+          const resalePayload = {
+            idseanc: Number(idseanc),
+            nbrbillets: 1
+          };
+          const res = await frHttp.post(resaleLotUrl, resalePayload, reqOpts);
+          if (res.status === 200 && Array.isArray(res.data) && res.data.length > 0) {
+            const lotSections = res.data.map(lot => {
+              const blockName = lot.billetsRevente?.[0]?.refzone || lot.categoryCode || "unknown";
+              return blockName;
             });
-          });
-        });
+            console.log(`[fetch-fr] Found ${res.data.length} lots from resale lot API! (Sections: ${lotSections.join(", ")})`);
+            isResaleMap = true;
+            foundResaleInThisCheck = true;
+            res.data.forEach(lot => {
+              const categoryCode = lot.categoryCode;
+              const blockName = lot.billetsRevente?.[0]?.refzone;
+              lot.billetsRevente?.forEach(ticket => {
+                normalizedSeats.push({
+                  seatId: ticket.ordonnancementPlace?.toString() || ticket.numeroFiscal?.toString(),
+                  categoryCode,
+                  blockName: ticket.refzone || blockName,
+                  rowName: ticket.rangPlace,
+                  seatNum: parseInt(ticket.numeroPlace, 10),
+                  rowId: `${ticket.refzone || blockName}_${ticket.rangPlace}`,
+                  priceCents: ticket.montantRevente != null ? Math.round(ticket.montantRevente * 100) : null
+                });
+              });
+            });
+          }
+        } catch (lotErr) {
+          if (isFrInfraError(lotErr)) {
+            planInfraError = lotErr;
+            blockedParts.push("lot");
+          } else if (isNotApplicable(lotErr)) {
+            markPartSkipped(idseanc, "lot", lotErr.response.status);
+          }
+          console.warn("[fetch-fr] Resale lot API failed:", lotErr.message);
+        }
       }
-    } catch (lotErr) {
-      if (isFrInfraError(lotErr)) {
-        planInfraError = lotErr;
-        blockedParts.push("lot");
-      } else if (isNotApplicable(lotErr)) {
-        markPartSkipped(idseanc, "lot", lotErr.response.status);
+
+      // Yalnızca bloklanmadan tamamlandıysa resale kontrol zamanını kaydet
+      if (!planInfraError) {
+        frCache.markResaleChecked(idseanc, foundResaleInThisCheck);
       }
-      console.warn("[fetch-fr] Resale lot API failed:", lotErr.message);
     }
 
     if (blockedParts.length > 0) {
@@ -959,13 +994,15 @@ export async function fetchFR({ eventId, seanceId = null, section, minSeats = 1,
     absoluteTotalPlaces += normalizedSeats.filter(s => !s.isGA).length;
 
     // Cache the result for subsequent queries in the same seance group
-    // Gruptaki diğer sorgular aynı (gerekirse eksik) veriyi ve eksik parça bilgisini paylaşır
-    frCache.setSeatsMap(idseanc, {
-      normalizedSeats,
-      isResaleMap,
-      absoluteTotalPlaces,
-      blockedParts: [...blockedParts],
-    });
+    // Tamamen bloklanıp hiç veri çekilemediyse boş snapshot'ı cache'leme (sonraki probe taze çeksin)
+    if (planFetchSucceeded || blockedParts.length === 0) {
+      frCache.setSeatsMap(idseanc, {
+        normalizedSeats,
+        isResaleMap,
+        absoluteTotalPlaces,
+        blockedParts: [...blockedParts],
+      });
+    }
   }
 
   let hasInfoCategories = false;
