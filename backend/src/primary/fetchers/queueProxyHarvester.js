@@ -520,6 +520,10 @@ async function handleFetch(req) {
         warn(
           `🛑 GLOBAL DEVRE KESİCİ AÇILDI (${r.what}) ${pathOnly} [${b.key}] — tüm istekler ${b.globalRetryInSec}s durduruldu (global seri #${b.globalStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
         );
+      } else if (b.probeNeedsAnotherEvent) {
+        warn(
+          `⚠️ Probe bloklandı (${r.what}) ${pathOnly} [${b.key}] — bu etkinlik ${b.retryInSec}s soğumaya alındı; global bloğu doğrulamak için farklı bir etkinlik denenecek`,
+        );
       } else {
         warn(
           `🚫 Blok (${r.what}) ${pathOnly} [${b.key}] — bu etkinliğe ${b.retryInSec}s istek atılmayacak (etkinlik #${b.eventStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,

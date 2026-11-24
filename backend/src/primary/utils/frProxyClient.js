@@ -45,14 +45,18 @@ function recordClientCooldown(r, eventUrl, url) {
   }
 
   if (r?.kind === "block" && retryMs > 0) {
+    const evId = extractEventIdFromUrls(eventUrl, url);
     if (r.globalCooldown) {
       globalBlockedUntil = Math.max(globalBlockedUntil, now + retryMs);
-    } else {
-      const evId = extractEventIdFromUrls(eventUrl, url);
+      // Global bloğu tetikleyen etkinliği global süreden +60s sonrasına kadar da soğumada tut
+      // ki bir sonraki half-open probe mutlaka başka bir etkinlikle başlasın
       if (evId) {
         const prev = eventBlockedUntil.get(evId) || 0;
-        eventBlockedUntil.set(evId, Math.max(prev, now + retryMs));
+        eventBlockedUntil.set(evId, Math.max(prev, now + retryMs + 60 * 1000));
       }
+    } else if (evId) {
+      const prev = eventBlockedUntil.get(evId) || 0;
+      eventBlockedUntil.set(evId, Math.max(prev, now + retryMs));
     }
   }
 }

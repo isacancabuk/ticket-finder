@@ -206,9 +206,20 @@ export function startScheduler(
                 Boolean(result._frGlobalBlock) ||
                 (result.currentStatus === "ERROR" && /FR_BLOCK|FR_QUEUE|FR_HARVESTER_DOWN/.test(result.errorMessage || ""));
               if (hitFrInfraStop && !isLast) {
+                const remainingIds = siblings.slice(i + 1).map((s) => s.id);
                 console.log(
-                  `[scheduler-${lane}]   ⏭️ Kalan ${queryCount - 1 - i} kardeş sorgu geçici engel nedeniyle atlandı`,
+                  `[scheduler-${lane}]   ⏭️ Kalan ${remainingIds.length} kardeş sorgu geçici engel nedeniyle atlandı`,
                 );
+                // Atlanan kardeşlerin lastCheckedAt değerini güncelle (status ve CheckResult'a dokunmadan)
+                // ki bir sonraki tick'te aynı bloklu grup tekrar kuyruğun en başına yapışmasın
+                if (remainingIds.length > 0) {
+                  await prisma.query
+                    .updateMany({
+                      where: { id: { in: remainingIds } },
+                      data: { lastCheckedAt: new Date() },
+                    })
+                    .catch(() => {});
+                }
                 break;
               }
             } catch (err) {

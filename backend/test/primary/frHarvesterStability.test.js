@@ -38,7 +38,7 @@ test("QueueProxyGuard: applies per-event cooldown on first block and AIMD gap in
   assert.equal(aOther.blocked, false);
 });
 
-test("QueueProxyGuard: opens global circuit breaker on 2 distinct blocked events, enforces half-open single probe and recovery", () => {
+test("QueueProxyGuard: opens global circuit breaker on 2 distinct blocked events, tests 2nd distinct event in half-open before re-locking, and recovers", () => {
   let now = 2_000_000;
   const guard = createQueueProxyGuard({
     now: () => now,
@@ -47,6 +47,8 @@ test("QueueProxyGuard: opens global circuit breaker on 2 distinct blocked events
     globalDistinctThreshold: 2,
     globalCooldownBaseMs: 180_000,
     globalCooldownMaxMs: 900_000,
+    probeEventCooldownMs: 900_000,
+    halfOpenDistinctFailThreshold: 2,
     alertAfterGlobalStrikes: 2,
     alertThrottleMs: 1_800_000,
   });
@@ -69,8 +71,13 @@ test("QueueProxyGuard: opens global circuit breaker on 2 distinct blocked events
   assert.equal(a3.result.globalCooldown, true);
   assert.equal(a3.result.retryInSec, 180);
 
-  // 3 dk dolunca half-open: yalnızca 1 probe'a izin verilir
+  // 3 dk dolunca half-open: global bloğu tetikleyen 664145 hâlâ +60s etkinlik soğumasında
   now += 180_000;
+  const blockedSame = guard.acquire("idmanif:664145");
+  assert.equal(blockedSame.blocked, true);
+  assert.equal(blockedSame.result.globalCooldown, false);
+
+  // Farklı etkinlik (658313) probe #1 olarak alınır
   const probe1 = guard.acquire("idmanif:658313");
   assert.equal(probe1.blocked, false);
   assert.equal(probe1.isProbe, true);
@@ -80,23 +87,72 @@ test("QueueProxyGuard: opens global circuit breaker on 2 distinct blocked events
   assert.equal(concurrent.blocked, true);
   assert.equal(concurrent.result.globalCooldown, true);
 
-  // Probe de bloklanırsa → global streak #2 (6 dk) ve Telegram uyarısı tetiklenir
-  const probeFail = guard.recordBlock("idmanif:658313", true);
-  assert.equal(probeFail.globalTriggered, true);
-  assert.equal(probeFail.globalStreak, 2);
-  assert.equal(probeFail.globalRetryInSec, 360);
-  assert.equal(probeFail.shouldAlert, true);
+  // Probe #1 (658313) bloklanırsa → hemen global kilit KAPANMAZ; 658313 15 dk soğumaya alınır, 2. farklı etkinlik beklenir
+  const probeFail1 = guard.recordBlock("idmanif:658313", true);
+  assert.equal(probeFail1.globalTriggered, false);
+  assert.equal(probeFail1.probeNeedsAnotherEvent, true);
+  assert.equal(probeFail1.retryInSec, 900);
 
-  // 6 dk sonra yeni probe başarılı olursa global blok kalkar ve recovery uyarısı döner
-  now += 360_000;
-  const probe2 = guard.acquire("idmanif:658313");
+  // 658313 hemen tekrar probe olamaz
+  const retrySame = guard.acquire("idmanif:658313");
+  assert.equal(retrySame.blocked, true);
+  assert.equal(retrySame.result.globalCooldown, false);
+
+  // Farklı 2. etkinlik (676558) probe #2 olarak alınır ve o da bloklanırsa → global streak #2 (6 dk)
+  const probe2 = guard.acquire("idmanif:676558");
   assert.equal(probe2.blocked, false);
   assert.equal(probe2.isProbe, true);
 
-  const rec = guard.recordSuccess("idmanif:658313", true);
+  const probeFail2 = guard.recordBlock("idmanif:676558", true);
+  assert.equal(probeFail2.globalTriggered, true);
+  assert.equal(probeFail2.globalStreak, 2);
+  assert.equal(probeFail2.globalRetryInSec, 360);
+  assert.equal(probeFail2.shouldAlert, true);
+
+  // 6 dk sonra yeni farklı bir etkinlik (658509) başarılı olursa global blok kalkar ama 658313 kendi soğumasında kalır
+  now += 360_000;
+  const probe3 = guard.acquire("idmanif:658509");
+  assert.equal(probe3.blocked, false);
+  assert.equal(probe3.isProbe, true);
+
+  const rec = guard.recordSuccess("idmanif:658509", true);
   assert.equal(rec.recoveredFromGlobal, true);
   assert.equal(rec.shouldSendRecoveryAlert, true);
   assert.equal(guard.isGlobalBlocked(), false);
+  assert.equal(guard.getGlobalStreak(), 0);
+  // 658313 hâlâ kendi 15 dk'lık etkinlik soğumasında olmalı (6 dk geçti, 9 dk kaldı)
+  const stillCooling = guard.acquire("idmanif:658313");
+  assert.equal(stillCooling.blocked, true);
+  assert.equal(stillCooling.result.globalCooldown, false);
+});
+
+test("QueueProxyGuard: single blocked event during half-open does not block healthy sibling events", () => {
+  let now = 2_500_000;
+  const guard = createQueueProxyGuard({
+    now: () => now,
+    globalDistinctThreshold: 2,
+    globalCooldownBaseMs: 180_000,
+    probeEventCooldownMs: 900_000,
+  });
+
+  guard.recordBlock("idmanif:100");
+  guard.recordBlock("idmanif:200");
+  assert.equal(guard.isGlobalBlocked(), true);
+
+  // Global süre dolunca 658313 probe #1 olarak 403 alır
+  now += 180_000;
+  const p1 = guard.acquire("idmanif:658313");
+  assert.equal(p1.isProbe, true);
+  const f1 = guard.recordBlock("idmanif:658313", true);
+  assert.equal(f1.globalTriggered, false);
+  assert.equal(f1.probeNeedsAnotherEvent, true);
+
+  // Sağlıklı başka bir etkinlik (664145) probe #2 olarak 200 döner → global blok hemen kalkar!
+  const p2 = guard.acquire("idmanif:664145");
+  assert.equal(p2.blocked, false);
+  assert.equal(p2.isProbe, true);
+  const ok = guard.recordSuccess("idmanif:664145", true);
+  assert.equal(ok.recoveredFromGlobal, true);
   assert.equal(guard.getGlobalStreak(), 0);
 });
 

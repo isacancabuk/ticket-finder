@@ -23,6 +23,8 @@ export function createQueueProxyGuard(opts = {}) {
   const globalCooldownBaseMs = opts.globalCooldownBaseMs ?? 3 * 60 * 1000;
   const globalCooldownMaxMs = opts.globalCooldownMaxMs ?? 15 * 60 * 1000;
   const probeRetrySec = opts.probeRetrySec ?? 15;
+  const halfOpenDistinctFailThreshold = opts.halfOpenDistinctFailThreshold ?? 2;
+  const probeEventCooldownMs = opts.probeEventCooldownMs ?? 15 * 60 * 1000;
 
   const alertAfterGlobalStrikes = opts.alertAfterGlobalStrikes ?? 2;
   const alertThrottleMs = opts.alertThrottleMs ?? 30 * 60 * 1000;
@@ -33,6 +35,8 @@ export function createQueueProxyGuard(opts = {}) {
   const eventBlocks = new Map();
   /** @type {Map<string, number>} eventKey -> lastBlockAt */
   const recentBlockedEvents = new Map();
+  /** @type {Set<string>} Mevcut half-open turunda 403 alan benzersiz etkinlikler */
+  const halfOpenFailedEvents = new Set();
   /** @type {Array<"ok"|"block"|"other">} */
   const recentOutcomes = [];
 
@@ -84,7 +88,7 @@ export function createQueueProxyGuard(opts = {}) {
       };
     }
 
-    // 2. Global bekleme süresi doldu → half-open (tek probe)
+    // 2. Global bekleme süresi doldu → half-open (farklı etkinliklerle tek tek probe)
     if (globalStreak > 0) {
       if (probeInFlight) {
         return {
@@ -96,6 +100,22 @@ export function createQueueProxyGuard(opts = {}) {
             globalCooldown: true,
             retryInSec: probeRetrySec,
             message: `Global blok toparlanma testi (probe) sürüyor (${probeRetrySec}s)`,
+          },
+        };
+      }
+      // Az önce 403 alıp etkinlik soğumasına girmiş aynı etkinlikle tekrar probe yapma
+      const eb = eventBlocks.get(eventKey);
+      if (eb && now < eb.until) {
+        const retryInSec = Math.max(1, Math.ceil((eb.until - now) / 1000));
+        return {
+          blocked: true,
+          result: {
+            kind: "block",
+            status: 403,
+            cooldown: true,
+            globalCooldown: false,
+            retryInSec,
+            message: `Blok bekleme süresi aktif (${retryInSec}s)`,
           },
         };
       }
@@ -152,6 +172,7 @@ export function createQueueProxyGuard(opts = {}) {
       globalStreak = 0;
       globalUntil = 0;
       recentBlockedEvents.clear();
+      halfOpenFailedEvents.clear();
       // Toparlanma sonrası ani yüklenmeyi önlemek için baseGap'ten biraz yüksek tut
       currentGapMs = Math.min(maxGapMs, Math.max(baseGapMs, Math.round(currentGapMs * 0.75)));
     } else if (consecutiveOk % successesPerDecrease === 0) {
@@ -204,19 +225,31 @@ export function createQueueProxyGuard(opts = {}) {
     currentGapMs = Math.min(maxGapMs, Math.max(baseGapMs, Math.round(currentGapMs * gapIncreaseFactor)));
 
     // Etkinlik bazlı cooldown — ilk blokta bile cooldown uygulanır (30s → 60s → 120s → 240s → 300s)
+    // Probe başarısız olduysa o etkinlik uzun soğumaya alınır ki bir sonraki probe farklı etkinlikten seçilsin
     const prev = eventBlocks.get(eventKey);
     const eventStreak = prev ? prev.streak + 1 : 1;
-    const eventCooldownMs = Math.min(eventCooldownBaseMs * 2 ** (eventStreak - 1), eventCooldownMaxMs);
+    const baseEventCooldownMs = Math.min(eventCooldownBaseMs * 2 ** (eventStreak - 1), eventCooldownMaxMs);
+    const eventCooldownMs = isProbe ? Math.max(baseEventCooldownMs, probeEventCooldownMs) : baseEventCooldownMs;
     eventBlocks.set(eventKey, { until: now + eventCooldownMs, streak: eventStreak });
 
-    // Global circuit breaker tetikleme kontrolü
-    pruneRecentBlockedEvents(now);
-    recentBlockedEvents.set(eventKey, now);
+    let shouldEscalateGlobal = false;
+    let probeNeedsAnotherEvent = false;
 
-    const shouldEscalateGlobal =
-      isProbe ||
-      recentBlockedEvents.size >= globalDistinctThreshold ||
-      consecutiveBlocks >= globalConsecutiveThreshold;
+    if (isProbe) {
+      halfOpenFailedEvents.add(eventKey);
+      if (halfOpenFailedEvents.size >= halfOpenDistinctFailThreshold) {
+        shouldEscalateGlobal = true;
+      } else {
+        // Tek bir etkinliğin 403 vermesi tüm sistemi kilitlemesin: farklı bir etkinlik daha test edilsin
+        probeNeedsAnotherEvent = true;
+      }
+    } else {
+      pruneRecentBlockedEvents(now);
+      recentBlockedEvents.set(eventKey, now);
+      shouldEscalateGlobal =
+        recentBlockedEvents.size >= globalDistinctThreshold ||
+        consecutiveBlocks >= globalConsecutiveThreshold;
+    }
 
     let globalTriggered = false;
     let globalRetryInSec = 0;
@@ -229,7 +262,16 @@ export function createQueueProxyGuard(opts = {}) {
       globalRetryInSec = Math.ceil(globalCooldownMs / 1000);
       globalTriggered = true;
       recentBlockedEvents.clear();
+      halfOpenFailedEvents.clear();
       consecutiveBlocks = 0;
+
+      // Global bloğu tetikleyen etkinlik, global süre bitiminden sonra da +60s soğumada kalsın
+      // ki bir sonraki half-open probe mutlaka başka bir etkinlikle başlasın
+      const curEvent = eventBlocks.get(eventKey);
+      const minEventUntil = globalUntil + 60 * 1000;
+      if (!curEvent || curEvent.until < minEventUntil) {
+        eventBlocks.set(eventKey, { until: minEventUntil, streak: eventStreak });
+      }
 
       if (globalStreak >= alertAfterGlobalStrikes && now - lastAlertSentAt >= alertThrottleMs) {
         lastAlertSentAt = now;
@@ -245,6 +287,7 @@ export function createQueueProxyGuard(opts = {}) {
       eventStreak,
       retryInSec,
       globalTriggered,
+      probeNeedsAnotherEvent,
       globalStreak,
       globalRetryInSec,
       shouldAlert,
