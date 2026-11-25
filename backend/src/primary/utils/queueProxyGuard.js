@@ -368,3 +368,24 @@ export function createQueueProxyGuard(opts = {}) {
     getSnapshot,
   };
 }
+
+/**
+ * Oturum çerezlerinin temizlenip yenilenmesi gerekip gerekmediğine karar verir.
+ * - Ana sayfa HTTP >= 500 döndüyse (bayat/bozuk oturum çerezleri SSR 500 tetikleyebilir)
+ * - tmpt çerezi yoksa veya ömrü maxAgeMin (varsayılan 300 dk = 5 saat) sınırını geçtiyse
+ *
+ * @param {{ status?: number|null, tmpt?: { hasTmpt?: boolean, ageMin?: number|null }|null, maxAgeMin?: number }} params
+ * @returns {{ needed: boolean, reason: string|null }}
+ */
+export function evaluateSessionRefreshNeed({ status = null, tmpt = null, maxAgeMin = 300 } = {}) {
+  if (typeof status === "number" && status >= 500) {
+    return { needed: true, reason: `HTTP ${status}` };
+  }
+  if (!tmpt || !tmpt.hasTmpt) {
+    return { needed: true, reason: "tmpt yok" };
+  }
+  if (tmpt.ageMin != null && tmpt.ageMin >= maxAgeMin) {
+    return { needed: true, reason: `tmpt yaşlı (${tmpt.ageMin}dk >= ${maxAgeMin}dk)` };
+  }
+  return { needed: false, reason: null };
+}

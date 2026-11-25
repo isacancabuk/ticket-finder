@@ -2,7 +2,8 @@ import { connect } from "puppeteer-real-browser";
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { createQueueProxyGuard } from "../utils/queueProxyGuard.js";
+import { createQueueProxyGuard, evaluateSessionRefreshNeed } from "../utils/queueProxyGuard.js";
+import { decodeTmptInfo } from "../utils/tmCookieStore.js";
 
 // ══════════════════════════════════════════════════════════════════════
 // Queue-it korumalı Ticketmaster siteleri için ortak harvester çekirdeği
@@ -54,7 +55,9 @@ const QUEUE_HOST = cfg.queueHost;
 const ORIGIN = `https://${WWW_HOST}`;
 const API_PREFIX = `${ORIGIN}${cfg.apiPath}`;
 const PROXY_HOME_URL = `${ORIGIN}/robots.txt`; // site JS'i yok → sekme kendi kendine navigate olmaz
-const WARM_URL = `${ORIGIN}/`;
+const WARM_URL = `${ORIGIN}${cfg.warmPath || "/"}`;
+const TMPT_MAX_AGE_MIN = Number(cfg.tmptMaxAgeMin) || 300; // 5 saat (tmpt v2 ömrü ~6 saat)
+const SESSION_RESET_MIN_INTERVAL_MS = 15 * 60 * 1000; // bayat çerez sıfırlama en fazla 15 dk'da bir
 const WINDOW_POS_ENV = cfg.windowPosEnv === undefined ? "CHROME_WINDOW_POS" : cfg.windowPosEnv;
 
 const MIN_GAP_MS = cfg.minGapMs || 8000; // istekler arası taban süre (AIMD ile dinamik uyarlanır)
@@ -585,44 +588,145 @@ async function acceptCookieBanner(page) {
 async function originCookieSummary(page) {
   try {
     const cookies = await page.cookies(`${ORIGIN}/`);
-    return { count: cookies.length, names: cookies.map((c) => c.name) };
+    const cookieStr = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    const tmpt = decodeTmptInfo(cookieStr);
+    return {
+      count: cookies.length,
+      names: cookies.map((c) => c.name),
+      tmpt: {
+        hasTmpt: tmpt.hasTmpt,
+        shortId: tmpt.shortId,
+        ageMin: tmpt.ageMin,
+        version: tmpt.version,
+      },
+    };
   } catch {
-    return { count: 0, names: [] };
+    return {
+      count: 0,
+      names: [],
+      tmpt: { hasTmpt: false, shortId: null, ageMin: null, version: null },
+    };
   }
 }
 
-// ── Oturum ısıtma: gerçek bir sayfa ziyareti (hız sırasına saygılı, global blokta atlanır) ──
+function formatTmptLabel(tmpt) {
+  if (!tmpt?.hasTmpt) return "yok";
+  return `#${tmpt.shortId || "?"} (${tmpt.ageMin != null ? `${tmpt.ageMin}dk` : "?"})`;
+}
+
+// Çerez sıfırlama sıklığını sınırla (döngüye girmeyi önler)
+let lastSessionResetAt = 0;
+
+/**
+ * Bayat veya bozulmuş oturum çerezlerini temizler; geçerli Queue-it oda token'larını
+ * ve GDPR onay tercihlerini korur (yalnızca forceAll=true iken hepsini siler).
+ */
+async function clearStaleSessionCookies(page, reason, { forceAll = false } = {}) {
+  try {
+    const cookies = await page.cookies(`${ORIGIN}/`);
+    const preserveRe = /^(QueueITAccepted|Optanon|eupubconsent)/i;
+    const toDelete = cookies.filter((c) => forceAll || !preserveRe.test(c.name));
+    if (toDelete.length > 0) {
+      await page.deleteCookie(...toDelete);
+    }
+    lastSessionResetAt = Date.now();
+    log(`🧹 Oturum çerezleri temizlendi (${reason}) — ${toDelete.length}/${cookies.length} çerez silindi`);
+    return toDelete.length;
+  } catch (e) {
+    warn(`Çerez temizleme hatası: ${e.message.slice(0, 100)}`);
+    return 0;
+  }
+}
+
+/**
+ * Verilen sekmede WARM_URL ziyareti yapar, gerekirse GDPR onayını kabul eder,
+ * HTTP 500 veya süresi dolmuş/eksik tmpt durumunda bayat oturum çerezlerini temizleyip
+ * bir kez temiz yükleme dener.
+ */
+async function runWarmInPage(page, reason) {
+  let cookiesReset = false;
+  const preInfo = await originCookieSummary(page);
+  const preNeed = evaluateSessionRefreshNeed({ status: null, tmpt: preInfo.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
+  const canResetNow = Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS;
+
+  // Açılış/ısıtma öncesi tmpt zaten 5 saati geçtiyse sayfaya gitmeden önce eski oturumu temizle
+  if (preNeed.needed && preInfo.count > 0 && preInfo.tmpt.hasTmpt && canResetNow) {
+    await clearStaleSessionCookies(page, `${reason}: ${preNeed.reason}`);
+    cookiesReset = true;
+  }
+
+  const visitOnce = async () => {
+    const res = await page
+      .goto(WARM_URL, { waitUntil: "load", timeout: 45000 })
+      .catch((e) => {
+        warn(`Ana sayfa yüklenemedi (${reason}): ${e.message.slice(0, 100)}`);
+        return null;
+      });
+    const status = res?.status?.() ?? null;
+    await sleep(2500);
+    const accepted = await acceptCookieBanner(page);
+    if (hostOf(page.url()) === WWW_HOST) {
+      await humanMoves(page);
+      await sleep(1500);
+    }
+    const info = await originCookieSummary(page);
+    return { status, accepted, info };
+  };
+
+  let { status, accepted, info } = await visitOnce();
+  const postNeed = evaluateSessionRefreshNeed({ status, tmpt: info.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
+
+  // HTTP 500 geldiyse veya tmpt hâlâ eksik/eskiyse bir kez çerez temizleyip yeniden dene
+  if (postNeed.needed && !cookiesReset && (reason === "başlangıç" || Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS)) {
+    await clearStaleSessionCookies(page, `${reason}: ${postNeed.reason}`);
+    cookiesReset = true;
+    ({ status, accepted, info } = await visitOnce());
+    if (typeof status === "number" && status >= 500) {
+      warn(`⚠️ Ana sayfa (${WARM_URL}) temiz oturumla da HTTP ${status} döndü`);
+    }
+  }
+
+  state.lastWarm = {
+    at: new Date().toISOString(),
+    reason,
+    status,
+    url: page.url(),
+    cookieBannerAccepted: accepted,
+    cookieCount: info.count,
+    tmpt: info.tmpt,
+    cookiesReset,
+  };
+
+  const icon = reason === "başlangıç" ? "🌡️" : "💓";
+  log(
+    `${icon} Oturum ısıtması (${reason}) — HTTP ${status ?? "?"} | çerez: ${info.count} adet | tmpt: ${formatTmptLabel(info.tmpt)}${cookiesReset ? " | çerez yenilendi" : ""}${accepted ? ` | onay: ${accepted}` : ""}`,
+  );
+  return { status, accepted, info, cookiesReset };
+}
+
+// ── Oturum ısıtma: gerçek bir sayfa ziyareti (tmpt dolmuşsa global blokta da yeniler) ──
 async function warmSession(reason) {
   if (!state.ready) return;
+
   if (guard.isGlobalBlocked()) {
-    log(`💓 Oturum ısıtma atlandı (${reason}) — global blok bekleme süresi aktif`);
-    return;
+    const curInfo = state.proxyPage && !state.proxyPage.isClosed() ? await originCookieSummary(state.proxyPage) : null;
+    const need = evaluateSessionRefreshNeed({ status: null, tmpt: curInfo?.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
+    const canResetNow = Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS;
+    if (!need.needed || !canResetNow) {
+      log(
+        `💓 Oturum ısıtma atlandı (${reason}) — global blok aktif (tmpt: ${formatTmptLabel(curInfo?.tmpt)})`,
+      );
+      return;
+    }
+    log(`🔄 Global blok aktif ama oturum yenileme gerekli (${need.reason}) — çerezler tazeleniyor`);
   }
+
   await limited(async () => {
-    if (!state.ready || guard.isGlobalBlocked()) return;
+    if (!state.ready) return;
     let page;
     try {
       page = await state.browser.newPage();
-      const res = await page.goto(WARM_URL, { waitUntil: "load", timeout: 45000 }).catch(() => null);
-      const status = res?.status?.() ?? null;
-      await sleep(2500);
-      const accepted = await acceptCookieBanner(page);
-      if (hostOf(page.url()) === WWW_HOST) {
-        await humanMoves(page);
-        await sleep(1500);
-        const cookieInfo = await originCookieSummary(page);
-        state.lastWarm = {
-          at: new Date().toISOString(),
-          reason,
-          status,
-          url: page.url(),
-          cookieBannerAccepted: accepted,
-          cookieCount: cookieInfo.count,
-        };
-        log(`💓 Oturum ısıtıldı (${reason}) — HTTP ${status ?? "?"} | çerez: ${cookieInfo.count} adet${accepted ? ` | onay: ${accepted}` : ""}`);
-      } else {
-        log(`💓 Oturum ısıtma atlandı — ana sayfa ${hostOf(page.url()) || "?"} adresine yönlendi`);
-      }
+      await runWarmInPage(page, reason);
     } catch (e) {
       warn(`Oturum ısıtma hatası: ${e.message.slice(0, 100)}`);
     } finally {
@@ -654,6 +758,9 @@ function startProxyServer() {
 
   app.get("/health", async (_req, res) => {
     const snap = guard.getSnapshot();
+    const liveCookies = state.ready && state.proxyPage && !state.proxyPage.isClosed()
+      ? await originCookieSummary(state.proxyPage)
+      : null;
     res.json({
       status: !state.ready ? "starting" : snap.globalBlock.active ? "global_cooldown" : "ok",
       browserAlive: state.ready,
@@ -661,6 +768,7 @@ function startProxyServer() {
       pacing: snap.pacing,
       recent: snap.recent,
       blockedEvents: snap.blockedEvents,
+      tmpt: liveCookies?.tmpt || state.lastWarm?.tmpt || null,
       lastWarm: state.lastWarm,
       queueTokens: state.ready ? await queueTokenSummary() : [],
       tokenJobs: [...state.tokenJobs.values()].map((j) => ({
@@ -756,28 +864,8 @@ async function launchBrowser() {
   state.browserStartedAt = Date.now();
   state.tokenJobs.clear();
 
-  // Temel oturum cookie'leri için önce gerçek ana sayfa (tam yükleme + GDPR çerez onayı), sonra sade proxy sayfası
-  const warmRes = await page
-    .goto(WARM_URL, { waitUntil: "load", timeout: 45000 })
-    .catch((e) => {
-      warn(`Ana sayfa yüklenemedi: ${e.message.slice(0, 100)}`);
-      return null;
-    });
-  const warmStatus = warmRes?.status?.() ?? null;
-  await sleep(2500);
-  const acceptedBanner = await acceptCookieBanner(page);
-  await humanMoves(page);
-  await sleep(1500);
-  const cookieInfo = await originCookieSummary(page);
-  state.lastWarm = {
-    at: new Date().toISOString(),
-    reason: "başlangıç",
-    status: warmStatus,
-    url: page.url(),
-    cookieBannerAccepted: acceptedBanner,
-    cookieCount: cookieInfo.count,
-  };
-  log(`🌡️ Başlangıç ısıtması: HTTP ${warmStatus ?? "?"} | çerez: ${cookieInfo.count} adet${acceptedBanner ? ` | onay: ${acceptedBanner}` : ""}`);
+  // Temel oturum cookie'leri için önce gerçek ana sayfa (tmpt yaş kontrolü + HTTP 500 temizliği + GDPR onayı), sonra sade proxy sayfası
+  await runWarmInPage(page, "başlangıç");
 
   await page.goto(PROXY_HOME_URL, { waitUntil: "domcontentloaded", timeout: 30000 });
   if (hostOf(page.url()) !== WWW_HOST) {

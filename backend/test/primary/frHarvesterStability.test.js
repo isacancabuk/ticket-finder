@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createQueueProxyGuard } from "../../src/primary/utils/queueProxyGuard.js";
+import { createQueueProxyGuard, evaluateSessionRefreshNeed } from "../../src/primary/utils/queueProxyGuard.js";
 import { createFrCache } from "../../src/primary/utils/frCache.js";
 
 test("QueueProxyGuard: applies per-event cooldown on first block and AIMD gap increase", () => {
@@ -231,4 +231,11 @@ test("frCache: persists metadata/seances/skippedParts across restart, excludes s
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("evaluateSessionRefreshNeed: triggers on HTTP 500, missing tmpt, or expired tmpt (>=300m)", () => {
+  assert.equal(evaluateSessionRefreshNeed({ status: 500, tmpt: { hasTmpt: true, ageMin: 10 } }).needed, true);
+  assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: false, ageMin: null } }).needed, true);
+  assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: true, ageMin: 305 } }).needed, true);
+  assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: true, ageMin: 120 } }).needed, false);
 });
