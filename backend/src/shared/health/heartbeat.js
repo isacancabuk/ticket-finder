@@ -10,6 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { humanizeRelativeTimes } from "./healthRules.js";
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 export const HEALTH_DIR = path.join(BACKEND_DIR, ".health");
@@ -104,11 +105,11 @@ export function recordTick(outcome, detail = null) {
     state.blockedReason = null;
   } else if (outcome === "error") {
     state.lastErrorAt = now;
-    state.lastError = String(detail || "bilinmeyen hata").slice(0, MAX_ERROR_LEN);
+    state.lastError = humanizeRelativeTimes(String(detail || "bilinmeyen hata"), now).slice(0, MAX_ERROR_LEN);
     state.consecutiveErrors += 1;
   } else if (outcome === "blocked") {
     if (!state.blockedSince) state.blockedSince = now;
-    state.blockedReason = String(detail || "geçici blok").slice(0, MAX_ERROR_LEN);
+    state.blockedReason = humanizeRelativeTimes(String(detail || "geçici blok"), now).slice(0, MAX_ERROR_LEN);
   }
 }
 

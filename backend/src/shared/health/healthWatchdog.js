@@ -45,6 +45,8 @@ function getConfig(env = process.env) {
     startupGraceMs: num(env.HEALTH_STARTUP_GRACE_MIN, 3) * 60000,
     outageNoticeMs: num(env.HEALTH_OUTAGE_NOTICE_MIN, 5) * 60000,
     confirmChecks: num(env.HEALTH_CONFIRM_CHECKS, 2),
+    // Süreç kapalı / hiç yok: güncelleme için kapatıp açarken uyarı gitmesin
+    processAlertMs: num(env.HEALTH_PROCESS_ALERT_MIN, 10) * 60000,
     checkTunnel: env.HEALTH_CHECK_TUNNEL !== "false",
     dryRun: env.HEALTH_TELEGRAM_DRY_RUN === "true",
     pingUrl: /^https:\/\//.test(env.HEALTHCHECK_PING_URL || "") ? env.HEALTHCHECK_PING_URL : null,
@@ -80,19 +82,19 @@ export async function buildSnapshot(now = Date.now(), prev = {}, config = getCon
         const hb = readHeartbeat(comp.mode);
         const pidAlive = hb ? isPidAlive(hb.pid) : null;
         const health = comp.healthPort && hb && pidAlive && !hb.exitedAt ? await fetchHarvesterHealth(comp.healthPort) : null;
-        let { status, reason } = evaluateComponent(comp, hb, { pidAlive, health }, now, rules);
+        let { status, reason, kind = null, since = null } = evaluateComponent(comp, hb, { pidAlive, health }, now, rules);
 
-        // ⚠️ uzun sürerse ❌'e yükselt
+        // ⚠️ uzun sürerse ❌'e yükselt (süre metne eklenmez; "since" ile bir kez gösterilir)
         let warnSince = null;
         if (status === "warn") {
           warnSince = prev[comp.mode]?.warnSince ?? now;
-          const lasted = now - warnSince;
-          if (lasted > rules.warnEscalateMin * 60000) {
+          since = since ?? warnSince;
+          if (now - warnSince > rules.warnEscalateMin * 60000) {
             status = "down";
-            reason = `${reason} (${formatDuration(lasted)} süredir)`;
+            kind = "escalated";
           }
         }
-        return { key: comp.mode, label: comp.label, status, reason, warnSince };
+        return { key: comp.mode, label: comp.label, status, reason, kind, since, warnSince };
       }),
     );
     groups.push({ label: g.label, items });
@@ -264,22 +266,33 @@ export function startHealthWatchdog() {
       if (item.status === "down") {
         c.downCount += 1;
         c.okCount = 0;
+        c.downSince ??= snapshot.now;
       } else {
         c.okCount += 1;
         c.downCount = 0;
+        c.downSince = null;
       }
       c.warnSince = item.warnSince ?? null;
     }
 
     // Yeni ❌'ler → tek mesajda bildir
     if (!inGrace) {
-      const newlyDown = snapshot.flat.filter(
-        (i) => i.status === "down" && !alertedKeys.has(i.key) && state.comps[i.key].downCount >= config.confirmChecks,
-      );
+      const alertDelay = (i) => (i.kind === "exited" || i.kind === "missing" ? config.processAlertMs : 0);
+      const newlyDown = snapshot.flat.filter((i) => {
+        if (i.status !== "down" || alertedKeys.has(i.key)) return false;
+        const c = state.comps[i.key];
+        return c.downCount >= config.confirmChecks && snapshot.now - c.downSince >= alertDelay(i);
+      });
       if (newlyDown.length) {
-        const items = newlyDown.map((i) => ({ key: i.key, groupLabel: i.groupLabel, label: i.label, reason: i.reason }));
+        const items = newlyDown.map((i) => ({
+          key: i.key,
+          groupLabel: i.groupLabel,
+          label: i.label,
+          reason: i.reason,
+          since: i.since,
+        }));
         try {
-          const msg = await tg("sendMessage", { text: renderDownAlert(items), parse_mode: "HTML" });
+          const msg = await tg("sendMessage", { text: renderDownAlert(items, snapshot.now), parse_mode: "HTML" });
           state.alerts.push({ messageId: msg.message_id, keys: items.map((i) => i.key), items, sentAt: snapshot.now });
           console.warn(`${TAG} 🚨 Uyarı gönderildi: ${items.map((i) => `${i.groupLabel}/${i.label}`).join(", ")}`);
         } catch (err) {

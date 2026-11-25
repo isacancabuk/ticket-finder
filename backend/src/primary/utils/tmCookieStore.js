@@ -179,12 +179,12 @@ export function syncTmCookiesFromDisk({ force = false, silent = false } = {}) {
   const wasInitialized = initialized;
   initialized = true;
 
-  if (!silent && (!wasInitialized || changedCount > 0 || force)) {
-    const action = !wasInitialized
-      ? "başlatıldı"
-      : changedCount > 0
-        ? `güncellendi (${changedCount} yeni cookie aktif)`
-        : "yeniden yüklendi";
+  // İlk yüklemede log yok (her lane / harvester açılışında gereksiz kalabalık yapıyordu);
+  // sadece çalışma sırasındaki güncellemeler / zorunlu yeniden yüklemeler loglanır.
+  if (!silent && wasInitialized && (changedCount > 0 || force)) {
+    const action = changedCount > 0
+      ? `güncellendi (${changedCount} yeni cookie aktif)`
+      : "yeniden yüklendi";
     console.log(`[tmCookieStore] 🍪 PrimaryCookies.env ${action} — ${formatAgeSummary()}`);
   }
 

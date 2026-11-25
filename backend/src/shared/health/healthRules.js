@@ -39,6 +39,42 @@ export function formatClock(ts, timeZone = process.env.HEALTH_TZ || undefined) {
   });
 }
 
+/** "13:26" */
+export function formatTime(ts, timeZone = process.env.HEALTH_TZ || undefined) {
+  return new Date(ts).toLocaleTimeString("tr-TR", { timeZone, hour: "2-digit", minute: "2-digit" });
+}
+
+// Saatin okunuşunun son kelimesine göre bulunma eki: 13:26 → "yirmi altı" → 'da, 13:23 → "üç" → 'te
+const LOC_SUFFIX = {
+  0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da",
+  10: "da", 20: "de", 30: "da", 40: "ta", 50: "de",
+};
+function locativeSuffix(n) {
+  return LOC_SUFFIX[n % 10 || n] ?? "de";
+}
+
+/** "13:26'da" */
+export function atTime(ts, timeZone) {
+  const t = formatTime(ts, timeZone);
+  const [h, m] = t.split(":").map(Number);
+  return `${t}'${locativeSuffix(m === 0 ? h : m)}`;
+}
+
+/**
+ * Hata metinlerindeki göreli saniye/dakikaları o anki saate göre gerçek saate çevirir:
+ *  "900s sonra tekrar denenecek" → "13:26'da tekrar denenecek"
+ *  "(900s)" → "(bitiş 13:26)" · "70s kaldı" → "bitiş 13:26"
+ */
+export function humanizeRelativeTimes(text, now, timeZone) {
+  if (!text) return text;
+  const at = (sec) => now + Number(sec) * 1000;
+  return String(text)
+    .replace(/(\d+)\s?(?:s|sn|saniye)\s+sonra/gi, (_, n) => atTime(at(n), timeZone))
+    .replace(/(\d+)\s?(?:dk|dakika)\s+sonra/gi, (_, n) => atTime(at(n * 60), timeZone))
+    .replace(/(\d+)\s?(?:s|sn)\s+kaldı/gi, (_, n) => `bitiş ${formatTime(at(n), timeZone)}`)
+    .replace(/\((\d+)\s?(?:s|sn)\)/g, (_, n) => `(bitiş ${formatTime(at(n), timeZone)})`);
+}
+
 function shorten(text, max = 160) {
   const s = String(text || "").replace(/\s+/g, " ").trim();
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
@@ -49,16 +85,19 @@ function shorten(text, max = 160) {
  * @param {{ reachable: boolean, data?: any, error?: string } | null} health
  * @returns {{ status: "ok" | "warn", reason: string | null }}
  */
-export function interpretHarvesterHealth(health) {
+export function interpretHarvesterHealth(health, now = Date.now()) {
   if (!health) return { status: "ok", reason: null };
   if (!health.reachable) {
     return { status: "warn", reason: `proxy portu yanıt vermiyor (${shorten(health.error, 60) || "bağlantı yok"})` };
   }
   const d = health.data || {};
   if (d.status === "starting") return { status: "warn", reason: "tarayıcı başlatılıyor / hazır değil" };
-  if (d.status === "global_cooldown") return { status: "warn", reason: "global blok aktif (soğuma bekleniyor)" };
+  if (d.status === "global_cooldown") {
+    const until = d.globalBlock?.untilIso ? Date.parse(d.globalBlock.untilIso) : null;
+    return { status: "warn", reason: `global blok aktif${until ? ` (bitiş ${formatTime(until)})` : " (soğuma bekleniyor)"}` };
+  }
   if (d.status === "blocked") {
-    return { status: "warn", reason: `site blokladı${d.blockedForSec ? ` (${d.blockedForSec} sn kaldı)` : ""}` };
+    return { status: "warn", reason: `site blokladı${d.blockedForSec ? ` (bitiş ${formatTime(now + d.blockedForSec * 1000)})` : ""}` };
   }
   if (d.browserAlive === false || d.status === "degraded") return { status: "warn", reason: "tarayıcı kapalı ya da sayfa hazır değil" };
   if (d.status === "error") return { status: "warn", reason: `health hatası: ${shorten(d.error, 80)}` };
@@ -74,23 +113,26 @@ export function interpretHarvesterHealth(health) {
  * @param {{ pidAlive: boolean|null, health?: object|null }} probe
  * @param {number} now
  * @param {object} [rules]
- * @returns {{ status: "ok"|"warn"|"down", reason: string|null }}
+ * @returns {{ status: "ok"|"warn"|"down", reason: string|null, kind?: string, since?: number }}
+ *   kind: "missing" | "exited" → süreç hiç yok/kapandı (güncelleme sırasında normal; uyarı gecikmeli gider)
+ *   since: durumun başladığı an — mesajda "(X süredir)" olarak bir kez gösterilir
  */
 export function evaluateComponent(comp, hb, probe, now, rules = DEFAULT_RULES) {
-  if (!hb) return { status: "down", reason: "hiç çalışmadı (heartbeat yok — terminal açık mı?)" };
+  if (!hb) return { status: "down", kind: "missing", reason: "hiç çalışmadı (heartbeat yok — terminal açık mı?)" };
 
   if (hb.exitedAt || probe?.pidAlive === false) {
     const since = hb.exitedAt || hb.lastBeatAt;
-    const code = hb.exitCode != null && hb.exitCode !== 0 ? `, çıkış kodu ${hb.exitCode}` : "";
-    return { status: "down", reason: `süreç kapalı (kapanış: ${formatClock(since)}${code})` };
+    // 130 = Ctrl+C (SIGINT). Diğer kodlar yalnızca bilgi amaçlı.
+    const how = hb.exitCode === 130 ? ", Ctrl+C" : hb.exitCode ? `, çıkış kodu ${hb.exitCode}` : "";
+    return { status: "down", kind: "exited", since, reason: `süreç kapalı (kapanış ${formatTime(since)}${how})` };
   }
 
   const beatAge = now - hb.lastBeatAt;
   if (beatAge > rules.staleMs) {
-    return { status: "down", reason: `${formatDuration(beatAge)} süredir sinyal yok (süreç donmuş olabilir)` };
+    return { status: "down", kind: "stale", since: hb.lastBeatAt, reason: "sinyal yok (süreç donmuş olabilir)" };
   }
 
-  const harvesterHealth = comp.healthPort ? interpretHarvesterHealth(probe?.health) : { status: "ok", reason: null };
+  const harvesterHealth = comp.healthPort ? interpretHarvesterHealth(probe?.health, now) : { status: "ok", reason: null };
 
   if (comp.harvester) return harvesterHealth;
 
@@ -102,26 +144,32 @@ export function evaluateComponent(comp, hb, probe, now, rules = DEFAULT_RULES) {
     let why;
     if (hb.blockedSince && (!hb.lastErrorAt || hb.blockedSince > hb.lastErrorAt)) why = `blok: ${shorten(hb.blockedReason)}`;
     else if (hb.lastError) why = `son hata: ${shorten(hb.lastError)}`;
-    else if (hb.tickRunningSince) why = `tick ${formatDuration(now - hb.tickRunningSince)} süredir bitmedi`;
+    else if (hb.tickRunningSince) why = `tick bitmiyor (başlangıç ${formatTime(hb.tickRunningSince)})`;
     else why = "tick çalışmıyor";
-    const head = hb.lastOkAt ? `${formatDuration(sinceOk)} süredir başarılı kontrol yok` : `başladığından beri (${formatDuration(sinceOk)}) başarılı kontrol yok`;
-    return { status: "down", reason: `${head} — ${why}` };
+    const head = hb.lastOkAt ? `son başarılı kontrol ${formatTime(hb.lastOkAt)}` : "başladığından beri başarılı kontrol yok";
+    return { status: "down", kind: "noSuccess", since: okRef, reason: `${head} — ${why}` };
   }
 
   if (hb.tickRunningSince && now - hb.tickRunningSince > rules.tickStuckMin * 60000) {
-    return { status: "warn", reason: `tick ${formatDuration(now - hb.tickRunningSince)} süredir sürüyor (takılmış olabilir)` };
+    return { status: "warn", since: hb.tickRunningSince, reason: "tick bitmiyor (takılmış olabilir)" };
   }
   if (hb.consecutiveErrors >= rules.errorStreakWarn) {
     return { status: "warn", reason: `${hb.consecutiveErrors} hata üst üste — son: ${shorten(hb.lastError)}` };
   }
   if (hb.blockedSince) {
-    return { status: "warn", reason: `${shorten(hb.blockedReason)} (${formatDuration(now - hb.blockedSince)})` };
+    return { status: "warn", since: hb.blockedSince, reason: shorten(hb.blockedReason) };
   }
   return harvesterHealth;
 }
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Neden + (varsa) tek bir "(X süredir)" */
+function describe(item, now) {
+  const dur = item.since && now - item.since >= 60000 ? ` (${formatDuration(now - item.since)} süredir)` : "";
+  return `${item.reason || "kapalı"}${dur}`;
 }
 
 /**
@@ -136,7 +184,7 @@ export function renderStatusMessage({ system, groups, now }) {
     const parts = g.items.map((i) => `${escapeHtml(i.label)} ${STATUS_ICON[i.status]}`).join(" · ");
     lines.push(`${STATUS_ICON[groupStatus]} <b>${escapeHtml(g.label)}</b>: ${parts}`);
     for (const i of g.items) {
-      if (i.status !== "ok" && i.reason) lines.push(`   └ ${escapeHtml(i.label)}: ${escapeHtml(i.reason)}`);
+      if (i.status !== "ok" && i.reason) lines.push(`   └ ${escapeHtml(i.label)}: ${escapeHtml(describe(i, now))}`);
     }
   }
   const overall = worstStatus(all.flatMap((g) => g.items.map((i) => i.status)));
@@ -146,10 +194,10 @@ export function renderStatusMessage({ system, groups, now }) {
 }
 
 /** Yeni ❌ olan bileşenler için bildirim metni. items: [{ groupLabel, label, reason }] */
-export function renderDownAlert(items) {
+export function renderDownAlert(items, now = Date.now()) {
   const lines = [`🚨 <b>Sistem sorunu</b>`];
   for (const i of items) {
-    lines.push(`❌ <b>${escapeHtml(i.groupLabel)}</b> · ${escapeHtml(i.label)} — ${escapeHtml(i.reason || "kapalı")}`);
+    lines.push(`❌ <b>${escapeHtml(i.groupLabel)}</b> · ${escapeHtml(i.label)} — ${escapeHtml(describe(i, now))}`);
   }
   return lines.join("\n");
 }
