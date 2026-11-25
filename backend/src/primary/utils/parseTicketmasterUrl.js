@@ -221,6 +221,7 @@ export function parseTicketmasterUrl(url) {
     "ticketmaster.be": "BE",
     "ticketmaster.se": "SE",
     "ticketmaster.ch": "CH",
+    "ticketmaster.at": "AT",
     "ticketmaster.com.mx": "MX",
     "ticketmaster.fr": "FR",
     "ticketmaster.it": "IT",

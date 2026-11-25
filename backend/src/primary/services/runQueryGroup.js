@@ -77,6 +77,18 @@ const DOMAIN_CONFIG = {
     origin: "https://www.ticketmaster.ch",
     priceDomain: "ch",
   },
+  AT: {
+    baseUrl: "https://availability.ticketmaster.at/api/v2/TM_AT/availability",
+    cookieEnv: "TM_AT_COOKIE",
+    referer: "https://www.ticketmaster.at/",
+    origin: "https://www.ticketmaster.at",
+    priceDomain: "at",
+    // AT anahtarları "<kat>-<section>" ("A1-E", "I-GA1"). Kat ve section kodu çakışabilir ("I" hem
+    // Innenraum katı hem Block I) → kat öneki eşleşmesi kapalı (CH gibi). Section kodları birbirinin
+    // öneki olabilir ("G" / "GA1") → section tam eşleşir.
+    enablePrefixMatch: false,
+    exactSuffixMatch: true,
+  },
 };
 
 /**
@@ -307,6 +319,7 @@ export async function runQueryGroup(queries) {
       placesCount,
       domain: domain,
       enablePrefixMatch: config.enablePrefixMatch ?? false,
+      exactSuffixMatch: config.exactSuffixMatch ?? false,
       salesClosed,
     });
 

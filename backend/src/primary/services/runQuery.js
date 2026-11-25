@@ -32,7 +32,7 @@ import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
  * EU map-based domains that return ALL sections in a single API response.
  * For these domains, we make ONE direct HTTP call and evaluate criteria in memory.
  */
-export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH"];
+export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT"];
 
 /**
  * Domain-specific configuration for direct HTTP fetching (same as runQueryGroup).
@@ -93,6 +93,18 @@ export const EU_DOMAIN_CONFIG = {
     origin: "https://www.ticketmaster.ch",
     priceDomain: "ch",
     enablePrefixMatch: false,
+  },
+  AT: {
+    baseUrl: "https://availability.ticketmaster.at/api/v2/TM_AT/availability",
+    cookieEnv: "TM_AT_COOKIE",
+    referer: "https://www.ticketmaster.at/",
+    origin: "https://www.ticketmaster.at",
+    priceDomain: "at",
+    // AT anahtarları "<kat>-<section>" ("A1-E", "I-GA1"). Kat ve section kodu çakışabilir ("I" hem
+    // Innenraum katı hem Block I) → kat öneki eşleşmesi kapalı (CH gibi). Section kodları birbirinin
+    // öneki olabilir ("G" / "GA1") → section tam eşleşir.
+    enablePrefixMatch: false,
+    exactSuffixMatch: true,
   },
 };
 
@@ -262,6 +274,7 @@ export async function runQuery(queryId, options = {}) {
             placesCount,
             domain: query.domain,
             enablePrefixMatch: config.enablePrefixMatch ?? false,
+            exactSuffixMatch: config.exactSuffixMatch ?? false,
             salesClosed,
           });
 

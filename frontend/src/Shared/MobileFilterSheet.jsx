@@ -30,6 +30,7 @@ const STATUS_COUNTER_CONFIG = [
 ];
 
 const COUNTRY_LABELS = {
+  AT: "AT",
   BE: "BE",
   CH: "CH",
   DE: "DE",
@@ -46,6 +47,7 @@ const COUNTRY_LABELS = {
 };
 
 const COUNTRY_FLAGS = {
+  AT: "at",
   BE: "be",
   CH: "ch",
   DE: "de",

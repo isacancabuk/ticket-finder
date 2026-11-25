@@ -13,6 +13,7 @@ export const DOMAIN_CURRENCY = {
   BE: "EUR",
   SE: "SEK",
   CH: "CHF",
+  AT: "EUR",
   MX: "MXN",
   FR: "EUR",
   IT: "EUR",

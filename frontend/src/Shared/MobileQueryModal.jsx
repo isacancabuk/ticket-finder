@@ -29,12 +29,12 @@ const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Tico
 
 const DOMAIN_CURRENCY = {
   DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN",
-  BE: "EUR", SE: "SEK", CH: "CHF", MX: "MXN", FR: "EUR",
+  BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", MX: "MXN", FR: "EUR",
   FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF"
 };
 
 const COUNTRY_FLAGS = {
-  BE: "be", CH: "ch", DE: "de", ES: "es", FR: "fr",
+  AT: "at", BE: "be", CH: "ch", DE: "de", ES: "es", FR: "fr",
   HU: "hu", IT: "it", MX: "mx", NL: "nl", PL: "pl",
   SE: "se", UK: "gb", GB: "gb", US: "us", FIFA: "un"
 };

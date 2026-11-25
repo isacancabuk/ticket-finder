@@ -151,15 +151,16 @@ function extractSectionFromKey(key) {
  * @param {string} key - API'den gelen section key (Örn: "12345-N1", "TR-103", "P-")
  * @param {string} targetSection - Kullanıcının girdiği section (Örn: "N", "TR", "P")
  * @param {boolean} [enablePrefixMatch=false] - Strategy 2'yi aktifleştir (BE için)
+ * @param {boolean} [exactSuffixMatch=false] - Strategy 1'de önek yerine tam eşleşme (AT: "G" ≠ "GA1")
  * @returns {boolean}
  */
-function keyMatchesSection(key, targetSection, enablePrefixMatch = false) {
+function keyMatchesSection(key, targetSection, enablePrefixMatch = false, exactSuffixMatch = false) {
   const target = targetSection.toUpperCase();
   const keyUpper = key.toUpperCase();
 
-  // Strategy 1: Son tireden sonrası ile prefix eşleştirme (her zaman aktif)
+  // Strategy 1: Son tireden sonrası ile prefix (exactSuffixMatch'te tam) eşleştirme (her zaman aktif)
   const apiSection = extractSectionFromKey(key).toUpperCase();
-  if (apiSection.length > 0 && apiSection.startsWith(target)) return true;
+  if (apiSection.length > 0 && (exactSuffixMatch ? apiSection === target : apiSection.startsWith(target))) return true;
 
   // Strategy 2: Tam key ile tire-sınırlı prefix eşleştirme
   // Sadece enablePrefixMatch=true iken aktif (BE domain'i için).
@@ -196,6 +197,7 @@ export function evaluateAvailability({
   placesCount,
   domain,
   enablePrefixMatch = false,
+  exactSuffixMatch = false,
   salesClosed = false,
 }) {
   let isAvailable = false;
@@ -233,6 +235,7 @@ export function evaluateAvailability({
       minSeats,
       maxPrice,
       enablePrefixMatch,
+      exactSuffixMatch,
       salesClosed,
     });
 
@@ -339,7 +342,7 @@ export function evaluateAvailability({
  * @param {number|null} params.maxPrice - Max price in cents
  * @returns {{ isAvailable: boolean, foundPrice: number|null, priceExceeded: boolean }}
  */
-function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false, salesClosed = false }) {
+function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, maxPrice, enablePrefixMatch = false, exactSuffixMatch = false, salesClosed = false }) {
   const isBroadMode = !section;
 
   // ── Ayrıştırılmış fiyat ve bölüm takip state'leri ────────────────────────
@@ -362,7 +365,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
       const places = g.places || {};
       const matchingKeys = isBroadMode
         ? Object.keys(places)
-        : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
+        : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch, exactSuffixMatch));
 
       for (const sectionKey of matchingKeys) {
         const rows = places[sectionKey];
@@ -398,7 +401,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
     // Stage 1: Section match — prefix-aware eşleştirme
     const matchingKeys = isBroadMode
       ? Object.keys(places)
-      : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
+      : Object.keys(places).filter((k) => keyMatchesSection(k, section, enablePrefixMatch, exactSuffixMatch));
     if (matchingKeys.length === 0) continue;
 
     // Check if this group's section has enough seats
@@ -533,7 +536,7 @@ function evaluateSingleSection({ data, offersMap, priceMap, section, minSeats, m
       // Prefix-aware eşleştirme — floor/GA section'ları
       const matchingKeys = isBroadMode
         ? Object.keys(sections)
-        : Object.keys(sections).filter((k) => keyMatchesSection(k, section, enablePrefixMatch));
+        : Object.keys(sections).filter((k) => keyMatchesSection(k, section, enablePrefixMatch, exactSuffixMatch));
       if (matchingKeys.length === 0) continue;
 
       const gaSectionNames = matchingKeys

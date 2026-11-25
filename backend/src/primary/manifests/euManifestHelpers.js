@@ -1,7 +1,7 @@
 import axios from "axios";
 
 /* ======================================================================
- * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH)
+ * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT)
  *
  * 1. getWithRetry: birincil availability manifest'i bot koruması (403), hız sınırı (429),
  *    5xx veya ağ hatasında bir kez daha dener.
@@ -119,7 +119,7 @@ export function sectionsFromFallback(fallback, codeStyle) {
 }
 
 /**
- * DE / ES / CH: birincil availability manifest (yeniden denemeli) + pubapi fallback.
+ * DE / ES / CH / AT: birincil availability manifest (yeniden denemeli) + pubapi fallback.
  *   - Birincil başarılı → section'lar aynen, `category` fallback'teki kat önekinden
  *   - Birincil başarısız → fallback section'ları (kodlar birincil API ile aynı biçimde)
  *

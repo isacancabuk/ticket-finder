@@ -1,6 +1,7 @@
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { fetchBEManifestSections } from "./fetchBEManifestSections.js";
 import { fetchCHManifestSections } from "./fetchCHManifestSections.js";
+import { fetchATManifestSections } from "./fetchATManifestSections.js";
 import { fetchDEManifestSections } from "./fetchDEManifestSections.js";
 import { fetchESManifestSections } from "./fetchESManifestSections.js";
 import { fetchFIFAManifestSections } from "./fetchFIFAManifestSections.js";
@@ -18,7 +19,7 @@ import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js"
 import { fetchStDefranceManifestSections } from "./fetchStDefranceManifestSections.js";
 
 const SUPPORTED_DOMAINS = [
-  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "MX", "FR",
+  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "MX", "FR",
   "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE",
 ];
 
@@ -44,7 +45,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
     return {
       success: false,
       status: 400,
-      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
     };
   }
 
@@ -58,6 +59,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
   if (domain === "BE") return fetchBEManifestSections({ eventId, domain: "be" });
   if (domain === "SE") return fetchSEManifestSections({ eventId, domain: "se" });
   if (domain === "CH") return fetchCHManifestSections({ eventId, domain: "ch" });
+  if (domain === "AT") return fetchATManifestSections({ eventId, domain: "at" });
   if (domain === "MX") return fetchMXManifestSections({ eventId });
   if (domain === "FR") return fetchFRManifestSections({ eventId, seanceId, eventUrl: url });
   if (domain === "FIFA" || domain === "FIFA_SHOP") {

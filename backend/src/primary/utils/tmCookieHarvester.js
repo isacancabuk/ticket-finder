@@ -889,7 +889,10 @@ export function reportTmSuccess(domain) {
  * tüm sistem için merkezi cookie yenilemeyi tetikler.
  */
 export async function reportTmBlock(domain, detail = "403 block") {
-  if (!domain) return false;
+  // Bu modülün yönetmediği domain'ler (ör. AT) yenileme akışını tetiklemez; cookie'leri
+  // PrimaryCookies.env'den elle girilir. Aksi halde cookie'si olmayan bir domain'in her 403'ü
+  // tüm domain'ler için tarayıcı açtırıyordu.
+  if (!domain || !TM_COOKIE_DOMAINS.includes(domain)) return false;
 
   // Başka bir process az önce PrimaryCookies.env'yi güncellediyse hemen yükle
   if (syncTmCookiesFromDisk()) {

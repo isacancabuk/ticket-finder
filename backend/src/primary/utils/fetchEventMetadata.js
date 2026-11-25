@@ -244,6 +244,13 @@ export async function fetchEventMetadata(eventUrl) {
          headers["Referer"] = "https://www.ticketmaster.ch/";
          headers["Origin"] = "https://www.ticketmaster.ch";
       }
+    } else if (eventUrl.includes("ticketmaster.at")) {
+      const tmAtCookie = getTmCookie("AT");
+      if (tmAtCookie) {
+         headers["Cookie"] = tmAtCookie;
+         headers["Referer"] = "https://www.ticketmaster.at/";
+         headers["Origin"] = "https://www.ticketmaster.at";
+      }
     } else if (eventUrl.includes("ticketmaster.com.mx")) {
       const tmMxCookie = getTmCookie("MX");
       if (tmMxCookie) {
