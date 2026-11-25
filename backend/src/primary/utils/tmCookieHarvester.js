@@ -113,6 +113,15 @@ const DOMAIN_CONFIG = {
       { eventId: "1727051108", url: "https://www.ticketmaster.ch/event/ricky-gervais-legend-tickets/1727051108?language=en-us" },
     ],
   },
+  AT: {
+    type: "eu",
+    tld: "at",
+    region: "AT",
+    fallbackEvents: [
+      { eventId: "1808951782", url: "https://www.ticketmaster.at/event/stray-kids-world-tour-run-it-vienna-tickets/1808951782?language=en-us" },
+      { eventId: "163678068", url: "https://www.ticketmaster.at/event/levin-liam-pech-tour-2027-tickets/163678068?language=en-us" },
+    ],
+  },
   UK: {
     type: "qp",
     tld: "co.uk",
@@ -889,9 +898,7 @@ export function reportTmSuccess(domain) {
  * tüm sistem için merkezi cookie yenilemeyi tetikler.
  */
 export async function reportTmBlock(domain, detail = "403 block") {
-  // Bu modülün yönetmediği domain'ler (ör. AT) yenileme akışını tetiklemez; cookie'leri
-  // PrimaryCookies.env'den elle girilir. Aksi halde cookie'si olmayan bir domain'in her 403'ü
-  // tüm domain'ler için tarayıcı açtırıyordu.
+  // Bu modülün yönetmediği domain'ler (ör. FR, IT, HU) yenileme akışını tetiklemez.
   if (!domain || !TM_COOKIE_DOMAINS.includes(domain)) return false;
 
   // Başka bir process az önce PrimaryCookies.env'yi güncellediyse hemen yükle

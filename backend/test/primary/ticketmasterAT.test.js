@@ -11,6 +11,8 @@ import { EU_MAP_DOMAINS, EU_DOMAIN_CONFIG } from "../../src/primary/services/run
 import { DOMAIN_CURRENCY } from "../../src/primary/utils/currencyConfig.js";
 import { fetchATManifestSections } from "../../src/primary/manifests/fetchATManifestSections.js";
 import { fetchPrimaryManifestSections } from "../../src/primary/manifests/fetchPrimaryManifestSections.js";
+import { TM_COOKIE_DOMAINS, TM_SIX_HOUR_DOMAINS } from "../../src/primary/utils/tmCookieStore.js";
+import { verifyDomainCookieLive } from "../../src/primary/utils/tmCookieHarvester.js";
 
 const AT_URL = "https://www.ticketmaster.at/event/stray-kids-world-tour-run-it-vienna-tickets/1808951782?language=en-us";
 
@@ -184,4 +186,24 @@ test("manifest yönlendiricisi AT linkini AT servisine gönderir", async (t) => 
   const r = await fetchPrimaryManifestSections({ url: AT_URL });
   assert.equal(r.success, true);
   assert.ok(calls.some((u) => u.includes("ticketmaster.at")));
+});
+
+/* ── Primary Cookie Store & Harvester ────────────────────────────── */
+
+test("AT, otomatik Primary cookie store ve 6 saatlik harvester listelerine dahil", async (t) => {
+  assert.ok(TM_COOKIE_DOMAINS.includes("AT"));
+  assert.ok(TM_SIX_HOUR_DOMAINS.includes("AT"));
+
+  const original = axios.defaults.adapter;
+  const calls = [];
+  axios.defaults.adapter = async (config) => {
+    calls.push(config.url);
+    return { status: 200, statusText: "", headers: {}, config, data: { groups: [] } };
+  };
+  t.after(() => { axios.defaults.adapter = original; });
+
+  const check = await verifyDomainCookieLive("AT", "tmpt=1:CAISGFyA1aWR3UnkLehEmz9mwUJXrPvrvvDNARjI7prYBiIvZaJrH7z1dDOrlLhx6WFREzZQ3RQuHyd5k84RYTnd6ZWTfDxWFD12mBGBGp41uoo");
+  assert.equal(check.ok, true);
+  assert.equal(check.status, 200);
+  assert.ok(calls.some((u) => u.includes("availability.ticketmaster.at/api/v2/TM_AT/availability/")));
 });

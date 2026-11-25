@@ -27,6 +27,7 @@ const DEFAULT_EVENTS = {
   BE: "1526392094",
   SE: "2084373550",
   CH: "1727051108",
+  AT: "1808951782",
   UK: "360065667A811BF7",
   MX: "14006549B9C6C87F",
 };
@@ -52,6 +53,7 @@ const DOMAIN_SPECS = {
   BE: { type: "eu", region: "BE", tld: "be", ticketSelectionFallback: true },
   SE: { type: "eu", region: "SE", tld: "se" },
   CH: { type: "eu", region: "CH", tld: "ch", ticketSelectionFallback: true },
+  AT: { type: "eu", region: "AT", tld: "at" },
   UK: { type: "qp", host: "www.ticketmaster.co.uk", pub: "pubapi.ticketmaster.co.uk" },
   MX: { type: "qp", host: "www.ticketmaster.com.mx", pub: "pubapi.ticketmaster.com.mx" },
 };
