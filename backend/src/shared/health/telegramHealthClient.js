@@ -22,7 +22,9 @@ export function getHealthTelegramConfig(env = process.env) {
 
 export async function callTelegram(token, method, params) {
   try {
-    const res = await axios.post(`https://api.telegram.org/bot${token}/${method}`, params, { timeout: 15000 });
+    // HEALTH_TELEGRAM_API_BASE yalnızca yerel testte sahte sunucu için
+    const base = process.env.HEALTH_TELEGRAM_API_BASE || "https://api.telegram.org";
+    const res = await axios.post(`${base}/bot${token}/${method}`, params, { timeout: 15000 });
     return res.data?.result;
   } catch (err) {
     const data = err.response?.data;

@@ -13,6 +13,7 @@
  */
 import fs from "fs";
 import path from "path";
+import axios from "axios";
 import { HEALTH_DIR } from "./heartbeat.js";
 import { getMonitoredGroups } from "./components.js";
 import {
@@ -46,6 +47,7 @@ function getConfig(env = process.env) {
     confirmChecks: num(env.HEALTH_CONFIRM_CHECKS, 2),
     checkTunnel: env.HEALTH_CHECK_TUNNEL !== "false",
     dryRun: env.HEALTH_TELEGRAM_DRY_RUN === "true",
+    pingUrl: /^https:\/\//.test(env.HEALTHCHECK_PING_URL || "") ? env.HEALTHCHECK_PING_URL : null,
     rules: {
       ...DEFAULT_RULES,
       downAfterMin: num(env.HEALTH_DOWN_AFTER_MIN, DEFAULT_RULES.downAfterMin),
@@ -163,14 +165,49 @@ export function startHealthWatchdog() {
           `${TAG} ⚠️ Grup supergroup'a dönüşmüş. Yeni chat id: ${err.migrateTo} — .env'de TELEGRAM_HEALTH_CHAT_ID'yi güncelleyin.`,
         );
         state.chatId = String(err.migrateTo);
-        state.statusMessageId = null;
         return callTelegram(token, method, { chat_id: state.chatId, ...params });
       }
       throw err;
     }
   }
 
+  // Mesajın gerçekten gittiğini söyleyen hatalar; bunlar dışındaki (ağ, 429, 5xx) hatalarda
+  // aynı mesaj korunur ve bir sonraki turda tekrar düzenlenir — yeni mesaj açılmaz.
+  const MESSAGE_GONE_RE = /message to edit not found|message can't be edited|MESSAGE_ID_INVALID|message not found/i;
+  const botId = String(token).split(":")[0];
+
+  /** Durum dosyası yoksa (silinmiş/taşınmış) gruptaki sabit mesaj botunsa onu sahiplen. */
+  async function adoptPinnedMessage() {
+    if (config.dryRun) return;
+    try {
+      const chat = await tg("getChat", {});
+      const pinned = chat?.pinned_message;
+      if (pinned && String(pinned.from?.id) === botId && /Sistem Durumu/.test(pinned.text || "")) {
+        state.statusMessageId = pinned.message_id;
+        console.log(`${TAG} Gruptaki sabit durum mesajı devralındı (id=${pinned.message_id})`);
+      }
+    } catch (err) {
+      console.warn(`${TAG} Sabit mesaj okunamadı: ${err.message}`);
+    }
+  }
+
+  async function removeOldStatusMessage(messageId) {
+    if (!messageId || config.dryRun) return;
+    try {
+      await tg("deleteMessage", { message_id: messageId });
+      return;
+    } catch {
+      /* 48 sa'ten eski olabilir → en azından sabitlemeyi kaldır */
+    }
+    try {
+      await tg("unpinChatMessage", { message_id: messageId });
+    } catch (err) {
+      console.warn(`${TAG} Eski durum mesajı (id=${messageId}) kaldırılamadı: ${err.message}`);
+    }
+  }
+
   async function upsertStatusMessage(text) {
+    const chatBefore = state.chatId;
     if (state.statusMessageId) {
       try {
         await tg("editMessageText", {
@@ -182,17 +219,24 @@ export function startHealthWatchdog() {
         return;
       } catch (err) {
         if (/message is not modified/i.test(err.message)) return;
-        console.warn(`${TAG} Durum mesajı düzenlenemedi (${err.message}) — yeni mesaj gönderilecek`);
-        state.statusMessageId = null;
+        if (!MESSAGE_GONE_RE.test(err.message) && state.chatId === chatBefore) {
+          console.warn(`${TAG} Durum mesajı bu tur düzenlenemedi (${err.message}) — sonraki turda tekrar denenecek`);
+          return;
+        }
+        console.warn(`${TAG} Durum mesajı artık düzenlenemiyor (${err.message}) — yenisi gönderilecek`);
       }
     }
+    const oldId = state.chatId === chatBefore ? state.statusMessageId : null;
+    state.statusMessageId = null;
     const msg = await tg("sendMessage", { text, parse_mode: "HTML", disable_notification: true, disable_web_page_preview: true });
     state.statusMessageId = msg.message_id;
+    saveState(state);
     try {
       await tg("pinChatMessage", { message_id: msg.message_id, disable_notification: true });
     } catch (err) {
       console.warn(`${TAG} Mesaj sabitlenemedi (${err.message}) — botu admin yapıp "mesaj sabitleme" izni verin`);
     }
+    await removeOldStatusMessage(oldId);
   }
 
   async function sendOutageNoticeIfNeeded() {
@@ -272,6 +316,17 @@ export function startHealthWatchdog() {
     state.alerts = remaining;
   }
 
+  // healthchecks.io: watchdog her tur "yaşıyorum" der. Ping kesilirse (elektrik/internet gitti,
+  // API kapandı, watchdog takıldı) healthchecks.io kendi Telegram entegrasyonuyla gruba yazar.
+  async function pingExternalMonitor() {
+    if (!config.pingUrl || config.dryRun) return;
+    try {
+      await axios.get(config.pingUrl, { timeout: 10000 });
+    } catch (err) {
+      console.warn(`${TAG} healthchecks ping atılamadı: ${err.message}`);
+    }
+  }
+
   let stopped = false;
   async function loop() {
     if (stopped) return;
@@ -281,6 +336,7 @@ export function startHealthWatchdog() {
       await upsertStatusMessage(renderStatusMessage(snapshot));
       state.lastCheckAt = snapshot.now;
       saveState(state);
+      await pingExternalMonitor();
     } catch (err) {
       console.error(`${TAG} Kontrol hatası: ${err.message}`);
     } finally {
@@ -288,7 +344,10 @@ export function startHealthWatchdog() {
     }
   }
 
-  sendOutageNoticeIfNeeded().finally(() => {
+  (async () => {
+    if (!state.statusMessageId) await adoptPinnedMessage();
+    await sendOutageNoticeIfNeeded();
+  })().finally(() => {
     setTimeout(loop, 15 * 1000).unref();
   });
 
