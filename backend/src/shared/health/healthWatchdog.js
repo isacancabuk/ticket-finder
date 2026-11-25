@@ -138,15 +138,30 @@ export function startHealthWatchdog() {
   const startedAt = Date.now();
 
   const loaded = loadState();
+  // Grup supergroup'a dönüştüyse state.chatId yeni id'dir; .env'deki (eski) id ile eşleştirmek için
+  // configuredChatId ayrıca saklanır. Aksi halde yeniden başlatmada durum çöpe gider ve eski
+  // durum/uyarı mesajları grupta sahipsiz kalır.
+  const sameChat =
+    loaded &&
+    (String(loaded.configuredChatId ?? loaded.chatId) === String(configuredChatId) ||
+      String(loaded.chatId) === String(configuredChatId));
   const state = {
     chatId: configuredChatId,
     statusMessageId: null,
     lastCheckAt: null,
     comps: {},
     alerts: [],
-    ...(loaded && String(loaded.chatId) === String(configuredChatId) ? loaded : {}),
+    ...(sameChat ? loaded : {}),
   };
-  state.chatId = configuredChatId;
+  state.configuredChatId = configuredChatId;
+  if (loaded && !sameChat) {
+    console.warn(`${TAG} Durum dosyası başka bir gruba ait (chat=${loaded.chatId}) — sıfırdan başlanıyor`);
+  }
+  if (String(state.chatId) !== String(configuredChatId)) {
+    console.warn(
+      `${TAG} ⚠️ Grup supergroup'a dönüşmüş, yeni chat id kullanılıyor: ${state.chatId} — .env'de TELEGRAM_HEALTH_CHAT_ID'yi güncelleyin.`,
+    );
+  }
   const previousCheckAt = state.lastCheckAt;
 
   console.log(

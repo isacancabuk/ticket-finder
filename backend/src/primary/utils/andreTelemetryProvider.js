@@ -165,9 +165,22 @@ function getFallbackSession() {
   return fallbackSession;
 }
 
-for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.once(sig, () => {
-    fallbackSession?.close().catch(() => {});
+// Sinyal dinleyicisi eklemek Node'un "sinyalde kapan" varsayılanını kapatır. Bu modül API ve
+// scheduler süreçlerine de yüklendiği için, sinyali başka dinleyen yoksa tarayıcıyı kapatıp süreci
+// biz sonlandırıyoruz — yoksa ilk Ctrl+C yutulur ve terminal kapanınca süreç öksüz kalır.
+const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
+for (const sig of Object.keys(SIGNAL_EXIT_CODES)) {
+  process.once(sig, async () => {
+    const othersHandle = process.listenerCount(sig) > 0; // ör. andre-harvester kendi shutdown'ını yapar
+    try {
+      await Promise.race([
+        fallbackSession?.close() ?? Promise.resolve(),
+        new Promise((r) => setTimeout(r, 3000).unref()),
+      ]);
+    } catch {
+      // Kapanış hatasını yoksay
+    }
+    if (!othersHandle) process.exit(SIGNAL_EXIT_CODES[sig]);
   });
 }
 
