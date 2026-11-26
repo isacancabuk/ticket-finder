@@ -162,7 +162,7 @@ export async function getNextUKQueryToRun() {
 }
 
 /**
- * Returns the next non-UK query (PL, BE, SE, CH, AT, DK, ANDRE, or HU) that should be checked.
+ * Returns the next non-UK query (PL, BE, SE, CH, AT, DK, CZ, AE, ANDRE, or HU) that should be checked.
  * Used by the dedicated non-UK scheduler lane.
  * NOTE: DE, ES, NL now have dedicated lanes. IT queries are also excluded.
  *
@@ -173,7 +173,7 @@ export async function getNextNonUKQueryToRun() {
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "ANDRE", "HU"] },
       site: { not: "FANSALE" },
       lastCheckedAt: null,
     },
@@ -185,7 +185,7 @@ export async function getNextNonUKQueryToRun() {
   const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "ANDRE", "HU"] },
       site: { not: "FANSALE" },
     },
     orderBy: OLDEST_FIRST,
@@ -331,7 +331,7 @@ export async function getNextFRQueryToRun() {
 }
 
 /**
- * Returns the next MX query that should be checked.
+ * Returns the next MX or AU (quickpicks) query that should be checked.
  * Used by the dedicated MX scheduler lane.
  *
  * @returns {Promise<import("@prisma/client").Query | null>}
@@ -341,7 +341,7 @@ export async function getNextMXQueryToRun() {
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: "MX",
+      domain: { in: ["MX", "AU"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -352,7 +352,7 @@ export async function getNextMXQueryToRun() {
   const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: "MX",
+      domain: { in: ["MX", "AU"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

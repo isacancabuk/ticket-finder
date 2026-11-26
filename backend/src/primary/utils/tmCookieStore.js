@@ -4,7 +4,7 @@ import { parse } from "dotenv";
 import { PRIMARY_COOKIES_PATH } from "../../loadEnv.js";
 
 /**
- * Ticketmaster Primary Cookie Store (DE, ES, NL, PL, BE, SE, CH, AT, UK, MX, IT)
+ * Ticketmaster Primary Cookie Store (DE, ES, NL, PL, BE, SE, CH, AT, DK, CZ, AE, UK, AU, MX, IT)
  *
  * - PrimaryCookies.env dosyasının mtime'ını izler; dosya diskte güncellendiği anda
  *   (harvester ya da manuel yapıştırma ile) process restart'ına gerek kalmadan
@@ -14,8 +14,8 @@ import { PRIMARY_COOKIES_PATH } from "../../loadEnv.js";
  *   kullanıldığını loglar.
  */
 
-export const TM_COOKIE_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "UK", "MX"];
-export const TM_SIX_HOUR_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "UK"];
+export const TM_COOKIE_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "UK", "AU", "MX"];
+export const TM_SIX_HOUR_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "UK", "AU"];
 
 const DOMAIN_TO_ENV_KEY = {
   DE: "TM_DE_COOKIE",
@@ -26,8 +26,11 @@ const DOMAIN_TO_ENV_KEY = {
   SE: "TM_SE_COOKIE",
   CH: "TM_CH_COOKIE",
   AT: "TM_AT_COOKIE",
-  DK: "TM_DK_COOKIE", // harvester listelerinde (TM_COOKIE_DOMAINS) değil: yalnızca PrimaryCookies.env'den okunur
+  DK: "TM_DK_COOKIE",
+  CZ: "TM_CZ_COOKIE",
+  AE: "TM_AE_COOKIE",
   UK: "TM_UK_COOKIE",
+  AU: "TM_AU_COOKIE",
   MX: "TM_MX_COOKIE",
   IT: "TM_IT_COOKIE",
 };

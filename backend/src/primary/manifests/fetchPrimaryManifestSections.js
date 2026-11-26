@@ -3,10 +3,13 @@ import { fetchBEManifestSections } from "./fetchBEManifestSections.js";
 import { fetchCHManifestSections } from "./fetchCHManifestSections.js";
 import { fetchATManifestSections } from "./fetchATManifestSections.js";
 import { fetchDKManifestSections } from "./fetchDKManifestSections.js";
+import { fetchCZManifestSections } from "./fetchCZManifestSections.js";
+import { fetchAEManifestSections } from "./fetchAEManifestSections.js";
 import { fetchDEManifestSections } from "./fetchDEManifestSections.js";
 import { fetchESManifestSections } from "./fetchESManifestSections.js";
 import { fetchFIFAManifestSections } from "./fetchFIFAManifestSections.js";
 import { fetchMXManifestSections } from "./fetchMXManifestSections.js";
+import { fetchAUManifestSections } from "./fetchAUManifestSections.js";
 import { fetchNLManifestSections } from "./fetchNLManifestSections.js";
 import { fetchPLManifestSections } from "./fetchPLManifestSections.js";
 import { fetchSEManifestSections } from "./fetchSEManifestSections.js";
@@ -20,7 +23,7 @@ import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js"
 import { fetchStDefranceManifestSections } from "./fetchStDefranceManifestSections.js";
 
 const SUPPORTED_DOMAINS = [
-  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "MX", "FR",
+  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "MX", "AU", "FR",
   "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE",
 ];
 
@@ -46,7 +49,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
     return {
       success: false,
       status: 400,
-      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, MX, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, CZ, AE, MX, AU, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
     };
   }
 
@@ -62,7 +65,10 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
   if (domain === "CH") return fetchCHManifestSections({ eventId, domain: "ch" });
   if (domain === "AT") return fetchATManifestSections({ eventId, domain: "at" });
   if (domain === "DK") return fetchDKManifestSections({ eventId, domain: "dk" });
+  if (domain === "CZ") return fetchCZManifestSections({ eventId, domain: "cz" });
+  if (domain === "AE") return fetchAEManifestSections({ eventId, domain: "ae" });
   if (domain === "MX") return fetchMXManifestSections({ eventId });
+  if (domain === "AU") return fetchAUManifestSections({ eventId });
   if (domain === "FR") return fetchFRManifestSections({ eventId, seanceId, eventUrl: url });
   if (domain === "FIFA" || domain === "FIFA_SHOP") {
     return fetchFIFAManifestSections({ eventId, variant: parsed.variant || "resale" });

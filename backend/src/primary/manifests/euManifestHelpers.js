@@ -1,7 +1,7 @@
 import axios from "axios";
 
 /* ======================================================================
- * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT, DK)
+ * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT, DK, CZ, AE)
  *
  * 1. getWithRetry: birincil availability manifest'i bot koruması (403), hız sınırı (429),
  *    5xx veya ağ hatasında bir kez daha dener.
@@ -197,7 +197,7 @@ export async function fallbackOnlyResult(region, eventId, logTag, err, sortFn) {
  *
  * codeStyle:
  *   "compound"     → blok kodu her zaman "<kat>-<blok>" (AT: blok harfleri katlar arasında tekrar eder)
- *   "uniqueSuffix" → blok yalnız bir katta geçiyorsa kısa kod ("102"), değilse "<kat>-<blok>" (DK)
+ *   "uniqueSuffix" → blok yalnız bir katta geçiyorsa kısa kod ("102"), değilse "<kat>-<blok>" (DK, CZ, AE)
  *
  * Birincil manifest önce cookie'siz istenir: süresi dolmuş cookie ile 403 {"response":"block"} dönüyor.
  *

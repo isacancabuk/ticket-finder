@@ -7,6 +7,7 @@ import { calculatePlacesCount } from "../../primary/services/evaluateAvailabilit
 import { getEventPriceData } from "../../primary/services/priceMapFetcher.js";
 import { fetchUK } from "../../primary/fetchers/fetch-uk.js";
 import { fetchMX } from "../../primary/fetchers/fetch-mx.js";
+import { fetchAU } from "../../primary/fetchers/fetch-au.js";
 import { fetchFR } from "../../primary/fetchers/fetch-fr.js";
 import { fetchIT } from "../../primary/fetchers/fetch-it.js";
 import { convert } from "../../shared/fxService.js";
@@ -148,7 +149,7 @@ async function fetchUkMx(domain, eventId, rows, result) {
       const r =
         domain === "UK"
           ? await fetchUK({ eventId, sectionsToCheck: sections, maxPrice: null, qty: q })
-          : await fetchMX({ eventId, sectionsToCheck: sections, minSeats: q, maxPrice: null });
+          : await (domain === "AU" ? fetchAU : fetchMX)({ eventId, sectionsToCheck: sections, minSeats: q, maxPrice: null });
       if (!r.success) throw new Error(r.errorMessage || `Ticketmaster ${domain} hata`);
       if (result.eventTotalListings == null) result.eventTotalListings = r.placesCount ?? null;
       if (r.foundPrice != null) {
@@ -200,7 +201,7 @@ export async function fetchListingPrices({ listing, rows }) {
   const result = { requestCount: 0, eventTotalListings: null, rows: emptyBuckets(rows) };
 
   if (EU_MAP_DOMAINS.includes(domain)) await fetchEu(domain, eventId, rows, result);
-  else if (domain === "UK" || domain === "MX") await fetchUkMx(domain, eventId, rows, result);
+  else if (domain === "UK" || domain === "MX" || domain === "AU") await fetchUkMx(domain, eventId, rows, result);
   else if (isSupportedPrimaryUrl(listing.primaryEventUrl)) await fetchFrIt(domain, eventId, listing, rows, result);
   else throw new Error(`Ticketmaster ${domain} listing pricing'de desteklenmiyor (§14)`);
 
@@ -214,7 +215,7 @@ export function isSupportedPrimaryUrl(url) {
     if (site !== "TICKETMASTER") return false;
     if (domain === "FR") return true;
     if (domain === "IT") return new URL(url).hostname.replace(/^www\./, "") === "ticketmaster.it" && !/^\d+$/.test(eventId);
-    return EU_MAP_DOMAINS.includes(domain) || domain === "UK" || domain === "MX";
+    return EU_MAP_DOMAINS.includes(domain) || domain === "UK" || domain === "MX" || domain === "AU";
   } catch {
     return false;
   }

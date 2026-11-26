@@ -4,6 +4,7 @@ import { fetchFIFA } from "../fetchers/fetch-fifa.js";
 import { fetchFIFAShop } from "../fetchers/fetch-fifa-shop.js";
 import { fetchStDefrance } from "../fetchers/fetch-stdefrance.js";
 import { fetchMX } from "../fetchers/fetch-mx.js";
+import { fetchAU } from "../fetchers/fetch-au.js";
 import { fetchUK } from "../fetchers/fetch-uk.js";
 import { fetchFR } from "../fetchers/fetch-fr.js";
 import { fetchIT } from "../fetchers/fetch-it.js";
@@ -32,7 +33,7 @@ import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
  * EU map-based domains that return ALL sections in a single API response.
  * For these domains, we make ONE direct HTTP call and evaluate criteria in memory.
  */
-export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK"];
+export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE"];
 
 /**
  * Domain-specific configuration for direct HTTP fetching (same as runQueryGroup).
@@ -115,6 +116,29 @@ export const EU_DOMAIN_CONFIG = {
     // DK anahtarları "<kat>-<bölüm>" ("1-102", "3-318", "G-STP"); bölüm kodları katlar arasında
     // tekrar etmez. "102" / "1-102" o bölümü, "1" katın tamamını bulur; "10" gibi kısmi kodlar
     // 102–109'u yakalamasın diye bölüm tam eşleşir (fetchDKManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
+  CZ: {
+    baseUrl: "https://availability.ticketmaster.cz/api/v2/TM_CZ/availability",
+    cookieEnv: "TM_CZ_COOKIE",
+    referer: "https://www.ticketmaster.cz/",
+    origin: "https://www.ticketmaster.cz",
+    priceDomain: "cz",
+    // DK ile aynı: anahtarlar "<kat>-<bölüm>" ("1P-101", "1P-103Z", "4P-425", "PL-ST"), bölüm kodları
+    // katlar arasında tekrar etmez. "101" / "1P-101" o bölümü, "1P" katın tamamını bulur; "103"
+    // ZTP bölümü "103Z"yi yakalamasın diye bölüm tam eşleşir (fetchCZManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
+  AE: {
+    baseUrl: "https://availability.ticketmaster.ae/api/v2/TM_AE/availability",
+    cookieEnv: "TM_AE_COOKIE",
+    referer: "https://www.ticketmaster.ae/",
+    origin: "https://www.ticketmaster.ae",
+    priceDomain: "ae",
+    // DK / CZ ile aynı: anahtarlar "<kat>-<bölüm>" ("1-101", "3-315", "FL-FLR"), bölüm kodları katlar
+    // arasında tekrar etmez. "101" / "1-101" o bölümü, "1" katın tamamını bulur (fetchAEManifestSections.js).
     enablePrefixMatch: true,
     exactSuffixMatch: true,
   },
@@ -404,11 +428,11 @@ export async function runQuery(queryId, options = {}) {
           sectionsToCheck: ukSections,
           maxPrice: query.maxPrice,
         });
-      } else if (query.domain === "MX") {
-      // ── MX domain: tek fetch ile multi-section tarama ───────────────────
-      // MX fetchMX fonksiyonu section dizisini kabul eder, manifest'ten
+      } else if (query.domain === "MX" || query.domain === "AU") {
+      // ── MX / AU (quickpicks): tek fetch ile multi-section tarama ────────
+      // fetchMX / fetchAU section dizisini kabul eder, manifest'ten
       // GA/seating ayrımını dinamik olarak tespit eder ve tüm section'ları
-      // tek pagination döngüsünde tarar.
+      // tek pagination döngüsünde tarar (ortak quickpicksFetcher.js).
         const mxSections = sectionString
           ? sectionString
               .split(/,+/)
@@ -416,7 +440,7 @@ export async function runQuery(queryId, options = {}) {
               .filter((s) => s.length > 0)
           : null;
 
-        result = await fetchMX({
+        result = await (query.domain === "AU" ? fetchAU : fetchMX)({
           eventId: query.eventId,
           sectionsToCheck: mxSections,
           minSeats: query.minSeats || 1,
@@ -812,8 +836,8 @@ export async function runQuery(queryId, options = {}) {
               errorCategory: "SDF_TEMP_403",
             };
           }
-        } else if (query.domain === "MX") {
-          // MX domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
+        } else if (query.domain === "MX" || query.domain === "AU") {
+          // MX / AU domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
           // Bu dal sadece güvenlik amaçlı korunuyor.
           throw new Error("MX_UNEXPECTED_LOOP: MX domain should not enter per-section loop");
         } else if (query.domain === "UK") {

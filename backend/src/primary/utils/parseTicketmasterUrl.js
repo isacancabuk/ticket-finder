@@ -223,7 +223,10 @@ export function parseTicketmasterUrl(url) {
     "ticketmaster.ch": "CH",
     "ticketmaster.at": "AT",
     "ticketmaster.dk": "DK",
+    "ticketmaster.cz": "CZ",
+    "ticketmaster.ae": "AE",
     "ticketmaster.com.mx": "MX",
+    "ticketmaster.com.au": "AU",
     "ticketmaster.fr": "FR",
     "ticketmaster.it": "IT",
     "shop.ticketmaster.it": "IT",
@@ -316,7 +319,9 @@ export function parseTicketmasterUrl(url) {
     }
   } else {
     eventId = segments[segments.length - 1];
-    if (domain === "UK" || domain === "MX") {
+    // Quickpicks platformu (UK, MX, AU): hex/alfanümerik ID, URL "/<slug>/event/<ID>"
+    const isQuickpicksDomain = domain === "UK" || domain === "MX" || domain === "AU";
+    if (isQuickpicksDomain) {
       if (!/^[A-Za-z0-9]+$/.test(eventId)) {
         throw new Error(
           `${domain} Event ID must be alphanumeric, got: "${eventId}"`,
@@ -328,7 +333,7 @@ export function parseTicketmasterUrl(url) {
       }
     }
 
-    if ((domain === "UK" || domain === "MX") && segments.length >= 3) {
+    if (isQuickpicksDomain && segments.length >= 3) {
       eventSlug = decodeURIComponent(segments[segments.length - 3]);
     } else if (segments.length >= 2) {
       eventSlug = decodeURIComponent(segments[segments.length - 2]);

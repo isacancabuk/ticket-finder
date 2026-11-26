@@ -30,9 +30,12 @@ const STATUS_COUNTER_CONFIG = [
 ];
 
 const COUNTRY_LABELS = {
+  AE: "AE",
   AT: "AT",
+  AU: "AU",
   BE: "BE",
   CH: "CH",
+  CZ: "CZ",
   DE: "DE",
   DK: "DK",
   ES: "ES",
@@ -48,9 +51,12 @@ const COUNTRY_LABELS = {
 };
 
 const COUNTRY_FLAGS = {
+  AE: "ae",
   AT: "at",
+  AU: "au",
   BE: "be",
   CH: "ch",
+  CZ: "cz",
   DE: "de",
   DK: "dk",
   ES: "es",

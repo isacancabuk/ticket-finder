@@ -24,6 +24,21 @@ const inFlight = {};
 let lastFailedAt = null;
 const FAILURE_RETRY_MS = 60 * 1000;
 
+// ECB / Frankfurter'da olmayan ama sabit kurla bir para birimine bağlı (peg) para birimleri.
+// Kur, bağlı olduğu para biriminin EUR kurundan türetilir (1 USD = 3.6725 AED).
+const PEGGED_CURRENCIES = {
+  AED: { anchor: "USD", perAnchor: 3.6725 },
+};
+
+/** EUR tablosuna peg'li para birimlerini ekler (Frankfurter zaten veriyorsa dokunmaz) */
+function addPeggedRates(rates) {
+  for (const [code, { anchor, perAnchor }] of Object.entries(PEGGED_CURRENCIES)) {
+    if (rates[code] == null && rates[anchor] != null) {
+      rates[code] = rates[anchor] * perAnchor;
+    }
+  }
+}
+
 /**
  * Fetch latest rates from Frankfurter for a given base currency.
  * Caches the result in memory.
@@ -39,6 +54,7 @@ async function fetchRates(base = "EUR") {
       ratesCache[base] = { ...res.data.rates };
       // Self-reference: 1 EUR = 1 EUR
       ratesCache[base][base] = 1;
+      addPeggedRates(ratesCache[base]);
       lastFetchedAt = Date.now();
       console.log(
         `[fxService] Refreshed rates for ${base}: ${Object.keys(res.data.rates).length} currencies`

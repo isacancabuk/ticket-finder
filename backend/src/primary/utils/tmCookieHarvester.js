@@ -122,6 +122,30 @@ const DOMAIN_CONFIG = {
       { eventId: "163678068", url: "https://www.ticketmaster.at/event/levin-liam-pech-tour-2027-tickets/163678068?language=en-us" },
     ],
   },
+  DK: {
+    type: "eu",
+    tld: "dk",
+    region: "DK",
+    fallbackEvents: [
+      { eventId: "1439148528", url: "https://www.ticketmaster.dk/event/bryan-adams-roll-with-the-punches-billetter/1439148528" },
+    ],
+  },
+  CZ: {
+    type: "eu",
+    tld: "cz",
+    region: "CZ",
+    fallbackEvents: [
+      { eventId: "1569048042", url: "https://www.ticketmaster.cz/event/scorpions-vstupenky/1569048042?language=en-us" },
+    ],
+  },
+  AE: {
+    type: "eu",
+    tld: "ae",
+    region: "AE",
+    fallbackEvents: [
+      { eventId: "1752811338", url: "https://www.ticketmaster.ae/event/ludovico-einaudi--uae-national-orchestra-tickets/1752811338" },
+    ],
+  },
   UK: {
     type: "qp",
     tld: "co.uk",
@@ -129,6 +153,15 @@ const DOMAIN_CONFIG = {
     pub: "pubapi.ticketmaster.co.uk",
     fallbackEvents: [
       { eventId: "360065667A811BF7", url: "https://www.ticketmaster.co.uk/fall-out-boy-twilight-of-the-glasgow-30-05-2027/event/360065667A811BF7" },
+    ],
+  },
+  AU: {
+    type: "qp",
+    tld: "com.au",
+    host: "www.ticketmaster.com.au",
+    pub: "pubapi.ticketmaster.com",
+    fallbackEvents: [
+      { eventId: "250065036F1C0E53", url: "https://www.ticketmaster.com.au/guns-n-roses-world-tour-2026-townsville-02-12-2026/event/250065036F1C0E53" },
     ],
   },
   MX: {

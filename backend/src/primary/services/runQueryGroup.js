@@ -101,6 +101,29 @@ const DOMAIN_CONFIG = {
     enablePrefixMatch: true,
     exactSuffixMatch: true,
   },
+  CZ: {
+    baseUrl: "https://availability.ticketmaster.cz/api/v2/TM_CZ/availability",
+    cookieEnv: "TM_CZ_COOKIE",
+    referer: "https://www.ticketmaster.cz/",
+    origin: "https://www.ticketmaster.cz",
+    priceDomain: "cz",
+    // DK ile aynı: anahtarlar "<kat>-<bölüm>" ("1P-101", "1P-103Z", "4P-425", "PL-ST"), bölüm kodları
+    // katlar arasında tekrar etmez. "101" / "1P-101" o bölümü, "1P" katın tamamını bulur; "103"
+    // ZTP bölümü "103Z"yi yakalamasın diye bölüm tam eşleşir (fetchCZManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
+  AE: {
+    baseUrl: "https://availability.ticketmaster.ae/api/v2/TM_AE/availability",
+    cookieEnv: "TM_AE_COOKIE",
+    referer: "https://www.ticketmaster.ae/",
+    origin: "https://www.ticketmaster.ae",
+    priceDomain: "ae",
+    // DK / CZ ile aynı: anahtarlar "<kat>-<bölüm>" ("1-101", "3-315", "FL-FLR"), bölüm kodları katlar
+    // arasında tekrar etmez. "101" / "1-101" o bölümü, "1" katın tamamını bulur (fetchAEManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
 };
 
 /**
