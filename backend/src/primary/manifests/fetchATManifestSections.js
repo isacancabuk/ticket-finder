@@ -1,43 +1,54 @@
 import { normalizeError } from "../utils/normalizeError.js";
-import { sortManifestSections } from "../../shared/classifyManifestSection.js";
-import { fetchSuffixStyleManifest } from "./euManifestHelpers.js";
+import { fetchLevelBlockManifest } from "./euManifestHelpers.js";
 import { getTmCookie } from "../utils/tmCookieStore.js";
 
-const headersAT = {
+const baseHeadersAT = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
   Accept: "application/json, text/plain, */*",
   Referer: "https://www.ticketmaster.at/",
   Origin: "https://www.ticketmaster.at",
+};
+const cookieHeadersAT = {
+  ...baseHeadersAT,
   get Cookie() {
     return getTmCookie("AT");
   },
 };
 
 /**
- * Ticketmaster AT (Avusturya) etkinliğinin manifest'inden section code + name çiftlerini çıkarır
- * (section'lar kat listesine tercih edilir). Yapı CH ile aynıdır:
- *   levels   → "A1" = "1. Rang Sektor A", "I" = "Innenraum"
- *   sections → "E" = "Block E", "GA1" = "INNENRAUM STEHPLATZ"
- * Availability anahtarları "<kat>-<section>" biçimindedir ("A1-E", "I-GA1").
+ * Ticketmaster AT (Avusturya) etkinliğinin section listesi — kat + blok birleşik kodlarıyla.
  *
- * Birincil manifest cookie'siz de yanıt verir; 403 / ağ hatasında bir kez daha denenir, yine
- * olmazsa cookie'siz pubapi fallback ("AT-<eventId>") kullanılır. Fallback'teki kat önekleri
- * section'lara `category` olarak eklenir.
+ * AT'de blok harfleri her katta tekrar eder ("Block I" hem 1. hem 3. Rang Sektor E'de var).
+ * Availability anahtarları bu yüzden "<kat>-<blok>" biçimindedir: "E3-I", "E1-J", "I-GA1".
+ *
+ * Çıktı (seçicide kat sırasıyla):
+ *   { code: "E3",   name: "3. Rang Sektor E (tüm bloklar)", category, isCategory: true }  → katın tamamı
+ *   { code: "E3-I", name: "3. Rang Sektor E · Block I",     category }                    → tek blok
+ *
+ * Eşleştirme (evaluateAvailability, compoundKeyMatch): "E3-I" yalnız o anahtarı, "E3" o katın
+ * tüm bloklarını, "I" yalnız Innenraum'u ("I-GA1", "I-GA2") bulur.
  *
  * @param {object} opts
  * @param {string} opts.eventId - Numeric event ID
  * @param {string} [opts.domain="at"] - TLD for the TM domain
- * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string, category?: string|null}>, error?: string}>}
+ * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string, category?: string|null, isCategory?: boolean}>, error?: string}>}
  */
 export async function fetchATManifestSections({ eventId, domain = "at" }) {
-  const url = `https://availability.ticketmaster.${domain}/api/v2/TM_AT/manifest/${eventId}`;
-
-  const result = await fetchSuffixStyleManifest({ url, headers: headersAT, region: "AT", eventId, logTag: "at-manifest" });
+  const result = await fetchLevelBlockManifest({
+    url: `https://availability.ticketmaster.${domain}/api/v2/TM_AT/manifest/${eventId}`,
+    headers: baseHeadersAT,
+    cookieHeaders: cookieHeadersAT,
+    region: "AT",
+    eventId,
+    logTag: "at-manifest",
+    codeStyle: "compound",
+    allLabel: "tüm bloklar",
+    blockLabel: (suffix) => `Block ${suffix}`,
+  });
 
   if (!result.ok) {
     const normalized = normalizeError(result.err);
     return { success: false, error: `${normalized.category}: ${normalized.message}` };
   }
-
-  return { success: true, sections: sortManifestSections(result.sections) };
+  return { success: true, sections: result.sections };
 }

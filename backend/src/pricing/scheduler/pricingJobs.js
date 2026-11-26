@@ -22,7 +22,7 @@ const LANE_DOMAINS = {
   de: ["de"],
   es: ["es"],
   nl: ["nl"],
-  "non-uk": ["pl", "be", "se", "ch", "at"],
+  "non-uk": ["pl", "be", "se", "ch", "at", "dk"],
   uk: ["co\\.uk"],
   mx: ["com\\.mx"],
   fr: ["fr"],

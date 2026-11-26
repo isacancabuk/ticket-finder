@@ -1,7 +1,7 @@
 import axios from "axios";
 
 /* ======================================================================
- * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT)
+ * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT, DK)
  *
  * 1. getWithRetry: birincil availability manifest'i bot koruması (403), hız sınırı (429),
  *    5xx veya ağ hatasında bir kez daha dener.
@@ -186,4 +186,86 @@ export async function fallbackOnlyResult(region, eventId, logTag, err, sortFn) {
   if (!fallback || fallback.length === 0) return null;
   console.warn(`[${logTag}] Primary manifest failed (${err?.response?.status || err?.message}); using pubapi fallback`);
   return { success: true, sections: sortFn(sectionsFromFallback(fallback, "compound")) };
+}
+
+/**
+ * AT / DK: kat + blok yapılı manifest. Birincil manifest blokları katsız (çoğu zaman eksik) verir;
+ * cookie'siz pubapi manifest'i tüm "<kat>-<blok>" anahtarlarını verir ("E3-I", "1-102", "G-STP").
+ * İkisi birleştirilip seçici listesi kat sırasıyla üretilir:
+ *   { code: "<kat>", name: "<kat adı> (<allLabel>)", category, isCategory: true }  → katın tamamı
+ *   { code: <blok kodu>, name: "<kat adı> · <blok adı>", category }               → tek blok
+ *
+ * codeStyle:
+ *   "compound"     → blok kodu her zaman "<kat>-<blok>" (AT: blok harfleri katlar arasında tekrar eder)
+ *   "uniqueSuffix" → blok yalnız bir katta geçiyorsa kısa kod ("102"), değilse "<kat>-<blok>" (DK)
+ *
+ * Birincil manifest önce cookie'siz istenir: süresi dolmuş cookie ile 403 {"response":"block"} dönüyor.
+ *
+ * @returns {Promise<{ ok: true, sections: Array } | { ok: false, err: Error }>}
+ */
+export async function fetchLevelBlockManifest({
+  url,
+  headers,
+  cookieHeaders,
+  region,
+  eventId,
+  logTag,
+  codeStyle = "compound",
+  allLabel = "tüm bloklar",
+  blockLabel = (suffix) => suffix,
+}) {
+  const [primary, compounds] = await Promise.all([
+    getWithRetry(url, headers)
+      .catch(() => getWithRetry(url, cookieHeaders || headers))
+      .then(
+        (res) => ({ ok: true, data: res.data }),
+        (err) => ({ ok: false, err })
+      ),
+    fetchPubapiSections(region, eventId),
+  ]);
+
+  const levels = primary.ok && Array.isArray(primary.data?.levels) ? primary.data.levels : [];
+  const levelNames = levelNameMap(levels);
+  const blockNames = new Map(
+    (primary.ok && Array.isArray(primary.data?.sections) ? primary.data.sections : [])
+      .filter((s) => s.code && s.name)
+      .map((s) => [String(s.code).toUpperCase(), s.name])
+  );
+
+  if (!compounds || compounds.length === 0) {
+    if (!primary.ok) return { ok: false, err: primary.err };
+    // Kat-blok listesi alınamadı: en azından katların tamamı (ve varsa birincil bloklar) seçilebilsin
+    console.warn(`[${logTag}] pubapi manifest alınamadı (eventId=${eventId}); yalnızca katlar listeleniyor`);
+    const sections = levels
+      .filter((l) => l.code && l.name)
+      .map((l) => ({ code: l.code, name: `${l.name} (${allLabel})`, category: l.name, isCategory: true }));
+    if (codeStyle === "uniqueSuffix") {
+      for (const [code, name] of blockNames) sections.push({ code, name, category: null });
+    }
+    return { ok: true, sections };
+  }
+
+  const uniqueSuffix = suffixLevelMap(compounds);
+  const levelOrder = [...levelNames.keys()];
+  for (const s of compounds) if (!levelOrder.includes(s.levelCode)) levelOrder.push(s.levelCode);
+
+  const sections = [];
+  for (const levelCode of levelOrder) {
+    const levelName = levelNames.get(levelCode) || levelCode;
+    const blocks = compounds.filter((s) => s.levelCode === levelCode);
+    if (blocks.length === 0) continue;
+    sections.push({ code: levelCode, name: `${levelName} (${allLabel})`, category: levelName, isCategory: true });
+    for (const b of blocks) {
+      const key = b.suffix.toUpperCase();
+      const code = codeStyle === "uniqueSuffix" && uniqueSuffix.has(key) ? b.suffix : b.name;
+      sections.push({ code, name: `${levelName} · ${blockNames.get(key) || blockLabel(b.suffix)}`, category: levelName });
+    }
+  }
+
+  if (!primary.ok) {
+    console.warn(
+      `[${logTag}] Birincil manifest alınamadı (${primary.err?.response?.status || primary.err?.message}); kat/blok adları kodlardan üretildi`
+    );
+  }
+  return { ok: true, sections };
 }

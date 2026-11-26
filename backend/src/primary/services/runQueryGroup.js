@@ -83,10 +83,22 @@ const DOMAIN_CONFIG = {
     referer: "https://www.ticketmaster.at/",
     origin: "https://www.ticketmaster.at",
     priceDomain: "at",
-    // AT anahtarları "<kat>-<section>" ("A1-E", "I-GA1"). Kat ve section kodu çakışabilir ("I" hem
-    // Innenraum katı hem Block I) → kat öneki eşleşmesi kapalı (CH gibi). Section kodları birbirinin
-    // öneki olabilir ("G" / "GA1") → section tam eşleşir.
+    // AT anahtarları "<kat>-<blok>" ("E3-I", "E1-J", "I-GA1"); blok harfleri katlar arasında tekrar
+    // eder. Seçici birleşik kodlar ("E3-I") ve kat kodları ("E3") verir → yalnızca tam anahtar /
+    // kat öneki eşleşir (fetchATManifestSections.js).
     enablePrefixMatch: false,
+    compoundKeyMatch: true,
+  },
+  DK: {
+    baseUrl: "https://availability.ticketmaster.dk/api/v2/TM_DK/availability",
+    cookieEnv: "TM_DK_COOKIE",
+    referer: "https://www.ticketmaster.dk/",
+    origin: "https://www.ticketmaster.dk",
+    priceDomain: "dk",
+    // DK anahtarları "<kat>-<bölüm>" ("1-102", "3-318", "G-STP"); bölüm kodları katlar arasında
+    // tekrar etmez. "102" / "1-102" o bölümü, "1" katın tamamını bulur; "10" gibi kısmi kodlar
+    // 102–109'u yakalamasın diye bölüm tam eşleşir (fetchDKManifestSections.js).
+    enablePrefixMatch: true,
     exactSuffixMatch: true,
   },
 };
@@ -319,6 +331,7 @@ export async function runQueryGroup(queries) {
       placesCount,
       domain: domain,
       enablePrefixMatch: config.enablePrefixMatch ?? false,
+      compoundKeyMatch: config.compoundKeyMatch ?? false,
       exactSuffixMatch: config.exactSuffixMatch ?? false,
       salesClosed,
     });

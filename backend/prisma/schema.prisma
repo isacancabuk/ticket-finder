@@ -16,6 +16,7 @@ enum Domain {
   SE
   CH
   AT
+  DK
   MX
   FR
   FIFA

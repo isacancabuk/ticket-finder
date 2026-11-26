@@ -26,6 +26,7 @@ const DOMAIN_TO_ENV_KEY = {
   SE: "TM_SE_COOKIE",
   CH: "TM_CH_COOKIE",
   AT: "TM_AT_COOKIE",
+  DK: "TM_DK_COOKIE", // harvester listelerinde (TM_COOKIE_DOMAINS) değil: yalnızca PrimaryCookies.env'den okunur
   UK: "TM_UK_COOKIE",
   MX: "TM_MX_COOKIE",
   IT: "TM_IT_COOKIE",

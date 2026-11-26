@@ -26,7 +26,7 @@ const PRIMARY_SCHEDULERS = [
   {
     name: '🇪🇺 Non-UK Scheduler',
     value: 'non_uk',
-    description: 'PL, BE, SE, CH, AT, ANDRE, HU sorgularını çalıştırır. (6sn aralıkla)',
+    description: 'PL, BE, SE, CH, AT, DK, ANDRE, HU sorgularını çalıştırır. (6sn aralıkla)',
   },
   {
     name: '🇲🇽 MX Scheduler',

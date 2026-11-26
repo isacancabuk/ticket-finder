@@ -16,6 +16,7 @@ const COUNTRY_LABELS = {
   BE: "🇧🇪 BE",
   CH: "🇨🇭 CH",
   DE: "🇩🇪 DE",
+  DK: "🇩🇰 DK",
   ES: "🇪🇸 ES",
   FR: "🇫🇷 FR",
   HU: "🇭🇺 HU",
@@ -123,7 +124,7 @@ export default function FilterBar({
     });
   };
 
-  const ALL_COUNTRIES = ["AT", "BE", "CH", "DE", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
+  const ALL_COUNTRIES = ["AT", "BE", "CH", "DE", "DK", "ES", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
   const ALL_PLATFORMS = ["ticketmaster", "fifa", "fifa_shop", "andre", "funcode", "fansale", "stdefrance"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets", "Belirtilmemiş"];
 
