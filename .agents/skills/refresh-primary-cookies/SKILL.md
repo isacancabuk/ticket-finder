@@ -9,13 +9,13 @@ description: >-
 
 # Primary Ticketmaster Cookie Yenileme Rehberi
 
-Primary taraftaki EU Map (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`, `AT`, `DK`, `CZ`, `AE`), `UK`, `AU` ve `MX` lane'leri statik oturum cookie'leri kullanır. Süreleri dolduğunda lane loglarında `403` / `BLOCK: API returned 403 / block response` hatası görülür.
+Primary taraftaki EU Map (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`, `AT`, `DK`, `CZ`, `AE`, `FI`), `UK`, `AU` ve `MX` lane'leri statik oturum cookie'leri kullanır. Süreleri dolduğunda lane loglarında `403` / `BLOCK: API returned 403 / block response` hatası görülür.
 
 ## Güncellenecek Dosya ve Anahtarlar
 
 - **Hedef dosya:** [backend/PrimaryCookies.env](../../../backend/PrimaryCookies.env)
 - **Yükleyici:** [backend/src/loadEnv.js](../../../backend/src/loadEnv.js) (`PrimaryCookies.env` dosyasını `override: true` ile okuyup `.env` içindeki aynı anahtarları ezer; dosya `.gitignore` içindedir).
-- **Standart yenilenecek 14 anahtar:**
+- **Standart yenilenecek 15 anahtar:**
 
 | Key | Site | Hedef Network İsteği (`Request Headers -> cookie`) |
 | :--- | :--- | :--- |
@@ -30,6 +30,7 @@ Primary taraftaki EU Map (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`, `AT`, `DK`, 
 | `TM_DK_COOKIE` | `ticketmaster.dk` | `availability.ticketmaster.dk/api/v2/TM_DK/availability/{eventId}` |
 | `TM_CZ_COOKIE` | `ticketmaster.cz` | `availability.ticketmaster.cz/api/v2/TM_CZ/availability/{eventId}` |
 | `TM_AE_COOKIE` | `ticketmaster.ae` | `availability.ticketmaster.ae/api/v2/TM_AE/availability/{eventId}` |
+| `TM_FI_COOKIE` | `ticketmaster.fi` | `availability.ticketmaster.fi/api/v2/TM_FI/availability/{eventId}` |
 | `TM_UK_COOKIE` | `ticketmaster.co.uk` | `www.ticketmaster.co.uk/api/quickpicks/{eventId}/list` |
 | `TM_AU_COOKIE` | `ticketmaster.com.au` | `www.ticketmaster.com.au/api/quickpicks/{eventId}/list` |
 | `TM_MX_COOKIE` | `ticketmaster.com.mx` | `www.ticketmaster.com.mx/api/quickpicks/{eventId}/list` |
@@ -65,7 +66,7 @@ Kullanıcı *"Primary cookie yenileme protokolünü gerçekleştir"* veya benzer
 ## Adım 1: Etkinlik Linklerini Bulma (ve Bulamama Durumu)
 
 1. `browser` subagent'ına `https://ticket-finder-alpha.vercel.app` (Primary sekmesi) sayfasını açtır.
-2. Her hedef domain (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`, `AT`, `DK`, `CZ`, `AE`, `UK`, `AU`, `MX`) için aktif en az 1 etkinlik URL'si (`eventUrl`) ve `eventId` toplat (UI kart linklerinden veya `/api/queries` network yanıtından).
+2. Her hedef domain (`DE`, `ES`, `NL`, `PL`, `BE`, `SE`, `CH`, `AT`, `DK`, `CZ`, `AE`, `FI`, `UK`, `AU`, `MX`) için aktif en az 1 etkinlik URL'si (`eventUrl`) ve `eventId` toplat (UI kart linklerinden veya `/api/queries` network yanıtından).
 3. **Eğer canlı sitede bir ülke için etkinlik yoksa veya etkinlik açılamıyorsa:**
    - Bölge filtresinde `0` sorgu görünüyorsa (ör. `PL`, `BE`, `CH` zaman zaman boş olabilir) **veya** listedeki etkinlik `"Tickets are currently unavailable"` uyarısı verip `availability`/`quickpicks` isteği atmıyorsa:
    - `browser` subagent doğrudan ilgili ülkenin ana sayfasına gider (ör. `https://www.ticketmaster.pl/`, `https://www.ticketmaster.be/`, `https://www.ticketmaster.ch/`), satışı aktif olan herhangi bir yaklaşan etkinlik sayfasını açar ve koltuk haritası / bilet listesi yüklenince hedef isteği yakalar.
@@ -93,7 +94,7 @@ Dosyayı güncelledikten sonra aşağıdaki script'i her domainde kullanılan ge
 
 ```bash
 node .agents/skills/refresh-primary-cookies/scripts/verify-cookies.mjs \
-  --events DE=<id>,ES=<id>,NL=<id>,PL=<id>,BE=<id>,SE=<id>,CH=<id>,AT=<id>,DK=<id>,CZ=<id>,AE=<id>,UK=<id>,AU=<id>,MX=<id>
+  --events DE=<id>,ES=<id>,NL=<id>,PL=<id>,BE=<id>,SE=<id>,CH=<id>,AT=<id>,DK=<id>,CZ=<id>,AE=<id>,FI=<id>,UK=<id>,AU=<id>,MX=<id>
 ```
 
 Beklenen çıktı: tüm anahtarlar için `ok=true`, `BID=true`, `SID=true`, `tmpt=true`, availability/quickpicks `200`, manifest `200` ve en sonda `ALL_OK=true`.

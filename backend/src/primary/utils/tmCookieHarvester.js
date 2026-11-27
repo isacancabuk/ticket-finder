@@ -146,6 +146,14 @@ const DOMAIN_CONFIG = {
       { eventId: "1752811338", url: "https://www.ticketmaster.ae/event/ludovico-einaudi--uae-national-orchestra-tickets/1752811338" },
     ],
   },
+  FI: {
+    type: "eu",
+    tld: "fi",
+    region: "FI",
+    fallbackEvents: [
+      { eventId: "1285662456", url: "https://www.ticketmaster.fi/event/pitbull-im-back-lippuja/1285662456" },
+    ],
+  },
   UK: {
     type: "qp",
     tld: "co.uk",
