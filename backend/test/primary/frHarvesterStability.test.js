@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createQueueProxyGuard, evaluateSessionRefreshNeed } from "../../src/primary/utils/queueProxyGuard.js";
+import { createQueueProxyGuard, evaluateSessionRefreshNeed, planGlobalBlockSessionRefresh } from "../../src/primary/utils/queueProxyGuard.js";
 import { createFrCache } from "../../src/primary/utils/frCache.js";
 
 test("QueueProxyGuard: applies per-event cooldown on first block and AIMD gap increase", () => {
@@ -238,4 +238,55 @@ test("evaluateSessionRefreshNeed: triggers on HTTP 500, missing tmpt, or expired
   assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: false, ageMin: null } }).needed, true);
   assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: true, ageMin: 305 } }).needed, true);
   assert.equal(evaluateSessionRefreshNeed({ status: 200, tmpt: { hasTmpt: true, ageMin: 120 } }).needed, false);
+});
+
+test("planGlobalBlockSessionRefresh: silent on streak #1 if fresh, refreshes pre-probe on expired or streak #2, throttles streak #3+", () => {
+  // 1) Seri #1 + taze tmpt → sessiz bekle (refresh planlama)
+  const s1Fresh = planGlobalBlockSessionRefresh({
+    globalStreak: 1,
+    globalRetryInSec: 180,
+    tmpt: { hasTmpt: true, ageMin: 60 },
+    msSinceLastReset: Infinity,
+  });
+  assert.equal(s1Fresh.shouldSchedule, false);
+
+  // 2) Seri #1 + yaşlı tmpt → probe'dan 20s önce yenile
+  const s1Expired = planGlobalBlockSessionRefresh({
+    globalStreak: 1,
+    globalRetryInSec: 180,
+    tmpt: { hasTmpt: true, ageMin: 310 },
+    msSinceLastReset: Infinity,
+  });
+  assert.equal(s1Expired.shouldSchedule, true);
+  assert.equal(s1Expired.forceClear, true);
+  assert.equal(s1Expired.delayMs, 160_000);
+
+  // 3) Seri #2 + taze tmpt → probe'dan 20s önce tek seferlik yenile
+  const s2Fresh = planGlobalBlockSessionRefresh({
+    globalStreak: 2,
+    globalRetryInSec: 360,
+    tmpt: { hasTmpt: true, ageMin: 60 },
+    msSinceLastReset: Infinity,
+  });
+  assert.equal(s2Fresh.shouldSchedule, true);
+  assert.equal(s2Fresh.forceClear, true);
+  assert.equal(s2Fresh.delayMs, 340_000);
+
+  // 4) Seri #3+ → 30 dk geçmeden tekrar yenilemez, 30 dk geçince yeniler
+  const s3Throttled = planGlobalBlockSessionRefresh({
+    globalStreak: 3,
+    globalRetryInSec: 720,
+    tmpt: { hasTmpt: true, ageMin: 60 },
+    msSinceLastReset: 10 * 60 * 1000,
+  });
+  assert.equal(s3Throttled.shouldSchedule, false);
+
+  const s3Ready = planGlobalBlockSessionRefresh({
+    globalStreak: 3,
+    globalRetryInSec: 720,
+    tmpt: { hasTmpt: true, ageMin: 60 },
+    msSinceLastReset: 31 * 60 * 1000,
+  });
+  assert.equal(s3Ready.shouldSchedule, true);
+  assert.equal(s3Ready.delayMs, 700_000);
 });

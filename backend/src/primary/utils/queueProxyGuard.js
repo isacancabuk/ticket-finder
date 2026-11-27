@@ -389,3 +389,52 @@ export function evaluateSessionRefreshNeed({ status = null, tmpt = null, maxAgeM
   }
   return { needed: false, reason: null };
 }
+
+/**
+ * Global blok sırasında kademeli oturum yenileme planı:
+ * - tmpt eksik/yaşlıysa → son sıfırlamadan en az 15 dk geçtiyse probe öncesi yenile
+ * - tmpt tazeyse ve global seri #1 ise → sessiz bekle (yenileme yok)
+ * - tmpt tazeyse ve global seri >= #2 ise → seri #2 için 15 dk, seri #3+ için 30 dk aralıkla
+ *   probe'dan `leadBeforeProbeSec` sn önce tek seferlik oturum yenilemesi planla
+ */
+export function planGlobalBlockSessionRefresh({
+  globalStreak = 0,
+  globalRetryInSec = 0,
+  tmpt = null,
+  maxAgeMin = 300,
+  msSinceLastReset = Infinity,
+  expiredResetIntervalMs = 15 * 60 * 1000,
+  repeatResetIntervalMs = 30 * 60 * 1000,
+  leadBeforeProbeSec = 20,
+} = {}) {
+  const need = evaluateSessionRefreshNeed({ status: null, tmpt, maxAgeMin });
+  const delayMs = Math.max(0, (Math.max(0, globalRetryInSec) - leadBeforeProbeSec) * 1000);
+
+  if (need.needed) {
+    if (msSinceLastReset < expiredResetIntervalMs) {
+      return { shouldSchedule: false, forceClear: false, delayMs: 0, reason: "son yenileme çok yeni" };
+    }
+    return { shouldSchedule: true, forceClear: true, delayMs, reason: need.reason };
+  }
+
+  if (globalStreak < 2) {
+    return {
+      shouldSchedule: false,
+      forceClear: false,
+      delayMs: 0,
+      reason: "global seri #1 + taze tmpt (sessiz bekleme)",
+    };
+  }
+
+  const minInterval = globalStreak === 2 ? expiredResetIntervalMs : repeatResetIntervalMs;
+  if (msSinceLastReset < minInterval) {
+    return { shouldSchedule: false, forceClear: false, delayMs: 0, reason: "son yenileme çok yeni" };
+  }
+
+  return {
+    shouldSchedule: true,
+    forceClear: true,
+    delayMs,
+    reason: `global seri #${globalStreak} (probe öncesi tazeleme)`,
+  };
+}

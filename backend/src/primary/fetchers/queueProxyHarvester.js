@@ -2,7 +2,7 @@ import { connect } from "puppeteer-real-browser";
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { createQueueProxyGuard, evaluateSessionRefreshNeed } from "../utils/queueProxyGuard.js";
+import { createQueueProxyGuard, evaluateSessionRefreshNeed, planGlobalBlockSessionRefresh } from "../utils/queueProxyGuard.js";
 import { decodeTmptInfo } from "../utils/tmCookieStore.js";
 
 // ══════════════════════════════════════════════════════════════════════
@@ -514,6 +514,7 @@ async function handleFetch(req) {
       const rec = guard.recordSuccess(key, isProbe);
       guardFinalized = true;
       if (rec.recoveredFromGlobal) {
+        cancelScheduledGlobalRefresh();
         log(`🟢 Global blok toparlandı (${pathOnly}); istek aralığı ${(rec.gapMs / 1000).toFixed(1)}s`);
       }
     } else if (r.kind === "block" && r.fresh) {
@@ -523,6 +524,7 @@ async function handleFetch(req) {
         warn(
           `🛑 GLOBAL DEVRE KESİCİ AÇILDI (${r.what}) ${pathOnly} [${b.key}] — tüm istekler ${b.globalRetryInSec}s durduruldu (global seri #${b.globalStreak}, yeni aralık ${(b.gapMs / 1000).toFixed(1)}s)`,
         );
+        scheduleGlobalBlockRefresh(b).catch(() => {});
       } else if (b.probeNeedsAnotherEvent) {
         warn(
           `⚠️ Probe bloklandı (${r.what}) ${pathOnly} [${b.key}] — bu etkinlik ${b.retryInSec}s soğumaya alındı; global bloğu doğrulamak için farklı bir etkinlik denenecek`,
@@ -616,6 +618,54 @@ function formatTmptLabel(tmpt) {
 
 // Çerez sıfırlama sıklığını sınırla (döngüye girmeyi önler)
 let lastSessionResetAt = 0;
+let pendingGlobalRefreshTimer = null;
+
+function cancelScheduledGlobalRefresh() {
+  if (pendingGlobalRefreshTimer) {
+    clearTimeout(pendingGlobalRefreshTimer);
+    pendingGlobalRefreshTimer = null;
+  }
+}
+
+/**
+ * Global devre kesici açıkken kademeli olarak probe öncesi tek seferlik oturum yenilemesi planlar.
+ */
+async function scheduleGlobalBlockRefresh(blockInfo) {
+  const curInfo = state.proxyPage && !state.proxyPage.isClosed()
+    ? await originCookieSummary(state.proxyPage)
+    : null;
+  const plan = planGlobalBlockSessionRefresh({
+    globalStreak: blockInfo.globalStreak,
+    globalRetryInSec: blockInfo.globalRetryInSec,
+    tmpt: curInfo?.tmpt,
+    maxAgeMin: TMPT_MAX_AGE_MIN,
+    msSinceLastReset: Date.now() - lastSessionResetAt,
+  });
+
+  cancelScheduledGlobalRefresh();
+  if (!plan.shouldSchedule) return;
+
+  log(`🗓️ Probe öncesi oturum yenilemesi planlandı (${Math.round(plan.delayMs / 1000)}s sonra — ${plan.reason})`);
+  pendingGlobalRefreshTimer = setTimeout(async () => {
+    pendingGlobalRefreshTimer = null;
+    if (!state.ready || guard.getGlobalStreak() === 0) return;
+    await limited(async () => {
+      if (!state.ready || guard.getGlobalStreak() === 0) return;
+      let page;
+      try {
+        page = await state.browser.newPage();
+        await runWarmInPage(page, `global-blok-#${blockInfo.globalStreak}`, { forceClear: plan.forceClear });
+      } catch (e) {
+        warn(`Global blok oturum yenileme hatası: ${e.message.slice(0, 100)}`);
+      } finally {
+        try {
+          if (page && !page.isClosed()) await page.close();
+        } catch {}
+      }
+    });
+  }, plan.delayMs);
+  pendingGlobalRefreshTimer.unref?.();
+}
 
 /**
  * Bayat veya bozulmuş oturum çerezlerini temizler; geçerli Queue-it oda token'larını
@@ -643,14 +693,17 @@ async function clearStaleSessionCookies(page, reason, { forceAll = false } = {})
  * HTTP 500 veya süresi dolmuş/eksik tmpt durumunda bayat oturum çerezlerini temizleyip
  * bir kez temiz yükleme dener.
  */
-async function runWarmInPage(page, reason) {
+async function runWarmInPage(page, reason, { forceClear = false } = {}) {
   let cookiesReset = false;
   const preInfo = await originCookieSummary(page);
   const preNeed = evaluateSessionRefreshNeed({ status: null, tmpt: preInfo.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
   const canResetNow = Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS;
 
-  // Açılış/ısıtma öncesi tmpt zaten 5 saati geçtiyse sayfaya gitmeden önce eski oturumu temizle
-  if (preNeed.needed && preInfo.count > 0 && preInfo.tmpt.hasTmpt && canResetNow) {
+  // Zorunlu tazeleme istendiyse veya tmpt 5 saati geçtiyse sayfaya gitmeden önce eski oturumu temizle
+  if (forceClear && preInfo.count > 0) {
+    await clearStaleSessionCookies(page, `${reason}: zorunlu tazeleme`);
+    cookiesReset = true;
+  } else if (preNeed.needed && preInfo.count > 0 && preInfo.tmpt.hasTmpt && canResetNow) {
     await clearStaleSessionCookies(page, `${reason}: ${preNeed.reason}`);
     cookiesReset = true;
   }
@@ -895,6 +948,7 @@ async function main() {
   let shuttingDown = false;
   const cleanup = async () => {
     shuttingDown = true;
+    cancelScheduledGlobalRefresh();
     try {
       if (state.browser) await state.browser.close();
     } catch {}
@@ -919,6 +973,7 @@ async function main() {
         if (state.browser) await state.browser.close();
       } catch {}
     }
+    cancelScheduledGlobalRefresh();
     state.ready = false;
     if (shuttingDown) break;
     failures = Date.now() - launchedAt > 2 * 60 * 1000 ? 0 : failures + 1;
