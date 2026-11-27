@@ -47,6 +47,7 @@ const COUNTRY_LABELS = {
   NL: "NL",
   PL: "PL",
   SE: "SE",
+  SG: "SG",
   UK: "UK",
   US: "US",
 };
@@ -69,6 +70,7 @@ const COUNTRY_FLAGS = {
   NL: "nl",
   PL: "pl",
   SE: "se",
+  SG: "sg",
   UK: "gb",
   US: "us",
 };

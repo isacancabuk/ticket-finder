@@ -29,6 +29,7 @@ const COUNTRY_LABELS = {
   NL: "🇳🇱 NL",
   PL: "🇵🇱 PL",
   SE: "🇸🇪 SE",
+  SG: "🇸🇬 SG",
   UK: "🇬🇧 UK",
 };
 

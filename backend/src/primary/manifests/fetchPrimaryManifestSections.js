@@ -16,6 +16,7 @@ import { fetchPLManifestSections } from "./fetchPLManifestSections.js";
 import { fetchSEManifestSections } from "./fetchSEManifestSections.js";
 import { fetchUKManifestSections } from "./fetchUKManifestSections.js";
 import { fetchFRManifestSections } from "./fetchFRManifestSections.js";
+import { fetchSGManifestSections } from "./fetchSGManifestSections.js";
 import { fetchITManifestSections } from "./fetchITManifestSections.js";
 import { fetchTicketOneManifestSections } from "./fetchTicketOneManifestSections.js";
 import { fetchANDREManifestSections } from "./fetchANDREManifestSections.js";
@@ -24,7 +25,7 @@ import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js"
 import { fetchStDefranceManifestSections } from "./fetchStDefranceManifestSections.js";
 
 const SUPPORTED_DOMAINS = [
-  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "MX", "AU", "FR",
+  "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "MX", "AU", "FR",
   "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE",
 ];
 
@@ -50,7 +51,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
     return {
       success: false,
       status: 400,
-      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, CZ, AE, FI, MX, AU, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, CZ, AE, FI, SG, MX, AU, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
     };
   }
 
@@ -72,6 +73,13 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
   if (domain === "MX") return fetchMXManifestSections({ eventId });
   if (domain === "AU") return fetchAUManifestSections({ eventId });
   if (domain === "FR") return fetchFRManifestSections({ eventId, seanceId, eventUrl: url });
+  if (domain === "SG") {
+    return fetchSGManifestSections({
+      eventId,
+      seanceId: seanceId || parsed.seanceId || null,
+      eventUrl: url,
+    });
+  }
   if (domain === "FIFA" || domain === "FIFA_SHOP") {
     return fetchFIFAManifestSections({ eventId, variant: parsed.variant || "resale" });
   }

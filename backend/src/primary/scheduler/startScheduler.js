@@ -235,6 +235,103 @@ export function startScheduler(
           const result = await runQuery(query.id);
           results = [result];
         }
+      } else if (query.domain === "SG") {
+        // ── SG eventId + seanceId grouping ────────────────────
+        const siblingWhere = {
+          eventId: query.eventId,
+          domain: "SG",
+          status: { notIn: ["STOPPED", "PURCHASED"] },
+        };
+        if (query.seanceId) {
+          siblingWhere.seanceId = query.seanceId;
+        } else {
+          siblingWhere.seanceId = null;
+        }
+        const siblings = await prisma.query.findMany({ where: siblingWhere });
+
+        if (siblings.length > 1) {
+          const eventName = query.eventName || "Unknown Event";
+          console.log(
+            `[scheduler-${lane}] 🇸🇬 SG grouped execution: ${siblings.length} queries for "${eventName}" (eventId=${query.eventId}, seanceId=${query.seanceId || "default"})`,
+          );
+          results = [];
+          let sharedData = null;
+          const queryCount = siblings.length;
+
+          for (let i = 0; i < queryCount; i++) {
+            const sibling = siblings[i];
+            const isLast = i === queryCount - 1;
+            const treeChar = isLast ? "└─" : "├─";
+            const sectionLabel = sibling.section || "Tümü";
+            const seatsLabel = sibling.minSeats || 1;
+            const priceLabel = sibling.maxPrice
+              ? `S$${(sibling.maxPrice / 100).toFixed(0)}`
+              : "∞";
+
+            try {
+              const result = await runQuery(sibling.id, {
+                sgSharedData: sharedData,
+              });
+              results.push(result);
+
+              if (!sharedData && result._sgSharedPayload) {
+                sharedData = result._sgSharedPayload;
+              }
+
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr =
+                  result.foundPrice != null && result.foundPrice !== -1
+                    ? `S$${(result.foundPrice / 100).toFixed(2)}`
+                    : "fiyat yok";
+                const sectionStr = result.updatedQuery?.foundSection || "—";
+                matchLabel = `✅ MATCH (${priceStr} in ${sectionStr})`;
+              } else if (result.priceExceeded) {
+                const priceStr =
+                  result.foundPrice != null
+                    ? `S$${(result.foundPrice / 100).toFixed(2)}`
+                    : "—";
+                matchLabel = `⚠️ PRICE_EXCEEDED (${priceStr})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+
+              console.log(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+              );
+
+              if (
+                (result.errorCategory === "COOLDOWN_SKIP" ||
+                  result.errorCategory === "BLOCK" ||
+                  result.errorCategory === "SG_QUEUE") &&
+                !isLast
+              ) {
+                const remainingIds = siblings.slice(i + 1).map((s) => s.id);
+                if (remainingIds.length > 0) {
+                  await prisma.query
+                    .updateMany({
+                      where: { id: { in: remainingIds } },
+                      data: { lastCheckedAt: new Date() },
+                    })
+                    .catch(() => {});
+                }
+                break;
+              }
+            } catch (err) {
+              console.error(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,
+              );
+            }
+          }
+        } else {
+          console.log(
+            `[scheduler-${lane}] 🎫 Running query → "${query.eventName || "Unknown Event"}"`,
+          );
+          const result = await runQuery(query.id);
+          results = [result];
+        }
       } else if (query.domain === "FIFA") {
         // ── FIFA eventId-based grouping ───────────────────────
         // FIFA availability API returns ALL categories in a single response.

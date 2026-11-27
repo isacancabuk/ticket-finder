@@ -162,7 +162,7 @@ export async function getNextUKQueryToRun() {
 }
 
 /**
- * Returns the next non-UK query (PL, BE, SE, CH, AT, DK, CZ, AE, FI, ANDRE, or HU) that should be checked.
+ * Returns the next non-UK query (PL, BE, SE, CH, AT, DK, CZ, AE, FI, SG, ANDRE, or HU) that should be checked.
  * Used by the dedicated non-UK scheduler lane.
  * NOTE: DE, ES, NL now have dedicated lanes. IT queries are also excluded.
  *
@@ -173,7 +173,7 @@ export async function getNextNonUKQueryToRun() {
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "ANDRE", "HU"] },
       site: { not: "FANSALE" },
       lastCheckedAt: null,
     },
@@ -185,7 +185,7 @@ export async function getNextNonUKQueryToRun() {
   const candidates = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
-      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "ANDRE", "HU"] },
+      domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "ANDRE", "HU"] },
       site: { not: "FANSALE" },
     },
     orderBy: OLDEST_FIRST,

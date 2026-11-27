@@ -5,8 +5,10 @@ import { parseTicketmasterUrl } from "../primary/utils/parseTicketmasterUrl.js";
 import { fetchEventMetadata } from "../primary/utils/fetchEventMetadata.js";
 import { runQuery } from "../primary/services/runQuery.js";
 import { fetchFRManifestSections } from "../primary/manifests/fetchFRManifestSections.js";
+import { fetchSGManifestSections } from "../primary/manifests/fetchSGManifestSections.js";
 import { fetchPrimaryManifestSections } from "../primary/manifests/fetchPrimaryManifestSections.js";
 import { frHttp, frEventPageUrl, isFrInfraError } from "../primary/utils/frProxyClient.js";
+import { fetchSGCalendarEvents } from "../primary/utils/sgClient.js";
 import { SUPPORTED_SALE_CURRENCIES } from "../primary/utils/currencyConfig.js";
 import {
   normalizePricesToEUR,
@@ -68,6 +70,21 @@ router.get("/seances", async (req, res) => {
       parsed = parseTicketmasterUrl(url);
     } catch (err) {
       return res.status(400).json({ error: err.message });
+    }
+
+    if (parsed.domain === "SG") {
+      const cal = await fetchSGCalendarEvents(parsed.eventId);
+      if (!cal.ok) {
+        return res.status(cal.blocked ? 502 : 500).json({ error: cal.errorMessage || "Ticketmaster SG tarihleri alınamadı" });
+      }
+      const seances = (cal.events || []).map((ev) => ({
+        idseanc: String(ev.id),
+        dateSeance: ev.clientDate ? ev.clientDate.replace(" ", "T") : ev.date,
+        displayDate: ev.date || ev.clientDate,
+        hasPlacesDispo: !String(ev.class || "").toLowerCase().includes("soldout"),
+        llgseanc: ev.fieldName || ev.title || null,
+      }));
+      return res.json({ seances, domain: "SG" });
     }
 
     if (parsed.domain !== "FR") {
@@ -320,17 +337,22 @@ router.post("/", requireAuth, async (req, res) => {
     }
 
     const { site, domain, eventId, eventSlug, eventName, eventUrl } = parsed;
+    const effectiveSeanceId = seanceId?.toString() || parsed.seanceId?.toString() || null;
 
     // Fetch event metadata (skip for FIFA — requires special cookies, scheduler will populate later)
     let metadata = { eventLocation: null, eventDate: null };
     if (domain !== "FIFA" && domain !== "FIFA_SHOP" && domain !== "STDEFRANCE") {
-      metadata = await fetchEventMetadata(eventUrl);
+      metadata = await fetchEventMetadata(eventUrl, effectiveSeanceId);
     }
 
-    // Pre-warm FR cache to fetch and cache Séance ID & Price Categories immediately
+    // Pre-warm FR / SG cache to fetch and cache Séance ID & Sections immediately
     if (domain === "FR") {
-      fetchFRManifestSections({ eventId, seanceId, eventUrl }).catch((err) => {
+      fetchFRManifestSections({ eventId, seanceId: effectiveSeanceId, eventUrl }).catch((err) => {
         console.warn(`[POST /] FR Cache pre-warming failed for eventId ${eventId}:`, err.message);
+      });
+    } else if (domain === "SG") {
+      fetchSGManifestSections({ eventId, seanceId: effectiveSeanceId, eventUrl }).catch((err) => {
+        console.warn(`[POST /] SG Cache pre-warming failed for eventId ${eventId}:`, err.message);
       });
     }
 
@@ -343,7 +365,7 @@ router.post("/", requireAuth, async (req, res) => {
           eventSlug,
           eventName: metadata.eventName || eventName,
           eventUrl,
-          seanceId: seanceId?.toString() || null,
+          seanceId: effectiveSeanceId,
           seanceDate: seanceDate?.toString() || null,
           section: sectionValue,
           minSeats: seats,

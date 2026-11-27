@@ -6,6 +6,7 @@ import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
 import { fansaleSnapshot } from "./fansaleService.js";
 import { paylogicGet } from "./andreTelemetryProvider.js";
 import { getTmCookie } from "./tmCookieStore.js";
+import { fetchSGCalendarEvents } from "./sgClient.js";
 
 
 /**
@@ -18,10 +19,38 @@ import { getTmCookie } from "./tmCookieStore.js";
  * @returns {Promise<{ eventLocation: string|null, eventDate: string|null }>}
  */
 
-export async function fetchEventMetadata(eventUrl) {
+export async function fetchEventMetadata(eventUrl, seanceId = null) {
   const empty = { eventLocation: null, eventDate: null };
 
   if (!eventUrl) return empty;
+
+  // ── Ticketmaster Singapore (SG) metadata fetching ──────────
+  if (eventUrl.includes("ticketmaster.sg")) {
+    try {
+      const parsed = parseTicketmasterUrl(eventUrl);
+      const targetSeanceId = seanceId ? String(seanceId) : (parsed.seanceId ? String(parsed.seanceId) : null);
+      const cal = await fetchSGCalendarEvents(parsed.eventId);
+
+      if (cal.ok && Array.isArray(cal.events) && cal.events.length > 0) {
+        const matched =
+          (targetSeanceId && cal.events.find((e) => String(e.id) === targetSeanceId)) ||
+          cal.events.find((e) => !String(e.class || "").toLowerCase().includes("soldout")) ||
+          cal.events[0];
+
+        const venue = matched?.fieldName || cal.venueName || null;
+        const eventLocation = venue ? `${venue} - Singapore` : "Singapore";
+        const eventDate = matched?.clientDate
+          ? String(matched.clientDate).split(" ")[0]
+          : null;
+        const eventName = matched?.title || cal.title || parsed.eventName || null;
+
+        return { eventLocation, eventDate, eventName };
+      }
+    } catch (err) {
+      console.warn(`[fetchEventMetadata] Failed to fetch SG metadata: ${err.message}`);
+    }
+    return empty;
+  }
 
   // ── Fansale metadata fetching (browser-based, real Chrome profile) ────
   if (eventUrl.includes("fansale.it")) {

@@ -229,6 +229,7 @@ export function parseTicketmasterUrl(url) {
     "ticketmaster.com.mx": "MX",
     "ticketmaster.com.au": "AU",
     "ticketmaster.fr": "FR",
+    "ticketmaster.sg": "SG",
     "ticketmaster.it": "IT",
     "shop.ticketmaster.it": "IT",
   };
@@ -249,8 +250,44 @@ export function parseTicketmasterUrl(url) {
 
   let eventId = null;
   let eventSlug = null;
+  let seanceId = null;
 
-  if (domain === "FR") {
+  if (domain === "SG") {
+    // Supported SG URLs:
+    //   /activity/detail/{slug}
+    //   /activity/game/{slug}
+    //   /ticket/area/{slug}/{gameId}
+    //   /ticket/ticket/{slug}/{gameId}/{areaNo}/{token}
+    const activityIdx = segments.indexOf("activity");
+    const ticketIdx = segments.indexOf("ticket");
+
+    if (
+      activityIdx !== -1 &&
+      (segments[activityIdx + 1] === "detail" || segments[activityIdx + 1] === "game") &&
+      segments[activityIdx + 2]
+    ) {
+      eventId = decodeURIComponent(segments[activityIdx + 2]);
+      eventSlug = eventId;
+    } else if (
+      ticketIdx !== -1 &&
+      (segments[ticketIdx + 1] === "area" || segments[ticketIdx + 1] === "ticket") &&
+      segments[ticketIdx + 2]
+    ) {
+      eventId = decodeURIComponent(segments[ticketIdx + 2]);
+      eventSlug = eventId;
+      if (segments[ticketIdx + 3] && /^\d+$/.test(segments[ticketIdx + 3])) {
+        seanceId = segments[ticketIdx + 3];
+      }
+    } else {
+      throw new Error(
+        `Invalid Ticketmaster SG URL: expected /activity/detail/{slug} or /ticket/area/{slug}/{gameId}`
+      );
+    }
+
+    if (!/^[A-Za-z0-9_-]+$/.test(eventId)) {
+      throw new Error(`Invalid SG Event ID: "${eventId}"`);
+    }
+  } else if (domain === "FR") {
     const idmanifIdx = segments.indexOf("idmanif");
     const idpackIdx = segments.indexOf("idpack");
     if (idmanifIdx !== -1 && idmanifIdx + 1 < segments.length) {
@@ -345,7 +382,7 @@ export function parseTicketmasterUrl(url) {
   let eventName = null;
   if (eventSlug) {
     eventName = eventSlug
-      .replace(/-/g, " ")
+      .replace(/[_-]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase())
       .replace(/\s+(tickets|entradas)\s*$/i, "")
       .trim();
@@ -362,5 +399,6 @@ export function parseTicketmasterUrl(url) {
     eventName,
     eventUrl: url,
     isPack: !!isPack,
+    ...(seanceId ? { seanceId } : {}),
   };
 }

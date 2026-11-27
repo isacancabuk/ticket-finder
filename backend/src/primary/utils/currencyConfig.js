@@ -19,6 +19,7 @@ export const DOMAIN_CURRENCY = {
   AU: "AUD",
   AE: "AED",
   FI: "EUR",
+  SG: "SGD",
   MX: "MXN",
   FR: "EUR",
   IT: "EUR",
@@ -42,6 +43,7 @@ export const CURRENCY_SYMBOLS = {
   AED: "AED ",
   CHF: "CHF",
   MXN: "$",
+  SGD: "S$",
   HUF: "Ft",
 };
 

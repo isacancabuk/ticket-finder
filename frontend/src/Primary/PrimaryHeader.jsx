@@ -63,11 +63,12 @@ export default function HeaderSection() {
   const [sectionValue, setSectionValue] = useState("");
   const [saleSite, setSaleSite] = useState("");
 
-  // Seance states for Ticketmaster FR
+  // Seance states for Ticketmaster FR / SG
   const [seances, setSeances] = useState([]);
   const [seancesLoading, setSeancesLoading] = useState(false);
   const [selectedSeanceId, setSelectedSeanceId] = useState("");
   const [seancesError, setSeancesError] = useState(null);
+  const [seanceDomain, setSeanceDomain] = useState(null);
 
   // Reset form and close mobile modal after successful submission
   useEffect(() => {
@@ -149,21 +150,26 @@ export default function HeaderSection() {
     setPickerOpen(false);
   }, []);
 
-  // Fetch seances for Ticketmaster FR URLs
+  // Fetch seances for Ticketmaster FR and SG URLs
   useEffect(() => {
     if (!urlValue) {
       setSeances([]);
       setSelectedSeanceId("");
       setSeancesError(null);
+      setSeanceDomain(null);
       return;
     }
-    const isFR = urlValue.toLowerCase().includes("ticketmaster.fr");
-    if (!isFR) {
+    const lowerUrl = urlValue.toLowerCase();
+    const isFR = lowerUrl.includes("ticketmaster.fr");
+    const isSG = lowerUrl.includes("ticketmaster.sg");
+    if (!isFR && !isSG) {
       setSeances([]);
       setSelectedSeanceId("");
       setSeancesError(null);
+      setSeanceDomain(null);
       return;
     }
+    setSeanceDomain(isSG ? "SG" : "FR");
 
     let cancelled = false;
     async function loadSeances() {
@@ -186,8 +192,17 @@ export default function HeaderSection() {
           if (Array.isArray(data.seances) && data.seances.length > 0) {
             setSeances(data.seances);
             setSeancesError(null);
-            // Default to the first seance that is available or just the first one
-            const defaultSeance = data.seances.find(s => s.hasPlacesDispo) || data.seances[0];
+            // If SG URL is /ticket/area/{slug}/{gameId}, pre-select that gameId if present
+            let urlGameId = null;
+            if (isSG) {
+              const m = urlValue.match(/\/ticket\/(?:area|ticket)\/[^/]+\/(\d+)/i);
+              if (m) urlGameId = m[1];
+            }
+            const urlMatched = urlGameId
+              ? data.seances.find((s) => String(s.idseanc) === urlGameId)
+              : null;
+            const defaultSeance =
+              urlMatched || data.seances.find((s) => s.hasPlacesDispo) || data.seances[0];
             if (defaultSeance && defaultSeance.idseanc) {
               setSelectedSeanceId(defaultSeance.idseanc.toString());
             }
@@ -361,7 +376,7 @@ export default function HeaderSection() {
               {seances.length > 0 && (
                 <div className="col-span-4 flex flex-col gap-1.5" style={{ marginBottom: "5px" }}>
                   <label className="text-[13px] font-semibold text-[var(--text-muted)] pl-1">
-                    Etkinlik Tarih Seçimi (Ticketmaster FR)
+                    Etkinlik Tarih Seçimi ({seanceDomain === "SG" ? "Ticketmaster SG" : "Ticketmaster FR"})
                   </label>
                   <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                     <select
@@ -621,10 +636,12 @@ export default function HeaderSection() {
                   </div>
                 )}
 
-                {/* Ticketmaster FR Seances */}
+                {/* Ticketmaster FR / SG Seances */}
                 {seances.length > 0 && (
                   <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-semibold text-[var(--text-muted)] pl-1">Etkinlik Seansı (Ticketmaster FR)</span>
+                    <span className="text-[11px] font-semibold text-[var(--text-muted)] pl-1">
+                      Etkinlik Seansı ({seanceDomain === "SG" ? "Ticketmaster SG" : "Ticketmaster FR"})
+                    </span>
                     <select
                       name="seanceId"
                       value={selectedSeanceId}
@@ -637,6 +654,24 @@ export default function HeaderSection() {
                         </option>
                       ))}
                     </select>
+                    <input
+                      type="hidden"
+                      name="seanceDate"
+                      value={
+                        (() => {
+                          const matched = seances.find((s) => s.idseanc.toString() === selectedSeanceId);
+                          if (!matched) return "";
+                          return new Date(matched.dateSeance).toLocaleString("tr-TR", {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                          });
+                        })()
+                      }
+                    />
                   </div>
                 )}
 

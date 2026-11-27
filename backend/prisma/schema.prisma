@@ -22,6 +22,7 @@ enum Domain {
   AU
   AE
   FI
+  SG
   FR
   FIFA
   FIFA_SHOP
