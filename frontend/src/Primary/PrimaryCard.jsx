@@ -36,6 +36,7 @@ const DOMAIN_CURRENCY = {
   MX: "MXN",
   AU: "AUD",
   AE: "AED",
+  FI: "EUR",
   FR: "EUR",
   FIFA: "USD",
   FIFA_SHOP: "USD",
@@ -45,7 +46,7 @@ const DOMAIN_CURRENCY = {
   STDEFRANCE: "EUR",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";

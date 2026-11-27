@@ -29,7 +29,7 @@ const DEFAULT_TICK_INTERVAL_MS = 8 * 1000; // 8 seconds
  * UK and MX use quickpicks pagination, FR has séance-based grouping,
  * FIFA has eventId-based grouping with shared availability data.
  */
-const GROUPABLE_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE"];
+const GROUPABLE_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI"];
 
 /**
  * Starts a scheduler lane.

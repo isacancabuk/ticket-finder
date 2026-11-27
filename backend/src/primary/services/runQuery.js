@@ -33,7 +33,7 @@ import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
  * EU map-based domains that return ALL sections in a single API response.
  * For these domains, we make ONE direct HTTP call and evaluate criteria in memory.
  */
-export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE"];
+export const EU_MAP_DOMAINS = ["DE", "ES", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI"];
 
 /**
  * Domain-specific configuration for direct HTTP fetching (same as runQueryGroup).
@@ -139,6 +139,18 @@ export const EU_DOMAIN_CONFIG = {
     priceDomain: "ae",
     // DK / CZ ile aynı: anahtarlar "<kat>-<bölüm>" ("1-101", "3-315", "FL-FLR"), bölüm kodları katlar
     // arasında tekrar etmez. "101" / "1-101" o bölümü, "1" katın tamamını bulur (fetchAEManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
+  FI: {
+    baseUrl: "https://availability.ticketmaster.fi/api/v2/TM_FI/availability",
+    cookieEnv: "TM_FI_COOKIE",
+    referer: "https://www.ticketmaster.fi/",
+    origin: "https://www.ticketmaster.fi",
+    priceDomain: "fi",
+    // AE / CZ / DK ile aynı: anahtarlar "<kat>-<bölüm>" ("A-108", "B-A121", "Y-312", "P-PY"), bölüm
+    // kodları katlar arasında tekrar etmez. "108" / "A-108" o bölümü, "A" Alakatsomo'nun tamamını,
+    // "A121" o aitio'yu bulur (fetchFIManifestSections.js).
     enablePrefixMatch: true,
     exactSuffixMatch: true,
   },

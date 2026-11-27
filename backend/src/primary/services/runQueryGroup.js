@@ -124,6 +124,18 @@ const DOMAIN_CONFIG = {
     enablePrefixMatch: true,
     exactSuffixMatch: true,
   },
+  FI: {
+    baseUrl: "https://availability.ticketmaster.fi/api/v2/TM_FI/availability",
+    cookieEnv: "TM_FI_COOKIE",
+    referer: "https://www.ticketmaster.fi/",
+    origin: "https://www.ticketmaster.fi",
+    priceDomain: "fi",
+    // AE / CZ / DK ile aynı: anahtarlar "<kat>-<bölüm>" ("A-108", "B-A121", "Y-312", "P-PY"), bölüm
+    // kodları katlar arasında tekrar etmez. "108" / "A-108" o bölümü, "A" Alakatsomo'nun tamamını,
+    // "A121" o aitio'yu bulur (fetchFIManifestSections.js).
+    enablePrefixMatch: true,
+    exactSuffixMatch: true,
+  },
 };
 
 /**

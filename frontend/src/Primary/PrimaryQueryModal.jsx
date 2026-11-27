@@ -5,10 +5,10 @@ import { apiFetch } from "../api";
 import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./PrimaryQueryModal.module.css";
 
-const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF" };
+const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FI: "EUR", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF" };
 const CURRENCY_OPTIONS = [{ code: "EUR" }, { code: "GBP" }, { code: "USD" }, { code: "MXN" }, { code: "HUF" }];
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets"];
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "IT", "ANDRE", "HU"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "IT", "ANDRE", "HU"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";

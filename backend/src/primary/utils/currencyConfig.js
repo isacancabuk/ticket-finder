@@ -18,6 +18,7 @@ export const DOMAIN_CURRENCY = {
   CZ: "CZK",
   AU: "AUD",
   AE: "AED",
+  FI: "EUR",
   MX: "MXN",
   FR: "EUR",
   IT: "EUR",

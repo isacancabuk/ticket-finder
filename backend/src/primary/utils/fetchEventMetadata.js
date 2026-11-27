@@ -272,6 +272,13 @@ export async function fetchEventMetadata(eventUrl) {
          headers["Referer"] = "https://www.ticketmaster.ae/";
          headers["Origin"] = "https://www.ticketmaster.ae";
       }
+    } else if (eventUrl.includes("ticketmaster.fi")) {
+      const tmFiCookie = getTmCookie("FI");
+      if (tmFiCookie) {
+         headers["Cookie"] = tmFiCookie;
+         headers["Referer"] = "https://www.ticketmaster.fi/";
+         headers["Origin"] = "https://www.ticketmaster.fi";
+      }
     } else if (eventUrl.includes("ticketmaster.com.mx")) {
       const tmMxCookie = getTmCookie("MX");
       if (tmMxCookie) {

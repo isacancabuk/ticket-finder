@@ -21,6 +21,7 @@ enum Domain {
   MX
   AU
   AE
+  FI
   FR
   FIFA
   FIFA_SHOP

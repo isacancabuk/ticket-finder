@@ -1,7 +1,7 @@
 import axios from "axios";
 
 /* ======================================================================
- * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT, DK, CZ, AE)
+ * Kıta Avrupası Ticketmaster manifest yardımcıları (DE, ES, NL, PL, BE, SE, CH, AT, DK, CZ, AE, FI)
  *
  * 1. getWithRetry: birincil availability manifest'i bot koruması (403), hız sınırı (429),
  *    5xx veya ağ hatasında bir kez daha dener.
@@ -197,7 +197,7 @@ export async function fallbackOnlyResult(region, eventId, logTag, err, sortFn) {
  *
  * codeStyle:
  *   "compound"     → blok kodu her zaman "<kat>-<blok>" (AT: blok harfleri katlar arasında tekrar eder)
- *   "uniqueSuffix" → blok yalnız bir katta geçiyorsa kısa kod ("102"), değilse "<kat>-<blok>" (DK, CZ, AE)
+ *   "uniqueSuffix" → blok yalnız bir katta geçiyorsa kısa kod ("102"), değilse "<kat>-<blok>" (DK, CZ, AE, FI)
  *
  * Birincil manifest önce cookie'siz istenir: süresi dolmuş cookie ile 403 {"response":"block"} dönüyor.
  *
@@ -249,6 +249,10 @@ export async function fetchLevelBlockManifest({
   const levelOrder = [...levelNames.keys()];
   for (const s of compounds) if (!levelOrder.includes(s.levelCode)) levelOrder.push(s.levelCode);
 
+  // Kısa kod bir kat koduyla aynıysa ("PE" hem PERMANTO katı hem PE-PE bölümü) kat-blok kodu kullanılır;
+  // aksi halde seçicide iki satır aynı kodu taşır ve kat araması o bölümle karışır.
+  const levelCodes = new Set(levelOrder.map((c) => String(c).toUpperCase()));
+
   const sections = [];
   for (const levelCode of levelOrder) {
     const levelName = levelNames.get(levelCode) || levelCode;
@@ -257,7 +261,8 @@ export async function fetchLevelBlockManifest({
     sections.push({ code: levelCode, name: `${levelName} (${allLabel})`, category: levelName, isCategory: true });
     for (const b of blocks) {
       const key = b.suffix.toUpperCase();
-      const code = codeStyle === "uniqueSuffix" && uniqueSuffix.has(key) ? b.suffix : b.name;
+      const useShort = codeStyle === "uniqueSuffix" && uniqueSuffix.has(key) && !levelCodes.has(key);
+      const code = useShort ? b.suffix : b.name;
       sections.push({ code, name: `${levelName} · ${blockNames.get(key) || blockLabel(b.suffix)}`, category: levelName });
     }
   }
