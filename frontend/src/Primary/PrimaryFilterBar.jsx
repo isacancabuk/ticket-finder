@@ -35,6 +35,7 @@ const COUNTRY_LABELS = {
 
 const PLATFORM_LABELS = {
   ticketmaster: "Ticketmaster",
+  eventim: "Eventim",
   fifa: "FIFA",
   fifa_shop: "FIFA Shop",
   andre: "Andre Rieu",

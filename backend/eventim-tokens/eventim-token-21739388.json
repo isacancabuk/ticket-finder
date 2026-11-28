@@ -1,0 +1,234 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=DRH_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=K4MBP86NR-XEPS2tebESfLrnych2uHiBc0tWH7L3GjE",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-21739388?a_systemId=1&a_promotionId=0&a_sessionId=DRH_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=K4MBP86NR-XEPS2tebESfLrnych2uHiBc0tWH7L3GjE&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-21739388?a_systemId=1&a_promotionId=0&a_sessionId=DRH_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=K4MBP86NR-XEPS2tebESfLrnych2uHiBc0tWH7L3GjE&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 1,
+      "cType": "web",
+      "evId": 21739388,
+      "seatPlanGroup": null
+    },
+    "metadata": {
+      "eventName": "blink-182 with Special Guest BILLY TALENT",
+      "eventLocation": "Waldbühne Berlin, BERLIN",
+      "eventDate": "2027-06-08"
+    },
+    "priceCategories": [
+      {
+        "id": 42558038,
+        "name": "Stehplatz",
+        "priceAsInt": 122750,
+        "priceEur": 122.75,
+        "priceCents": 12275,
+        "formattedPrice": "€ 122,75",
+        "available": false,
+        "maxAmount": 10
+      },
+      {
+        "id": 42558039,
+        "name": "Sitzplatz",
+        "priceAsInt": 122750,
+        "priceEur": 122.75,
+        "priceCents": 12275,
+        "formattedPrice": "€ 122,75",
+        "available": false,
+        "maxAmount": 10
+      },
+      {
+        "id": 42558041,
+        "name": "Sitzplatz",
+        "priceAsInt": 102600,
+        "priceEur": 102.6,
+        "priceCents": 10260,
+        "formattedPrice": "€ 102,60",
+        "available": false,
+        "maxAmount": 10
+      },
+      {
+        "id": 42558040,
+        "name": "Sitzplatz",
+        "priceAsInt": 114100,
+        "priceEur": 114.1,
+        "priceCents": 11410,
+        "formattedPrice": "€ 114,10",
+        "available": false,
+        "maxAmount": 10
+      }
+    ],
+    "resaleOffers": [
+      {
+        "id": "2542b679-1276-47b2-b27e-de4303d00027",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 598,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          5681
+        ],
+        "ticketAreas": "Unterrang D1",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "18",
+        "ticketSeats": "2"
+      },
+      {
+        "id": "5195af51-0711-450e-80e5-b64c884106cf",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 408.25,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          9020
+        ],
+        "ticketAreas": "Unterrang E2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "2",
+        "ticketSeats": "9"
+      },
+      {
+        "id": "5f85ac89-373c-40de-a875-525dcaaea82b",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 2300,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          5661,
+          5660
+        ],
+        "ticketAreas": "Unterrang D1",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "17",
+        "ticketSeats": "10, 11"
+      },
+      {
+        "id": "6f4426d1-5157-45c2-99ca-cc70b4f405df",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 690,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          7260
+        ],
+        "ticketAreas": "Unterrang B2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "15",
+        "ticketSeats": "6"
+      },
+      {
+        "id": "8976c70e-fb62-4d08-ad25-132abbfa7e35",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 862.5,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          7249
+        ],
+        "ticketAreas": "Unterrang B2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "14",
+        "ticketSeats": "14"
+      },
+      {
+        "id": "8a8dc2bb-81b2-495a-9f79-dda3d8061cc5",
+        "numberOfTickets": 3,
+        "buyerPayableAmountOffer": 1239.42,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          9569,
+          9567,
+          9568
+        ],
+        "ticketAreas": "Unterrang E2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "30",
+        "ticketSeats": "7, 8, 9"
+      },
+      {
+        "id": "8e238875-eb91-4426-8b3a-7bf0d4843b46",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 413.14,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          10120
+        ],
+        "ticketAreas": "Unterrang A2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "27",
+        "ticketSeats": "7"
+      },
+      {
+        "id": "b12e5d20-bacf-4628-a103-628355752269",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 2300,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          7237,
+          7236
+        ],
+        "ticketAreas": "Unterrang B2",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "14",
+        "ticketSeats": "1, 2"
+      },
+      {
+        "id": "f4e5c63d-b9d5-493e-b265-f7714bc6e3af",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 826.28,
+        "tdlPriceLevelId": 10446346,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": false,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          10773,
+          10774
+        ],
+        "ticketAreas": "Unterrang A1",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "30",
+        "ticketSeats": "19, 20"
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.eventim.de/noapp/event/blink-182-waldbuehne-berlin-21739388/?affiliate=DRH&utm_campaign=Dreamhaus&utm_source=dRH&utm_medium=dp",
+    "liteMode": false
+  },
+  "_harvestedAt": 1795866468186
+}

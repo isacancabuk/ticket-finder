@@ -77,6 +77,7 @@ const COUNTRY_FLAGS = {
 
 const PLATFORM_LABELS = {
   ticketmaster: "Ticketmaster",
+  eventim: "Eventim",
   fifa: "FIFA",
   fifa_shop: "FIFA Shop",
   stdefrance: "Stade de France",

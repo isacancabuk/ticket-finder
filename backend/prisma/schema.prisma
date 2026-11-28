@@ -40,6 +40,7 @@ enum Site {
   FUNCODE
   FANSALE
   STDEFRANCE
+  EVENTIM
 }
 
 enum QueryStatus {

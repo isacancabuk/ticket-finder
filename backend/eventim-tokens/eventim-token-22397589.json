@@ -1,0 +1,76 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=4tFQHzF5CcOu-vXB3HOKD-YCuy2Pf6Z6wf1I3lBBT7c",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-22397589?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=4tFQHzF5CcOu-vXB3HOKD-YCuy2Pf6Z6wf1I3lBBT7c&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-22397589?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=4tFQHzF5CcOu-vXB3HOKD-YCuy2Pf6Z6wf1I3lBBT7c&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 1,
+      "cType": "web",
+      "evId": 22397589,
+      "seatPlanGroup": null
+    },
+    "metadata": {
+      "eventName": "BUNT. - In the open Air Round",
+      "eventLocation": "Albrecht Dürer Airport Nürnberg, Nürnberg",
+      "eventDate": "2027-07-16"
+    },
+    "priceCategories": [
+      {
+        "id": 43580644,
+        "name": "VIP Ticket",
+        "priceAsInt": 129900,
+        "priceEur": 129.9,
+        "priceCents": 12990,
+        "formattedPrice": "€ 129,90",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 43580642,
+        "name": "Freie Platzwahl",
+        "priceAsInt": 69900,
+        "priceEur": 69.9,
+        "priceCents": 6990,
+        "formattedPrice": "€ 69,90",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 43580643,
+        "name": "Front of Stage",
+        "priceAsInt": 89900,
+        "priceEur": 89.9,
+        "priceCents": 8990,
+        "formattedPrice": "€ 89,90",
+        "available": true,
+        "maxAmount": 8
+      }
+    ],
+    "resaleOffers": [
+      {
+        "id": "48f8acaa-38f5-4012-9293-ffdecb805b19",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 153.88,
+        "tdlPriceLevelId": 10823958,
+        "tdlPriceLevelName": "Regular Ticket",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [
+          14,
+          14
+        ],
+        "seatIds": [],
+        "ticketAreas": null,
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "true",
+        "ticketRows": null,
+        "ticketSeats": null
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.eventim.de/event/bunt-in-the-open-air-round-albrecht-duerer-airport-nuernberg-22397589/",
+    "liteMode": false
+  },
+  "_harvestedAt": 1795867233065
+}

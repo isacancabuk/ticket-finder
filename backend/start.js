@@ -6,6 +6,7 @@ import { launchSecondaryGrid } from './scripts/launchSecondaryGrid.js';
 import { launchPrimaryGrid } from './scripts/launchPrimaryGrid.js';
 import { launchItalyGrid } from './scripts/launchItalyGrid.js';
 import { launchFranceGrid } from './scripts/launchFranceGrid.js';
+import { launchEventimGrid } from './scripts/launchEventimGrid.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,6 +79,11 @@ const PRIMARY_SCHEDULERS = [
     value: 'italy',
     description: 'IT sorgularını etkinlik grubu halinde çalıştırır. (20–30sn aralıkla)',
   },
+  {
+    name: '🎪 Eventim Scheduler (eventim.de)',
+    value: 'eventim',
+    description: 'Eventim sorgularını etkinlik grubu halinde çalıştırır. (20–30sn aralıkla)',
+  },
 ];
 
 const PRIMARY_HARVESTERS = [
@@ -120,6 +126,11 @@ const PRIMARY_HARVESTERS = [
     name: '🎻 Andre Rieu Harvester (Port 3854)',
     value: 'andre_harvester',
     description: 'Headless Chromium ile Paylogic (Akamai) telemetri proxy\'si çalıştırır.',
+  },
+  {
+    name: '🎪 Eventim Harvester (Port 3855)',
+    value: 'eventim_harvester',
+    description: 'Persistent Chromium ile Eventim token & Resale proxy\'si çalıştırır.',
   },
 ];
 
@@ -196,6 +207,11 @@ async function selectMode() {
         description: 'Üstte 1x4 terminal (Shop IT, Italy Scheduler, Fansale, TicketOne), arkada 3 Chrome penceresi açar.',
       },
       {
+        name: '🪟 🎪 Eventim Sistemi Aç (iTerm2 1x2 + Chrome)',
+        value: 'launch_eventim_grid',
+        description: 'Üstte 1x2 terminal (Eventim Harvester, Eventim Scheduler), arkada Chrome açar.',
+      },
+      {
         name: '🔶 Primary (Birincil Pazar)',
         value: 'primary',
         description: 'Ticketmaster domain schedulerları ve harvesterları',
@@ -208,7 +224,7 @@ async function selectMode() {
     ],
   });
 
-  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid' || category === 'launch_italy_grid' || category === 'launch_france_grid') return category;
+  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid' || category === 'launch_italy_grid' || category === 'launch_france_grid' || category === 'launch_eventim_grid') return category;
 
   // ── Level 2: Primary ──
   if (category === 'primary') {
@@ -316,11 +332,20 @@ async function start() {
     process.exit(0);
   }
 
+  if (answer === 'launch_eventim_grid') {
+    try {
+      await launchEventimGrid();
+    } catch (err) {
+      console.error('\n❌ Başlatma hatası:', err.message);
+    }
+    process.exit(0);
+  }
+
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
   // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
   const nodemonBin = path.join(__dirname, 'node_modules', 'nodemon', 'bin', 'nodemon.js');
-  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fr-cache-state.json', '--ignore', 'fr-known-blocks.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fr-cache-state.json', '--ignore', 'fr-known-blocks.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'eventim-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'eventim-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

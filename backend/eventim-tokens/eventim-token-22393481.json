@@ -1,0 +1,160 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=gb1EAeE-MMCu0LW-0g4BgzUOdFBmV-3TSeHchJsCpmM",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-22393481?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=gb1EAeE-MMCu0LW-0g4BgzUOdFBmV-3TSeHchJsCpmM&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-22393481?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=gb1EAeE-MMCu0LW-0g4BgzUOdFBmV-3TSeHchJsCpmM&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 1,
+      "cType": "web",
+      "evId": 22393481,
+      "seatPlanGroup": null
+    },
+    "metadata": {
+      "eventName": "BUNT. - In the open Air Round",
+      "eventLocation": "BRITA Arena, Wiesbaden",
+      "eventDate": "2027-07-10"
+    },
+    "priceCategories": [
+      {
+        "id": 43580847,
+        "name": "Stehplatz - Front of Stage",
+        "priceAsInt": 89900,
+        "priceEur": 89.9,
+        "priceCents": 8990,
+        "formattedPrice": "€ 89,90",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 43580848,
+        "name": "Stehplatz",
+        "priceAsInt": 69900,
+        "priceEur": 69.9,
+        "priceCents": 6990,
+        "formattedPrice": "€ 69,90",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 43580849,
+        "name": "Sitzplatz",
+        "priceAsInt": 69900,
+        "priceEur": 69.9,
+        "priceCents": 6990,
+        "formattedPrice": "€ 69,90",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 43580851,
+        "name": "VIP Ticket",
+        "priceAsInt": 129900,
+        "priceEur": 129.9,
+        "priceCents": 12990,
+        "formattedPrice": "€ 129,90",
+        "available": true,
+        "maxAmount": 8
+      }
+    ],
+    "resaleOffers": [
+      {
+        "id": "1653b272-a56b-41c9-a3ee-a6f1acd48361",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 76.94,
+        "tdlPriceLevelId": 10821703,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          27095
+        ],
+        "ticketAreas": "Block O11",
+        "ticketEntrances": "Tribüne",
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "8",
+        "ticketSeats": "12"
+      },
+      {
+        "id": "35cdf18a-6002-4755-abcd-5d8f7ed85951",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 153.88,
+        "tdlPriceLevelId": 10821702,
+        "tdlPriceLevelName": "Stehplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [
+          3803,
+          3803
+        ],
+        "seatIds": [],
+        "ticketAreas": null,
+        "ticketEntrances": "Innenraum",
+        "ticketGeneralAdmissions": "true",
+        "ticketRows": null,
+        "ticketSeats": null
+      },
+      {
+        "id": "7ea1f2ed-d334-42b7-82d7-c85dc39d118d",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 153.88,
+        "tdlPriceLevelId": 10821703,
+        "tdlPriceLevelName": "Sitzplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          26153,
+          26152
+        ],
+        "ticketAreas": "Block O13",
+        "ticketEntrances": "Tribüne",
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "1",
+        "ticketSeats": "10, 11"
+      },
+      {
+        "id": "8280504f-b17f-43f1-91fb-cc4984c11921",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 76.94,
+        "tdlPriceLevelId": 10821702,
+        "tdlPriceLevelName": "Stehplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [
+          3803
+        ],
+        "seatIds": [],
+        "ticketAreas": null,
+        "ticketEntrances": "Innenraum",
+        "ticketGeneralAdmissions": "true",
+        "ticketRows": null,
+        "ticketSeats": null
+      },
+      {
+        "id": "e477a29a-9e9c-4c09-a557-a7dac8a0304b",
+        "numberOfTickets": 2,
+        "buyerPayableAmountOffer": 199.88,
+        "tdlPriceLevelId": 10821701,
+        "tdlPriceLevelName": "FOS Stehplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [
+          3807,
+          3807
+        ],
+        "seatIds": [],
+        "ticketAreas": null,
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "true",
+        "ticketRows": null,
+        "ticketSeats": null
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.eventim.de/event/bunt-in-the-open-air-round-brita-arena-22393481/",
+    "liteMode": false
+  },
+  "_harvestedAt": 1795867216962
+}

@@ -11,6 +11,7 @@ import VividLogo from "../assets/Vivid.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
 import StubHubLogo from "../assets/StubHub.png";
 import TicomboLogo from "../assets/Ticombo.png";
+import EventimLogo from "../assets/eventim.svg";
 
 const SALE_SITE_LOGOS = {
   ViaGogo: ViagogoLogo,
@@ -114,12 +115,13 @@ export default function Card({ query, onClick }) {
   const isFifa = domain === "FIFA" || domain === "FIFA_SHOP";
   const isAndre = domain === "ANDRE";
   const isTicketOne = site === "TICKETONE";
+  const isEventim = site === "EVENTIM";
   const isFuncode = site === "FUNCODE";
   const isFansale = site === "FANSALE";
   const isStDefrance = domain === "STDEFRANCE";
-  const isCustomBrand = isFifa || isAndre || isTicketOne || isFuncode || isFansale || isStDefrance;
+  const isCustomBrand = isFifa || isAndre || isTicketOne || isEventim || isFuncode || isFansale || isStDefrance;
   const siteName = isFifa ? "FifaLogo.svg" : isAndre ? "AndreRieu" : isTicketOne ? "TicketOne.svg" : isFuncode ? "funcode" : isFansale ? "fansale" : isStDefrance ? "stdefrance.svg" : "TicketMaster";
-  const imgUrl = new URL(`../assets/${siteName}.png`, import.meta.url).href;
+  const imgUrl = isEventim ? EventimLogo : new URL(`../assets/${siteName}.png`, import.meta.url).href;
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
   // flag-icons uses ISO 3166-1 alpha-2: UK → gb
@@ -310,6 +312,14 @@ export default function Card({ query, onClick }) {
               <span className={`fi fi-${countryCode} ${styles.flagIcon}`}></span>
               <span className={styles.flagCode}>
                 IT
+              </span>
+            </div>
+          )}
+          {isEventim && (
+            <div className={styles.flagWrapper}>
+              <span className={`fi fi-${countryCode} ${styles.flagIcon}`}></span>
+              <span className={styles.flagCode}>
+                {domain || "DE"}
               </span>
             </div>
           )}

@@ -26,6 +26,7 @@ import {
   getNextFIFAShopQueryToRun,
   getNextStDefranceQueryToRun,
   getNextITQueryToRun,
+  getNextEventimQueryToRun,
 } from "./primary/services/getNextQueryToRun.js";
 
 const app = express();
@@ -188,6 +189,13 @@ if (mode === "shop_it_harvester") {
 if (mode === "andre_harvester") {
   console.log("Andre Rieu (Paylogic) Telemetry Harvester (Port 3854) çalıştırılıyor...");
   import("./primary/fetchers/andre-harvester.js").catch(console.error);
+}
+if (mode === "all" || mode === "eventim") {
+  startScheduler("eventim", getNextEventimQueryToRun, 20 * 1000, 10 * 1000);
+}
+if (mode === "eventim_harvester") {
+  console.log("Eventim DE Harvester (Port 3855) çalıştırılıyor...");
+  import("./primary/fetchers/eventim-harvester.js").catch(console.error);
 }
 if (mode === "viagogo_cookie") {
   console.log("Viagogo Cookie Harvester (tek seferlik) çalıştırılıyor...");

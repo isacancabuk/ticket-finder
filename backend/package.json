@@ -12,6 +12,7 @@
     "harvester:fifa": "node src/fetchers/test-puppeteer.js",
     "harvester:shop": "node src/fetchers/shop-it-harvester.js",
     "harvester:ticketone": "node src/primary/fetchers/ticketone-harvester.js",
+    "harvester:eventim": "node src/primary/fetchers/eventim-harvester.js",
     "harvester:andre": "node src/primary/fetchers/andre-harvester.js",
     "harvester:tm": "RUN_MODE=tm_cookie node src/index.js",
     "harvester:viagogo": "RUN_MODE=viagogo_cookie node src/index.js",
@@ -19,6 +20,7 @@
     "grid:secondary": "node scripts/launchSecondaryGrid.js",
     "grid:italy": "node scripts/launchItalyGrid.js",
     "grid:france": "node scripts/launchFranceGrid.js",
+    "grid:eventim": "node scripts/launchEventimGrid.js",
     "api": "RUN_MODE=api node src/index.js",
     "uk": "RUN_MODE=uk node src/index.js"
   },

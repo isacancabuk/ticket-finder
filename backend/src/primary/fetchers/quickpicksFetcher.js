@@ -1,5 +1,6 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { isAccessiblePick } from "../utils/accessiblePick.js";
 import { getTmCookie } from "../utils/tmCookieStore.js";
 import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
 
@@ -155,6 +156,7 @@ export async function fetchQuickpicks(site, { eventId, sectionsToCheck = null, m
 
   // ── Genel birikim state'i ───────────────────────────────────
   const seenIds = new Set();
+  let accessibleSkipped = 0;
   let totalFromApi = null;
   let offset = 0;
   let firstPageValidated = false;
@@ -267,6 +269,12 @@ export async function fetchQuickpicks(site, { eventId, sectionsToCheck = null, m
       seenIds.add(id);
       newCount++;
 
+      // Erişilebilir (tekerlekli sandalye / refakatçi) kontenjanı normal akıştan alınamaz → atla
+      if (isAccessiblePick(pick)) {
+        accessibleSkipped++;
+        continue;
+      }
+
       // ── Pick fiyat kontrolü ─────────────────────────────────
       const rawPrice = pick.originalPrice;
       if (rawPrice == null) continue;
@@ -369,7 +377,7 @@ export async function fetchQuickpicks(site, { eventId, sectionsToCheck = null, m
     }
 
     console.log(
-      `[${site.tag}] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}`,
+      `[${site.tag}] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
     );
 
     return {
@@ -394,7 +402,7 @@ export async function fetchQuickpicks(site, { eventId, sectionsToCheck = null, m
 
   if (foundEntries.length === 0) {
     console.log(
-      `[${site.tag}] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}`,
+      `[${site.tag}] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
     );
     return {
       success: true,
@@ -434,7 +442,7 @@ export async function fetchQuickpicks(site, { eventId, sectionsToCheck = null, m
 
   console.log(
     `[${site.tag}] ✅ Sonuç — isAvailable=${isAvailable}, foundPrice=${lowestPrice}, priceExceeded=${priceExceeded}, ` +
-    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}`,
+    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
   );
 
   return {

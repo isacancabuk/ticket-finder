@@ -10,6 +10,7 @@ import { fetchFR } from "../fetchers/fetch-fr.js";
 import { fetchSG } from "../fetchers/fetch-sg.js";
 import { fetchIT } from "../fetchers/fetch-it.js";
 import { fetchTicketOne } from "../fetchers/fetch-ticketone.js";
+import { fetchEventim } from "../fetchers/fetch-eventim.js";
 import { fetchANDRE } from "../fetchers/fetch-andre.js";
 import { fetchHU } from "../fetchers/fetch-hu.js";
 import { fetchFansale } from "../fetchers/fetch-fansale.js";
@@ -266,7 +267,7 @@ export async function runQuery(queryId, options = {}) {
     // Instead of calling per-domain fetchers (which each make their own
     // API + priceMap calls), we make ONE availability API call and ONE
     // priceMap call, then evaluate section criteria entirely in memory.
-    if (EU_MAP_DOMAINS.includes(query.domain)) {
+    if (query.site === "TICKETMASTER" && EU_MAP_DOMAINS.includes(query.domain)) {
       const config = EU_DOMAIN_CONFIG[query.domain];
       const cookie = getTmCookie(query.domain);
       const apiUrl = `${config.baseUrl}/${query.eventId}?subChannelId=1`;
@@ -465,7 +466,7 @@ export async function runQuery(queryId, options = {}) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null = broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "FANSALE") {
+      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "FANSALE" || query.site === "EVENTIM") {
         // FIFA, FR, IT, ANDRE, HU and TICKETONE: Ayrı section'lara bölme.
         // API tüm kategorileri/blokları tek yanıtta döndürür.
         // Bu fetcher'lar multi-section eşleştirmeyi dahili olarak tek çağrıda yapar.
@@ -883,6 +884,14 @@ export async function runQuery(queryId, options = {}) {
           // Fansale blok beklemesi: önceki durumu koru (uzarsa HATA olur)
           const fansaleSoft = await preserveStateOnSoftSkip(query, queryId, start, sectionResult);
           if (fansaleSoft) return fansaleSoft;
+        } else if (query.site === "EVENTIM") {
+          sectionResult = await fetchEventim({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            eventUrl: query.eventUrl,
+          });
         } else if (query.domain === "IT" && query.site === "TICKETONE") {
           sectionResult = await fetchTicketOne({
             eventId: query.eventId,
@@ -945,7 +954,7 @@ export async function runQuery(queryId, options = {}) {
           // Propagate placesCount if returned by the fetcher
           if (sectionResult.placesCount != null) {
             mergedResult.placesCount = sectionResult.placesCount;
-          } else if (query.domain === "SG" || query.site === "TICKETONE") {
+          } else if (query.domain === "SG" || query.site === "TICKETONE" || query.site === "EVENTIM") {
             mergedResult.placesCount = null;
           }
 
@@ -961,7 +970,7 @@ export async function runQuery(queryId, options = {}) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -978,7 +987,7 @@ export async function runQuery(queryId, options = {}) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -1035,7 +1044,7 @@ export async function runQuery(queryId, options = {}) {
     newStatus = result.isAvailable ? "FOUND" : "FINDING";
     foundPrice = result.foundPrice ?? null;
     priceExceeded = result.priceExceeded ?? false;
-    placesCount = (query.domain === "SG" || query.site === "TICKETONE") ? (result.placesCount ?? null) : (result.placesCount ?? 0);
+    placesCount = (query.domain === "SG" || query.site === "TICKETONE" || query.site === "EVENTIM") ? (result.placesCount ?? null) : (result.placesCount ?? 0);
 
     // Format found sections string (deduplicate and join with comma)
     if (result.foundSections && result.foundSections.length > 0) {

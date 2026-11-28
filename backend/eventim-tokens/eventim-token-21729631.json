@@ -1,0 +1,125 @@
+{
+  "tokens": {
+    "seatmapOptions": {
+      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=IjLAzEnSnqQ3bWZLrjIOICtGilpUoC1f4oXxlc6SnLk",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-21729631?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=IjLAzEnSnqQ3bWZLrjIOICtGilpUoC1f4oXxlc6SnLk&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-21729631?a_systemId=1&a_promotionId=0&a_sessionId=EVEQKF7FLL4I1547996514CF&timestamp=29931120&expiryTime=29931130&chash=KpQwAPzm0g&signature=IjLAzEnSnqQ3bWZLrjIOICtGilpUoC1f4oXxlc6SnLk&a_holds=1&a_rowRules=1",
+      "server": "https://public-api.eventim.com",
+      "cId": 1,
+      "cType": "web",
+      "evId": 21729631,
+      "seatPlanGroup": null
+    },
+    "metadata": {
+      "eventName": "Ehrlich Brothers - Wonderworld - Aufbruch ins Unmögliche",
+      "eventLocation": "Festhalle Frankfurt, Frankfurt",
+      "eventDate": "2026-12-27"
+    },
+    "priceCategories": [
+      {
+        "id": 42450943,
+        "name": "Golden Ticket ULTIMATE",
+        "priceAsInt": 351750,
+        "priceEur": 351.75,
+        "priceCents": 35175,
+        "formattedPrice": "€ 351,75",
+        "available": true,
+        "maxAmount": 6
+      },
+      {
+        "id": 42450940,
+        "name": "Sitzplatz",
+        "priceAsInt": 57250,
+        "priceEur": 57.25,
+        "priceCents": 5725,
+        "formattedPrice": "€ 57,25",
+        "available": true,
+        "maxAmount": 8
+      },
+      {
+        "id": 42450941,
+        "name": "Golden Ticket",
+        "priceAsInt": 251750,
+        "priceEur": 251.75,
+        "priceCents": 25175,
+        "formattedPrice": "€ 251,75",
+        "available": true,
+        "maxAmount": 10
+      },
+      {
+        "id": 42450935,
+        "name": "Sitzplatz",
+        "priceAsInt": 174250,
+        "priceEur": 174.25,
+        "priceCents": 17425,
+        "formattedPrice": "€ 174,25",
+        "available": true,
+        "maxAmount": 10
+      },
+      {
+        "id": 42450936,
+        "name": "Sitzplatz",
+        "priceAsInt": 148750,
+        "priceEur": 148.75,
+        "priceCents": 14875,
+        "formattedPrice": "€ 148,75",
+        "available": true,
+        "maxAmount": 10
+      },
+      {
+        "id": 42450939,
+        "name": "Sitzplatz",
+        "priceAsInt": 68250,
+        "priceEur": 68.25,
+        "priceCents": 6825,
+        "formattedPrice": "€ 68,25",
+        "available": true,
+        "maxAmount": 10
+      },
+      {
+        "id": 42450937,
+        "name": "Sitzplatz",
+        "priceAsInt": 125750,
+        "priceEur": 125.75,
+        "priceCents": 12575,
+        "formattedPrice": "€ 125,75",
+        "available": true,
+        "maxAmount": 10
+      },
+      {
+        "id": 42450938,
+        "name": "Sitzplatz",
+        "priceAsInt": 98750,
+        "priceEur": 98.75,
+        "priceCents": 9875,
+        "formattedPrice": "€ 98,75",
+        "available": true,
+        "maxAmount": 10
+      }
+    ],
+    "resaleOffers": [
+      {
+        "id": "67a3f229-80c2-47bd-88c3-5903a19f2f8f",
+        "numberOfTickets": 1,
+        "buyerPayableAmountOffer": 110.11,
+        "tdlPriceLevelId": 10439488,
+        "tdlPriceLevelName": "4.Kategorie Sitzplatz",
+        "fairPrice": true,
+        "verified": true,
+        "gaIds": [],
+        "seatIds": [
+          4746
+        ],
+        "ticketAreas": "1. Rang Block H",
+        "ticketEntrances": null,
+        "ticketGeneralAdmissions": "false",
+        "ticketRows": "7",
+        "ticketSeats": "31"
+      }
+    ],
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "eventUrl": "https://www.eventim.de/event/ehrlich-brothers-wonderworld-aufbruch-ins-unmoegliche-festhalle-frankfurt-21729631/",
+    "liteMode": false
+  },
+  "_harvestedAt": 1795867254018
+}

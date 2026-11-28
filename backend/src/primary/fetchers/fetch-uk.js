@@ -1,5 +1,6 @@
 import axios from "axios";
 import { normalizeError } from "../utils/normalizeError.js";
+import { isAccessiblePick } from "../utils/accessiblePick.js";
 import { matchesSection, getDisplayName } from "../utils/ukSectionMapper.js";
 import { getTmCookie } from "../utils/tmCookieStore.js";
 import { reportTmBlock, reportTmSuccess } from "../utils/tmCookieHarvester.js";
@@ -96,6 +97,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
 
   // ── Genel birikim state'i ───────────────────────────────────
   const seenIds = new Set();
+  let accessibleSkipped = 0;
   let totalFromApi = null;
   let offset = 0;
   let firstPageValidated = false;
@@ -208,6 +210,12 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
       seenIds.add(id);
       newCount++;
 
+      // Erişilebilir (tekerlekli sandalye / refakatçi) kontenjanı normal akıştan alınamaz → atla
+      if (isAccessiblePick(pick)) {
+        accessibleSkipped++;
+        continue;
+      }
+
       // ── Pick fiyat kontrolü ─────────────────────────────────
       const rawPrice = pick.originalPrice;
       if (rawPrice == null) continue;
@@ -308,7 +316,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
     }
 
     console.log(
-      `[SCRAPER-UK] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}`,
+      `[SCRAPER-UK] ✅ Sonuç (broad) — isAvailable=${isAvailable}, foundPrice=${foundPrice}, priceExceeded=${priceExceeded}, placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
     );
 
     return {
@@ -335,7 +343,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
   if (foundEntries.length === 0) {
     // Hiçbir hedef section bulunamadı
     console.log(
-      `[SCRAPER-UK] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}`,
+      `[SCRAPER-UK] ❌ Sonuç — hiçbir hedef section bulunamadı, placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
     );
     return {
       success: true,
@@ -377,7 +385,7 @@ export async function fetchUK({ eventId, sectionsToCheck = null, maxPrice, qty =
 
   console.log(
     `[SCRAPER-UK] ✅ Sonuç — isAvailable=${isAvailable}, foundPrice=${lowestPrice}, priceExceeded=${priceExceeded}, ` +
-    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}`,
+    `sections=[${cheapestSections.join(", ")}], placesCount=${placesCount}, erişilebilir atlanan=${accessibleSkipped}`,
   );
 
   return {

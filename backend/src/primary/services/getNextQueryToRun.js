@@ -174,7 +174,7 @@ export async function getNextNonUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "ANDRE", "HU"] },
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -186,7 +186,7 @@ export async function getNextNonUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: { in: ["PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "ANDRE", "HU"] },
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,
@@ -206,7 +206,7 @@ export async function getNextDEQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "DE",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -218,7 +218,7 @@ export async function getNextDEQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "DE",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,
@@ -238,7 +238,7 @@ export async function getNextESQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "ES",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -250,7 +250,7 @@ export async function getNextESQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "ES",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,
@@ -270,7 +270,7 @@ export async function getNextNLQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "NL",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -282,7 +282,7 @@ export async function getNextNLQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "NL",
-      site: { not: "FANSALE" },
+      site: { notIn: ["FANSALE", "EVENTIM"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,
@@ -511,6 +511,35 @@ export async function getNextITQueryToRun() {
       ...ELIGIBLE_WHERE,
       domain: "IT",
       site: { not: "FANSALE" },
+    },
+    orderBy: OLDEST_FIRST,
+    take: CANDIDATE_POOL_SIZE,
+  });
+
+  return selectByPriorityScore(candidates);
+}
+
+/**
+ * Eventim (eventim.de ve diğer Eventim portalları) sorgularını seçer.
+ *
+ * @returns {Promise<import("@prisma/client").Query | null>}
+ */
+export async function getNextEventimQueryToRun() {
+  const neverChecked = await prisma.query.findFirst({
+    where: {
+      ...ELIGIBLE_WHERE,
+      site: "EVENTIM",
+      lastCheckedAt: null,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (neverChecked) return neverChecked;
+
+  const candidates = await prisma.query.findMany({
+    where: {
+      ...ELIGIBLE_WHERE,
+      site: "EVENTIM",
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

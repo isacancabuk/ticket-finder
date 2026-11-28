@@ -19,6 +19,7 @@ import { fetchFRManifestSections } from "./fetchFRManifestSections.js";
 import { fetchSGManifestSections } from "./fetchSGManifestSections.js";
 import { fetchITManifestSections } from "./fetchITManifestSections.js";
 import { fetchTicketOneManifestSections } from "./fetchTicketOneManifestSections.js";
+import { fetchEventimManifestSections } from "./fetchEventimManifestSections.js";
 import { fetchANDREManifestSections } from "./fetchANDREManifestSections.js";
 import { fetchHUManifestSections } from "./fetchHUManifestSections.js";
 import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js";
@@ -47,7 +48,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
     return { success: false, status: 400, error: err.message };
   }
 
-  if (!SUPPORTED_DOMAINS.includes(parsed.domain) && parsed.site !== "TICKETONE") {
+  if (!SUPPORTED_DOMAINS.includes(parsed.domain) && parsed.site !== "TICKETONE" && parsed.site !== "EVENTIM") {
     return {
       success: false,
       status: 400,
@@ -57,6 +58,7 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
 
   const { domain, site, eventId } = parsed;
 
+  if (site === "EVENTIM") return fetchEventimManifestSections({ eventId, eventUrl: url });
   if (domain === "DE") return fetchDEManifestSections({ eventId, domain: "de" });
   if (domain === "ES") return fetchESManifestSections({ eventId, domain: "es" });
   if (domain === "UK") return fetchUKManifestSections({ eventId });

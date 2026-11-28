@@ -109,7 +109,7 @@ export function startScheduler(
       let results;
 
       // ── Grouped execution for map-based EU domains ──────────
-      if (GROUPABLE_DOMAINS.includes(query.domain)) {
+      if (query.site === "TICKETMASTER" && GROUPABLE_DOMAINS.includes(query.domain)) {
         // Find sibling queries for the same event
         const siblings = await prisma.query.findMany({
           where: {
@@ -577,6 +577,58 @@ export function startScheduler(
           // Single ANDRE query — normal path
           console.log(
             `[scheduler-${lane}] 🎻 Running query → "${query.eventName || "Unknown Event"}"`,
+          );
+          const result = await runQuery(query.id);
+          results = [result];
+        }
+      } else if (query.site === "EVENTIM") {
+        // ── Eventim (eventim.de vb.) etkinlik bazlı gruplama ───
+        // Aynı etkinliğin (eventId + domain + site=EVENTIM) sorguları art arda çalışır;
+        // 30 sn shortCache + harvester token/resale cache'i grup içinde paylaşılır.
+        const siblings = await prisma.query.findMany({
+          where: {
+            eventId: query.eventId,
+            domain: query.domain,
+            site: "EVENTIM",
+            status: { notIn: ["STOPPED", "PURCHASED"] },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+
+        if (siblings.length > 1) {
+          console.log(
+            `[scheduler-${lane}] 🎪 Eventim etkinlik grubu: ${siblings.length} sorgu → "${query.eventName || "Unknown Event"}" (eventId=${query.eventId})`,
+          );
+          results = [];
+          for (let i = 0; i < siblings.length; i++) {
+            const sibling = siblings[i];
+            const treeChar = i === siblings.length - 1 ? "└─" : "├─";
+            const label = `Query ${sibling.id.slice(0, 8)}… (Section=${sibling.section || "Tümü"}, MinSeats=${sibling.minSeats || 1}, MaxPrice=${sibling.maxPrice ? `${(sibling.maxPrice / 100).toFixed(0)}€` : "∞"})`;
+            try {
+              const result = await runQuery(sibling.id);
+              results.push(result);
+
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr = result.foundPrice != null && result.foundPrice !== -1
+                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  : "fiyat yok";
+                matchLabel = `✅ MATCH (${priceStr} in ${result.updatedQuery?.foundSection || "—"})`;
+              } else if (result.priceExceeded) {
+                matchLabel = `⚠️ PRICE_EXCEEDED (${result.foundPrice != null ? `€${(result.foundPrice / 100).toFixed(2)}` : "—"})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+              console.log(`[scheduler-${lane}]   ${treeChar} ${label} → ${matchLabel}`);
+            } catch (err) {
+              console.error(`[scheduler-${lane}]   ${treeChar} ${label} → ⚠️ FAILED: ${err.message}`);
+            }
+          }
+        } else {
+          console.log(
+            `[scheduler-${lane}] 🎪 Running query → "${query.eventName || "Unknown Event"}"`,
           );
           const result = await runQuery(query.id);
           results = [result];

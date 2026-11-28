@@ -18,6 +18,60 @@ export function parseTicketmasterUrl(url) {
   const hostname = parsed.hostname.replace(/^www\./, "");
   let isPack = false;
 
+  // ── Eventim DE URL handling ──────────────────────────────────
+  // Patterns:
+  //   eventim.de/event/{slug}-{numericEventId}/
+  //   eventim.de/noapp/event/{slug}-{numericEventId}/?affiliate=...
+  if (hostname === "eventim.de" || hostname.endsWith(".eventim.de")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const eventIdx = segments.indexOf("event");
+    let eventId = null;
+    let eventSlug = null;
+
+    if (eventIdx !== -1 && eventIdx + 1 < segments.length) {
+      const slugPart = segments[eventIdx + 1];
+      const idMatch = slugPart.match(/[-_](\d{6,})$/);
+      if (idMatch) {
+        eventId = idMatch[1];
+        eventSlug = slugPart.replace(/[-_]\d{6,}$/, "");
+      } else if (/^\d{6,}$/.test(slugPart)) {
+        eventId = slugPart;
+      }
+    }
+
+    if (!eventId) {
+      const lastSeg = segments[segments.length - 1] || "";
+      const fallbackMatch = lastSeg.match(/(\d{6,})/);
+      if (fallbackMatch) {
+        eventId = fallbackMatch[1];
+        eventSlug = lastSeg.replace(/[-_]?\d{6,}$/, "") || null;
+      }
+    }
+
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(
+        `Invalid Eventim DE Event ID: could not extract numeric ID from URL`,
+      );
+    }
+
+    let eventName = null;
+    if (eventSlug) {
+      eventName = decodeURIComponent(eventSlug)
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim();
+    }
+
+    return {
+      site: "EVENTIM",
+      domain: "DE",
+      eventId,
+      eventSlug,
+      eventName: eventName || "Eventim Event",
+      eventUrl: url,
+    };
+  }
+
   // ── TicketOne URL handling ───────────────────────────────────
   // Pattern: ticketone.it/event/{slug}-{numericEventId}/
   if (hostname.includes("ticketone.it")) {

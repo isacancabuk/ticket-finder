@@ -107,6 +107,25 @@ export async function fetchEventMetadata(eventUrl, seanceId = null) {
     return empty;
   }
 
+  // ── Eventim DE metadata fetching ───────────────────────────
+  if (eventUrl.includes("eventim.de")) {
+    try {
+      const { getEventimTokens } = await import("./eventimTokenProvider.js");
+      const tokens = await getEventimTokens(eventUrl);
+      const metadata = tokens.metadata || {};
+      return {
+        eventLocation: metadata.eventLocation || null,
+        eventDate: metadata.eventDate || null,
+        eventName: metadata.eventName || null,
+      };
+    } catch (err) {
+      console.warn(
+        `[fetchEventMetadata] Failed to fetch Eventim DE metadata: ${err.message}`
+      );
+      return empty;
+    }
+  }
+
   // ── TicketOne (Eventim IT) metadata fetching ───────────────
   if (eventUrl.includes("ticketone.it")) {
     try {
