@@ -32,30 +32,37 @@ async function cachedGet(url, config) {
 // ── Eventim v7 Decoders ───────────────────────────────────────────────
 
 function decodeMappingV7(mappingData) {
+  const validPcIds = new Set();
+  for (const pc of mappingData?.priceCategories || []) {
+    const rawId = pc?.id ?? pc?.[0];
+    const numId = Number(String(rawId ?? "").replace(/^p/i, ""));
+    if (Number.isFinite(numId) && numId > 0) validPcIds.add(numId);
+  }
+
+  // Eventim v7 mapping tuples: [deltaId, status, deltaPcId, holds].
+  // `status` is an absolute enum (mh.NONE = 0 bookable, mh.BLOCKED = 1 not bookable), NOT a delta.
   const seatPcMap = new Map();
   let seatId = 0;
-  let col1 = 0;
   let pcId = 0;
 
   for (const s of mappingData?.seats || []) {
     seatId += s[0];
-    col1 += s[1];
+    const status = s[1];
     pcId += s[2];
-    if (pcId > 0) {
+    if (status === 0 && pcId > 0 && (validPcIds.size === 0 || validPcIds.has(pcId))) {
       seatPcMap.set(seatId, pcId);
     }
   }
 
   const gaPcMap = new Map();
   let gaId = 0;
-  let gaCol1 = 0;
   let gaPc = 0;
 
   for (const g of mappingData?.generalAdmissions || []) {
     gaId += g[0];
-    gaCol1 += g[1];
+    const status = g[1];
     gaPc += g[2];
-    if (gaPc > 0) {
+    if (status === 0 && gaPc > 0 && (validPcIds.size === 0 || validPcIds.has(gaPc))) {
       gaPcMap.set(gaId, gaPc);
     }
   }

@@ -1,9 +1,9 @@
 {
   "tokens": {
     "seatmapOptions": {
-      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=Imw4k6xullcKO2aLFz-_I0JGOcU70jZP8DqXIQkObOQ",
-      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-21443729?a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=Imw4k6xullcKO2aLFz-_I0JGOcU70jZP8DqXIQkObOQ&a_holds=1&a_rowRules=1",
-      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-21443729?a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931107&expiryTime=29931117&chash=KpQwAPzm0g&signature=Imw4k6xullcKO2aLFz-_I0JGOcU70jZP8DqXIQkObOQ&a_holds=1&a_rowRules=1",
+      "additionalRequestParams": "&a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931299&expiryTime=29931309&chash=AM-g30K7wM&signature=HCl5rdGG9djIZaWM6Egx9nbe965nIxKykDZ5Y2wvDvw",
+      "mappingUrl": "https://public-api.eventim.com/seatmap/api/public/mapping/web-1-21443729?a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931299&expiryTime=29931309&chash=AM-g30K7wM&signature=HCl5rdGG9djIZaWM6Egx9nbe965nIxKykDZ5Y2wvDvw&a_holds=1&a_rowRules=1",
+      "availabilityUrl": "https://public-api.eventim.com/seatmap/api/public/availability/web-1-21443729?a_systemId=1&a_promotionId=0&a_sessionId=ADB_NO_SESSION&timestamp=29931299&expiryTime=29931309&chash=AM-g30K7wM&signature=HCl5rdGG9djIZaWM6Egx9nbe965nIxKykDZ5Y2wvDvw&a_holds=1&a_rowRules=1",
       "server": "https://public-api.eventim.com",
       "cId": 1,
       "cType": "web",
@@ -93,8 +93,8 @@
         "priceEur": 63,
         "priceCents": 6300,
         "formattedPrice": "€ 63,00",
-        "available": true,
-        "maxAmount": 1
+        "available": false,
+        "maxAmount": 6
       }
     ],
     "resaleOffers": [
@@ -196,5 +196,5 @@
     "eventUrl": "https://www.eventim.de/noapp/event/andre-rieu-tour-2027-zag-arena-21443729/?affiliate=ADB&utm_campaign=andrerieuproductions&utm_source=ADB&utm_medium=dp",
     "liteMode": false
   },
-  "_harvestedAt": 1795866474302
+  "_harvestedAt": 1795877985836
 }
