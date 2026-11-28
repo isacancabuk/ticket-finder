@@ -2,7 +2,7 @@ import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
 
 // ── Configuration ─────────────────────────────────────────────────────
-const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const TOKEN_DIR = path.resolve("ticketone-tokens");
 const CACHE_FILE = path.join(TOKEN_DIR, "venue-sections-cache.json");
 

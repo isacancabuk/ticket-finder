@@ -11,7 +11,7 @@
     "harvester:fr": "node src/fetchers/fr-harvester.js",
     "harvester:fifa": "node src/fetchers/test-puppeteer.js",
     "harvester:shop": "node src/fetchers/shop-it-harvester.js",
-    "harvester:ticketone": "node src/fetchers/ticketone-harvester.js",
+    "harvester:ticketone": "node src/primary/fetchers/ticketone-harvester.js",
     "harvester:andre": "node src/primary/fetchers/andre-harvester.js",
     "harvester:tm": "RUN_MODE=tm_cookie node src/index.js",
     "harvester:viagogo": "RUN_MODE=viagogo_cookie node src/index.js",

@@ -173,6 +173,7 @@ export function evaluateLiteMode({ categories = [], section, minSeats = 1, maxPr
   const latencyMs = Date.now() - startTime;
   const foundSection =
     foundSectionsSet.size > 0 ? Array.from(foundSectionsSet).join(", ") : null;
+  const anyCategoryAvailable = categories.some((pc) => pc.available);
 
   console.log(
     `[SCRAPER-TICKETONE] 📋 Lite result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
@@ -185,10 +186,79 @@ export function evaluateLiteMode({ categories = [], section, minSeats = 1, maxPr
     foundPrice,
     priceExceeded,
     foundSection,
-    placesCount: null, // no seat-level data in lite mode
+    placesCount: anyCategoryAvailable ? null : 0, // null when open GA/fast-booking (unknown exact count); 0 when sold out
     eventName,
     latencyMs,
     liteMode: true,
+  };
+}
+
+// ── Eventim Seatmap v7 URL & Header Builders ──────────────────────────
+
+function resolveEventimUrl(url, server) {
+  if (!url) return null;
+  return url.startsWith("http") ? url : `${server}${url}`;
+}
+
+function appendSeatPlanGroup(url, seatPlanGroup) {
+  if (!url || !seatPlanGroup) return url;
+  if (/[?&]seatPlanGroup=/.test(url)) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}seatPlanGroup=${encodeURIComponent(seatPlanGroup)}`;
+}
+
+/**
+ * Builds the Eventim Seatmap v7 API URLs (seatmap, mapping, availability).
+ * Handles package events by appending `seatPlanGroup` to all three URLs.
+ */
+export function buildEventimV7Urls(opts) {
+  const server = opts.server || "https://public-api.eventim.com";
+  const cType = opts.cType || "web";
+  const cId = opts.cId;
+  const evId = opts.evId;
+
+  const mappingUrl = appendSeatPlanGroup(
+    resolveEventimUrl(opts.mappingUrl, server),
+    opts.seatPlanGroup,
+  );
+  const availabilityUrl = appendSeatPlanGroup(
+    resolveEventimUrl(opts.availabilityUrl, server),
+    opts.seatPlanGroup,
+  );
+
+  let seatmapUrl;
+  if (mappingUrl && mappingUrl.includes("/seatmap/api/public/mapping/")) {
+    const rawSeatmap = mappingUrl.replace(
+      "/seatmap/api/public/mapping/",
+      "/seatmap/api/public/seatmap/",
+    );
+    if (/[?&]generateTiles=/.test(rawSeatmap)) {
+      seatmapUrl = rawSeatmap;
+    } else {
+      const qIdx = rawSeatmap.indexOf("?");
+      seatmapUrl =
+        qIdx !== -1
+          ? `${rawSeatmap.slice(0, qIdx + 1)}generateTiles=false&${rawSeatmap.slice(qIdx + 1)}`
+          : `${rawSeatmap}?generateTiles=false`;
+    }
+  } else {
+    const base = `${server}/seatmap/api/public/seatmap/${cType}-${cId}-${evId}?generateTiles=false${opts.additionalRequestParams || ""}&a_holds=1&a_rowRules=1`;
+    seatmapUrl = appendSeatPlanGroup(base, opts.seatPlanGroup);
+  }
+
+  return { seatmapUrl, mappingUrl, availabilityUrl };
+}
+
+/**
+ * Standard request headers for Eventim Seatmap API v7.
+ */
+export function EVENTIM_V7_HEADERS(userAgent, origin, referer) {
+  return {
+    "User-Agent": userAgent,
+    Accept: "application/json",
+    "x-version": "7.0.1",
+    Origin: origin,
+    Referer: referer,
   };
 }
 

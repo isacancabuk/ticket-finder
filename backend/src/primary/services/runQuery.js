@@ -945,7 +945,7 @@ export async function runQuery(queryId, options = {}) {
           // Propagate placesCount if returned by the fetcher
           if (sectionResult.placesCount != null) {
             mergedResult.placesCount = sectionResult.placesCount;
-          } else if (query.domain === "SG") {
+          } else if (query.domain === "SG" || query.site === "TICKETONE") {
             mergedResult.placesCount = null;
           }
 
@@ -1035,7 +1035,7 @@ export async function runQuery(queryId, options = {}) {
     newStatus = result.isAvailable ? "FOUND" : "FINDING";
     foundPrice = result.foundPrice ?? null;
     priceExceeded = result.priceExceeded ?? false;
-    placesCount = query.domain === "SG" ? (result.placesCount ?? null) : (result.placesCount ?? 0);
+    placesCount = (query.domain === "SG" || query.site === "TICKETONE") ? (result.placesCount ?? null) : (result.placesCount ?? 0);
 
     // Format found sections string (deduplicate and join with comma)
     if (result.foundSections && result.foundSections.length > 0) {

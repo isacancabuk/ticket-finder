@@ -78,8 +78,8 @@ export function parseSeatmapOptions(html) {
       mappingUrl: decode(seatmapOptions.mappingUrl),
       availabilityUrl: decode(seatmapOptions.availabilityUrl),
       server: seatmapOptions.server || "https://public-api.eventim.com",
-      cId: seatmapOptions.cId,
-      cType: seatmapOptions.cType || "web",
+      cId: seatmapOptions.cid ?? seatmapOptions.cId,
+      cType: seatmapOptions.ctype ?? seatmapOptions.cType ?? "web",
       evId: seatmapOptions.evId,
       seatPlanGroup,
     };
@@ -172,14 +172,27 @@ export function parsePriceData(html) {
       const numericId = parseInt(key.replace("p", ""), 10);
       if (isNaN(numericId)) continue;
 
+      const ticketTypes = Array.isArray(val.ticketTypes) ? val.ticketTypes : null;
+      const leading = ticketTypes
+        ? ticketTypes.find((t) => t?.leadingTicketType === true) || ticketTypes[0] || null
+        : null;
+      const priceAsInt = leading?.priceAsInt || val.defaultPriceAsInt || 0;
+      const hasSellableTicketTypes = ticketTypes ? ticketTypes.length > 0 : true;
+      const maxAmount = val.maxAmount > 0 ? val.maxAmount : undefined;
+      const useDefaultFmt = !leading || priceAsInt === val.defaultPriceAsInt;
+
       categories.push({
         id: numericId,
         name: val.title || val.priceCategoryId || key,
-        priceAsInt: val.defaultPriceAsInt || 0,
-        priceEur: (val.defaultPriceAsInt || 0) / 1000,
-        priceCents: Math.round(((val.defaultPriceAsInt || 0) / 1000) * 100),
-        formattedPrice: val.defaultFormattedPrice || null,
-        available: val.minAmount !== 2147483647,
+        priceAsInt,
+        priceEur: priceAsInt / 1000,
+        priceCents: Math.round(priceAsInt / 10),
+        formattedPrice:
+          leading?.formattedPrice ||
+          (useDefaultFmt ? val.defaultFormattedPrice : null) ||
+          null,
+        available: val.minAmount !== 2147483647 && hasSellableTicketTypes,
+        ...(maxAmount !== undefined ? { maxAmount } : {}),
       });
     }
 
@@ -230,10 +243,10 @@ export function parsePriceData(html) {
       /data-qa="tickettypeItem-price"[^>]*>\s*([^<]+)/
     );
     if (priceMatch) {
-      formattedPrice = priceMatch[1].trim();
+      formattedPrice = priceMatch[1].replace(/&nbsp;/g, " ").trim();
       const numStr = formattedPrice
-        .replace(/&nbsp;/g, " ")
         .replace(/[€\s\u00A0]/g, "")
+        .replace(/\./g, "")
         .replace(",", ".");
       priceEur = parseFloat(numStr) || 0;
     }
@@ -244,7 +257,8 @@ export function parsePriceData(html) {
     const hasUnavailableMarker =
       block.includes("Non disponibile") ||
       block.includes("ticket-type-unavailable") ||
-      block.includes("ATTUALMENTE NON DISPONIBILE");
+      block.includes("ATTUALMENTE NON DISPONIBILE") ||
+      block.includes('data-qa="ticket-type-availability-hint"');
 
     // Pozitif sinyal: qty selector veya add-to-cart button varsa KESİNLİKLE available
     const hasAvailableMarker =
@@ -292,7 +306,9 @@ export function parseFastBookingItems(html) {
     const ownClass = (parts[i - 1].slice(-300).match(/class="([^"]*fastbooking-item[^"]*)"\s*$/) || [])[1] || "";
 
     const nameMatch = body.match(/pc-list-category[^>]*>\s*<span>\s*([^<]+)/);
-    const name = nameMatch ? nameMatch[1].replace(/&amp;/g, "&").trim() : null;
+    const attrNameMatch = body.match(/data-pc-title="([^"]+)"/);
+    const rawName = nameMatch ? nameMatch[1] : attrNameMatch ? attrNameMatch[1] : null;
+    const name = rawName ? rawName.replace(/&amp;/g, "&").trim() : null;
     if (!name) continue;
 
     const attr = (key) => {
@@ -305,7 +321,7 @@ export function parseFastBookingItems(html) {
       /ticket-type-item-wrapper-unavailable/.test(body) ||
       /Non disponibile/i.test(body);
 
-    // Fiyat: data-unit-value binde bir Euro cinsindedir (99190 → 99,19 €); yoksa görünen metin
+    // Fiyat: data-unit-value binde bir Euro cinsindedir (46000 → 46,00 €); yoksa görünen metin
     const unitValue = attr("data-unit-value");
     let priceEur = unitValue != null ? unitValue / 1000 : 0;
     const priceText = (body.match(/data-qa="fastBookingItem-\d+-price"[^>]*>\s*([^<]+)/) || [])[1] || null;
@@ -317,9 +333,9 @@ export function parseFastBookingItems(html) {
     const category = {
       id: index,
       name,
-      priceAsInt: Math.round(priceEur * 1000),
+      priceAsInt: unitValue != null ? unitValue : Math.round(priceEur * 1000),
       priceEur,
-      priceCents: Math.round(priceEur * 100),
+      priceCents: unitValue != null ? Math.round(unitValue / 10) : Math.round(priceEur * 100),
       formattedPrice,
       available: hasRadio && !markedUnavailable,
     };
@@ -383,7 +399,7 @@ async function persistTokens(eventId, tokens) {
 /**
  * Harvester proxy'ye (Port 3849) HTTP isteği atarak token'ları alır.
  */
-async function fetchFromProxy(eventUrl, eventId) {
+async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   console.log(
     `[TOKEN-TICKETONE] 🔌 Proxy'den token isteniyor — event ${eventId}...`
   );
@@ -391,7 +407,7 @@ async function fetchFromProxy(eventUrl, eventId) {
   let response;
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
-      params: { eventUrl },
+      params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
       timeout: 120000, // 2 dakika — tarayıcı navigasyon uzun sürebilir
       proxy: false,
     });
@@ -490,7 +506,7 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
   // Per-event mutex ile harvest başlat
   const harvestPromise = (async () => {
     try {
-      return await fetchFromProxy(eventUrl, eventId);
+      return await fetchFromProxy(eventUrl, eventId, forceRefresh);
     } catch (err) {
       lastFailureTimeMap[eventId] = Date.now();
       console.error(`[TOKEN-TICKETONE] ❌ Proxy hatası — event ${eventId}. Cooldown ayarlandı.`);

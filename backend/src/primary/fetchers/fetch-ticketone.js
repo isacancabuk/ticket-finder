@@ -4,162 +4,177 @@ import { normalizeError } from "../utils/normalizeError.js";
 import {
   matchesSection,
   evaluateLiteMode,
-  buildSeatMapUrl,
+  buildEventimV7Urls,
+  EVENTIM_V7_HEADERS,
 } from "../utils/ticketoneHelpers.js";
-
 import { memoRequest } from "../utils/shortCache.js";
 
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Aynı etkinliğin sorguları (grup) SeatMapHandler / mapping / availability yanıtlarını 30 sn
+// Aynı etkinliğin sorguları (grup) seatmap / mapping / availability yanıtlarını 30 sn
 // paylaşır. İmzalı URL anahtar olduğu için token yenilenince cache kendiliğinden ayrışır.
 async function cachedGet(url, config) {
   const { value } = await memoRequest(`t1:${url}`, () => axios.get(url, config));
   return value;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────
+// ── Eventim v7 Decoders ───────────────────────────────────────────────
 
 /**
- * Decodes delta-encoded seat data from the Eventim mapping/availability API.
- * Each array like [delta, field1, field2, [pcArray]] uses cumulative delta for seatId.
+ * Decodes Eventim v7 mapping payload:
+ *   - seats: [[dSeatId, dCol1, dPriceCategoryId, [holds]], ...]
+ *   - generalAdmissions: [[dGaId, dCol1, dPriceCategoryId, ...], ...]
+ * Note: Hold tags like [20] (VIP package contingent) are NOT filtered out;
+ * mapped seats with priceCatId > 0 are evaluated directly against availability status === 1.
  */
-function decodeDeltaSeats(seatArray) {
-  const decoded = [];
-  let cumulativeId = 0;
-  for (const entry of seatArray) {
-    cumulativeId += entry[0]; // delta
-    decoded.push({
-      seatId: cumulativeId,
-      field1: entry[1],
-      field2: entry[2],
-      pcs: entry[3] || [],
-    });
-  }
-  return decoded;
-}
+function decodeMappingV7(mappingData) {
+  const seatPcMap = new Map();
+  let seatId = 0;
+  let col1 = 0;
+  let pcId = 0;
 
-/**
- * Decodes delta-encoded availability data.
- * Returns a Map<seatId, statusCode>.
- * Status 0 = available, 1 = sold, 2 = held
- */
-function decodeAvailability(availArray) {
-  const statusMap = new Map();
-  let cumulativeId = 0;
-  for (const entry of availArray) {
-    cumulativeId += entry[0];
-    statusMap.set(cumulativeId, entry[1]); // entry[1] is status
-  }
-  return statusMap;
-}
-
-/**
- * Detects the dominant step (gap) between adjacent seats.
- */
-function detectStep(sortedSeats) {
-  if (sortedSeats.length < 2) return 1;
-  let count1 = 0, count2 = 0;
-  for (let i = 1; i < sortedSeats.length; i++) {
-    const gap = sortedSeats[i] - sortedSeats[i - 1];
-    if (gap === 1) count1++;
-    else if (gap === 2) count2++;
-  }
-  return count2 > count1 ? 2 : 1;
-}
-
-/**
- * Checks consecutive available seats given sorted seat IDs.
- * Step-aware: auto-detects step=1 or step=2 numbering patterns.
- */
-function hasConsecutiveSeats(sortedSeatIds, minSeats) {
-  if (sortedSeatIds.length < minSeats) return false;
-  if (minSeats <= 1) return sortedSeatIds.length >= 1;
-  const step = detectStep(sortedSeatIds);
-  let run = 1;
-  for (let i = 1; i < sortedSeatIds.length; i++) {
-    if (sortedSeatIds[i] === sortedSeatIds[i - 1] + step) {
-      run++;
-      if (run >= minSeats) return true;
-    } else {
-      run = 1;
+  for (const s of mappingData?.seats || []) {
+    seatId += s[0];
+    col1 += s[1];
+    pcId += s[2];
+    if (pcId > 0) {
+      seatPcMap.set(seatId, pcId);
     }
   }
-  return false;
+
+  const gaPcMap = new Map();
+  let gaId = 0;
+  let gaCol1 = 0;
+  let gaPc = 0;
+
+  for (const g of mappingData?.generalAdmissions || []) {
+    gaId += g[0];
+    gaCol1 += g[1];
+    gaPc += g[2];
+    if (gaPc > 0) {
+      gaPcMap.set(gaId, gaPc);
+    }
+  }
+
+  return { seatPcMap, gaPcMap };
 }
 
-function decodeAreaRows(r) {
-  const decoded = [];
-  for (const row of r) {
-    const rowId = row.i; // row label or row index
-    for (const gEl of row.g || []) {
-      let cumulativeId = 0;
-      let cumulativeX = 0;
-      let cumulativeY = 0;
-      for (const s of gEl.s || []) {
-        cumulativeId += s[0];
-        cumulativeX += s[1];
-        cumulativeY += s[2];
-        decoded.push({
-          seatId: cumulativeId,
-          rowId,
-          x: cumulativeX,
-          y: cumulativeY,
-        });
+/**
+ * Decodes Eventim v7 availability payload:
+ *   - seats: [[dSeatId, status], ...] (seatId is cumulative delta, status is absolute: 1=available, 2=sold, 0=held)
+ *   - generalAdmissions: [[dGaId, count], ...]
+ */
+function decodeAvailabilityV7(availData) {
+  const availMap = new Map();
+  let seatId = 0;
+
+  for (const s of availData?.seats || []) {
+    seatId += s[0];
+    availMap.set(seatId, s[1]);
+  }
+
+  const gaAvailMap = new Map();
+  let gaId = 0;
+
+  for (const g of availData?.generalAdmissions || []) {
+    gaId += g[0];
+    gaAvailMap.set(gaId, g[1]);
+  }
+
+  return { availMap, gaAvailMap };
+}
+
+function buildPcInfoMap(mappingPriceCategories = [], harvestedPriceCategories = []) {
+  const harvestedById = new Map();
+  for (const p of harvestedPriceCategories || []) {
+    if (p?.id != null) {
+      harvestedById.set(Number(String(p.id).replace(/^p/i, "")), p);
+    }
+  }
+
+  const pcInfoById = new Map();
+  for (const pc of mappingPriceCategories || []) {
+    if (!pc) continue;
+    const rawId = pc.id ?? pc[0];
+    if (rawId == null) continue;
+    const numId = Number(String(rawId).replace(/^p/i, ""));
+    if (!Number.isFinite(numId) || numId <= 0) continue;
+
+    const name = pc.name || pc[1] || `Category ${numId}`;
+    const priceInfo = harvestedById.get(numId);
+    const priceCents = priceInfo?.priceCents > 0 ? priceInfo.priceCents : null;
+
+    pcInfoById.set(numId, { id: numId, name, priceCents });
+  }
+
+  return pcInfoById;
+}
+
+/**
+ * Evaluates a single Eventim v7 block across its contiguous row segments and mapped GA areas.
+ * Within each row segment (`row.seats[k]`), consecutive elements are physically adjacent seats
+ * without crossing aisles (aisle breaks start a new segment or distinct `row.id`).
+ */
+function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
+  const blockPcStats = new Map(); // pcId -> { availCount, maxRun }
+
+  const recordStats = (pcId, countAdd, runLen) => {
+    let entry = blockPcStats.get(pcId);
+    if (!entry) {
+      entry = { availCount: 0, maxRun: 0 };
+      blockPcStats.set(pcId, entry);
+    }
+    entry.availCount += countAdd;
+    if (runLen > entry.maxRun) entry.maxRun = runLen;
+  };
+
+  for (const row of block?.rows || []) {
+    for (const seg of row?.seats || []) {
+      if (!Array.isArray(seg) || seg.length === 0) continue;
+      let curId = 0;
+      let run = 0;
+      let prevPcId = null;
+
+      for (let i = 0; i < seg.length; i++) {
+        curId = i === 0 ? seg[i][0] : curId + seg[i][0];
+        const pcId = seatPcMap.get(curId);
+        const isOk = pcId != null && availMap.get(curId) === 1;
+
+        if (isOk) {
+          if (pcId === prevPcId) {
+            run++;
+          } else {
+            run = 1;
+            prevPcId = pcId;
+          }
+          recordStats(pcId, 1, run);
+        } else {
+          run = 0;
+          prevPcId = null;
+        }
       }
     }
   }
-  return decoded;
-}
 
-/**
- * Checks for consecutive available seats within the same physical rows of matched blocks.
- */
-function checkPreciseBlockSeats(blockSeats, availabilityMap, minSeats) {
-  if (blockSeats.length < minSeats) return false;
-  if (minSeats <= 1) {
-    return blockSeats.some((s) => availabilityMap.get(s.seatId) === 1);
-  }
-
-  // Group available seats by block and rounded y-coordinate to ensure physical row adjacency
-  const rowSeats = {};
-  for (const s of blockSeats) {
-    const status = availabilityMap.get(s.seatId);
-    if (status === 1) {
-      const roundedY = Math.round(s.y / 10) * 10;
-      const rowKey = `${s.blockName}_${roundedY}`;
-      if (!rowSeats[rowKey]) {
-        rowSeats[rowKey] = [];
-      }
-      rowSeats[rowKey].push(s);
+  for (const ga of block?.generalAdmissions || []) {
+    if (!ga || ga.id == null) continue;
+    const pcId = gaPcMap.get(ga.id);
+    if (pcId == null) continue; // unmapped decorative block (Disabili, Sky Box, Upgrade, VIP 1)
+    const gaCount = gaAvailMap.get(ga.id) || 0;
+    if (gaCount > 0) {
+      recordStats(pcId, gaCount, gaCount);
     }
   }
 
-  // Check consecutive in each physical row group
-  for (const rowKey of Object.keys(rowSeats)) {
-    const seatsInRow = rowSeats[rowKey].sort((a, b) => a.x - b.x);
-    let run = 1;
-    for (let i = 1; i < seatsInRow.length; i++) {
-      if (seatsInRow[i].seatId === seatsInRow[i - 1].seatId + 1) {
-        run++;
-        if (run >= minSeats) return true;
-      } else {
-        run = 1;
-      }
-    }
-  }
-
-  return false;
+  return blockPcStats;
 }
 
 // ── Main Fetcher ──────────────────────────────────────────────────────
 
 /**
- * Fetches TicketOne (Eventim IT) availability for a given event.
+ * Fetches TicketOne (Eventim IT) availability using Eventim Seatmap API v7.
  *
  * @param {object} params
  * @param {string} params.eventId - Numeric event ID
- * @param {string|null} params.section - Comma-separated section/block names to filter
+ * @param {string|null} params.section - Comma-separated section/block or category names to filter
  * @param {number} params.minSeats - Minimum consecutive seats required (default: 1)
  * @param {number|null} params.maxPrice - Maximum price in eurocents (null = no limit)
  * @param {string} params.eventUrl - Full TicketOne event URL
@@ -173,6 +188,7 @@ export async function fetchTicketOne({
   eventUrl,
 }) {
   const start = Date.now();
+  const effectiveMinSeats = Math.max(1, Number(minSeats) || 1);
 
   try {
     // ── Phase 1: Get tokens ─────────────────────────────────────────
@@ -183,555 +199,224 @@ export async function fetchTicketOne({
       throw new Error(`TOKEN_HARVEST_FAILED: ${err.message}`);
     }
 
-    const { seatmapOptions, metadata, priceCategories, userAgent } = tokens;
-    const eventName = metadata?.eventName || "TicketOne Event";
+    const eventName = tokens.metadata?.eventName || "TicketOne Event";
 
-    // ── LITE MODE: Page-level availability (no Eventim API) ─────────
-    if (tokens.liteMode || !seatmapOptions) {
+    // ── LITE MODE: Page-level availability (no Eventim seatmap) ─────
+    if (tokens.liteMode || !tokens.seatmapOptions) {
       console.log(
-        `[SCRAPER-TICKETONE] 🔄 Lite mode for event ${eventId} — using page-level data`
+        `[SCRAPER-TICKETONE] 🔄 Lite mode for event ${eventId} — using page-level data`,
       );
       return evaluateLiteMode({
-        categories: priceCategories || [],
+        categories: tokens.priceCategories || [],
         section,
-        minSeats,
+        minSeats: effectiveMinSeats,
         maxPrice,
         eventName,
         startTime: start,
       });
     }
 
-    // ── FULL MODE: Eventim API ──────────────────────────────────────
-    const apiHeaders = {
-      "User-Agent": userAgent,
-      Accept: "application/json, text/plain, */*",
-      Referer: eventUrl,
-      Origin: "https://www.ticketone.it",
+    // ── Phase 2: Fetch Eventim v7 Seatmap + Mapping + Availability ──
+    const fetchV7Payloads = async (tkns, bypassCache = false) => {
+      const { seatmapUrl, mappingUrl, availabilityUrl } = buildEventimV7Urls(
+        tkns.seatmapOptions,
+      );
+      const headers = EVENTIM_V7_HEADERS(
+        tkns.userAgent,
+        "https://www.ticketone.it",
+        eventUrl,
+      );
+      const getter = bypassCache ? axios.get : cachedGet;
+      const [seatmapRes, mappingRes, availRes] = await Promise.all([
+        getter(seatmapUrl, { headers, timeout: 15000 }),
+        getter(mappingUrl, { headers, timeout: 15000 }),
+        getter(availabilityUrl, { headers, timeout: 15000 }),
+      ]);
+      return {
+        seatmapData: seatmapRes.data,
+        mappingData: mappingRes.data,
+        availData: availRes.data,
+      };
     };
 
-    // ── Phase 2: Fetch SeatMapHandler for block names ───────────────
-    let blocks = [];
-    let seatMapFailed = false;
-    let seatMapRawData = null;
+    let activeTokens = tokens;
+    let payloads;
 
     try {
-      const seatMapUrl = buildSeatMapUrl(seatmapOptions);
-      const seatMapRes = await cachedGet(seatMapUrl, {
-        headers: apiHeaders,
-        timeout: 15000,
-      });
-      seatMapRawData = seatMapRes.data;
-      blocks = seatMapRawData?.blocks || [];
-      console.log(
-        `[SCRAPER-TICKETONE] 🗺️  SeatMapHandler returned ${blocks.length} blocks`
-      );
+      payloads = await fetchV7Payloads(activeTokens, false);
     } catch (err) {
-      if (err.response?.status === 403) {
-        // Token signature expired — force refresh and retry
+      if (err.response?.status === 403 || err.response?.status === 401) {
         console.warn(
-          `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler returned 403 — tokens expired. Forcing refresh...`
+          `[SCRAPER-TICKETONE] 🛡️ Eventim v7 returned ${err.response.status} — refreshing tokens...`,
         );
         try {
-          tokens = await getTicketOneTokens(eventUrl, true);
-
-          // If refreshed tokens are lite mode, use lite mode path
-          if (tokens.liteMode || !tokens.seatmapOptions) {
-            console.log(
-              `[SCRAPER-TICKETONE] 🔄 Refreshed tokens are lite mode — using page-level data`
-            );
+          activeTokens = await getTicketOneTokens(eventUrl, true);
+          if (activeTokens.liteMode || !activeTokens.seatmapOptions) {
             return evaluateLiteMode({
-              categories: tokens.priceCategories || [],
+              categories: activeTokens.priceCategories || [],
               section,
-              minSeats,
+              minSeats: effectiveMinSeats,
               maxPrice,
-              eventName: tokens.metadata?.eventName || eventName,
+              eventName: activeTokens.metadata?.eventName || eventName,
               startTime: start,
             });
           }
-
-          const retryUrl = buildSeatMapUrl(tokens.seatmapOptions);
-          const retryRes = await axios.get(retryUrl, {
-            headers: { ...apiHeaders, "User-Agent": tokens.userAgent },
-            timeout: 15000,
-          });
-          seatMapRawData = retryRes.data;
-          blocks = seatMapRawData?.blocks || [];
-          console.log(
-            `[SCRAPER-TICKETONE] ✅ SeatMapHandler retry succeeded — ${blocks.length} blocks`
-          );
+          payloads = await fetchV7Payloads(activeTokens, true);
         } catch (retryErr) {
-          // Any retry failure (400, 403, network) → fall back to lite mode
-          console.warn(
-            `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler retry also failed (${retryErr.response?.status || retryErr.message}) — falling back to categories`
-          );
-          return evaluateLiteMode({
-            categories: tokens.priceCategories || [],
-            section,
-            minSeats,
-            maxPrice,
-            eventName: tokens.metadata?.eventName || eventName,
-            startTime: start,
-          });
+          if ((activeTokens.priceCategories || []).length > 0) {
+            console.warn(
+              `[SCRAPER-TICKETONE] 🛡️ v7 retry failed (${retryErr.response?.status || retryErr.message}) — falling back to lite mode`,
+            );
+            return evaluateLiteMode({
+              categories: activeTokens.priceCategories || [],
+              section,
+              minSeats: effectiveMinSeats,
+              maxPrice,
+              eventName: activeTokens.metadata?.eventName || eventName,
+              startTime: start,
+            });
+          }
+          throw retryErr;
         }
-      } else if (err.response?.status === 400) {
-        // TDL connection error — SeatMapHandler doesn't work for this event
+      } else if ((activeTokens.priceCategories || []).length > 0) {
         console.warn(
-          `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler returned 400 (TDL error) — using category-level data`
+          `[SCRAPER-TICKETONE] 🛡️ Eventim v7 failed (${err.response?.status || err.message}) — falling back to lite mode`,
         );
         return evaluateLiteMode({
-          categories: tokens.priceCategories || [],
+          categories: activeTokens.priceCategories || [],
           section,
-          minSeats,
+          minSeats: effectiveMinSeats,
           maxPrice,
-          eventName,
+          eventName: activeTokens.metadata?.eventName || eventName,
           startTime: start,
         });
       } else {
-        console.error(
-          `[SCRAPER-TICKETONE] ❌ SeatMapHandler error: ${err.message}`
-        );
-        seatMapFailed = true;
+        throw err;
       }
     }
 
-    // Use the freshest token set for remaining API calls
-    const activeTokens = tokens;
-    const activeSeatmapOptions = activeTokens.seatmapOptions;
-    const activeHeaders = {
-      "User-Agent": activeTokens.userAgent,
-      Accept: "application/json, text/plain, */*",
-      Referer: eventUrl,
-      Origin: "https://www.ticketone.it",
-    };
-    const activePriceCategories = activeTokens.priceCategories;
+    const { seatmapData, mappingData, availData } = payloads;
 
-    // ── Guard: If SeatMapHandler failed, fall back to lite mode ──────
-    if (seatMapFailed) {
-      console.warn(
-        `[SCRAPER-TICKETONE] 🛡️ SeatMapHandler failed — skipping Mapping/Availability APIs, using category-level data`
-      );
-      return evaluateLiteMode({
-        categories: activePriceCategories || [],
-        section,
-        minSeats,
-        maxPrice,
-        eventName,
-        startTime: start,
-      });
+    if (
+      !seatmapData?.areas ||
+      !Array.isArray(mappingData?.seats) ||
+      !Array.isArray(availData?.seats)
+    ) {
+      throw new Error("Eventim v7 API returned invalid structure");
     }
 
-    // ── Phase 3: Fetch Mapping + Availability ───────────────────────
-    // Mapping: seatId → priceCategory index
-    // Note: mappingUrl and availabilityUrl may already be absolute URLs
-    const resolveUrl = (url, server) =>
-      url.startsWith("http") ? url : `${server}${url}`;
-    const mappingUrl = resolveUrl(activeSeatmapOptions.mappingUrl, activeSeatmapOptions.server);
-    const availabilityUrl = resolveUrl(activeSeatmapOptions.availabilityUrl, activeSeatmapOptions.server);
-
-    let mappingRes, availRes;
-    try {
-      [mappingRes, availRes] = await Promise.all([
-        cachedGet(mappingUrl, { headers: activeHeaders, timeout: 15000 }),
-        cachedGet(availabilityUrl, { headers: activeHeaders, timeout: 15000 }),
-      ]);
-    } catch (apiErr) {
-      console.warn(
-        `[SCRAPER-TICKETONE] 🛡️ Mapping/Availability API failed (${apiErr.response?.status || apiErr.message}) — falling back to lite mode`
-      );
-      return evaluateLiteMode({
-        categories: activePriceCategories || [],
-        section,
-        minSeats,
-        maxPrice,
-        eventName,
-        startTime: start,
-      });
-    }
-
-    const mappingData = mappingRes.data;
-    const availData = availRes.data;
-
-    if (!mappingData?.seats || !availData?.seats) {
-      throw new Error("Mapping or Availability API returned invalid structure");
-    }
-
-    // Build price category lookup from mapping API
-    const apiPriceCategories = mappingData.priceCategories || [];
-    // apiPriceCategories format: [["p39332819","Curva Sud...","#ff5555","#fff"], ...]
-
-    // Decode all seats and availability
-    const decodedSeats = decodeDeltaSeats(mappingData.seats);
-    const availabilityMap = decodeAvailability(availData.seats);
-
-    console.log(
-      `[SCRAPER-TICKETONE] 📊 Decoded ${decodedSeats.length} seats, ${availabilityMap.size} availability entries`
+    // ── Phase 3: Decode Mapping & Availability ──────────────────────
+    const { seatPcMap, gaPcMap } = decodeMappingV7(mappingData);
+    const { availMap, gaAvailMap } = decodeAvailabilityV7(availData);
+    const pcInfoById = buildPcInfoMap(
+      mappingData.priceCategories,
+      activeTokens.priceCategories,
     );
 
-    // ── Phase 4: Build seat inventory per PC ────────────────────────
-    // Group available seats by price category
-    const pcAvailSeats = {}; // pcIndex → [seatId, ...]
-    const pcTotalSeats = {}; // pcIndex → count
-    let totalEventAvailableCount = 0; // ALL available seats across the entire event
-    
-    // Map categoryId to pcIndex for quick lookup in mappingData.priceCategories
-    const idToPcIndex = new Map();
-    for (let i = 0; i < apiPriceCategories.length; i++) {
-      const pc = apiPriceCategories[i];
-      if (!pc) continue;
-      const rawId = pc.id || pc[0];
-      if (rawId !== undefined) {
-        idToPcIndex.set(String(rawId), i);
-        const strId = String(rawId);
-        if (strId.startsWith("p")) {
-          idToPcIndex.set(strId.substring(1), i);
-        } else {
-          idToPcIndex.set("p" + strId, i);
+    // Filter-independent total available seats across the entire event
+    let totalEventAvailableCount = 0;
+    for (const [seatId, status] of availMap) {
+      if (status === 1 && seatPcMap.has(seatId)) {
+        totalEventAvailableCount++;
+      }
+    }
+    for (const [gaId, count] of gaAvailMap) {
+      if (count > 0 && gaPcMap.has(gaId)) {
+        totalEventAvailableCount += count;
+      }
+    }
+
+    // ── Phase 4: Evaluate Each Block & Segment ──────────────────────
+    const allBlocks = (seatmapData.areas || []).flatMap((a) => a?.blocks || []);
+    const hits = [];
+
+    for (const block of allBlocks) {
+      const blockName = String(block?.name || block?.description || "").trim();
+      const blockPcStats = evaluateBlockV7(
+        block,
+        seatPcMap,
+        gaPcMap,
+        availMap,
+        gaAvailMap,
+      );
+      if (blockPcStats.size === 0) continue;
+
+      const blockMatches = !section || matchesSection(blockName, section);
+
+      for (const [pcId, stats] of blockPcStats) {
+        const pcInfo = pcInfoById.get(pcId);
+        const pcName = pcInfo?.name || `Category ${pcId}`;
+        const pcMatches = Boolean(section && matchesSection(pcName, section));
+
+        if (!section || blockMatches || pcMatches) {
+          if (stats.availCount > 0 && stats.maxRun >= effectiveMinSeats) {
+            hits.push({
+              blockName,
+              pcId,
+              pcName,
+              priceCents: pcInfo?.priceCents ?? null,
+              label: blockName || pcName,
+            });
+          }
         }
       }
     }
 
-    // A map from seatId to mapping pcIndex
-    const seatPcMap = new Map();
+    // ── Phase 5: Budget Filtering & Result Formatting ───────────────
+    const underBudget = hits.filter((h) =>
+      h.priceCents != null ? !maxPrice || h.priceCents <= maxPrice : !maxPrice,
+    );
+    const overBudget = hits.filter(
+      (h) => maxPrice && h.priceCents != null && h.priceCents > maxPrice,
+    );
 
-    let cumulativeCategory = 0;
-    for (const seat of decodedSeats) {
-      // Decode cumulative category ID using delta field2
-      cumulativeCategory += seat.field2;
-
-      const pcIndex = idToPcIndex.get(String(cumulativeCategory));
-      if (pcIndex !== undefined) {
-        seatPcMap.set(seat.seatId, pcIndex);
-
-        if (!pcTotalSeats[pcIndex]) pcTotalSeats[pcIndex] = 0;
-        pcTotalSeats[pcIndex]++;
-
-        const status = availabilityMap.get(seat.seatId);
-        if (status === 1) {
-          // Available
-          totalEventAvailableCount++;
-          if (!pcAvailSeats[pcIndex]) pcAvailSeats[pcIndex] = [];
-          pcAvailSeats[pcIndex].push(seat.seatId);
-        }
-      }
-    }
-
-    // Root pcs index mapping to Category ID string
-    const seatmapPcs = seatMapRawData?.pcs || [];
-    const rootPcIndexToId = new Map();
-    for (let i = 0; i < seatmapPcs.length; i++) {
-      const pc = seatmapPcs[i];
-      const id = pc?.[0] || pc?.id;
-      if (id !== undefined) {
-        rootPcIndexToId.set(i, String(id).startsWith("p") ? String(id) : "p" + id);
-      }
-    }
-
-    // Build block → PC mapping from SeatMapHandler data using category ID string
-    const blockPcMap = {}; // blockName → Set of category ID strings
-    const blockCapacity = {}; // blockName → total seat count from pcBlock
-    for (const block of blocks) {
-      if (!block.name || !block.graphics?.[0]?.pcBlock) continue;
-      blockPcMap[block.name] = new Set();
-      let cap = 0;
-      for (const [pcIndex, , count] of block.graphics[0].pcBlock) {
-        const catId = rootPcIndexToId.get(pcIndex);
-        if (catId) {
-          blockPcMap[block.name].add(catId);
-        }
-        cap += count;
-      }
-      blockCapacity[block.name] = cap;
-    }
-
-    // ── Phase 5: Evaluate section + price + minSeats criteria ───────
     let isAvailable = false;
     let foundPrice = null;
     let priceExceeded = false;
-    let foundSectionsSet = new Set();
-    let sectionAvailableCount = 0;
-
-    // Determine which PC indices to evaluate based on section filter
-    let targetPcIndices = new Set();
-    let matchedBlockNames = [];
-    let matchedBlockAreaIds = [];
-
-    if (section && blocks.length > 0) {
-      // Try to match section against block names first
-      for (const block of blocks) {
-        if (matchesSection(block.name, section)) {
-          matchedBlockNames.push(block.name);
-          if (block.areaId) {
-            matchedBlockAreaIds.push({ name: block.name, areaId: block.areaId });
-          }
-          const catIds = blockPcMap[block.name];
-          if (catIds) {
-            for (const catId of catIds) {
-              const mIdx = idToPcIndex.get(catId);
-              if (mIdx !== undefined) {
-                targetPcIndices.add(mIdx);
-              }
-            }
-          }
-        }
-      }
-    }
-
-    if (targetPcIndices.size === 0 && section) {
-      // Fallback: try matching against PC category names
-      for (let i = 0; i < apiPriceCategories.length; i++) {
-        const pcName = apiPriceCategories[i]?.name || apiPriceCategories[i]?.[1] || "";
-        if (matchesSection(pcName, section)) {
-          targetPcIndices.add(i);
-        }
-      }
-    }
-
-    if (targetPcIndices.size === 0 && !section) {
-      // No section filter → consider all PCs
-      for (let i = 0; i < apiPriceCategories.length; i++) {
-        targetPcIndices.add(i);
-      }
-    }
-
-    if (targetPcIndices.size === 0) {
-      // Section specified but no match found
-      console.log(
-        `[SCRAPER-TICKETONE] Section "${section}" not found among ${blocks.length} blocks or ${apiPriceCategories.length} categories.`
-      );
-      return {
-        success: true,
-        isAvailable: false,
-        foundPrice: null,
-        priceExceeded: false,
-        foundSection: null,
-        placesCount: 0,
-        eventName,
-        latencyMs: Date.now() - start,
-      };
-    }
-
-    // When section filter matches specific blocks, compute per-PC block capacity sums.
-    // blockPcSeats: pcIndex → total matched-block seats in that PC
-    const blockPcSeats = {}; // pcIndex → sum of matched block counts for that PC
-    if (matchedBlockNames.length > 0) {
-      for (const bName of matchedBlockNames) {
-        const block = blocks.find((b) => b.name === bName);
-        if (!block?.graphics?.[0]?.pcBlock) continue;
-        for (const [pcIdx, , count] of block.graphics[0].pcBlock) {
-          const catId = rootPcIndexToId.get(pcIdx);
-          if (catId) {
-            const mIdx = idToPcIndex.get(catId);
-            if (mIdx !== undefined) {
-              blockPcSeats[mIdx] = (blockPcSeats[mIdx] || 0) + count;
-            }
-          }
-        }
-      }
-      console.log(
-        `[SCRAPER-TICKETONE] 🔍 Block-level seat caps per PC: ${JSON.stringify(blockPcSeats)} ` +
-          `(matched blocks: ${matchedBlockNames.join(", ")})`
-      );
-    }
-
-    // Try to fetch precise area-level seat maps for matched blocks
-    let preciseBlockSeatsByPc = {}; // pcIndex → Array<{ seatId, rowId, blockName }>
-    let usePreciseCheck = false;
-
-    if (matchedBlockAreaIds.length > 0) {
-      try {
-        console.log(`[SCRAPER-TICKETONE] 🌐 Fetching area details for matched blocks: ${matchedBlockAreaIds.map(b => b.name).join(", ")}`);
-        const areaPromises = matchedBlockAreaIds.map((b) => {
-          const areaUrl = buildSeatMapUrl(activeSeatmapOptions, b.areaId);
-          return cachedGet(areaUrl, { headers: activeHeaders, timeout: 15000 })
-            .then(res => ({ blockName: b.name, data: res.data }));
-        });
-
-        const areaResponses = await Promise.all(areaPromises);
-        
-        let allSucceeded = true;
-        const tempPreciseSeats = {};
-
-        for (const res of areaResponses) {
-          const blockObj = res.data?.blocks?.[0];
-          if (blockObj && blockObj.r) {
-            const decodedArea = decodeAreaRows(blockObj.r);
-            for (const s of decodedArea) {
-              const pcIdx = seatPcMap.get(s.seatId);
-              if (pcIdx !== undefined) {
-                if (!tempPreciseSeats[pcIdx]) {
-                  tempPreciseSeats[pcIdx] = [];
-                }
-                tempPreciseSeats[pcIdx].push({
-                  seatId: s.seatId,
-                  rowId: s.rowId,
-                  blockName: res.blockName,
-                  x: s.x,
-                  y: s.y,
-                });
-              }
-            }
-          } else {
-            console.log(`[SCRAPER-TICKETONE] ⚠️ Precise check skipped: block '${res.blockName}' has no row ('r') data (e.g. standing/GA block)`);
-            allSucceeded = false;
-            break;
-          }
-        }
-
-        if (allSucceeded) {
-          preciseBlockSeatsByPc = tempPreciseSeats;
-          usePreciseCheck = true;
-          console.log(`[SCRAPER-TICKETONE] ✅ Precise check active using exact seat-to-row layout for matched blocks`);
-        }
-      } catch (err) {
-        console.warn(`[SCRAPER-TICKETONE] ⚠️ Failed to fetch precise area details: ${err.message}. Falling back to approximate checks.`);
-      }
-    }
-
-    // Evaluate each target PC
-    const pcResults = []; // { pcIndex, name, priceCents, availCount, hasMinSeats }
-
-    for (const pcIndex of targetPcIndices) {
-      const pcEntry = apiPriceCategories[pcIndex];
-      if (!pcEntry) continue;
-
-      const rawId = pcEntry.id || pcEntry[0];
-      let pcId = String(rawId);
-      if (!pcId.startsWith("p")) {
-        pcId = "p" + pcId;
-      }
-      const pcName = pcEntry.name || pcEntry[1] || `Category ${pcIndex}`;
-
-      // Find price from harvested price categories
-      const priceInfo = activePriceCategories.find(
-        (p) => `p${p.id}` === pcId || String(p.id) === String(rawId)
-      );
-      // Fiyatı bulunamayan kategori 0 € sayılmaz (null = bilinmiyor)
-      const priceCents = priceInfo?.priceCents > 0 ? priceInfo.priceCents : null;
-
-      // Available seats in this PC (global across all blocks in this PC)
-      const availSeats = pcAvailSeats[pcIndex] || [];
-      sectionAvailableCount += availSeats.length;
-
-      let meetsMinSeats;
-
-      if (usePreciseCheck) {
-        // Use precise seat mapping check (checking consecutive seats within same rows/blocks)
-        const blockSeats = preciseBlockSeatsByPc[pcIndex] || [];
-        meetsMinSeats = checkPreciseBlockSeats(blockSeats, availabilityMap, minSeats);
-      } else {
-        // Fallback: Check consecutive seats with block-level capacity awareness when filtering by block.
-        const blockCap = blockPcSeats[pcIndex]; // undefined if not block-filtered
-
-        if (blockCap !== undefined) {
-          // Block-level filtering active
-          if (blockCap < minSeats) {
-            // Block doesn't even have enough total seats for minSeats
-            meetsMinSeats = false;
-          } else if (availSeats.length <= blockCap) {
-            // PC available <= block capacity → all available seats could be in this block.
-            const sortedSeats = [...availSeats].sort((a, b) => a - b);
-            meetsMinSeats =
-              minSeats <= 1
-                ? sortedSeats.length >= 1
-                : hasConsecutiveSeats(sortedSeats, minSeats);
-          } else if (availSeats.length <= blockCap * 2) {
-            // PC available is roughly in the same ballpark as block capacity.
-            const sortedSeats = [...availSeats].sort((a, b) => a - b);
-            meetsMinSeats =
-              minSeats <= 1
-                ? sortedSeats.length >= 1
-                : hasConsecutiveSeats(sortedSeats, minSeats);
-          } else {
-            // PC available >> block capacity (more than 2×).
-            meetsMinSeats = false;
-          }
-        } else {
-          // No block-level filtering — use full consecutive check
-          const sortedSeats = [...availSeats].sort((a, b) => a - b);
-          meetsMinSeats =
-            minSeats <= 1
-              ? sortedSeats.length >= 1
-              : hasConsecutiveSeats(sortedSeats, minSeats);
-        }
-      }
-
-      pcResults.push({
-        pcIndex,
-        pcName,
-        pcId,
-        priceCents,
-        availCount: availSeats.length,
-        hasMinSeats: meetsMinSeats,
-      });
-    }
-
-    // Separate results: under budget vs over budget
-    const underBudget = pcResults.filter(
-      (r) =>
-        r.hasMinSeats &&
-        r.availCount > 0 &&
-        (r.priceCents != null ? !maxPrice || r.priceCents <= maxPrice : !maxPrice)
-    );
-    const overBudget = pcResults.filter(
-      (r) =>
-        r.hasMinSeats &&
-        r.availCount > 0 &&
-        maxPrice &&
-        r.priceCents != null &&
-        r.priceCents > maxPrice
-    );
+    let foundSection = null;
 
     if (underBudget.length > 0) {
       isAvailable = true;
-      // Find cheapest (fiyatı bilinenler arasında; hiçbiri bilinmiyorsa fiyatsız bildirilir)
-      const pricedUnder = underBudget.filter((r) => r.priceCents != null);
-      let cheapest = pricedUnder[0] || underBudget[0];
-      for (const r of pricedUnder) {
-        if (r.priceCents < cheapest.priceCents) cheapest = r;
-      }
-      foundPrice = cheapest.priceCents;
-
-      // Collect matching section names
-      for (const r of underBudget) {
-        if (r.priceCents === foundPrice) {
-          // If we matched blocks, show block names; otherwise show PC names
-          if (matchedBlockNames.length > 0) {
-            matchedBlockNames.forEach((b) => foundSectionsSet.add(b));
-          } else {
-            foundSectionsSet.add(r.pcName);
-          }
+      const priced = underBudget.filter((h) => h.priceCents != null);
+      if (priced.length > 0) {
+        let cheapest = priced[0];
+        for (const h of priced) {
+          if (h.priceCents < cheapest.priceCents) cheapest = h;
         }
+        foundPrice = cheapest.priceCents;
+        const matchedLabels = [
+          ...new Set(
+            priced.filter((h) => h.priceCents === foundPrice).map((h) => h.label),
+          ),
+        ];
+        foundSection = matchedLabels.slice(0, 10).join(", ");
+      } else {
+        foundSection = [...new Set(underBudget.map((h) => h.label))]
+          .slice(0, 10)
+          .join(", ");
       }
     } else if (overBudget.length > 0) {
       priceExceeded = true;
-      // Find cheapest over budget
       let cheapest = overBudget[0];
-      for (const r of overBudget) {
-        if (r.priceCents < cheapest.priceCents) cheapest = r;
+      for (const h of overBudget) {
+        if (h.priceCents < cheapest.priceCents) cheapest = h;
       }
       foundPrice = cheapest.priceCents;
-
-      for (const r of overBudget) {
-        if (r.priceCents === foundPrice) {
-          if (matchedBlockNames.length > 0) {
-            matchedBlockNames.forEach((b) => foundSectionsSet.add(b));
-          } else {
-            foundSectionsSet.add(r.pcName);
-          }
-        }
-      }
+      const matchedLabels = [
+        ...new Set(
+          overBudget
+            .filter((h) => h.priceCents === foundPrice)
+            .map((h) => h.label),
+        ),
+      ];
+      foundSection = matchedLabels.slice(0, 10).join(", ");
     }
 
     const latencyMs = Date.now() - start;
 
-    let foundSection = null;
-    if (foundSectionsSet.size > 0) {
-      foundSection = Array.from(foundSectionsSet).join(", ");
-    }
-
     console.log(
-      `[SCRAPER-TICKETONE] 📋 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
-        `section="${foundSection}", sectionSeats=${sectionAvailableCount}, totalEvent=${totalEventAvailableCount}, latency=${latencyMs}ms`
+      `[SCRAPER-TICKETONE] 📋 v7 Result: available=${isAvailable}, price=${foundPrice}, exceeded=${priceExceeded}, ` +
+        `section="${foundSection}", totalEvent=${totalEventAvailableCount}, latency=${latencyMs}ms`,
     );
 
     return {
@@ -741,14 +426,14 @@ export async function fetchTicketOne({
       priceExceeded,
       foundSection,
       placesCount: totalEventAvailableCount,
-      eventName,
+      eventName: activeTokens.metadata?.eventName || eventName,
       latencyMs,
     };
   } catch (err) {
     const latencyMs = Date.now() - start;
     const normalized = normalizeError(err);
     console.error(
-      `[SCRAPER-TICKETONE] ❌ Error: ${normalized.category}: ${normalized.message}`
+      `[SCRAPER-TICKETONE] ❌ Error: ${normalized.category}: ${normalized.message}`,
     );
     return {
       success: false,
