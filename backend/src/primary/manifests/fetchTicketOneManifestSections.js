@@ -196,8 +196,12 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
     console.error(
       `[fetchTicketOneManifestSections] ❌ Error: ${err.message}`,
     );
+    const isHarvesterUnavailable = /güvenlik bloğu|HARVESTER_DOWN|soğumada|cooldown|Access Denied/i.test(
+      err.message || "",
+    );
     return {
       success: false,
+      ...(isHarvesterUnavailable ? { status: 503 } : {}),
       sections: [],
       error: `TicketOne manifest sections failed: ${err.message}`,
     };

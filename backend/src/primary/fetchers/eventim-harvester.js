@@ -33,6 +33,85 @@ const MAX_CACHE_AGE_MS = 8 * 60 * 1000;
 const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
 const RESALE_CACHE_TTL_MS = 15 * 1000;
 
+// Akamai Access Denied devre kesici & hız sınırı
+const MIN_NAV_GAP_MS = Number(process.env.EVENTIM_MIN_GAP_MS) || 5000;
+const NAV_JITTER_MS = Number(process.env.EVENTIM_NAV_JITTER_MS) || 1500;
+const GLOBAL_COOLDOWN_BASE_MS =
+  Number(process.env.EVENTIM_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000;
+const GLOBAL_COOLDOWN_MAX_MS =
+  Number(process.env.EVENTIM_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000;
+
+let lastNavigationAt = 0;
+let globalBlockedUntil = 0;
+let consecutiveBlocks = 0;
+let probeInFlight = false;
+let lastBlockedAt = 0;
+
+class SecurityBlockError extends Error {
+  constructor(message = "Eventim güvenlik bloğu (Access Denied)") {
+    super(message);
+    this.name = "SecurityBlockError";
+    this.isSecurityBlock = true;
+  }
+}
+
+function getGlobalBlockInfo() {
+  const remainingMs = globalBlockedUntil - Date.now();
+  return {
+    active: remainingMs > 0,
+    retryInSec: remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0,
+    consecutiveBlocks,
+    probeInFlight,
+    lastBlockedAt: lastBlockedAt || null,
+  };
+}
+
+function tripGlobalBlock(reason = "Access Denied") {
+  consecutiveBlocks++;
+  const exponent = Math.min(consecutiveBlocks - 1, 4);
+  const cooldownMs = Math.min(
+    GLOBAL_COOLDOWN_MAX_MS,
+    GLOBAL_COOLDOWN_BASE_MS * Math.pow(2, exponent),
+  );
+  globalBlockedUntil = Date.now() + cooldownMs;
+  lastBlockedAt = Date.now();
+  const retryInSec = Math.ceil(cooldownMs / 1000);
+  console.error(
+    `[HARVESTER-EVENTIM] 🛑 Global devre kesici AÇILDI (${reason}) — arka arkaya ${consecutiveBlocks}. blok, ${retryInSec} sn boyunca istek atılmayacak`,
+  );
+  return retryInSec;
+}
+
+function recordHarvestSuccess() {
+  if (consecutiveBlocks > 0 || globalBlockedUntil > 0) {
+    console.log(
+      `[HARVESTER-EVENTIM] 🟢 Blok sonrası kurtarma başarılı — devre kesici kapatıldı`,
+    );
+  }
+  consecutiveBlocks = 0;
+  globalBlockedUntil = 0;
+}
+
+function isSecurityBlockHtml(html) {
+  if (!html) return false;
+  const lower = String(html).toLowerCase();
+  if (
+    lower.includes("access denied") ||
+    lower.includes("error 15") ||
+    lower.includes("blocked by our security")
+  ) {
+    return true;
+  }
+  if (
+    lower.includes("reference #") &&
+    lower.includes("edgesuite.net") &&
+    !lower.includes("application/configuration")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 let harvestChain = Promise.resolve();
 function runExclusive(fn) {
   const run = harvestChain.then(fn, fn);
@@ -218,10 +297,18 @@ async function acceptCookieConsent(activePage) {
   }
 }
 
-async function harvestTokens(eventUrl) {
+async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
   const { page: harvestPage } = await ensureBrowser();
   const start = Date.now();
   const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
+
+  // Navigasyonlar arası minimum bekleme
+  const elapsedSinceNav = Date.now() - lastNavigationAt;
+  const targetGap = MIN_NAV_GAP_MS + Math.floor(Math.random() * NAV_JITTER_MS);
+  if (lastNavigationAt > 0 && elapsedSinceNav < targetGap) {
+    await new Promise((r) => setTimeout(r, targetGap - elapsedSinceNav));
+  }
+  lastNavigationAt = Date.now();
 
   const targetUrl = String(eventUrl || "").split("#")[0];
   const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
@@ -255,6 +342,21 @@ async function harvestTokens(eventUrl) {
   harvestPage.on("response", onResponse);
 
   try {
+    if (isRecoveryProbe) {
+      console.log(
+        `[HARVESTER-EVENTIM] 🔄 Blok sonrası kurtarma denemesi — önce eventim.de anasayfa ısıtılıyor...`,
+      );
+      try {
+        await harvestPage.goto("https://www.eventim.de/", {
+          waitUntil: "domcontentloaded",
+          timeout: 30000,
+        });
+        await new Promise((r) => setTimeout(r, 2500));
+      } catch {
+        // non-fatal
+      }
+    }
+
     console.log(`[HARVESTER-EVENTIM] 🧭 Navigating: ${targetUrl}`);
     try {
       await harvestPage.goto(targetUrl, {
@@ -268,35 +370,40 @@ async function harvestTokens(eventUrl) {
     }
     await new Promise((r) => setTimeout(r, 2500));
 
+    let earlyHtml = "";
+    try {
+      earlyHtml = await harvestPage.content();
+      if (isSecurityBlockHtml(earlyHtml)) {
+        throw new SecurityBlockError("Eventim sayfası Access Denied / güvenlik bloğu döndürdü");
+      }
+    } catch (err) {
+      if (err?.isSecurityBlock) throw err;
+    }
+
     await acceptCookieConsent(harvestPage);
 
     const domMeta = await extractDomMetadata(harvestPage);
-    let earlyHtml = "";
     let earlySeatmap = null;
     let seatmapDisabled = false;
 
     try {
       earlyHtml = await harvestPage.content();
-      const blockedEarly =
-        earlyHtml.includes("Access Denied") ||
-        earlyHtml.includes("Error 15") ||
-        earlyHtml.includes("blocked by our security");
-
-      if (!blockedEarly) {
-        earlySeatmap = parseEventimSeatmapOptions(earlyHtml);
-        if (earlySeatmap && earlySeatmap.mappingUrl) {
-          console.log(
-            `[HARVESTER-EVENTIM] ⚡ seatmapOptions SSR HTML'de hazır (evId: ${earlySeatmap.evId})`,
-          );
-        } else if (parseEventimSeatmapEnabled(earlyHtml) === false) {
-          seatmapDisabled = true;
-          console.log(
-            `[HARVESTER-EVENTIM] ℹ️ Koltuk haritası kapalı (isSeatmapEnabled=false) — lite mode`,
-          );
-        }
+      if (isSecurityBlockHtml(earlyHtml)) {
+        throw new SecurityBlockError("Eventim güvenlik bloğu (Access Denied)");
       }
-    } catch {
-      // continue
+      earlySeatmap = parseEventimSeatmapOptions(earlyHtml);
+      if (earlySeatmap && earlySeatmap.mappingUrl) {
+        console.log(
+          `[HARVESTER-EVENTIM] ⚡ seatmapOptions SSR HTML'de hazır (evId: ${earlySeatmap.evId})`,
+        );
+      } else if (parseEventimSeatmapEnabled(earlyHtml) === false) {
+        seatmapDisabled = true;
+        console.log(
+          `[HARVESTER-EVENTIM] ℹ️ Koltuk haritası kapalı (isSeatmapEnabled=false) — lite mode`,
+        );
+      }
+    } catch (err) {
+      if (err?.isSecurityBlock) throw err;
     }
 
     let tabClicked = false;
@@ -347,32 +454,11 @@ async function harvestTokens(eventUrl) {
     const pollStart = Date.now();
     let html = earlyHtml || "";
     let seatmapOptions = earlySeatmap || null;
-    let securityRetries = 0;
 
     while (Date.now() - pollStart < maxPollMs) {
       html = await harvestPage.content().catch(() => "");
-      if (
-        html.includes("Access Denied") ||
-        html.includes("Error 15") ||
-        html.includes("blocked by our security")
-      ) {
-        securityRetries++;
-        if (securityRetries > 2) break;
-        console.warn(
-          `[HARVESTER-EVENTIM] 🚨 Güvenlik bloğu (deneme ${securityRetries}/2) — çerez temizlenip yenileniyor...`,
-        );
-        try {
-          const client = await harvestPage.createCDPSession();
-          await client.send("Network.clearBrowserCookies");
-          await client.send("Network.clearBrowserCache");
-          await client.detach();
-        } catch {
-          // ignore
-        }
-        await new Promise((r) => setTimeout(r, 2000));
-        await harvestPage.goto(targetUrl, { waitUntil: "load", timeout: 45000 }).catch(() => {});
-        await new Promise((r) => setTimeout(r, 4000));
-        continue;
+      if (isSecurityBlockHtml(html)) {
+        throw new SecurityBlockError("Eventim güvenlik bloğu (Access Denied)");
       }
 
       seatmapOptions = parseEventimSeatmapOptions(html);
@@ -383,6 +469,10 @@ async function harvestTokens(eventUrl) {
     }
 
     if (!html) html = await harvestPage.content().catch(() => "");
+    if (isSecurityBlockHtml(html)) {
+      throw new SecurityBlockError("Eventim güvenlik bloğu (Access Denied)");
+    }
+
     const freshDomMeta = (await extractDomMetadata(harvestPage)) || domMeta;
     const metadata = parseEventimMetadata(html, freshDomMeta);
     const priceCategories = parseEventimPriceData(html);
@@ -492,12 +582,21 @@ async function main() {
         pageUrl: pageUrl.substring(0, 80),
         cacheSize: Object.keys(tokenCache).length,
         resaleCacheSize: resaleCache.size,
+        globalBlock: getGlobalBlockInfo(),
         stats: proxyStats,
         uptime: Math.round((Date.now() - proxyStats.startedAt) / 1000),
       });
     } catch (e) {
       res.status(502).json({ status: "error", error: e.message });
     }
+  });
+
+  app.post("/api/reset-block", (_req, res) => {
+    globalBlockedUntil = 0;
+    consecutiveBlocks = 0;
+    probeInFlight = false;
+    console.log("[HARVESTER-EVENTIM] 🔓 Global devre kesici manuel sıfırlandı");
+    res.json({ success: true, globalBlock: getGlobalBlockInfo() });
   });
 
   app.get("/api/tokens", async (req, res) => {
@@ -533,17 +632,66 @@ async function main() {
         res.json({ success: true, tokens, cached: false });
       } catch (err) {
         proxyStats.failedRequests++;
-        res.status(500).json({ success: false, error: err.message });
+        if (err?.isSecurityBlock) {
+          const info = getGlobalBlockInfo();
+          res.status(503).json({
+            success: false,
+            blocked: true,
+            retryInSec: info.retryInSec || 180,
+            error: err.message,
+          });
+        } else {
+          res.status(500).json({ success: false, error: err.message });
+        }
       }
       return;
     }
 
+    const blockInfo = getGlobalBlockInfo();
+    if (blockInfo.active) {
+      proxyStats.failedRequests++;
+      res.status(503).json({
+        success: false,
+        blocked: true,
+        retryInSec: blockInfo.retryInSec,
+        error: `Eventim güvenlik bloğu (Access Denied) — ${blockInfo.retryInSec} sn soğumada`,
+      });
+      return;
+    }
+
+    if (blockInfo.probeInFlight) {
+      proxyStats.failedRequests++;
+      res.status(503).json({
+        success: false,
+        blocked: true,
+        retryInSec: 15,
+        error: "Eventim blok sonrası kurtarma denemesi sürüyor — kısa süre sonra tekrar deneyin",
+      });
+      return;
+    }
+
+    const isRecoveryProbe = consecutiveBlocks > 0;
+    if (isRecoveryProbe) {
+      probeInFlight = true;
+    }
+
     const harvestPromise = (async () => {
       try {
-        const tokens = await runExclusive(() => harvestTokens(eventUrl));
+        const tokens = await runExclusive(() =>
+          harvestTokens(eventUrl, { isRecoveryProbe }),
+        );
+        recordHarvestSuccess();
         tokenCache[eventId] = { tokens, _harvestedAt: Date.now() };
         return tokens;
+      } catch (err) {
+        if (err?.isSecurityBlock) {
+          tripGlobalBlock(err.message);
+        }
+        throw err;
       } finally {
+        if (isRecoveryProbe) {
+          probeInFlight = false;
+        }
         activeHarvestPromises.delete(eventId);
       }
     })();
@@ -557,7 +705,17 @@ async function main() {
     } catch (err) {
       proxyStats.failedRequests++;
       console.error(`[HARVESTER-EVENTIM] ❌ Harvest hatası: ${err.message}`);
-      res.status(500).json({ success: false, error: err.message });
+      if (err?.isSecurityBlock) {
+        const info = getGlobalBlockInfo();
+        res.status(503).json({
+          success: false,
+          blocked: true,
+          retryInSec: info.retryInSec,
+          error: err.message,
+        });
+      } else {
+        res.status(500).json({ success: false, error: err.message });
+      }
     }
   });
 

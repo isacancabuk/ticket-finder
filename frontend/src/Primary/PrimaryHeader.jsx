@@ -109,7 +109,14 @@ export default function HeaderSection() {
       if (selectedSeanceId) {
         fetchUrl += `&seanceId=${encodeURIComponent(selectedSeanceId)}`;
       }
-      const res = await apiFetch(fetchUrl);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 75000);
+      let res;
+      try {
+        res = await apiFetch(fetchUrl, { signal: controller.signal });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -120,7 +127,11 @@ export default function HeaderSection() {
       const data = await res.json();
       setPickerSections(data.sections || []);
     } catch (err) {
-      setPickerError("Bağlantı hatası");
+      if (err?.name === "AbortError") {
+        setPickerError("Zaman aşımı — bölüm listesi alınamadı, lütfen tekrar deneyin");
+      } else {
+        setPickerError("Bağlantı hatası");
+      }
     } finally {
       setPickerLoading(false);
     }

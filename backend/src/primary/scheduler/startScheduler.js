@@ -16,6 +16,10 @@ import {
   syncFrHarvesterState,
 } from "../utils/frProxyClient.js";
 import {
+  getEventimGlobalCooldownSec,
+  syncEventimHarvesterState,
+} from "../utils/eventimTokenProvider.js";
+import {
   markTickEnd,
   markTickStart,
   recordTick,
@@ -81,6 +85,17 @@ export function startScheduler(
         if (globalSec > 0) {
           console.log(`[scheduler-${lane}] ⏸ Global blok bekleme süresi aktif (${globalSec}s) — tick atlandı`);
           recordTick("blocked", `FR global blok (${globalSec}s kaldı)`);
+          return;
+        }
+      }
+
+      // Eventim lane: harvester global güvenlik bloğundaysa Akamai soğuması bitene kadar tick'i atla
+      if (lane === "eventim") {
+        await syncEventimHarvesterState();
+        const globalSec = getEventimGlobalCooldownSec();
+        if (globalSec > 0) {
+          console.log(`[scheduler-${lane}] ⏸ Eventim global blok bekleme süresi aktif (${globalSec}s) — tick atlandı`);
+          recordTick("blocked", `Eventim global blok (${globalSec}s kaldı)`);
           return;
         }
       }

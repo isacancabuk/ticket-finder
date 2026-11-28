@@ -178,8 +178,12 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
     console.error(
       `[fetchEventimManifestSections] ❌ Error: ${err.message}`,
     );
+    const isHarvesterUnavailable = /güvenlik bloğu|HARVESTER_DOWN|soğumada|cooldown|Access Denied/i.test(
+      err.message || "",
+    );
     return {
       success: false,
+      ...(isHarvesterUnavailable ? { status: 503 } : {}),
       sections: [],
       error: `Eventim manifest sections failed: ${err.message}`,
     };

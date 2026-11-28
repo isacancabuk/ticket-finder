@@ -1,5 +1,9 @@
 import prisma from "../../prisma.js";
 import { isFrEventCoolingDown } from "../utils/frProxyClient.js";
+import {
+  syncTicketOneHarvesterState,
+  getTicketOneGlobalCooldownSec,
+} from "../utils/ticketoneTokenProvider.js";
 
 /**
  * Tracks the domain of the last selected query so the scheduler can
@@ -493,12 +497,16 @@ export async function getNextStDefranceQueryToRun() {
  * @returns {Promise<import("@prisma/client").Query | null>}
  */
 export async function getNextITQueryToRun() {
+  await syncTicketOneHarvesterState();
+  const excludedSites =
+    getTicketOneGlobalCooldownSec() > 0 ? ["FANSALE", "TICKETONE"] : ["FANSALE"];
+
   // Önce hiç kontrol edilmemiş sorguları önceliklendir
   const neverChecked = await prisma.query.findFirst({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "IT",
-      site: { not: "FANSALE" },
+      site: { notIn: excludedSites },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -510,7 +518,7 @@ export async function getNextITQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "IT",
-      site: { not: "FANSALE" },
+      site: { notIn: excludedSites },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

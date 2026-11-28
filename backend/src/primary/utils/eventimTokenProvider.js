@@ -15,6 +15,40 @@ const activeHarvestPromises = new Map();
 const lastFailureTimeMap = {};
 const HARVEST_COOLDOWN_MS = 60 * 1000;
 
+const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
+let globalBlockedUntil = 0;
+let lastHealthSyncAt = 0;
+
+/** Eventim harvester global blok süresi aktifse kalan saniyeyi, yoksa 0 döner. */
+export function getEventimGlobalCooldownSec() {
+  const remaining = globalBlockedUntil - Date.now();
+  return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+}
+
+/**
+ * Eventim harvester `/health` ucundan global güvenlik bloğu durumunu senkronlar.
+ */
+export async function syncEventimHarvesterState({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastHealthSyncAt < HEALTH_SYNC_INTERVAL_MS) return;
+  lastHealthSyncAt = now;
+
+  try {
+    const res = await axios.get(`${PROXY_BASE_URL}/health`, {
+      timeout: 3000,
+      proxy: false,
+    });
+    const gb = res.data?.globalBlock;
+    if (gb?.active && Number(gb.retryInSec) > 0) {
+      globalBlockedUntil = Date.now() + Number(gb.retryInSec) * 1000;
+    } else if (gb && !gb.active && !gb.probeInFlight) {
+      globalBlockedUntil = 0;
+    }
+  } catch {
+    // Harvester kapalıysa mevcut istemci durumunu koru
+  }
+}
+
 const resaleCache = new Map(); // `${platformId}:${eventId}` -> { data, fetchedAt }
 const RESALE_CACHE_TTL_MS = 15 * 1000;
 
@@ -501,13 +535,21 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
       params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
-      timeout: 120000,
+      timeout: 65000,
       proxy: false,
     });
   } catch (err) {
     if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET") {
       throw new Error(
         "EVENTIM_HARVESTER_DOWN: Eventim Harvester'a bağlanılamadı (localhost:3855). Harvester çalışmıyor olabilir.",
+      );
+    }
+    if (err.response?.status === 503 && err.response?.data?.blocked) {
+      const retryInSec = Number(err.response.data.retryInSec) || 180;
+      globalBlockedUntil = Date.now() + retryInSec * 1000;
+      throw new Error(
+        err.response.data.error ||
+          `Eventim güvenlik bloğu — ${retryInSec} sn soğumada`,
       );
     }
     throw new Error(err.response?.data?.error || err.message);
@@ -517,6 +559,7 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
     throw new Error(response.data?.error || "Proxy bilinmeyen hata döndürdü");
   }
 
+  globalBlockedUntil = 0;
   const tokens = response.data.tokens;
   cachedTokensMap[eventId] = { tokens, _harvestedAt: Date.now() };
   await persistTokens(eventId, tokens);
@@ -560,17 +603,27 @@ export async function getEventimTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  if (forceRefresh) {
-    const lastFailureTime = lastFailureTimeMap[eventId] || 0;
-    if (Date.now() - lastFailureTime < HARVEST_COOLDOWN_MS) {
-      if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
-      if (isUsableAsStale(cachedTokensMap[eventId])) {
-        return cachedTokensMap[eventId].tokens;
-      }
-      throw new Error(
-        `Eventim harvester event ${eventId} için cooldown'da ve yeterince yeni token yok.`,
-      );
+  const globalCooldownSec = getEventimGlobalCooldownSec();
+  if (globalCooldownSec > 0) {
+    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+    if (isUsableAsStale(cachedTokensMap[eventId])) {
+      return cachedTokensMap[eventId].tokens;
     }
+    throw new Error(
+      `Eventim güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek.`,
+    );
+  }
+
+  const lastFailureTime = lastFailureTimeMap[eventId] || 0;
+  const timeSinceFailure = Date.now() - lastFailureTime;
+  if (lastFailureTime > 0 && timeSinceFailure < HARVEST_COOLDOWN_MS) {
+    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+    if (isUsableAsStale(cachedTokensMap[eventId])) {
+      return cachedTokensMap[eventId].tokens;
+    }
+    throw new Error(
+      `Eventim harvester event ${eventId} için cooldown'da ve yeterince yeni token yok.`,
+    );
   }
 
   const harvestPromise = (async () => {

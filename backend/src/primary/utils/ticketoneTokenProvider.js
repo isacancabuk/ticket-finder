@@ -38,6 +38,42 @@ const activeHarvestPromises = new Map();
 const lastFailureTimeMap = {};
 const HARVEST_COOLDOWN_MS = 60 * 1000; // 60 saniye
 
+// Global Akamai devre kesici senkronizasyonu (harvester /health + 503 blok yanıtları)
+const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
+let globalBlockedUntil = 0;
+let lastHealthSyncAt = 0;
+
+/** TicketOne harvester global blok süresi bitmediyse kalan saniyeyi, yoksa 0 döner. */
+export function getTicketOneGlobalCooldownSec() {
+  const remaining = globalBlockedUntil - Date.now();
+  return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+}
+
+/**
+ * TicketOne harvester'ın /health ucundan global güvenlik bloğu durumunu senkronlar.
+ * En fazla 10 saniyede bir ağ çağrısı yapar; harvester kapalıysa sessizce döner.
+ */
+export async function syncTicketOneHarvesterState({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastHealthSyncAt < HEALTH_SYNC_INTERVAL_MS) return;
+  lastHealthSyncAt = now;
+
+  try {
+    const res = await axios.get(`${PROXY_BASE_URL}/health`, {
+      timeout: 3000,
+      proxy: false,
+    });
+    const gb = res.data?.globalBlock;
+    if (gb?.active && Number(gb.retryInSec) > 0) {
+      globalBlockedUntil = Date.now() + Number(gb.retryInSec) * 1000;
+    } else if (gb && !gb.active && !gb.probeInFlight) {
+      globalBlockedUntil = 0;
+    }
+  } catch {
+    // Harvester kapalı veya ulaşılamıyorsa mevcut istemci durumunu koru
+  }
+}
+
 // ── HTML Parsing Fonksiyonları (Harvester tarafından import edilir) ───
 
 /**
@@ -231,7 +267,7 @@ export function parsePriceData(html) {
   for (const name of categoryNames) {
     const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const blockRegex = new RegExp(
-      `pc-list-number-${escapedName}"[\\s\\S]*?(?=pc-list-number-|$)`,
+      `pc-list-number-${escapedName}"[\\s\\S]*?(?=pc-list-number-|<\\/form>|$)`,
       "i"
     );
     const blockMatch = blockRegex.exec(html);
@@ -252,12 +288,11 @@ export function parsePriceData(html) {
     }
 
     // Availability tespiti:
-    // 1. Negatif sinyaller: "Non disponibile" veya unavailable CSS sınıfı
+    // 1. Negatif sinyaller: "Non disponibile", /en/ "Currently not available" veya unavailable CSS sınıfı
     // 2. Pozitif sinyaller: Miktar seçici, sepete ekle düğmesi
     const hasUnavailableMarker =
-      block.includes("Non disponibile") ||
+      /non disponibile|attualmente non disponibile|currently not available|not available|sold out/i.test(block) ||
       block.includes("ticket-type-unavailable") ||
-      block.includes("ATTUALMENTE NON DISPONIBILE") ||
       block.includes('data-qa="ticket-type-availability-hint"');
 
     // Pozitif sinyal: qty selector veya add-to-cart button varsa KESİNLİKLE available
@@ -319,7 +354,7 @@ export function parseFastBookingItems(html) {
     const markedUnavailable =
       /fast-booking-disabled/.test(ownClass) ||
       /ticket-type-item-wrapper-unavailable/.test(body) ||
-      /Non disponibile/i.test(body);
+      /Non disponibile|Currently not available|Not available|Sold out/i.test(body);
 
     // Fiyat: data-unit-value binde bir Euro cinsindedir (46000 → 46,00 €); yoksa görünen metin
     const unitValue = attr("data-unit-value");
@@ -408,12 +443,17 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
       params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
-      timeout: 120000, // 2 dakika — tarayıcı navigasyon uzun sürebilir
+      timeout: 65000, // Frontend/axios zaman aşımından kısa tutulur ki asılı kalmasın
       proxy: false,
     });
   } catch (err) {
     if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET") {
       throw new Error("TICKETONE_HARVESTER_DOWN: TicketOne Harvester'a bağlanılamadı (localhost:3849). Harvester çalışmıyor olabilir.");
+    }
+    if (err.response?.status === 503 && err.response?.data?.blocked) {
+      const retryInSec = Number(err.response.data.retryInSec) || 180;
+      globalBlockedUntil = Date.now() + retryInSec * 1000;
+      throw new Error(err.response.data.error || `TicketOne güvenlik bloğu — ${retryInSec} sn soğumada`);
     }
     throw new Error(err.response?.data?.error || err.message);
   }
@@ -422,6 +462,7 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
     throw new Error(response.data?.error || "Proxy bilinmeyen hata döndürdü");
   }
 
+  globalBlockedUntil = 0;
   const tokens = response.data.tokens;
 
   // Cache ve persist
@@ -479,22 +520,35 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  // Hata cooldown kontrolü
-  if (forceRefresh) {
-    const lastFailureTime = lastFailureTimeMap[eventId] || 0;
-    const timeSinceFailure = Date.now() - lastFailureTime;
-    if (timeSinceFailure < HARVEST_COOLDOWN_MS) {
-      const remainingSec = Math.round((HARVEST_COOLDOWN_MS - timeSinceFailure) / 1000);
+  // Global güvenlik bloğu (Access Denied) aktifken proxy'ye yüklenme
+  const globalCooldownSec = getTicketOneGlobalCooldownSec();
+  if (globalCooldownSec > 0) {
+    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+    if (isUsableAsStale(cachedTokensMap[eventId])) {
       console.warn(
-        `[TOKEN-TICKETONE] ⚠️ Event ${eventId} cooldown'da (${remainingSec}s kaldı)`
+        `[TOKEN-TICKETONE] ⚠️ Global blok (${globalCooldownSec}s kaldı) — stale token kullanılıyor (event ${eventId})`
       );
-      if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
-      if (isUsableAsStale(cachedTokensMap[eventId])) {
-        console.warn(`[TOKEN-TICKETONE] ⚠️ Stale token'lar kullanılıyor — event ${eventId} (cooldown aktif)`);
-        return cachedTokensMap[eventId].tokens;
-      }
-      throw new Error(`TicketOne harvester event ${eventId} için cooldown'da ve yeterince yeni token yok.`);
+      return cachedTokensMap[eventId].tokens;
     }
+    throw new Error(
+      `TicketOne güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek`
+    );
+  }
+
+  // Per-event hata cooldown kontrolü (forceRefresh olsa da olmasa da uyulur)
+  const lastFailureTime = lastFailureTimeMap[eventId] || 0;
+  const timeSinceFailure = Date.now() - lastFailureTime;
+  if (lastFailureTime > 0 && timeSinceFailure < HARVEST_COOLDOWN_MS) {
+    const remainingSec = Math.round((HARVEST_COOLDOWN_MS - timeSinceFailure) / 1000);
+    console.warn(
+      `[TOKEN-TICKETONE] ⚠️ Event ${eventId} cooldown'da (${remainingSec}s kaldı)`
+    );
+    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
+    if (isUsableAsStale(cachedTokensMap[eventId])) {
+      console.warn(`[TOKEN-TICKETONE] ⚠️ Stale token'lar kullanılıyor — event ${eventId} (cooldown aktif)`);
+      return cachedTokensMap[eventId].tokens;
+    }
+    throw new Error(`TicketOne harvester event ${eventId} için cooldown'da (${remainingSec}s kaldı) ve yeterince yeni token yok.`);
   }
 
   if (forceRefresh) {
