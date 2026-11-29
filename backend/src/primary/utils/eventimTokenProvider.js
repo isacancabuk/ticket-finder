@@ -3,10 +3,13 @@ import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
-const MAX_TOKEN_AGE_MS = 60 * 60 * 1000; // 60 dakika — metadata/categories cache ömrü
-const MAX_SIGNATURE_AGE_MS = 8 * 60 * 1000; // 8 dakika — Eventim API signature süresi
-const MAX_LITE_AGE_MS = 5 * 60 * 1000; // Lite mode için 5 dakika
-const MAX_STALE_FALLBACK_MS = 15 * 60 * 1000;
+const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
+// Eventim v7 imzalı URL'ler (seatmap/mapping/availability) canlıda 24+ saat geçerliliğini korur;
+// 6 saat tazelik + 400/401/403 olursa reaktif forceRefresh ile tarayıcıya neredeyse hiç yük binmez.
+const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
+const MAX_LITE_AGE_MS = 5 * 60 * 1000; // Lite mode için 5 dakika (HTML'den anlık stok okunur)
+const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
+const MAX_LITE_STALE_MS = 15 * 60 * 1000; // Lite mode fallback: 15 dakika
 const TOKEN_DIR = path.resolve("eventim-tokens");
 const PROXY_BASE_URL = "http://localhost:3855";
 
@@ -50,7 +53,7 @@ export async function syncEventimHarvesterState({ force = false } = {}) {
 }
 
 const resaleCache = new Map(); // `${platformId}:${eventId}` -> { data, fetchedAt }
-const RESALE_CACHE_TTL_MS = 15 * 1000;
+const RESALE_CACHE_TTL_MS = 45 * 1000;
 
 function isFresh(entry) {
   if (!entry) return false;
@@ -61,7 +64,10 @@ function isFresh(entry) {
 }
 
 function isUsableAsStale(entry) {
-  return Boolean(entry) && Date.now() - entry._harvestedAt <= MAX_STALE_FALLBACK_MS;
+  if (!entry) return false;
+  const age = Date.now() - entry._harvestedAt;
+  const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
+  return age <= (isLite ? MAX_LITE_STALE_MS : MAX_STALE_FALLBACK_MS);
 }
 
 // ── HTML Parsing Fonksiyonları (Harvester tarafından import edilir) ───
@@ -660,6 +666,10 @@ export async function getEventimResaleOffers(eventId, platformId = 1) {
   const cached = resaleCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < RESALE_CACHE_TTL_MS) {
     return cached.data;
+  }
+
+  if (getEventimGlobalCooldownSec() > 0) {
+    return cached?.data || [];
   }
 
   try {

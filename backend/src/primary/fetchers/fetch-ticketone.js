@@ -252,9 +252,10 @@ export async function fetchTicketOne({
     try {
       payloads = await fetchV7Payloads(activeTokens, false);
     } catch (err) {
-      if (err.response?.status === 403 || err.response?.status === 401) {
+      const errStatus = err.response?.status;
+      if (errStatus === 403 || errStatus === 401 || errStatus === 400) {
         console.warn(
-          `[SCRAPER-TICKETONE] 🛡️ Eventim v7 returned ${err.response.status} — refreshing tokens...`,
+          `[SCRAPER-TICKETONE] 🛡️ Eventim v7 returned ${errStatus} — refreshing tokens...`,
         );
         try {
           activeTokens = await getTicketOneTokens(eventUrl, true);

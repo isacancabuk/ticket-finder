@@ -3,16 +3,17 @@ import { writeFile, readFile } from "fs/promises";
 import path from "path";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
-const MAX_TOKEN_AGE_MS = 60 * 60 * 1000; // 60 dakika — metadata/categories cache ömrü
-const MAX_SIGNATURE_AGE_MS = 8 * 60 * 1000; // 8 dakika — Eventim API signature süresi
+const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
+// Eventim v7 imzalı URL'ler canlıda 24+ saat geçerli kalır; 6 saat tazelik + 400/401/403 reaktif yenileme
+const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
 // Lite mode'da (koltuk haritası yok) sayfadan okunan kategori durumu TEK availability kaynağıdır;
 // bu yüzden lite token'lar kısa tutulur. Harvester tarafındaki lite cache (4 dk) bundan kısa olmalı.
 const MAX_LITE_AGE_MS = 5 * 60 * 1000;
 // Harvester'a ulaşılamazsa eski token'a en fazla bu kadar süre düşülür; daha eskisi hata döner
-// (aksi halde harvester saatlerce kapalıyken sorgular eski veriyle "bilet yok" görünür).
-const MAX_STALE_FALLBACK_MS = 15 * 60 * 1000;
+const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
+const MAX_LITE_STALE_MS = 15 * 60 * 1000; // Lite mode fallback: 15 dakika
 
-/** Bu token'lar hâlâ taze sayılır mı? (lite: 5 dk, full: imza süresi 8 dk) */
+/** Bu token'lar hâlâ taze sayılır mı? (lite: 5 dk, full: 6 saat) */
 function isFresh(entry) {
   if (!entry) return false;
   const age = Date.now() - entry._harvestedAt;
@@ -23,7 +24,10 @@ function isFresh(entry) {
 
 /** Proxy hatasında düşülebilecek kadar yeni mi? */
 function isUsableAsStale(entry) {
-  return Boolean(entry) && Date.now() - entry._harvestedAt <= MAX_STALE_FALLBACK_MS;
+  if (!entry) return false;
+  const age = Date.now() - entry._harvestedAt;
+  const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
+  return age <= (isLite ? MAX_LITE_STALE_MS : MAX_STALE_FALLBACK_MS);
 }
 const TOKEN_DIR = path.resolve("ticketone-tokens");
 const PROXY_BASE_URL = "http://localhost:3849";

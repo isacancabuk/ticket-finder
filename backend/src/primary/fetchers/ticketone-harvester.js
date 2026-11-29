@@ -27,15 +27,15 @@ function clearCrashState(sessionDir) {
   } catch {}
 }
 
-// Signature süresi dolma limiti (8 dakika)
-const MAX_CACHE_AGE_MS = 8 * 60 * 1000;
+// Signature süresi dolma limiti (Eventim v7 URL'leri 24+ saat çalışır; 6 saatte bir yenileme yeterli)
+const MAX_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
 // Lite mode (koltuk haritası yok): sayfadaki kategori durumu tek availability kaynağı olduğu
 // için kısa tutulur. Client tarafındaki sınırdan (5 dk) kısa olmalı.
 const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
 
 // Akamai Access Denied devre kesici & hız sınırı
-const MIN_NAV_GAP_MS = Number(process.env.TICKETONE_MIN_GAP_MS) || 5000;
-const NAV_JITTER_MS = Number(process.env.TICKETONE_NAV_JITTER_MS) || 1500;
+const MIN_NAV_GAP_MS = Number(process.env.TICKETONE_MIN_GAP_MS) || 10000;
+const NAV_JITTER_MS = Number(process.env.TICKETONE_NAV_JITTER_MS) || 3000;
 const GLOBAL_COOLDOWN_BASE_MS =
   Number(process.env.TICKETONE_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000;
 const GLOBAL_COOLDOWN_MAX_MS =
@@ -224,9 +224,13 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
         waitUntil: "domcontentloaded",
         timeout: 30000,
       });
-      await new Promise((r) => setTimeout(r, 2500));
-    } catch {
-      // ignore non-fatal warmup timeout
+      await new Promise((r) => setTimeout(r, 4000));
+      const warmHtml = await harvestPage.content().catch(() => "");
+      if (isSecurityBlockHtml(warmHtml)) {
+        throw new SecurityBlockError("TicketOne anasayfası Access Denied / güvenlik bloğu döndürdü");
+      }
+    } catch (warmErr) {
+      if (warmErr?.isSecurityBlock) throw warmErr;
     }
   }
 

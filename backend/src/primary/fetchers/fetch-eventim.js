@@ -438,7 +438,8 @@ export async function fetchEventim({
         try {
           return await getter(url, { headers, timeout: 15000 });
         } catch (err) {
-          if (err.response?.status === 403 || err.response?.status === 401) {
+          const st = err.response?.status;
+          if (st === 403 || st === 401 || st === 400) {
             const proxied = await proxyEventimJson(url).catch(() => null);
             if (proxied) return { data: proxied, status: 200 };
           }
@@ -464,9 +465,10 @@ export async function fetchEventim({
     try {
       payloads = await fetchV7Payloads(activeTokens, false);
     } catch (err) {
-      if (err.response?.status === 403 || err.response?.status === 401) {
+      const errStatus = err.response?.status;
+      if (errStatus === 403 || errStatus === 401 || errStatus === 400) {
         console.warn(
-          `[SCRAPER-EVENTIM] 🛡️ Eventim v7 returned ${err.response.status} — refreshing tokens...`,
+          `[SCRAPER-EVENTIM] 🛡️ Eventim v7 returned ${errStatus} — refreshing tokens...`,
         );
         try {
           activeTokens = await getEventimTokens(eventUrl, true);

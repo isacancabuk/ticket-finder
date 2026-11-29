@@ -29,13 +29,13 @@ function clearCrashState(sessionDir) {
   }
 }
 
-const MAX_CACHE_AGE_MS = 8 * 60 * 1000;
+const MAX_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
 const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
-const RESALE_CACHE_TTL_MS = 15 * 1000;
+const RESALE_CACHE_TTL_MS = 45 * 1000;
 
 // Akamai Access Denied devre kesici & hız sınırı
-const MIN_NAV_GAP_MS = Number(process.env.EVENTIM_MIN_GAP_MS) || 5000;
-const NAV_JITTER_MS = Number(process.env.EVENTIM_NAV_JITTER_MS) || 1500;
+const MIN_NAV_GAP_MS = Number(process.env.EVENTIM_MIN_GAP_MS) || 10000;
+const NAV_JITTER_MS = Number(process.env.EVENTIM_NAV_JITTER_MS) || 3000;
 const GLOBAL_COOLDOWN_BASE_MS =
   Number(process.env.EVENTIM_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000;
 const GLOBAL_COOLDOWN_MAX_MS =
@@ -351,9 +351,13 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
           waitUntil: "domcontentloaded",
           timeout: 30000,
         });
-        await new Promise((r) => setTimeout(r, 2500));
-      } catch {
-        // non-fatal
+        await new Promise((r) => setTimeout(r, 4000));
+        const warmHtml = await harvestPage.content().catch(() => "");
+        if (isSecurityBlockHtml(warmHtml)) {
+          throw new SecurityBlockError("Eventim anasayfası Access Denied / güvenlik bloğu döndürdü");
+        }
+      } catch (warmErr) {
+        if (warmErr?.isSecurityBlock) throw warmErr;
       }
     }
 
@@ -735,6 +739,17 @@ async function main() {
       return;
     }
 
+    const blockInfo = getGlobalBlockInfo();
+    if (blockInfo.active) {
+      res.status(503).json({
+        success: false,
+        blocked: true,
+        retryInSec: blockInfo.retryInSec,
+        error: `Eventim güvenlik bloğu — ${blockInfo.retryInSec} sn soğumada`,
+      });
+      return;
+    }
+
     try {
       const targetUrl = `https://api-cloud.eventim.com/ecom/resale/offer-listing/prd/api/v4/platforms/${platformId}/events/${eventId}/offers`;
       const result = await runExclusive(() => fetchInBrowserJson(targetUrl));
@@ -760,6 +775,17 @@ async function main() {
       !targetUrl.startsWith("https://api-cloud.eventim.com/")
     ) {
       res.status(400).json({ success: false, error: "Allowlist dışı URL" });
+      return;
+    }
+
+    const blockInfo = getGlobalBlockInfo();
+    if (blockInfo.active) {
+      res.status(503).json({
+        success: false,
+        blocked: true,
+        retryInSec: blockInfo.retryInSec,
+        error: `Eventim güvenlik bloğu — ${blockInfo.retryInSec} sn soğumada`,
+      });
       return;
     }
 
