@@ -10,6 +10,11 @@ startQueueProxyHarvester({
   wwwHost: "www.ticketmaster.fr",
   queueHost: "queues.ticketmaster.fr",
   warmPath: "/fr",
+  warmEventUrls: [
+    "https://www.ticketmaster.fr/fr/manifestation/muse-billet/idmanif/664145",
+    "https://www.ticketmaster.fr/fr/manifestation/blink-182-billet/idmanif/661968",
+    "https://www.ticketmaster.fr/fr/manifestation/olivia-rodrigo-billet/idmanif/658509",
+  ],
   apiPath: "/api/",
   tmptMaxAgeMin: Number(process.env.FR_TMPT_MAX_AGE_MIN) || 300,
   minGapMs: Number(process.env.FR_PROXY_MIN_GAP_MS) || 8000,

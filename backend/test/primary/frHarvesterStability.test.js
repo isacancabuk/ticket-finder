@@ -289,4 +289,14 @@ test("planGlobalBlockSessionRefresh: silent on streak #1 if fresh, refreshes pre
   });
   assert.equal(s3Ready.shouldSchedule, true);
   assert.equal(s3Ready.delayMs, 700_000);
+
+  // 5) tmpt tamamen yoksa (tmpt yok) → 3 dk sonra tekrar denemeye izin ver (15 dk beklemez)
+  const missingSoon = planGlobalBlockSessionRefresh({
+    globalStreak: 1,
+    globalRetryInSec: 180,
+    tmpt: { hasTmpt: false, ageMin: null },
+    msSinceLastReset: 4 * 60 * 1000,
+  });
+  assert.equal(missingSoon.shouldSchedule, true);
+  assert.equal(missingSoon.forceClear, true);
 });

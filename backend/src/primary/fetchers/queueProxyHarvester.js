@@ -56,8 +56,10 @@ const ORIGIN = `https://${WWW_HOST}`;
 const API_PREFIX = `${ORIGIN}${cfg.apiPath}`;
 const PROXY_HOME_URL = `${ORIGIN}/robots.txt`; // site JS'i yok → sekme kendi kendine navigate olmaz
 const WARM_URL = `${ORIGIN}${cfg.warmPath || "/"}`;
+const WARM_EVENT_URLS = Array.isArray(cfg.warmEventUrls) ? cfg.warmEventUrls : [];
 const TMPT_MAX_AGE_MIN = Number(cfg.tmptMaxAgeMin) || 300; // 5 saat (tmpt v2 ömrü ~6 saat)
-const SESSION_RESET_MIN_INTERVAL_MS = 15 * 60 * 1000; // bayat çerez sıfırlama en fazla 15 dk'da bir
+const SESSION_RESET_MIN_INTERVAL_MS = 15 * 60 * 1000; // yaşlı çerez sıfırlama en fazla 15 dk'da bir
+const MISSING_TMPT_RESET_MIN_INTERVAL_MS = 3 * 60 * 1000; // tmpt tamamen yoksa 3 dk'da bir yeniden dene
 const WINDOW_POS_ENV = cfg.windowPosEnv === undefined ? "CHROME_WINDOW_POS" : cfg.windowPosEnv;
 
 const MIN_GAP_MS = cfg.minGapMs || 8000; // istekler arası taban süre (AIMD ile dinamik uyarlanır)
@@ -117,9 +119,42 @@ const state = {
   redirects: new Map(), // url → Location (proxy sekmesindeki 3xx yanıtları)
   tokenJobs: new Map(), // key → job
   lastEventUrl: null,
+  recentEventUrls: [], // son görülen WWW_HOST etkinlik URL'leri (ısınma için)
   lastWarm: null,
   stats: { total: 0, ok: 0, queue: 0, block: 0, http: 0, network: 0, tokenJobsOk: 0, tokenJobsFailed: 0 },
 };
+
+function rememberEventUrl(eventUrl, { prioritize = false } = {}) {
+  if (typeof eventUrl !== "string" || hostOf(eventUrl) !== WWW_HOST) return;
+  const idx = state.recentEventUrls.indexOf(eventUrl);
+  if (idx !== -1) {
+    if (!prioritize || idx === 0) return;
+    state.recentEventUrls.splice(idx, 1);
+    state.recentEventUrls.unshift(eventUrl);
+    return;
+  }
+  if (prioritize) {
+    state.recentEventUrls.unshift(eventUrl);
+  } else {
+    state.recentEventUrls.push(eventUrl);
+  }
+  if (state.recentEventUrls.length > 10) {
+    state.recentEventUrls.length = 10;
+  }
+}
+
+function warmCandidateUrls() {
+  const seen = new Set();
+  const out = [];
+  for (const u of [...state.recentEventUrls, ...WARM_EVENT_URLS]) {
+    if (typeof u === "string" && hostOf(u) === WWW_HOST && !seen.has(u)) {
+      seen.add(u);
+      out.push(u);
+      if (out.length >= 3) break;
+    }
+  }
+  return out.length > 0 ? out : [WARM_URL];
+}
 
 // ── Global devre kesici + etkinlik cooldown + AIMD hız uyarlayıcı ────────
 const guard = createQueueProxyGuard({
@@ -461,7 +496,10 @@ function ensureToken(req, room) {
 // ── İstek işleme (global devre kesici + hız sınırı + kuyruk toparlama) ──
 async function handleFetch(req) {
   state.stats.total++;
-  if (req.eventUrl) state.lastEventUrl = req.eventUrl;
+  if (req.eventUrl) {
+    state.lastEventUrl = req.eventUrl;
+    rememberEventUrl(req.eventUrl);
+  }
 
   const key = eventKey(req);
   const pathOnly = req.url.slice(ORIGIN.length).split("?")[0];
@@ -511,6 +549,7 @@ async function handleFetch(req) {
     }
 
     if (r.kind === "ok") {
+      if (req.eventUrl) rememberEventUrl(req.eventUrl, { prioritize: true });
       const rec = guard.recordSuccess(key, isProbe);
       guardFinalized = true;
       if (rec.recoveredFromGlobal) {
@@ -689,61 +728,119 @@ async function clearStaleSessionCookies(page, reason, { forceAll = false } = {})
 }
 
 /**
- * Verilen sekmede WARM_URL ziyareti yapar, gerekirse GDPR onayını kabul eder,
+ * Verilen sekmede gerçek etkinlik sayfasını ziyaret eder, gerekirse GDPR onayını kabul eder
+ * ve taze tmpt üretilene kadar (en fazla 16 sn) bekler.
  * HTTP 500 veya süresi dolmuş/eksik tmpt durumunda bayat oturum çerezlerini temizleyip
- * bir kez temiz yükleme dener.
+ * bir kez yeniden dener; yeni tmpt alınamazsa çalışan eski oturumu geri yükler.
  */
 async function runWarmInPage(page, reason, { forceClear = false } = {}) {
   let cookiesReset = false;
   const preInfo = await originCookieSummary(page);
   const preNeed = evaluateSessionRefreshNeed({ status: null, tmpt: preInfo.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
   const canResetNow = Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS;
+  const canRestoreOldSession = Boolean(
+    preInfo.tmpt.hasTmpt &&
+      preInfo.tmpt.ageMin != null &&
+      preInfo.tmpt.ageMin < 350 &&
+      !guard.isGlobalBlocked(),
+  );
+  let backupCookies = null;
 
   // Zorunlu tazeleme istendiyse veya tmpt 5 saati geçtiyse sayfaya gitmeden önce eski oturumu temizle
   if (forceClear && preInfo.count > 0) {
+    if (canRestoreOldSession) backupCookies = await page.cookies(`${ORIGIN}/`).catch(() => null);
     await clearStaleSessionCookies(page, `${reason}: zorunlu tazeleme`);
     cookiesReset = true;
   } else if (preNeed.needed && preInfo.count > 0 && preInfo.tmpt.hasTmpt && canResetNow) {
+    if (canRestoreOldSession) backupCookies = await page.cookies(`${ORIGIN}/`).catch(() => null);
     await clearStaleSessionCookies(page, `${reason}: ${preNeed.reason}`);
     cookiesReset = true;
   }
 
-  const visitOnce = async () => {
+  const visitCandidate = async (targetUrl) => {
     const res = await page
-      .goto(WARM_URL, { waitUntil: "load", timeout: 45000 })
+      .goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 45000 })
       .catch((e) => {
-        warn(`Ana sayfa yüklenemedi (${reason}): ${e.message.slice(0, 100)}`);
+        warn(`Isınma sayfası yüklenemedi (${reason}): ${e.message.slice(0, 100)}`);
         return null;
       });
     const status = res?.status?.() ?? null;
-    await sleep(2500);
-    const accepted = await acceptCookieBanner(page);
-    if (hostOf(page.url()) === WWW_HOST) {
-      await humanMoves(page);
+    const deadline = Date.now() + 16000;
+    let accepted = null;
+    let moved = false;
+    let info = await originCookieSummary(page);
+
+    while (Date.now() < deadline) {
+      if (hostOf(page.url()) === QUEUE_HOST) {
+        return { status, queued: true, accepted, info, url: page.url() };
+      }
+      if (!accepted) {
+        const clicked = await acceptCookieBanner(page);
+        if (clicked) accepted = clicked;
+      }
+      if (!moved && hostOf(page.url()) === WWW_HOST) {
+        moved = true;
+        await humanMoves(page);
+      }
+      info = await originCookieSummary(page);
+      if (info.tmpt.hasTmpt && (info.tmpt.ageMin == null || info.tmpt.ageMin < TMPT_MAX_AGE_MIN)) {
+        break;
+      }
       await sleep(1500);
     }
-    const info = await originCookieSummary(page);
-    return { status, accepted, info };
+
+    return { status, queued: false, accepted, info, url: page.url() };
   };
 
-  let { status, accepted, info } = await visitOnce();
+  const tryCandidates = async () => {
+    const candidates = warmCandidateUrls().slice(0, 3);
+    let bestRes = null;
+    for (const candidateUrl of candidates) {
+      const res = await visitCandidate(candidateUrl);
+      if (res.queued) {
+        log(`⏭️ Isıtma adayı kuyrukta (${candidateUrl.slice(0, 70)}), sıradaki etkinlik deneniyor`);
+        continue;
+      }
+      bestRes = res;
+      if (res.info.tmpt.hasTmpt && (res.info.tmpt.ageMin == null || res.info.tmpt.ageMin < TMPT_MAX_AGE_MIN)) {
+        break;
+      }
+    }
+    if (!bestRes) {
+      bestRes = await visitCandidate(WARM_URL);
+    }
+    return bestRes;
+  };
+
+  let { status, accepted, info, url: usedUrl } = await tryCandidates();
   const postNeed = evaluateSessionRefreshNeed({ status, tmpt: info.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
+  const postResetMinInterval = !info.tmpt.hasTmpt ? MISSING_TMPT_RESET_MIN_INTERVAL_MS : SESSION_RESET_MIN_INTERVAL_MS;
 
   // HTTP 500 geldiyse veya tmpt hâlâ eksik/eskiyse bir kez çerez temizleyip yeniden dene
-  if (postNeed.needed && !cookiesReset && (reason === "başlangıç" || Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS)) {
+  if (postNeed.needed && !cookiesReset && (reason === "başlangıç" || Date.now() - lastSessionResetAt >= postResetMinInterval)) {
+    if (!backupCookies && canRestoreOldSession) {
+      backupCookies = await page.cookies(`${ORIGIN}/`).catch(() => null);
+    }
     await clearStaleSessionCookies(page, `${reason}: ${postNeed.reason}`);
     cookiesReset = true;
-    ({ status, accepted, info } = await visitOnce());
+    ({ status, accepted, info, url: usedUrl } = await tryCandidates());
     if (typeof status === "number" && status >= 500) {
-      warn(`⚠️ Ana sayfa (${WARM_URL}) temiz oturumla da HTTP ${status} döndü`);
+      warn(`⚠️ Isınma sayfası (${usedUrl || WARM_URL}) temiz oturumla da HTTP ${status} döndü`);
     }
+  }
+
+  // Geri yükleme koruması: yeni tmpt üretilemediyse çalışan önceki oturum çerezlerini geri yükle
+  if (!info.tmpt.hasTmpt && Array.isArray(backupCookies) && backupCookies.length > 0) {
+    await page.setCookie(...backupCookies).catch(() => {});
+    info = await originCookieSummary(page);
+    log(`↩️ Yeni tmpt alınamadı — çalışan önceki oturum geri yüklendi (tmpt: ${formatTmptLabel(info.tmpt)})`);
   }
 
   state.lastWarm = {
     at: new Date().toISOString(),
     reason,
     status,
-    url: page.url(),
+    url: usedUrl || page.url(),
     cookieBannerAccepted: accepted,
     cookieCount: info.count,
     tmpt: info.tmpt,
@@ -757,14 +854,15 @@ async function runWarmInPage(page, reason, { forceClear = false } = {}) {
   return { status, accepted, info, cookiesReset };
 }
 
-// ── Oturum ısıtma: gerçek bir sayfa ziyareti (tmpt dolmuşsa global blokta da yeniler) ──
+// ── Oturum ısıtma: gerçek bir sayfa ziyareti (tmpt dolmuşsa/yoksa global blokta da yeniler) ──
 async function warmSession(reason) {
   if (!state.ready) return;
 
   if (guard.isGlobalBlocked()) {
     const curInfo = state.proxyPage && !state.proxyPage.isClosed() ? await originCookieSummary(state.proxyPage) : null;
     const need = evaluateSessionRefreshNeed({ status: null, tmpt: curInfo?.tmpt, maxAgeMin: TMPT_MAX_AGE_MIN });
-    const canResetNow = Date.now() - lastSessionResetAt >= SESSION_RESET_MIN_INTERVAL_MS;
+    const resetInterval = !curInfo?.tmpt?.hasTmpt ? MISSING_TMPT_RESET_MIN_INTERVAL_MS : SESSION_RESET_MIN_INTERVAL_MS;
+    const canResetNow = Date.now() - lastSessionResetAt >= resetInterval;
     if (!need.needed || !canResetNow) {
       log(
         `💓 Oturum ısıtma atlandı (${reason}) — global blok aktif (tmpt: ${formatTmptLabel(curInfo?.tmpt)})`,

@@ -404,6 +404,7 @@ export function planGlobalBlockSessionRefresh({
   maxAgeMin = 300,
   msSinceLastReset = Infinity,
   expiredResetIntervalMs = 15 * 60 * 1000,
+  missingTmptResetIntervalMs = 3 * 60 * 1000,
   repeatResetIntervalMs = 30 * 60 * 1000,
   leadBeforeProbeSec = 20,
 } = {}) {
@@ -411,7 +412,8 @@ export function planGlobalBlockSessionRefresh({
   const delayMs = Math.max(0, (Math.max(0, globalRetryInSec) - leadBeforeProbeSec) * 1000);
 
   if (need.needed) {
-    if (msSinceLastReset < expiredResetIntervalMs) {
+    const minInterval = !tmpt || !tmpt.hasTmpt ? missingTmptResetIntervalMs : expiredResetIntervalMs;
+    if (msSinceLastReset < minInterval) {
       return { shouldSchedule: false, forceClear: false, delayMs: 0, reason: "son yenileme çok yeni" };
     }
     return { shouldSchedule: true, forceClear: true, delayMs, reason: need.reason };
