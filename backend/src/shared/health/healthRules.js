@@ -99,6 +99,14 @@ export function interpretHarvesterHealth(health, now = Date.now()) {
   if (d.status === "blocked") {
     return { status: "warn", reason: `site blokladı${d.blockedForSec ? ` (bitiş ${formatTime(now + d.blockedForSec * 1000)})` : ""}` };
   }
+  if (d.globalBlock?.active) {
+    const until = d.globalBlock.untilIso
+      ? Date.parse(d.globalBlock.untilIso)
+      : d.globalBlock.retryInSec
+        ? now + d.globalBlock.retryInSec * 1000
+        : null;
+    return { status: "warn", reason: `global blok aktif${until ? ` (bitiş ${formatTime(until)})` : ""}` };
+  }
   if (d.browserAlive === false || d.status === "degraded") return { status: "warn", reason: "tarayıcı kapalı ya da sayfa hazır değil" };
   if (d.status === "error") return { status: "warn", reason: `health hatası: ${shorten(d.error, 80)}` };
   if (d.ready === false) return { status: "warn", reason: "oturum hazır değil" };
@@ -181,10 +189,12 @@ export function renderStatusMessage({ system, groups, now }) {
   const all = [{ label: "Sistem", items: system }, ...groups];
   for (const g of all) {
     const groupStatus = worstStatus(g.items.map((i) => i.status));
-    const parts = g.items.map((i) => `${escapeHtml(i.label)} ${STATUS_ICON[i.status]}`).join(" · ");
-    lines.push(`${STATUS_ICON[groupStatus]} <b>${escapeHtml(g.label)}</b>: ${parts}`);
-    for (const i of g.items) {
-      if (i.status !== "ok" && i.reason) lines.push(`   └ ${escapeHtml(i.label)}: ${escapeHtml(describe(i, now))}`);
+    const bad = g.items.filter((i) => i.status !== "ok");
+    // Sorun yoksa sadece "OK"; varsa yalnızca düşen bileşenler ve nedenleri
+    const summary = bad.length ? bad.map((i) => `${escapeHtml(i.label)} ${STATUS_ICON[i.status]}`).join(" · ") : "OK";
+    lines.push(`${STATUS_ICON[groupStatus]} <b>${escapeHtml(g.label)}</b>: ${summary}`);
+    for (const i of bad) {
+      if (i.reason) lines.push(`   └ ${escapeHtml(i.label)}: ${escapeHtml(describe(i, now))}`);
     }
   }
   const overall = worstStatus(all.flatMap((g) => g.items.map((i) => i.status)));
@@ -206,4 +216,31 @@ export function renderDownAlert(items, now = Date.now()) {
 export function renderResolvedAlert(items, now) {
   const names = items.map((i) => `${i.groupLabel} · ${i.label}`).join(", ");
   return `✅ <b>Düzeldi</b> (${formatClock(now)}): ${escapeHtml(names)}`;
+}
+
+/**
+ * Süreç içindeki sitelerin (heartbeat.sites) durumu. Süreç zaten ❌ ise boş döner (aynı sorun iki kez yazılmasın).
+ * Yalnızca hâlâ denenen (son hatası yakın zamanda olan) ve art arda hata veren siteler raporlanır.
+ *
+ * @returns {Array<{ key: string, label: string, status: "warn"|"down", reason: string, since: number }>}
+ */
+export function evaluateSites(comp, hb, compStatus, now, rules = DEFAULT_RULES) {
+  if (!hb?.sites || compStatus === "down") return [];
+  const downAfterMs = (comp.downAfterMin ?? rules.downAfterMin) * 60000;
+  const recentMs = Math.max(30 * 60000, downAfterMs);
+  const out = [];
+  for (const [key, s] of Object.entries(hb.sites)) {
+    if (!s.consecutiveErrors || !s.lastErrorAt || now - s.lastErrorAt > recentMs) continue;
+    if (s.consecutiveErrors < rules.errorStreakWarn) continue;
+    const since = s.firstErrorAt ?? s.lastErrorAt;
+    const head = s.lastOkAt ? `son başarılı kontrol ${formatTime(s.lastOkAt)}` : "başarılı kontrol yok";
+    out.push({
+      key: `${comp.mode}:${key}`,
+      label: `${comp.label} › ${s.label || key}`,
+      status: now - since > downAfterMs ? "down" : "warn",
+      reason: `${head} — ${s.consecutiveErrors} hata üst üste, son: ${shorten(s.lastError)}`,
+      since,
+    });
+  }
+  return out;
 }

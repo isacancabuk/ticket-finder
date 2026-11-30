@@ -62,6 +62,15 @@ export async function fetchFeverManifestSections({ eventId }) {
       return { success: true, sections };
     }
 
+    if (plan.isWaitlist) {
+      return {
+        success: false,
+        status: 404,
+        error:
+          "Bu link Fever Waitlist (bekleme listesi) sayfasıdır; bölüm listesi yok. Bölümü boş bırakıp Tümü olarak takip edebilir veya asıl etkinlik linkini (/m/830101 gibi) kullanabilirsiniz.",
+      };
+    }
+
     return { success: true, sections: [] };
   } catch (err) {
     return {

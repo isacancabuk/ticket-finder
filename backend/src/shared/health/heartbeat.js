@@ -62,6 +62,9 @@ export function startHeartbeat(mode, { kind = "scheduler" } = {}) {
     blockedReason: null,
     exitedAt: null,
     exitCode: null,
+    // Aynı süreçte birden çok site çalışır (ör. NON-UK: PL, SG, Fever…). Bir sitenin bozulması
+    // diğerleri başarılıyken süreç seviyesinde görünmez; bu yüzden site bazında da tutulur.
+    sites: {},
   };
   writeNow();
   timer = setInterval(writeNow, WRITE_INTERVAL_MS);
@@ -110,6 +113,53 @@ export function recordTick(outcome, detail = null) {
   } else if (outcome === "blocked") {
     if (!state.blockedSince) state.blockedSince = now;
     state.blockedReason = humanizeRelativeTimes(String(detail || "geçici blok"), now).slice(0, MAX_ERROR_LEN);
+  }
+}
+
+const SITE_LABELS = {
+  TICKETONE: "TicketOne",
+  FANSALE: "Fansale",
+  FEVER: "Fever",
+  ANDRE: "Andre Rieu",
+  FUNCODE: "Funcode",
+  FIFA: "FIFA",
+  STDEFRANCE: "Stade de France",
+};
+
+/** Sorgunun hangi siteye ait olduğu: { key, label } — ör. TM_SG / "TM SG", FEVER / "Fever", EVENTIM_DE / "Eventim DE" */
+export function siteOfQuery(query) {
+  const site = query?.site || "TICKETMASTER";
+  const domain = query?.domain || "?";
+  if (site === "TICKETMASTER") return { key: `TM_${domain}`, label: `TM ${domain}` };
+  if (site === "EVENTIM") return { key: `EVENTIM_${domain}`, label: `Eventim ${domain}` };
+  return { key: site, label: SITE_LABELS[site] || site };
+}
+
+/**
+ * Bir sitenin tick sonucunu kaydeder ("blocked" sayaçlara dokunmaz).
+ * @param {{ key: string, label: string }} site
+ */
+export function recordSiteResult(site, outcome, detail = null) {
+  if (!state || !site || outcome === "blocked") return;
+  const now = Date.now();
+  const s = (state.sites[site.key] ||= {
+    label: site.label,
+    lastOkAt: null,
+    lastErrorAt: null,
+    lastError: null,
+    consecutiveErrors: 0,
+    firstErrorAt: null,
+  });
+  s.label = site.label;
+  if (outcome === "ok") {
+    s.lastOkAt = now;
+    s.consecutiveErrors = 0;
+    s.firstErrorAt = null;
+  } else {
+    s.lastErrorAt = now;
+    s.lastError = humanizeRelativeTimes(String(detail || "bilinmeyen hata"), now).slice(0, MAX_ERROR_LEN);
+    s.consecutiveErrors += 1;
+    s.firstErrorAt ??= now;
   }
 }
 

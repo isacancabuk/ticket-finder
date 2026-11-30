@@ -22,7 +22,9 @@ import {
 import {
   markTickEnd,
   markTickStart,
+  recordSiteResult,
   recordTick,
+  siteOfQuery,
   summarizePrimaryResults,
 } from "../../shared/health/heartbeat.js";
 
@@ -832,6 +834,7 @@ export function startScheduler(
       {
         const { outcome, detail } = summarizePrimaryResults(results);
         recordTick(outcome, detail);
+        recordSiteResult(siteOfQuery(query), outcome, detail);
       }
 
       // ── Per-query notification decisions ────────────────────

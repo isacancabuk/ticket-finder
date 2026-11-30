@@ -12,6 +12,7 @@
  * başlasa da aynı mesaj düzenlenir ve aynı sorun için ikinci uyarı gitmez.
  */
 import fs from "fs";
+import os from "os";
 import path from "path";
 import axios from "axios";
 import { HEALTH_DIR } from "./heartbeat.js";
@@ -19,7 +20,8 @@ import { getMonitoredGroups } from "./components.js";
 import {
   DEFAULT_RULES,
   evaluateComponent,
-  formatClock,
+  evaluateSites,
+  formatTime,
   formatDuration,
   renderDownAlert,
   renderResolvedAlert,
@@ -77,7 +79,7 @@ export async function buildSnapshot(now = Date.now(), prev = {}, config = getCon
 
   const groups = [];
   for (const g of getMonitoredGroups()) {
-    const items = await Promise.all(
+    const perComp = await Promise.all(
       g.components.map(async (comp) => {
         const hb = readHeartbeat(comp.mode);
         const pidAlive = hb ? isPidAlive(hb.pid) : null;
@@ -94,9 +96,13 @@ export async function buildSnapshot(now = Date.now(), prev = {}, config = getCon
             kind = "escalated";
           }
         }
-        return { key: comp.mode, label: comp.label, status, reason, kind, since, warnSince };
+        const compItem = { key: comp.mode, label: comp.label, status, reason, kind, since, warnSince };
+        // Süreç içindeki tek bir site bozulduysa (ör. NON-UK › Fever) ayrıca göster
+        const siteItems = evaluateSites(comp, hb, status, now, rules).map((x) => ({ ...x, kind: "site", warnSince: null }));
+        return [compItem, ...siteItems];
       }),
     );
+    const items = perComp.flat();
     groups.push({ label: g.label, items });
     for (const i of items) flat.push({ ...i, groupLabel: g.label });
   }
@@ -162,7 +168,9 @@ export function startHealthWatchdog() {
       `${TAG} ⚠️ Grup supergroup'a dönüşmüş, yeni chat id kullanılıyor: ${state.chatId} — .env'de TELEGRAM_HEALTH_CHAT_ID'yi güncelleyin.`,
     );
   }
-  const previousCheckAt = state.lastCheckAt;
+  state.lastHealthyAt ??= state.lastCheckAt ?? null;
+  // İlk kurulumda temizlik başlangıcı yok: ilk gönderilen mesaj başlangıç olur (eski mesajlara dokunulmaz)
+  state.lastOwnMessageId ??= null;
 
   console.log(
     `${TAG} Başladı — her ${config.intervalMs / 1000} sn kontrol, chat=${configuredChatId}` +
@@ -233,19 +241,26 @@ export function startHealthWatchdog() {
           parse_mode: "HTML",
           disable_web_page_preview: true,
         });
-        return;
+        return true;
       } catch (err) {
-        if (/message is not modified/i.test(err.message)) return;
+        if (/message is not modified/i.test(err.message)) return true;
         if (!MESSAGE_GONE_RE.test(err.message) && state.chatId === chatBefore) {
           console.warn(`${TAG} Durum mesajı bu tur düzenlenemedi (${err.message}) — sonraki turda tekrar denenecek`);
-          return;
+          return false;
         }
         console.warn(`${TAG} Durum mesajı artık düzenlenemiyor (${err.message}) — yenisi gönderilecek`);
       }
     }
     const oldId = state.chatId === chatBefore ? state.statusMessageId : null;
     state.statusMessageId = null;
-    const msg = await tg("sendMessage", { text, parse_mode: "HTML", disable_notification: true, disable_web_page_preview: true });
+    let msg;
+    try {
+      msg = await tg("sendMessage", { text, parse_mode: "HTML", disable_notification: true, disable_web_page_preview: true });
+    } catch (err) {
+      console.warn(`${TAG} Durum mesajı gönderilemedi (${err.message})`);
+      state.statusMessageId = oldId;
+      return false;
+    }
     state.statusMessageId = msg.message_id;
     saveState(state);
     try {
@@ -254,20 +269,79 @@ export function startHealthWatchdog() {
       console.warn(`${TAG} Mesaj sabitlenemedi (${err.message}) — botu admin yapıp "mesaj sabitleme" izni verin`);
     }
     await removeOldStatusMessage(oldId);
+    await noteOwnMessage(msg.message_id);
+    return true;
   }
 
-  async function sendOutageNoticeIfNeeded() {
-    if (!previousCheckAt) return;
-    const gap = startedAt - previousCheckAt;
-    if (gap < config.outageNoticeMs) return;
-    const text =
-      `♻️ <b>İzleme yeniden başladı</b>\n` +
-      `Önceki son kontrol: ${formatClock(previousCheckAt)} (${formatDuration(gap)} kesinti).\n` +
-      `Elektrik/internet kesintisi olmuş ya da API kapalı kalmış olabilir. Grid'ler açık mı kontrol edin.`;
+  // ── Kesinti bildirimi temizliği ─────────────────────────────────
+  // healthchecks.io'nun "sistem erişilemiyor" mesajı webhook ile BU botun token'ıyla gönderilir; id'sini
+  // bilmeyiz. Telegram'da mesaj id'leri sıralıdır: watchdog'un bildiği son mesajı ile yeni gönderdiği
+  // mesaj arasındaki id'lerden bu bota ait olup watchdog'un göndermediği mesajlar kesinti bildirimidir → silinir.
+  // Sahiplik testi: editMessageReplyMarkup yalnızca botun kendi mesajında "not modified" döner;
+  // başkasının mesajında "can't be edited" döner ve dokunulmaz.
+  const SWEEP_MAX = 150;
+
+  async function isOwnMessage(messageId) {
     try {
-      await tg("sendMessage", { text, parse_mode: "HTML" });
+      await tg("editMessageReplyMarkup", { message_id: messageId, reply_markup: { inline_keyboard: [] } });
+      return true;
     } catch (err) {
-      console.warn(`${TAG} Yeniden başlama mesajı gönderilemedi: ${err.message}`);
+      return /message is not modified/i.test(err.message);
+    }
+  }
+
+  async function sweepForeignBotMessages(fromId, toId) {
+    const known = new Set([state.statusMessageId, ...state.alerts.map((a) => a.messageId)]);
+    for (let id = Math.max(fromId, toId - SWEEP_MAX); id <= toId; id++) {
+      if (known.has(id) || !(await isOwnMessage(id))) continue;
+      try {
+        await tg("deleteMessage", { message_id: id });
+        console.log(`${TAG} 🧹 Kesinti bildirimi silindi (id=${id})`);
+      } catch (err) {
+        console.warn(`${TAG} Kesinti bildirimi (id=${id}) silinemedi: ${err.message}`);
+      }
+    }
+  }
+
+  /** Watchdog'un gönderdiği her mesajdan sonra çağrılır. */
+  async function noteOwnMessage(messageId) {
+    if (config.dryRun || !messageId) return;
+    const last = state.lastOwnMessageId;
+    state.lastOwnMessageId = Math.max(last || 0, messageId);
+    if (last && messageId > last + 1) await sweepForeignBotMessages(last + 1, messageId - 1);
+  }
+
+  /**
+   * Telegram + healthchecks yeniden ulaşılabilir olduğunda, kesinti yeterince uzunsa "geri geldi"
+   * mesajı gönderir (kalıcı). Bu mesaj yeni bir id ürettiği için noteOwnMessage, aradaki
+   * healthchecks "erişilemiyor" mesajını da temizler.
+   */
+  async function handleRecovery(now) {
+    const prev = state.lastHealthyAt;
+    if (!prev) return;
+    const gap = now - prev;
+    if (gap < config.outageNoticeMs) return;
+
+    const bootAt = now - os.uptime() * 1000;
+    let cause;
+    let checkGrids = true;
+    if (bootAt > prev) cause = "Mac mini yeniden başladı — büyük olasılıkla <b>elektrik kesintisi</b>.";
+    else if (startedAt > prev) cause = "API kapalı kalmış (elle durdurulmuş ya da çökmüş olabilir).";
+    else {
+      cause = "İnternet bağlantısı kesilmiş; sistem bu sürede çalışmaya devam etti.";
+      checkGrids = false;
+    }
+    const text =
+      `✅ <b>Sistem geri geldi</b>\n` +
+      `Kesinti: ${formatTime(prev)} – ${formatTime(now)} (${formatDuration(gap)})\n` +
+      cause +
+      (checkGrids ? `\nGrid'ler açık mı kontrol edin.` : "");
+    try {
+      const msg = await tg("sendMessage", { text, parse_mode: "HTML" });
+      console.log(`${TAG} ✅ Sistem geri geldi mesajı gönderildi (${formatDuration(gap)} kesinti)`);
+      await noteOwnMessage(msg?.message_id);
+    } catch (err) {
+      console.warn(`${TAG} "Geri geldi" mesajı gönderilemedi: ${err.message}`);
     }
   }
 
@@ -309,6 +383,7 @@ export function startHealthWatchdog() {
         try {
           const msg = await tg("sendMessage", { text: renderDownAlert(items, snapshot.now), parse_mode: "HTML" });
           state.alerts.push({ messageId: msg.message_id, keys: items.map((i) => i.key), items, sentAt: snapshot.now });
+          await noteOwnMessage(msg.message_id);
           console.warn(`${TAG} 🚨 Uyarı gönderildi: ${items.map((i) => `${i.groupLabel}/${i.label}`).join(", ")}`);
         } catch (err) {
           console.error(`${TAG} Uyarı gönderilemedi: ${err.message}`);
@@ -345,13 +420,15 @@ export function startHealthWatchdog() {
   }
 
   // healthchecks.io: watchdog her tur "yaşıyorum" der. Ping kesilirse (elektrik/internet gitti,
-  // API kapandı, watchdog takıldı) healthchecks.io kendi Telegram entegrasyonuyla gruba yazar.
+  // API kapandı, watchdog takıldı) healthchecks.io webhook'u bu botla gruba "erişilemiyor" yazar.
   async function pingExternalMonitor() {
-    if (!config.pingUrl || config.dryRun) return;
+    if (!config.pingUrl || config.dryRun) return true;
     try {
       await axios.get(config.pingUrl, { timeout: 10000 });
+      return true;
     } catch (err) {
       console.warn(`${TAG} healthchecks ping atılamadı: ${err.message}`);
+      return false;
     }
   }
 
@@ -360,11 +437,15 @@ export function startHealthWatchdog() {
     if (stopped) return;
     try {
       const snapshot = await buildSnapshot(Date.now(), state.comps, config);
+      const telegramOk = await upsertStatusMessage(renderStatusMessage(snapshot));
+      const pingOk = await pingExternalMonitor();
+      if (telegramOk && pingOk) {
+        await handleRecovery(snapshot.now);
+        state.lastHealthyAt = snapshot.now;
+      }
       await processAlerts(snapshot);
-      await upsertStatusMessage(renderStatusMessage(snapshot));
       state.lastCheckAt = snapshot.now;
       saveState(state);
-      await pingExternalMonitor();
     } catch (err) {
       console.error(`${TAG} Kontrol hatası: ${err.message}`);
     } finally {
@@ -374,7 +455,6 @@ export function startHealthWatchdog() {
 
   (async () => {
     if (!state.statusMessageId) await adoptPinnedMessage();
-    await sendOutageNoticeIfNeeded();
   })().finally(() => {
     setTimeout(loop, 15 * 1000).unref();
   });

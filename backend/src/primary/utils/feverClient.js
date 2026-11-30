@@ -160,6 +160,26 @@ function parseGenericTabs(descriptionHtml) {
   return { tabs, sessionIdToTab };
 }
 
+function isPlaceholderYear(iso) {
+  if (!iso || typeof iso !== "string") return false;
+  const m = iso.match(/^(\d{4})-/);
+  return m ? parseInt(m[1], 10) >= 2045 : false;
+}
+
+function isWaitlistSession(session) {
+  if (!session || typeof session !== "object") return false;
+  const price = session.price != null ? Number(session.price) : null;
+  if (price !== 0) return false;
+  const label = String(session.label || "");
+  const attendText = String(session.attend_text || session.attendText || "");
+  const startsIso = String(session.starts_at_iso || session.startsAtIso || "");
+  return (
+    /waitlist/i.test(label) ||
+    /waitlist/i.test(attendText) ||
+    isPlaceholderYear(startsIso)
+  );
+}
+
 function parseDateFromDescription(descriptionHtml) {
   if (!descriptionHtml || typeof descriptionHtml !== "string") return null;
   const text = descriptionHtml
@@ -167,8 +187,8 @@ function parseDateFromDescription(descriptionHtml) {
     .replace(/&nbsp;/gi, " ")
     .replace(/\s+/g, " ");
 
-  // "Date: 2 January 2027"
-  const dmyMatch = text.match(/Date:\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i);
+  // "Date: Saturday, 2 January 2027" or "Date: 2 January 2027"
+  const dmyMatch = text.match(/Date:\s*(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i);
   if (dmyMatch) {
     const month = FULL_MONTH_MAP[dmyMatch[2].toLowerCase()];
     if (month) {
@@ -176,8 +196,8 @@ function parseDateFromDescription(descriptionHtml) {
     }
   }
 
-  // "Date: January 2, 2027"
-  const mdyMatch = text.match(/Date:\s*([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
+  // "Date: Saturday, January 2, 2027" or "Date: January 2, 2027"
+  const mdyMatch = text.match(/Date:\s*(?:[A-Za-z]+,\s*)?([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
   if (mdyMatch) {
     const month = FULL_MONTH_MAP[mdyMatch[1].toLowerCase()];
     if (month) {
@@ -257,7 +277,14 @@ export async function fetchFeverPlanState(planId) {
   const planDetail = planKey ? state[planKey] : null;
   const ltsData = ltsKey ? state[ltsKey] : null;
 
-  const { tabs, sessionIdToTab } = parseGenericTabs(planDetail?.description || "");
+  const ssrPlanId =
+    planDetail?.id != null
+      ? String(planDetail.id)
+      : res.url?.match(/\/m\/(\d+)/)?.[1] || null;
+  const redirectedToPlanId = ssrPlanId && ssrPlanId !== cleanId ? ssrPlanId : null;
+  const redirectedFromOriginal = Boolean(redirectedToPlanId);
+
+  let { tabs, sessionIdToTab } = parseGenericTabs(planDetail?.description || "");
 
   const leaves = [];
   function walk(node, ctx = { dateIso: null, categoryPath: [] }) {
@@ -268,6 +295,7 @@ export async function fetchFeverPlanState(planId) {
     for (const item of level.items) {
       if (item?.value && item.value.id != null && !item.level) {
         const v = item.value;
+        if (isWaitlistSession(v)) continue;
         const sessionId = String(v.id);
         const leafDateIso =
           ctx.dateIso ||
@@ -381,7 +409,44 @@ export async function fetchFeverPlanState(planId) {
     }
   }
 
-  const eventName = planDetail?.name || null;
+  const isWaitlist = Boolean(
+    leaves.length === 0 &&
+      (isWaitlistSession(planDetail?.defaultSession) ||
+        (planDetail?.priceInfo?.type === "free" &&
+          /waitlist/i.test(planDetail?.description || "")))
+  );
+
+  let origApi = null;
+  if (redirectedFromOriginal && (tabs.length === 0 || isWaitlist)) {
+    try {
+      const apiRes = await fetch(`https://feverup.com/api/4.1/plans/${cleanId}/`, {
+        headers: {
+          "User-Agent": BROWSER_HEADERS["User-Agent"],
+          "Accept-Language": BROWSER_HEADERS["Accept-Language"],
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (apiRes.ok) {
+        origApi = await apiRes.json();
+        const { tabs: origTabs, sessionIdToTab: origMap } = parseGenericTabs(
+          origApi?.description || ""
+        );
+        if (origTabs.length > 0) {
+          tabs = origTabs;
+          for (const [sid, lbl] of origMap.entries()) {
+            if (!sessionIdToTab.has(sid)) {
+              sessionIdToTab.set(sid, lbl);
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
+  const eventName = origApi?.name || planDetail?.name || null;
   const venue = planDetail?.defaultPlace?.name?.trim() || "";
   const city = titleCaseSlug(planDetail?.citySlug || "");
   let eventLocation = null;
@@ -391,13 +456,25 @@ export async function fetchFeverPlanState(planId) {
     eventLocation = venue || city;
   }
 
+  const firstActiveCandidate =
+    typeof planDetail?.firstActiveSessionDate === "string" &&
+    !isPlaceholderYear(planDetail.firstActiveSessionDate)
+      ? planDetail.firstActiveSessionDate.slice(0, 10)
+      : null;
+  const distinctDateCandidate =
+    distinctDates.find((d) => !isPlaceholderYear(d)) || null;
+  const firstSessionCandidate =
+    typeof planDetail?.firstSessionDate === "string" &&
+    !isPlaceholderYear(planDetail.firstSessionDate)
+      ? planDetail.firstSessionDate.slice(0, 10)
+      : null;
+
   const eventDate =
-    (typeof planDetail?.firstActiveSessionDate === "string" &&
-      planDetail.firstActiveSessionDate.slice(0, 10)) ||
-    distinctDates[0] ||
-    (typeof planDetail?.firstSessionDate === "string" &&
-      planDetail.firstSessionDate.slice(0, 10)) ||
+    firstActiveCandidate ||
+    distinctDateCandidate ||
+    firstSessionCandidate ||
     parseDateFromDescription(planDetail?.description || "") ||
+    parseDateFromDescription(origApi?.description || "") ||
     null;
 
   const leafCurrency = leaves.find((l) => l.currency)?.currency || null;
@@ -412,6 +489,8 @@ export async function fetchFeverPlanState(planId) {
   return {
     ok: true,
     planId: cleanId,
+    redirectedToPlanId,
+    isWaitlist,
     eventName,
     eventLocation,
     eventDate,

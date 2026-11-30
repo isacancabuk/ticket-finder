@@ -65,6 +65,14 @@ export const HEALTH_GROUPS = [
     ],
   },
   {
+    key: "eventim",
+    label: "Eventim",
+    components: [
+      { mode: "eventim", label: "Eventim Scheduler" },
+      { mode: "eventim_harvester", label: "Eventim Harvester", harvester: true, healthPort: 3855 },
+    ],
+  },
+  {
     key: "andre",
     label: "Andre Rieu",
     components: [

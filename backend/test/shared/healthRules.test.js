@@ -4,12 +4,13 @@ import {
   DEFAULT_RULES,
   atTime,
   evaluateComponent,
+  evaluateSites,
   humanizeRelativeTimes,
   interpretHarvesterHealth,
   renderDownAlert,
   renderStatusMessage,
 } from "../../src/shared/health/healthRules.js";
-import { summarizePrimaryResults, summarizeSecondaryResult } from "../../src/shared/health/heartbeat.js";
+import { siteOfQuery, summarizePrimaryResults, summarizeSecondaryResult } from "../../src/shared/health/heartbeat.js";
 import { getMonitoredGroups } from "../../src/shared/health/components.js";
 
 const NOW = 1_800_000_000_000;
@@ -164,4 +165,65 @@ test("süre metinde yalnızca bir kez yazılır", () => {
   assert.equal((text.match(/süredir/g) || []).length, 1);
   assert.match(text, /21 dk süredir/);
   assert.doesNotMatch(text, /\d+s\b/);
+});
+
+test("sabit mesaj: sorunsuz grup sadece OK, sorunluda sadece düşenler", () => {
+  const text = renderStatusMessage({
+    now: NOW,
+    system: [{ label: "API", status: "ok" }, { label: "DB", status: "ok" }],
+    groups: [
+      { label: "Primary", items: [{ label: "UK", status: "ok" }, { label: "NON-UK", status: "ok" }] },
+      {
+        label: "Secondary",
+        items: [
+          { label: "Viagogo", status: "ok" },
+          { label: "Vivid", status: "down", reason: "süreç kapalı" },
+          { label: "Ticombo", status: "warn", reason: "3 hata" },
+        ],
+      },
+    ],
+  });
+  assert.match(text, /✅ <b>Primary<\/b>: OK/);
+  assert.match(text, /✅ <b>Sistem<\/b>: OK/);
+  assert.match(text, /❌ <b>Secondary<\/b>: Vivid ❌ · Ticombo ⚠️/);
+  assert.doesNotMatch(text, /Viagogo|UK ✅/);
+});
+
+test("site bazlı takip: süreç içinde tek site bozulursa ayrı gösterilir", () => {
+  const comp = { mode: "non_uk", label: "NON-UK" };
+  const h = hb({
+    mode: "non_uk",
+    sites: {
+      FEVER: { label: "Fever", lastOkAt: NOW - 40 * MIN, lastErrorAt: NOW - MIN, lastError: "HTTP 403", consecutiveErrors: 12, firstErrorAt: NOW - 30 * MIN },
+      TM_SG: { label: "TM SG", lastOkAt: NOW - MIN, lastErrorAt: null, consecutiveErrors: 0, firstErrorAt: null },
+      TM_PL: { label: "TM PL", lastOkAt: null, lastErrorAt: NOW - MIN, lastError: "x", consecutiveErrors: 3, firstErrorAt: NOW - 3 * MIN },
+      TM_AT: { label: "TM AT", lastOkAt: null, lastErrorAt: NOW - 120 * MIN, lastError: "eski", consecutiveErrors: 9, firstErrorAt: NOW - 200 * MIN },
+    },
+  });
+  const items = evaluateSites(comp, h, "ok", NOW);
+  const byLabel = Object.fromEntries(items.map((i) => [i.label, i]));
+  assert.equal(byLabel["NON-UK › Fever"].status, "down");
+  assert.match(byLabel["NON-UK › Fever"].reason, /HTTP 403/);
+  assert.equal(byLabel["NON-UK › TM PL"].status, "warn");
+  assert.ok(!byLabel["NON-UK › TM SG"]);
+  assert.ok(!byLabel["NON-UK › TM AT"], "artık denenmeyen site raporlanmaz");
+  assert.deepEqual(evaluateSites(comp, h, "down", NOW), [], "süreç zaten ❌ ise tekrar yazılmaz");
+});
+
+test("siteOfQuery etiketleri", () => {
+  assert.deepEqual(siteOfQuery({ site: "TICKETMASTER", domain: "SG" }), { key: "TM_SG", label: "TM SG" });
+  assert.deepEqual(siteOfQuery({ site: "FEVER", domain: "FEVER" }), { key: "FEVER", label: "Fever" });
+  assert.deepEqual(siteOfQuery({ site: "EVENTIM", domain: "DE" }), { key: "EVENTIM_DE", label: "Eventim DE" });
+});
+
+test("Eventim/TicketOne harvester: status ok ama global blok aktifse ⚠️", () => {
+  const r = interpretHarvesterHealth({ reachable: true, data: { status: "ok", browserAlive: true, globalBlock: { active: true, retryInSec: 600 } } }, NOW);
+  assert.equal(r.status, "warn");
+  assert.match(r.reason, /global blok aktif \(bitiş/);
+});
+
+test("Eventim grubu izleniyor", () => {
+  const groups = getMonitoredGroups({});
+  const ev = groups.find((g) => g.label === "Eventim");
+  assert.deepEqual(ev.components.map((c) => c.mode), ["eventim", "eventim_harvester"]);
 });
