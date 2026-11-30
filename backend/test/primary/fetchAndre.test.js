@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fetchANDRE } from "../../src/primary/fetchers/fetch-andre.js";
+import { normalizePaylogicResponse } from "../../src/primary/utils/andreTelemetryProvider.js";
 
 // Paylogic yanıtının şekli (_sharedData ile HTTP yapılmaz)
 const sec = (id) => ({ href: `https://shopping-api.paylogic.com/sections/${id}` });
@@ -109,4 +110,39 @@ test("boşluk içeren bölüm kodları (ör. '202 NOORD, SECTION E') virgüle g�
   });
   assert.equal(multi.isAvailable, true);
   assert.equal(multi.foundSection, "202 NOORD, SECTION E");
+});
+
+test("normalizePaylogicResponse: 200 JSON gövdesini parse eder", () => {
+  const out = normalizePaylogicResponse({
+    statusCode: 200,
+    headers: { "content-type": "application/hal+json" },
+    body: '{"jwt_token":"abc.123"}',
+  });
+  assert.equal(out.status, 200);
+  assert.deepEqual(out.data, { jwt_token: "abc.123" });
+});
+
+test("normalizePaylogicResponse: 403 Akamai HTML yanıtında err.response fırlatır", () => {
+  const html = "<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>Access Denied</BODY></HTML>";
+  assert.throws(
+    () =>
+      normalizePaylogicResponse({
+        statusCode: 403,
+        headers: { "content-type": "text/html" },
+        body: html,
+      }),
+    (err) => err.response?.status === 403 && err.response?.data === html,
+  );
+});
+
+test("normalizePaylogicResponse: 404 JSON gövdesini err.response.data içinde taşır", () => {
+  assert.throws(
+    () =>
+      normalizePaylogicResponse({
+        statusCode: 404,
+        headers: { "content-type": "application/json" },
+        body: '{"type":"NOT_FOUND"}',
+      }),
+    (err) => err.response?.status === 404 && err.response?.data?.type === "NOT_FOUND",
+  );
 });

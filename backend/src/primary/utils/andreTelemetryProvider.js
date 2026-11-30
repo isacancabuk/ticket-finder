@@ -1,4 +1,5 @@
 import axios from "axios";
+import { gotScraping } from "got-scraping";
 import { Mutex } from "async-mutex";
 
 const ANDRE_ORIGIN = "https://officialtickets.andrerieu.com";
@@ -97,6 +98,23 @@ export function createPaylogicTelemetrySession({ logTag = "ANDRE-TELEMETRY", idl
     const isExpired = pageReadyAt > 0 && Date.now() - pageReadyAt > MAX_PAGE_AGE_MS;
     if (forceReload || isExpired || pageReadyAt === 0) {
       console.log(`[${logTag}] 🔄 Akamai telemetri oturumu ${pageReadyAt ? "yenileniyor" : "hazırlanıyor"}...`);
+      if (pageReadyAt > 0) {
+        try {
+          const cdp = await page.target().createCDPSession();
+          await cdp.send("Network.clearBrowserCookies");
+          await cdp.detach();
+        } catch {
+          // CDP temizleme hatasını yoksay
+        }
+        await page
+          .evaluate(() => {
+            try {
+              localStorage.clear();
+              sessionStorage.clear();
+            } catch {}
+          })
+          .catch(() => {});
+      }
       await page.goto(`${ANDRE_ORIGIN}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
       await waitForBmak(page);
       pageReadyAt = Date.now();
@@ -225,22 +243,71 @@ export async function getAndreTelemetry({ forceRefresh = false, refreshAfterTs =
 }
 
 /**
+ * `gotScraping` yanıtını Axios benzeri `{ status, data, headers }` şekline dönüştürür.
+ * 2xx dışındaki HTTP yanıtları için `err.response` taşıyan hata fırlatır.
+ */
+export function normalizePaylogicResponse(res) {
+  let data = res.body;
+  if (typeof data === "string") {
+    const contentType = String(res.headers?.["content-type"] || "").toLowerCase();
+    const trimmed = data.trimStart();
+    if (contentType.includes("json") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        // Geçersiz JSON ise ham metin olarak bırak
+      }
+    }
+  }
+
+  if (res.statusCode >= 200 && res.statusCode < 300) {
+    return { status: res.statusCode, data, headers: res.headers };
+  }
+
+  const httpErr = new Error(`Request failed with status code ${res.statusCode}`);
+  httpErr.response = { status: res.statusCode, data, headers: res.headers };
+  throw httpErr;
+}
+
+let customHttpClient = null;
+
+/** Yalnızca birim testlerinde Paylogic HTTP istemcisini taklit etmek için. */
+export function _setPaylogicHttpClient(fn) {
+  customHttpClient = typeof fn === "function" ? fn : null;
+}
+
+/**
  * Paylogic Protected Shopping API için Akamai telemetri header'lı GET isteği.
+ * Plain Node.js axios TLS parmak izi Akamai tarafından 403 ile engellendiği için
+ * `gotScraping` (Chrome TLS/HTTP2 parmak izi) kullanılır.
  * İlk denemede 403 alınırsa telemetri oturumunu zorla yenileyip 1 kez tekrar dener.
  */
 export async function paylogicGet(url, { headers = {}, timeout = 15000 } = {}) {
-  const sendWithTelemetry = async (creds) =>
-    axios.get(url, {
-      headers: {
-        Accept: "application/json, text/plain, */*",
-        Origin: ANDRE_ORIGIN,
-        Referer: `${ANDRE_ORIGIN}/`,
-        ...headers,
-        "User-Agent": creds.userAgent,
-        "akamai-bm-telemetry": creds.telemetry,
-      },
-      timeout,
-    });
+  const sendWithTelemetry = async (creds) => {
+    const httpClient = customHttpClient || gotScraping;
+    let res;
+    try {
+      res = await httpClient({
+        url,
+        headers: {
+          Accept: "application/json, text/plain, */*",
+          Origin: ANDRE_ORIGIN,
+          Referer: `${ANDRE_ORIGIN}/`,
+          ...headers,
+          "User-Agent": creds.userAgent,
+          "akamai-bm-telemetry": creds.telemetry,
+        },
+        throwHttpErrors: false,
+        timeout: { request: timeout },
+      });
+    } catch (err) {
+      if (err.name === "TimeoutError" || err.code === "ETIMEDOUT") {
+        err.code = "ECONNABORTED";
+      }
+      throw err;
+    }
+    return normalizePaylogicResponse(res);
+  };
 
   const creds = await getAndreTelemetry();
   try {

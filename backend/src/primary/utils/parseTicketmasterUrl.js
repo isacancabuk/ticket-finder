@@ -1,3 +1,5 @@
+import { parseAndreUrl } from "./andreShortLink.js";
+
 /**
  * Parses a Ticketmaster event URL and extracts domain, eventId, eventSlug, and eventName.
  *
@@ -152,18 +154,26 @@ export function parseTicketmasterUrl(url) {
   }
 
   // ── Andre Rieu URL handling ────────────────────────────────
+  // Kabul edilen biçimler:
+  //   https://officialtickets.andrerieu.com/<32 hex>/tickets      → eventId = satış id'si
+  //   https://tix.andrerieu.com/Vrijthof_08-07-2027               → eventId = "tix:<kod>"
+  //   https://www.andrerieu.com/en/tour/<etkinlik-slug>           → eventId = "tour:<dil>/<slug>"
+  // Son ikisinde satış id'si her çalışmada çözülür (andreShortLink.js): sold out / waiting list /
+  // henüz satışta olmayan etkinlikler eklenebilir, satış açılınca sorgu yeni satışı takip eder.
   if (hostname.includes("andrerieu.com")) {
-    const segments = parsed.pathname.split("/").filter(Boolean);
-    const eventId = segments[0]; // the 32-char UUID
-    if (!eventId || !/^[a-f0-9]{32}$/i.test(eventId)) {
-      throw new Error(`Invalid Andre Rieu Event ID: ${eventId}`);
+    const andre = parseAndreUrl(url);
+    if (!andre) {
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      throw new Error(
+        `Invalid Andre Rieu link: ${segments[0] || "(boş)"} — officialtickets.andrerieu.com/<id>, tix.andrerieu.com/<kod> veya andrerieu.com/<dil>/tour/<etkinlik> bekleniyor`,
+      );
     }
     return {
       site: "ANDRE",
       domain: "ANDRE",
-      eventId,
+      eventId: andre.eventId,
       eventSlug: null,
-      eventName: "Andre Rieu Event", // Will be enriched from metadata fetch
+      eventName: andre.label ? `Andre Rieu – ${andre.label}` : "Andre Rieu Event", // Will be enriched from metadata fetch
       eventUrl: url,
     };
   }

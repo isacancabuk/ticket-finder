@@ -1,5 +1,6 @@
 import { normalizeError } from "../utils/normalizeError.js";
 import { paylogicGet } from "../utils/andreTelemetryProvider.js";
+import { isAndreIndirectId, resolveAndreSale } from "../utils/andreShortLink.js";
 
 const PAYLOGIC_API = "https://shopping-api.protected.paylogic.com";
 
@@ -19,11 +20,41 @@ function extractUUID(href) {
   return parts[parts.length - 1] || "";
 }
 
+// Waiting-list satışları (requires_approval) için storefront/seating çağrılarını atlamak üzere kısa önbellek
+const WAITING_LIST_TTL_MS = 10 * 60 * 1000;
+const waitingListSales = new Map(); // saleId -> expiresAt
+
+/**
+ * Satış şu an bilet satmıyor (Paylogic satışı yok ya da yalnız waiting list) → bulunamadı.
+ * Boş `_sharedPayload` döner; gruptaki diğer sorgular HTTP yapmadan aynı sonucu alır.
+ */
+function notOnSaleResult(start, saleState) {
+  return {
+    success: true,
+    isAvailable: false,
+    foundPrice: null,
+    priceExceeded: false,
+    placesCount: 0,
+    foundSection: null,
+    eventName: null,
+    eventDate: null,
+    saleState,
+    latencyMs: Date.now() - start,
+    _sharedPayload: { productMap: {}, sectionMap: {}, eventName: null, eventDate: null, seats: [] },
+  };
+}
+
+/** Test yardımcısı */
+export function _resetAndreWaitingListCache() {
+  waitingListSales.clear();
+}
+
 /**
  * Checks ticket availability on Andre Rieu / Paylogic Storefront & Seating APIs.
  *
  * @param {object} opts
- * @param {string} opts.eventId - 32-char hex UUID for the sale event
+ * @param {string} opts.eventId - 32-char hex UUID for the sale event, or a short-link key
+ *   (`tix:<kod>` / `tour:<dil>/<slug>`) resolved to the current sale via andreShortLink.js
  * @param {string|null} opts.section - Target section (null = broad mode)
  * @param {number} opts.minSeats - Minimum seats desired (for matching queries)
  * @param {number|null} opts.maxPrice - Max price ceiling in cents (null = no limit)
@@ -58,12 +89,31 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
     } else {
       // ── Full API fetch ──
 
+      // Kısa link / etkinlik sayfası sorgusu: o anki Paylogic satış id'sini çöz
+      let saleId = eventId;
+      if (isAndreIndirectId(eventId)) {
+        const resolved = await resolveAndreSale(eventId);
+        if (!resolved.saleId) return notOnSaleResult(start, "NO_SALE");
+        saleId = resolved.saleId;
+      }
+      if ((waitingListSales.get(saleId) || 0) > Date.now()) {
+        return notOnSaleResult(start, "WAITING_LIST");
+      }
+
       // 0. Retrieve the required JWT token from sales API
-      const salesUrl = `${PAYLOGIC_API}/sales/${eventId}`;
+      const salesUrl = `${PAYLOGIC_API}/sales/${saleId}`;
       let token = null;
       try {
         const salesRes = await paylogicGet(salesUrl, { timeout: 10000 });
         token = salesRes.data?.jwt_token;
+        // Waiting list ayrı bir "talep" satışıdır (requires_approval); koltuk/bilet satmaz
+        if (salesRes.data?.requires_approval === true) {
+          waitingListSales.set(saleId, Date.now() + WAITING_LIST_TTL_MS);
+          console.log(
+            `[ANDRE] ⏳ Satış ${saleId} waiting list (requires_approval) — bilet satışı değil, bulunamadı (eventId=${eventId})`,
+          );
+          return notOnSaleResult(start, "WAITING_LIST");
+        }
       } catch (err) {
         const status = err.response?.status;
         if (status === 404) {
@@ -90,7 +140,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       };
 
       // 1. Fetch storefront metadata & mappings using the JWT Bearer token
-      const storefrontUrl = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${eventId}`;
+      const storefrontUrl = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${saleId}`;
       let storefrontRes;
       try {
         storefrontRes = await paylogicGet(storefrontUrl, {
@@ -174,7 +224,7 @@ export async function fetchANDRE({ eventId, section, minSeats = 1, maxPrice, _sh
       eventDate = eventInfo?.event_start ? eventInfo.event_start.split("T")[0] : null;
 
       // 2. Fetch seating status using the JWT Bearer token
-      const seatingUrl = `${PAYLOGIC_API}/storefront/seating?sale=${PAYLOGIC_API}/sales/${eventId}&cache_allowed=true`;
+      const seatingUrl = `${PAYLOGIC_API}/storefront/seating?sale=${PAYLOGIC_API}/sales/${saleId}&cache_allowed=true`;
       let seatingRes;
       try {
         seatingRes = await paylogicGet(seatingUrl, {

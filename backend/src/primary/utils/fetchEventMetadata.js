@@ -5,6 +5,7 @@ import { gotScraping } from "got-scraping";
 import { getFansaleMetadata, setFansaleMetadata } from "./fansaleCache.js";
 import { fansaleSnapshot } from "./fansaleService.js";
 import { paylogicGet } from "./andreTelemetryProvider.js";
+import { parseAndreUrl, isAndreIndirectId, resolveAndreSale } from "./andreShortLink.js";
 import { getTmCookie } from "./tmCookieStore.js";
 import { fetchSGCalendarEvents } from "./sgClient.js";
 import { fetchFeverPlanState } from "./feverClient.js";
@@ -168,8 +169,12 @@ export async function fetchEventMetadata(eventUrl, seanceId = null) {
   // ── Andre Rieu (Paylogic) metadata fetching ───────────────
   if (eventUrl.includes("andrerieu.com")) {
     try {
-      const match = eventUrl.match(/andrerieu.com\/([a-f0-9]{32})/i);
-      const eventId = match ? match[1] : null;
+      // Kısa link / etkinlik sayfası ise o anki satışı çöz (waiting-list satışı da etkinlik adını/tarihini verir)
+      const andre = parseAndreUrl(eventUrl);
+      let eventId = andre && !isAndreIndirectId(andre.eventId) ? andre.eventId : null;
+      if (andre && isAndreIndirectId(andre.eventId)) {
+        eventId = (await resolveAndreSale(andre.eventId)).saleId;
+      }
       if (eventId) {
         // 1. Fetch JWT token from sales API
         const salesUrl = `https://shopping-api.protected.paylogic.com/sales/${eventId}`;

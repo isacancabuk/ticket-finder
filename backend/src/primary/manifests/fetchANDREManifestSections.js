@@ -1,5 +1,6 @@
 import { normalizeError } from "../utils/normalizeError.js";
 import { paylogicGet } from "../utils/andreTelemetryProvider.js";
+import { isAndreIndirectId, resolveAndreSale } from "../utils/andreShortLink.js";
 import { sortManifestSections } from "../../shared/classifyManifestSection.js";
 
 const PAYLOGIC_API = "https://shopping-api.protected.paylogic.com";
@@ -9,14 +10,35 @@ const PAYLOGIC_API = "https://shopping-api.protected.paylogic.com";
  * section code + name pairs.
  *
  * @param {object} opts
- * @param {string} opts.eventId - 32-char hex UUID for the event sale
+ * @param {string} opts.eventId - 32-char hex UUID for the event sale, or a short-link key (`tix:` / `tour:`)
  * @returns {Promise<{success: boolean, sections?: Array<{code: string, name: string}>, error?: string}>}
  */
 export async function fetchANDREManifestSections({ eventId }) {
   try {
+    // Kısa link / etkinlik sayfası: o anki satış id'sini çöz
+    let saleId = eventId;
+    if (isAndreIndirectId(eventId)) {
+      const resolved = await resolveAndreSale(eventId);
+      if (!resolved.saleId) {
+        return {
+          success: false,
+          error:
+            "Bu etkinlik şu an satışta değil (sold out / satış öncesi). Bölümler satış açılınca listelenir; sorguyu tüm bölümler için ekleyebilir veya bölüm kodunu elle yazabilirsiniz.",
+        };
+      }
+      saleId = resolved.saleId;
+    }
+
     // 1. Retrieve the required JWT token from sales API
-    const salesUrl = `${PAYLOGIC_API}/sales/${eventId}`;
+    const salesUrl = `${PAYLOGIC_API}/sales/${saleId}`;
     const salesRes = await paylogicGet(salesUrl, { timeout: 10000 });
+    if (salesRes.data?.requires_approval === true) {
+      return {
+        success: false,
+        error:
+          "Bu link şu an waiting list'e gidiyor; koltuk bölümleri satış açılınca listelenir. Sorguyu tüm bölümler için ekleyebilir veya bölüm kodunu elle yazabilirsiniz.",
+      };
+    }
     const token = salesRes.data?.jwt_token;
     if (!token) {
       return {
@@ -26,7 +48,7 @@ export async function fetchANDREManifestSections({ eventId }) {
     }
 
     // 2. Query the storefront using the JWT Bearer token + fresh Akamai telemetry
-    const url = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${eventId}`;
+    const url = `${PAYLOGIC_API}/storefront?sale=${PAYLOGIC_API}/sales/${saleId}`;
     const res = await paylogicGet(url, {
       headers: {
         Authorization: `Bearer ${token}`,
