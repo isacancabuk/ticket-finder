@@ -7,6 +7,7 @@ import { fansaleSnapshot } from "./fansaleService.js";
 import { paylogicGet } from "./andreTelemetryProvider.js";
 import { getTmCookie } from "./tmCookieStore.js";
 import { fetchSGCalendarEvents } from "./sgClient.js";
+import { fetchFeverPlanState } from "./feverClient.js";
 
 
 /**
@@ -23,6 +24,25 @@ export async function fetchEventMetadata(eventUrl, seanceId = null) {
   const empty = { eventLocation: null, eventDate: null };
 
   if (!eventUrl) return empty;
+
+  // ── Fever (feverup.com) metadata fetching ────────────────
+  if (eventUrl.includes("feverup.com")) {
+    try {
+      const parsed = parseTicketmasterUrl(eventUrl);
+      const plan = await fetchFeverPlanState(parsed.eventId);
+      if (plan.ok) {
+        return {
+          eventLocation: plan.eventLocation || null,
+          eventDate: plan.eventDate || null,
+          eventName: plan.eventName || null,
+          priceCurrency: plan.priceCurrency || null,
+        };
+      }
+    } catch (err) {
+      console.warn(`[fetchEventMetadata] Failed to fetch Fever metadata: ${err.message}`);
+    }
+    return empty;
+  }
 
   // ── Ticketmaster Singapore (SG) metadata fetching ──────────
   if (eventUrl.includes("ticketmaster.sg")) {

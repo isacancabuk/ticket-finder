@@ -5,10 +5,10 @@ import { apiFetch } from "../api";
 import MobileQueryModal from "../Shared/MobileQueryModal";
 import styles from "./PrimaryQueryModal.module.css";
 
-const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FI: "EUR", SG: "SGD", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF" };
+const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FI: "EUR", SG: "SGD", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF", FEVER: "EUR" };
 const CURRENCY_OPTIONS = [{ code: "EUR" }, { code: "GBP" }, { code: "USD" }, { code: "MXN" }, { code: "HUF" }];
 const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets"];
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "IT", "ANDRE", "HU"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "IT", "ANDRE", "HU", "FEVER"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -244,6 +244,7 @@ export default function QueryModal({ query, onClose }) {
   };
 
   const displayStatus = getDisplayStatus(query);
+  const queryCurrency = query.priceCurrency || DOMAIN_CURRENCY[query.domain] || "EUR";
   const formattedEventDate = formatDisplayDate(query.eventDate);
   const latestPlaceCount = logs && logs.length > 0 ? logs[0]?.placesCount : null;
 
@@ -413,7 +414,7 @@ export default function QueryModal({ query, onClose }) {
             <div className={styles.infoRow}>
               <span className={styles.infoKey}>Max. Fiyat</span>
               <span className={styles.infoVal}>
-                {formatPrice(query.maxPrice, DOMAIN_CURRENCY[query.domain] || "EUR")}
+                {formatPrice(query.maxPrice, queryCurrency)}
               </span>
             </div>
             <div className={styles.infoRow}>
@@ -746,7 +747,7 @@ export default function QueryModal({ query, onClose }) {
                         <p>Fiyat verileri yükleniyor...</p>
                       </div>
                     ) : (
-                      <PriceLineChart trendData={logs} currency={DOMAIN_CURRENCY[query.domain] || "EUR"} />
+                      <PriceLineChart trendData={logs} currency={queryCurrency} />
                     )}
                   </div>
                 ) : logFilter === "trend" ? (
@@ -891,7 +892,7 @@ export default function QueryModal({ query, onClose }) {
                                 </span>
                               </td>
                               <td style={{ fontWeight: 600 }}>
-                                {formatPrice(log.foundPrice, DOMAIN_CURRENCY[query.domain] || "EUR")}
+                                {formatPrice(log.foundPrice, queryCurrency)}
                               </td>
                               <td style={{ fontWeight: 600 }}>{log.foundSection || "–"}</td>
                               <td>{log.isAvailable ? "Evet" : "Hayır"}</td>

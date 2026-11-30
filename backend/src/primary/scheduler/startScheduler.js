@@ -741,6 +741,85 @@ export function startScheduler(
           const result = await runQuery(query.id);
           results = [result];
         }
+      } else if (query.domain === "FEVER") {
+        // ── FEVER eventId-based grouping ───────────────────────
+        // Fever SSR page returns all categories/waves/dates in one HTML fetch.
+        // First sibling makes the HTTP call; remaining siblings reuse _feverSharedPayload.
+        const siblings = await prisma.query.findMany({
+          where: {
+            eventId: query.eventId,
+            domain: "FEVER",
+            status: { notIn: ["STOPPED", "PURCHASED"] },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+
+        if (siblings.length > 1) {
+          const eventName = query.eventName || "Unknown Event";
+          console.log(
+            `[scheduler-${lane}] 🔥 FEVER grouped execution: ${siblings.length} queries for "${eventName}" (eventId=${query.eventId})`,
+          );
+          results = [];
+          let sharedData = null;
+
+          for (let i = 0; i < siblings.length; i++) {
+            const sibling = siblings[i];
+            const treeChar = i === siblings.length - 1 ? "└─" : "├─";
+            const sectionLabel = sibling.section || "Tümü";
+            const seatsLabel = sibling.minSeats || 1;
+            const siblingCurrency = sibling.priceCurrency || "EUR";
+            const priceLabel = sibling.maxPrice
+              ? `${(sibling.maxPrice / 100).toFixed(0)} ${siblingCurrency}`
+              : "∞";
+
+            try {
+              const result = await runQuery(sibling.id, {
+                feverSharedData: sharedData,
+              });
+              results.push(result);
+
+              if (!sharedData && result._feverSharedPayload) {
+                sharedData = result._feverSharedPayload;
+              }
+
+              const effectiveCurrency =
+                result.updatedQuery?.priceCurrency || sibling.priceCurrency || "EUR";
+              let matchLabel;
+              if (result.currentStatus === "ERROR") {
+                matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
+              } else if (result.currentIsAvailable) {
+                const priceStr =
+                  result.foundPrice != null && result.foundPrice !== -1
+                    ? `${(result.foundPrice / 100).toFixed(2)} ${effectiveCurrency}`
+                    : "fiyat yok";
+                const sectionStr = result.updatedQuery?.foundSection || "—";
+                matchLabel = `✅ MATCH (${priceStr} in ${sectionStr})`;
+              } else if (result.priceExceeded) {
+                const priceStr =
+                  result.foundPrice != null
+                    ? `${(result.foundPrice / 100).toFixed(2)} ${effectiveCurrency}`
+                    : "—";
+                matchLabel = `⚠️ PRICE_EXCEEDED (${priceStr})`;
+              } else {
+                matchLabel = "❌ NO MATCH";
+              }
+
+              console.log(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
+              );
+            } catch (err) {
+              console.error(
+                `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ⚠️ FAILED: ${err.message}`,
+              );
+            }
+          }
+        } else {
+          console.log(
+            `[scheduler-${lane}] 🔥 Running query → "${query.eventName || "Unknown Event"}"`,
+          );
+          const result = await runQuery(query.id);
+          results = [result];
+        }
       } else {
         // Non-groupable domains (UK, MX) — individual execution
         console.log(

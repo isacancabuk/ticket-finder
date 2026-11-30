@@ -372,6 +372,7 @@ router.post("/", requireAuth, async (req, res) => {
           maxPrice: maxPriceCents,
           salePrice: salePriceCents,
           salePriceCurrency: saleCurrency,
+          priceCurrency: metadata.priceCurrency || null,
           gogoPrice: gogoPriceCents,
           tixPrice: tixPriceCents,
           orderNo,

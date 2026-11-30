@@ -30,6 +30,7 @@ enum Domain {
   ANDRE
   HU
   STDEFRANCE
+  FEVER
 }
 
 enum Site {
@@ -41,6 +42,7 @@ enum Site {
   FANSALE
   STDEFRANCE
   EVENTIM
+  FEVER
 }
 
 enum QueryStatus {
@@ -66,6 +68,7 @@ model Query {
   maxPrice          Int?                        // per-ticket ceiling in cents, null = no limit
   salePrice         Int?         // per-ticket sale price in cents
   salePriceCurrency String       @default("EUR")  // ISO 4217 code for salePrice
+  priceCurrency     String?                        // dynamic native currency override (e.g. Fever: AED, EUR, GBP)
   orderNo           String       @default("")   // operational reference, not unique
   saleSite          String?                     // optional: which resale platform (e.g. ViaGogo, StubHub)
   gogoPrice         Int?                        // optional: GOGO price in cents (EUR)

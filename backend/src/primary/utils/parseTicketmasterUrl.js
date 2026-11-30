@@ -18,6 +18,30 @@ export function parseTicketmasterUrl(url) {
   const hostname = parsed.hostname.replace(/^www\./, "");
   let isPack = false;
 
+  // ── Fever (feverup.com) URL handling ─────────────────────────
+  // Patterns:
+  //   https://feverup.com/m/830101
+  //   https://feverup.com/m/830101?session_ids=613698116,...
+  if (hostname === "feverup.com" || hostname.endsWith(".feverup.com")) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const mIdx = segments.indexOf("m");
+    const eventId = mIdx !== -1 && mIdx + 1 < segments.length ? segments[mIdx + 1] : null;
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(
+        `Invalid Fever URL: expected /m/{numericPlanId}, got pathname "${parsed.pathname}"`,
+      );
+    }
+
+    return {
+      site: "FEVER",
+      domain: "FEVER",
+      eventId,
+      eventSlug: null,
+      eventName: "Fever Event",
+      eventUrl: `https://feverup.com/m/${eventId}`,
+    };
+  }
+
   // ── Eventim DE URL handling ──────────────────────────────────
   // Patterns:
   //   eventim.de/event/{slug}-{numericEventId}/

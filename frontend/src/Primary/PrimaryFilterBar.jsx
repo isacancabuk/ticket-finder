@@ -36,6 +36,7 @@ const COUNTRY_LABELS = {
 const PLATFORM_LABELS = {
   ticketmaster: "Ticketmaster",
   eventim: "Eventim",
+  fever: "Fever",
   fifa: "FIFA",
   fifa_shop: "FIFA Shop",
   andre: "Andre Rieu",
@@ -131,13 +132,13 @@ export default function FilterBar({
   };
 
   const ALL_COUNTRIES = ["AE", "AT", "AU", "BE", "CH", "CZ", "DE", "DK", "ES", "FI", "FR", "HU", "IT", "MX", "NL", "PL", "SE", "UK"];
-  const ALL_PLATFORMS = ["ticketmaster", "fifa", "fifa_shop", "andre", "funcode", "fansale", "stdefrance"];
+  const ALL_PLATFORMS = ["ticketmaster", "eventim", "fever", "fifa", "fifa_shop", "andre", "funcode", "fansale", "stdefrance"];
   const ALL_SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets", "Belirtilmemiş"];
 
   // Merge known keys with any extra from data
   const sortedCountryKeys = useMemo(() => {
     return [...new Set([...ALL_COUNTRIES, ...Object.keys(countryCounts)])]
-      .filter((k) => k !== "FIFA" && k !== "FIFA_SHOP" && k !== "ANDRE" && k !== "STDEFRANCE")
+      .filter((k) => k !== "FIFA" && k !== "FIFA_SHOP" && k !== "ANDRE" && k !== "STDEFRANCE" && k !== "FEVER")
       .sort((a, b) => {
         const iA = ALL_COUNTRIES.indexOf(a);
         const iB = ALL_COUNTRIES.indexOf(b);

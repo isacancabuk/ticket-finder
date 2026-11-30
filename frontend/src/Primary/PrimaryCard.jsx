@@ -11,7 +11,8 @@ import VividLogo from "../assets/Vivid.png";
 import GigsbergLogo from "../assets/Gigsberg.jpg";
 import StubHubLogo from "../assets/StubHub.png";
 import TicomboLogo from "../assets/Ticombo.png";
-import EventimLogo from "../assets/eventim.svg";
+import EventimLogo from "../assets/eventim.png";
+import FeverLogo from "../assets/fever.png";
 
 const SALE_SITE_LOGOS = {
   ViaGogo: ViagogoLogo,
@@ -46,9 +47,10 @@ const DOMAIN_CURRENCY = {
   ANDRE: "EUR",
   HU: "HUF",
   STDEFRANCE: "EUR",
+  FEVER: "EUR",
 };
 
-const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE"];
+const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE", "FEVER"];
 
 function formatPrice(cents, currencyCode) {
   if (cents == null) return "–";
@@ -119,9 +121,10 @@ export default function Card({ query, onClick }) {
   const isFuncode = site === "FUNCODE";
   const isFansale = site === "FANSALE";
   const isStDefrance = domain === "STDEFRANCE";
-  const isCustomBrand = isFifa || isAndre || isTicketOne || isEventim || isFuncode || isFansale || isStDefrance;
+  const isFever = site === "FEVER" || domain === "FEVER";
+  const isCustomBrand = isFifa || isAndre || isTicketOne || isEventim || isFuncode || isFansale || isStDefrance || isFever;
   const siteName = isFifa ? "FifaLogo.svg" : isAndre ? "AndreRieu" : isTicketOne ? "TicketOne.svg" : isFuncode ? "funcode" : isFansale ? "fansale" : isStDefrance ? "stdefrance.svg" : "TicketMaster";
-  const imgUrl = isEventim ? EventimLogo : new URL(`../assets/${siteName}.png`, import.meta.url).href;
+  const imgUrl = isEventim ? EventimLogo : isFever ? FeverLogo : new URL(`../assets/${siteName}.png`, import.meta.url).href;
   const displayStatus = getDisplayStatus(query);
   const statusLabel = STATUS_LABELS[displayStatus] || status;
   // flag-icons uses ISO 3166-1 alpha-2: UK → gb
@@ -130,7 +133,7 @@ export default function Card({ query, onClick }) {
   const countryCode = FLAG_CODE_MAP[rawCode] || rawCode;
 
   // Currency resolution
-  const foundCurrency = DOMAIN_CURRENCY[domain] || "EUR";
+  const foundCurrency = query.priceCurrency || DOMAIN_CURRENCY[domain] || "EUR";
   const saleCurrency = salePriceCurrency || "EUR";
 
   // Event yer ve tarih formatlama

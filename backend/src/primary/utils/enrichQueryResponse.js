@@ -10,7 +10,7 @@ import { convert } from "../../shared/fxService.js";
  */
 
 export async function normalizePricesToEUR(query) {
-  const foundCurrency = DOMAIN_CURRENCY[query.domain] || BASE_CURRENCY;
+  const foundCurrency = query.priceCurrency || DOMAIN_CURRENCY[query.domain] || BASE_CURRENCY;
   const saleCurrency = query.salePriceCurrency || BASE_CURRENCY;
   const minSeats = query.minSeats || 1;
 

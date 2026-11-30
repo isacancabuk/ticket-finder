@@ -27,6 +27,7 @@ export const DOMAIN_CURRENCY = {
   FIFA: "USD",
   FIFA_SHOP: "USD",
   HU: "HUF",
+  FEVER: "EUR",
 };
 
 // ISO 4217 → display symbol

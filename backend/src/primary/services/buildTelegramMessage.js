@@ -55,7 +55,7 @@ export async function buildTelegramMessage(query) {
     }
     // Add original price in native currency for comparison
     if (query.foundPrice != null) {
-      const originalCurrency = DOMAIN_CURRENCY[domain] || "GBP";
+      const originalCurrency = query.priceCurrency || DOMAIN_CURRENCY[domain] || "EUR";
       priceStr += ` (Original: ${formatPriceByCurrency(query.foundPrice, originalCurrency)})`;
     }
   }

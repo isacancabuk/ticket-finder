@@ -14,6 +14,7 @@ import { fetchEventim } from "../fetchers/fetch-eventim.js";
 import { fetchANDRE } from "../fetchers/fetch-andre.js";
 import { fetchHU } from "../fetchers/fetch-hu.js";
 import { fetchFansale } from "../fetchers/fetch-fansale.js";
+import { fetchFever } from "../fetchers/fetch-fever.js";
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import { getPriceContext } from "./priceMapFetcher.js";
@@ -233,7 +234,7 @@ async function preserveStateOnSoftSkip(query, queryId, start, sectionResult) {
 }
 
 export async function runQuery(queryId, options = {}) {
-  const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null, andreSharedData = null, sgSharedData = null } = options;
+  const { fifaSharedData = null, fifaShopSharedData = null, stdefranceSharedData = null, andreSharedData = null, sgSharedData = null, feverSharedData = null } = options;
   const query = await prisma.query.findUnique({
     where: { id: queryId },
   });
@@ -466,7 +467,7 @@ export async function runQuery(queryId, options = {}) {
       let sectionsToCheck;
       if (!sectionString) {
         sectionsToCheck = [null]; // null = broad availability mode
-      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "FANSALE" || query.site === "EVENTIM") {
+      } else if (query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.domain === "FEVER" || query.site === "TICKETONE" || query.site === "FANSALE" || query.site === "EVENTIM") {
         // FIFA, FR, IT, ANDRE, HU and TICKETONE: Ayrı section'lara bölme.
         // API tüm kategorileri/blokları tek yanıtta döndürür.
         // Bu fetcher'lar multi-section eşleştirmeyi dahili olarak tek çağrıda yapar.
@@ -923,6 +924,15 @@ export async function runQuery(queryId, options = {}) {
             minSeats: query.minSeats || 1,
             maxPrice: query.maxPrice,
           });
+        } else if (query.domain === "FEVER") {
+          sectionResult = await fetchFever({
+            eventId: query.eventId,
+            section: section,
+            minSeats: query.minSeats || 1,
+            maxPrice: query.maxPrice,
+            dbEventName: query.eventName || null,
+            _sharedData: feverSharedData,
+          });
         } else {
           throw new Error("UNSUPPORTED_DOMAIN");
         }
@@ -951,6 +961,11 @@ export async function runQuery(queryId, options = {}) {
             mergedResult.eventDate = sectionResult.eventDate;
           }
 
+          // Propagate priceCurrency if returned by the fetcher (e.g. FEVER)
+          if (sectionResult.priceCurrency && !mergedResult.priceCurrency) {
+            mergedResult.priceCurrency = sectionResult.priceCurrency;
+          }
+
           // Propagate placesCount if returned by the fetcher
           if (sectionResult.placesCount != null) {
             mergedResult.placesCount = sectionResult.placesCount;
@@ -970,7 +985,7 @@ export async function runQuery(queryId, options = {}) {
 
           if (sectionResult.isAvailable) {
             mergedResult.isAvailable = true;
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.domain === "FEVER" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -987,7 +1002,7 @@ export async function runQuery(queryId, options = {}) {
             sectionResult.priceExceeded &&
             sectionResult.foundPrice != null
           ) {
-            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
+            if ((query.domain === "FIFA" || query.domain === "FIFA_SHOP" || query.domain === "FR" || query.domain === "SG" || query.domain === "IT" || query.domain === "ANDRE" || query.domain === "HU" || query.domain === "STDEFRANCE" || query.domain === "FEVER" || query.site === "TICKETONE" || query.site === "EVENTIM") && sectionResult.foundSection) {
               mergedResult.foundSections.push(sectionResult.foundSection);
             } else if (section) {
               mergedResult.foundSections.push(section);
@@ -1101,9 +1116,12 @@ export async function runQuery(queryId, options = {}) {
               "FIFA Event",
               "FIFA Shop Event",
               "Stade de France Event",
+              "Fever Event",
             ].includes(query.eventName)) && { eventName: result.eventName }),
         ...(result.eventDate &&
           !query.eventDate && { eventDate: result.eventDate }),
+        ...(result.priceCurrency &&
+          result.priceCurrency !== query.priceCurrency && { priceCurrency: result.priceCurrency }),
       },
     });
 
@@ -1158,6 +1176,7 @@ export async function runQuery(queryId, options = {}) {
       _stdefranceSharedPayload: query.domain === "STDEFRANCE" ? (result._sharedPayload || null) : null,
       _andreSharedPayload: query.domain === "ANDRE" ? (result._sharedPayload || null) : null,
       _sgSharedPayload: query.domain === "SG" ? (result._sharedPayload || null) : null,
+      _feverSharedPayload: query.domain === "FEVER" ? (result._sharedPayload || null) : null,
     };
   } catch (dbErr) {
     console.error(

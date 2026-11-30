@@ -30,7 +30,7 @@ const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Tico
 const DOMAIN_CURRENCY = {
   DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN",
   BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FI: "EUR", FR: "EUR",
-  FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF"
+  FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF", FEVER: "EUR"
 };
 
 const COUNTRY_FLAGS = {
@@ -349,7 +349,7 @@ export default function MobileQueryModal({
   const [editMinSeats, setEditMinSeats] = useState(String(query?.minSeats || "1"));
   const [editMaxPrice, setEditMaxPrice] = useState(query?.maxPrice != null ? String(query.maxPrice / 100) : "");
   const [editSalePrice, setEditSalePrice] = useState(query?.salePrice != null ? String(query.salePrice / 100) : "");
-  const [editMaxCurrency, setEditMaxCurrency] = useState(DOMAIN_CURRENCY[query?.domain] || "EUR");
+  const [editMaxCurrency, setEditMaxCurrency] = useState(query?.priceCurrency || DOMAIN_CURRENCY[query?.domain] || "EUR");
   const [editSaleCurrency, setEditSaleCurrency] = useState(query?.salePriceCurrency || query?.saleCurrency || "EUR");
 
   // Lock body scroll while modal is open
@@ -802,7 +802,7 @@ export default function MobileQueryModal({
               <div className={styles.detailRow}>
                 <span className={styles.detailKey}>MAX. FİYAT</span>
                 <span className={styles.detailVal}>
-                  {formatPrice(query.maxPrice, DOMAIN_CURRENCY[query.domain] || "EUR")}
+                  {formatPrice(query.maxPrice, query.priceCurrency || DOMAIN_CURRENCY[query.domain] || "EUR")}
                 </span>
               </div>
 
@@ -895,7 +895,7 @@ export default function MobileQueryModal({
             <div className={styles.logCardsList}>
               {logs.map((log, idx) => {
                 const logStatus = getDisplayStatus(log);
-                const logCurrency = DOMAIN_CURRENCY[query.domain] || query.saleCurrency || currency;
+                const logCurrency = query.priceCurrency || DOMAIN_CURRENCY[query.domain] || query.saleCurrency || currency;
                 return (
                   <div
                     key={log.id || idx}
@@ -1084,7 +1084,7 @@ export default function MobileQueryModal({
                   <span>Grafik verileri yükleniyor...</span>
                 </div>
               ) : logFilter === "trend_price" ? (
-                <PriceLineChart trendData={logs} currency={currency} />
+                <PriceLineChart trendData={logs} currency={!isSecondary ? (query.priceCurrency || DOMAIN_CURRENCY[query.domain] || currency) : currency} />
               ) : (
                 <PlacesTrendChart trendData={logs} trendRange={trendRange} />
               )}

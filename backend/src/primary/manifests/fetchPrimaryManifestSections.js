@@ -24,10 +24,11 @@ import { fetchANDREManifestSections } from "./fetchANDREManifestSections.js";
 import { fetchHUManifestSections } from "./fetchHUManifestSections.js";
 import { fetchFansaleManifestSections } from "./fetchFansaleManifestSections.js";
 import { fetchStDefranceManifestSections } from "./fetchStDefranceManifestSections.js";
+import { fetchFeverManifestSections } from "./fetchFeverManifestSections.js";
 
 const SUPPORTED_DOMAINS = [
   "DE", "ES", "UK", "NL", "PL", "BE", "SE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "MX", "AU", "FR",
-  "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE",
+  "FIFA", "FIFA_SHOP", "IT", "ANDRE", "HU", "STDEFRANCE", "FEVER",
 ];
 
 /**
@@ -52,11 +53,13 @@ export async function fetchPrimaryManifestSections({ url, seanceId = null }) {
     return {
       success: false,
       status: 400,
-      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, CZ, AE, FI, SG, MX, AU, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU ve STDEFRANCE etki alanları için desteklenir, alınan: ${parsed.domain}`,
+      error: `Manifest bölümleri yardımcısı yalnızca DE, ES, UK, NL, PL, BE, SE, CH, AT, DK, CZ, AE, FI, SG, MX, AU, FR, FIFA, FIFA_SHOP, IT, TICKETONE, ANDRE, HU, STDEFRANCE ve FEVER etki alanları için desteklenir, alınan: ${parsed.domain}`,
     };
   }
 
   const { domain, site, eventId } = parsed;
+
+  if (domain === "FEVER" || site === "FEVER") return fetchFeverManifestSections({ eventId, eventUrl: url });
 
   if (site === "EVENTIM") return fetchEventimManifestSections({ eventId, eventUrl: url });
   if (domain === "DE") return fetchDEManifestSections({ eventId, domain: "de" });
