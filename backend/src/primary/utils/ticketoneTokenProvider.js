@@ -6,12 +6,11 @@ import path from "path";
 const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
 // Eventim v7 imzalı URL'ler canlıda 24+ saat geçerli kalır; 6 saat tazelik + 400/401/403 reaktif yenileme
 const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
-// Lite mode'da (koltuk haritası yok) sayfadan okunan kategori durumu TEK availability kaynağıdır;
-// bu yüzden lite token'lar kısa tutulur. Harvester tarafındaki lite cache (4 dk) bundan kısa olmalı.
-const MAX_LITE_AGE_MS = 5 * 60 * 1000;
+// Lite mode'da (koltuk haritası yok) SSR fetch ile okunur; 10 dk tazelik Akamai yükünü düşürür.
+const MAX_LITE_AGE_MS = (Number(process.env.TICKETONE_LITE_TTL_MIN) || 10) * 60 * 1000;
 // Harvester'a ulaşılamazsa eski token'a en fazla bu kadar süre düşülür; daha eskisi hata döner
 const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
-const MAX_LITE_STALE_MS = 15 * 60 * 1000; // Lite mode fallback: 15 dakika
+const MAX_LITE_STALE_MS = 20 * 60 * 1000; // Lite mode fallback: 20 dakika
 
 /** Bu token'lar hâlâ taze sayılır mı? (lite: 5 dk, full: 6 saat) */
 function isFresh(entry) {
@@ -42,9 +41,10 @@ const activeHarvestPromises = new Map();
 const lastFailureTimeMap = {};
 const HARVEST_COOLDOWN_MS = 60 * 1000; // 60 saniye
 
-// Global Akamai devre kesici senkronizasyonu (harvester /health + 503 blok yanıtları)
+// Global + per-event Akamai devre kesici senkronizasyonu (harvester /health + 503 blok yanıtları)
 const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
 let globalBlockedUntil = 0;
+const eventBlockedUntil = new Map(); // eventId -> untilMs
 let lastHealthSyncAt = 0;
 
 /** TicketOne harvester global blok süresi bitmediyse kalan saniyeyi, yoksa 0 döner. */
@@ -53,8 +53,21 @@ export function getTicketOneGlobalCooldownSec() {
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
 }
 
+/** Verilen TicketOne eventId şu an etkinlik bazlı blok cooldown'ında mı? */
+export function isTicketOneEventCoolingDown(eventId) {
+  if (!eventId) return false;
+  const key = String(eventId);
+  const until = eventBlockedUntil.get(key);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    eventBlockedUntil.delete(key);
+    return false;
+  }
+  return true;
+}
+
 /**
- * TicketOne harvester'ın /health ucundan global güvenlik bloğu durumunu senkronlar.
+ * TicketOne harvester'ın /health ucundan global ve etkinlik bazlı blok durumunu senkronlar.
  * En fazla 10 saniyede bir ağ çağrısı yapar; harvester kapalıysa sessizce döner.
  */
 export async function syncTicketOneHarvesterState({ force = false } = {}) {
@@ -72,6 +85,22 @@ export async function syncTicketOneHarvesterState({ force = false } = {}) {
       globalBlockedUntil = Date.now() + Number(gb.retryInSec) * 1000;
     } else if (gb && !gb.active && !gb.probeInFlight) {
       globalBlockedUntil = 0;
+    }
+
+    if (Array.isArray(res.data?.blockedEvents)) {
+      const activeIds = new Set();
+      for (const b of res.data.blockedEvents) {
+        const key = String(b?.key || "");
+        if (key && Number(b?.retryInSec) > 0) {
+          activeIds.add(key);
+          eventBlockedUntil.set(key, Date.now() + Number(b.retryInSec) * 1000);
+        }
+      }
+      for (const [evId, until] of eventBlockedUntil) {
+        if (!activeIds.has(evId) || until <= Date.now()) {
+          eventBlockedUntil.delete(evId);
+        }
+      }
     }
   } catch {
     // Harvester kapalı veya ulaşılamıyorsa mevcut istemci durumunu koru
@@ -456,7 +485,12 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
     }
     if (err.response?.status === 503 && err.response?.data?.blocked) {
       const retryInSec = Number(err.response.data.retryInSec) || 180;
-      globalBlockedUntil = Date.now() + retryInSec * 1000;
+      const untilMs = Date.now() + retryInSec * 1000;
+      if (err.response.data.globalCooldown) {
+        globalBlockedUntil = untilMs;
+      } else if (eventId && eventId !== "unknown") {
+        eventBlockedUntil.set(String(eventId), untilMs);
+      }
       throw new Error(err.response.data.error || `TicketOne güvenlik bloğu — ${retryInSec} sn soğumada`);
     }
     throw new Error(err.response?.data?.error || err.message);
@@ -467,6 +501,7 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   }
 
   globalBlockedUntil = 0;
+  if (eventId) eventBlockedUntil.delete(String(eventId));
   const tokens = response.data.tokens;
 
   // Cache ve persist
@@ -524,18 +559,20 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  // Global güvenlik bloğu (Access Denied) aktifken proxy'ye yüklenme
+  // Global veya etkinlik bazlı güvenlik bloğu aktifken proxy'ye yüklenme
   const globalCooldownSec = getTicketOneGlobalCooldownSec();
-  if (globalCooldownSec > 0) {
+  if (globalCooldownSec > 0 || isTicketOneEventCoolingDown(eventId)) {
     if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
     if (isUsableAsStale(cachedTokensMap[eventId])) {
       console.warn(
-        `[TOKEN-TICKETONE] ⚠️ Global blok (${globalCooldownSec}s kaldı) — stale token kullanılıyor (event ${eventId})`
+        `[TOKEN-TICKETONE] ⚠️ Cooldown aktif (${globalCooldownSec > 0 ? `global ${globalCooldownSec}s` : `event ${eventId}`}) — stale token kullanılıyor`
       );
       return cachedTokensMap[eventId].tokens;
     }
     throw new Error(
-      `TicketOne güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek`
+      globalCooldownSec > 0
+        ? `TicketOne güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek`
+        : `TicketOne etkinlik ${eventId} geçici blok soğumasında`
     );
   }
 

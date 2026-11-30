@@ -637,6 +637,26 @@ export function startScheduler(
                 matchLabel = "❌ NO MATCH";
               }
               console.log(`[scheduler-${lane}]   ${treeChar} ${label} → ${matchLabel}`);
+
+              if (
+                i < siblings.length - 1 &&
+                result.currentStatus === "ERROR" &&
+                /TOKEN_HARVEST_FAILED|HARVESTER_DOWN|Access Denied|güvenlik bloğu|soğumada|cooldown/i.test(
+                  result.errorMessage || "",
+                )
+              ) {
+                const remainingIds = siblings.slice(i + 1).map((s) => s.id);
+                console.log(
+                  `[scheduler-${lane}]   ⏭️ Kalan ${remainingIds.length} kardeş sorgu harvester bloğu nedeniyle atlandı`,
+                );
+                await prisma.query
+                  .updateMany({
+                    where: { id: { in: remainingIds } },
+                    data: { lastCheckedAt: new Date() },
+                  })
+                  .catch(() => {});
+                break;
+              }
             } catch (err) {
               console.error(`[scheduler-${lane}]   ${treeChar} ${label} → ⚠️ FAILED: ${err.message}`);
             }
@@ -690,6 +710,26 @@ export function startScheduler(
                 matchLabel = "❌ NO MATCH";
               }
               console.log(`[scheduler-${lane}]   ${treeChar} ${label} → ${matchLabel}`);
+
+              if (
+                i < siblings.length - 1 &&
+                result.currentStatus === "ERROR" &&
+                /TOKEN_HARVEST_FAILED|HARVESTER_DOWN|Access Denied|güvenlik bloğu|soğumada|cooldown/i.test(
+                  result.errorMessage || "",
+                )
+              ) {
+                const remainingIds = siblings.slice(i + 1).map((s) => s.id);
+                console.log(
+                  `[scheduler-${lane}]   ⏭️ Kalan ${remainingIds.length} kardeş sorgu harvester bloğu nedeniyle atlandı`,
+                );
+                await prisma.query
+                  .updateMany({
+                    where: { id: { in: remainingIds } },
+                    data: { lastCheckedAt: new Date() },
+                  })
+                  .catch(() => {});
+                break;
+              }
             } catch (err) {
               console.error(`[scheduler-${lane}]   ${treeChar} ${label} → ⚠️ FAILED: ${err.message}`);
             }

@@ -3,6 +3,7 @@ import { isFrEventCoolingDown } from "../utils/frProxyClient.js";
 import {
   syncTicketOneHarvesterState,
   getTicketOneGlobalCooldownSec,
+  isTicketOneEventCoolingDown,
 } from "../utils/ticketoneTokenProvider.js";
 
 /**
@@ -500,9 +501,11 @@ export async function getNextITQueryToRun() {
   await syncTicketOneHarvesterState();
   const excludedSites =
     getTicketOneGlobalCooldownSec() > 0 ? ["FANSALE", "TICKETONE"] : ["FANSALE"];
+  const isCoolingTicketOne = (q) =>
+    q.site === "TICKETONE" && isTicketOneEventCoolingDown(q.eventId);
 
-  // Önce hiç kontrol edilmemiş sorguları önceliklendir
-  const neverChecked = await prisma.query.findFirst({
+  // Önce hiç kontrol edilmemiş sorguları önceliklendir (soğuyan TicketOne etkinliklerini atla)
+  const neverCheckedPool = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       domain: "IT",
@@ -510,9 +513,11 @@ export async function getNextITQueryToRun() {
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  if (neverChecked) return neverChecked;
+  const eligibleNeverChecked = neverCheckedPool.find((q) => !isCoolingTicketOne(q));
+  if (eligibleNeverChecked) return eligibleNeverChecked;
 
   const candidates = await prisma.query.findMany({
     where: {
@@ -524,7 +529,10 @@ export async function getNextITQueryToRun() {
     take: CANDIDATE_POOL_SIZE,
   });
 
-  return selectByPriorityScore(candidates);
+  const nonCooling = candidates.filter((q) => !isCoolingTicketOne(q));
+  if (nonCooling.length === 0) return null;
+
+  return selectByPriorityScore(nonCooling);
 }
 
 /**

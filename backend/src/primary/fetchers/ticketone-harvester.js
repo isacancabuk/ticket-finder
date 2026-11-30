@@ -8,6 +8,7 @@ import {
   parseEventMetadata,
   parsePriceData,
 } from "../utils/ticketoneTokenProvider.js";
+import { createQueueProxyGuard } from "../utils/queueProxyGuard.js";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const PROXY_PORT = 3849;
@@ -24,28 +25,56 @@ function clearCrashState(sessionDir) {
       }
       fs.writeFileSync(prefPath, JSON.stringify(data));
     }
-  } catch {}
+  } catch {
+    // ignore
+  }
 }
 
-// Signature süresi dolma limiti (Eventim v7 URL'leri 24+ saat çalışır; 6 saatte bir yenileme yeterli)
+// Eventim v7 imzalı URL'leri canlıda 24+ saat çalışır; 6 saatte bir yenileme yeterli
 const MAX_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
-// Lite mode (koltuk haritası yok): sayfadaki kategori durumu tek availability kaynağı olduğu
-// için kısa tutulur. Client tarafındaki sınırdan (5 dk) kısa olmalı.
-const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
+// Lite mode (haritasız / tükenmiş etkinlik): HTML taraması sayfa-içi fetch ile ~350ms sürer
+const LITE_CACHE_AGE_MS =
+  (Number(process.env.TICKETONE_LITE_CACHE_MIN) || 8) * 60 * 1000;
+const NAV_JITTER_MS = Number(process.env.TICKETONE_NAV_JITTER_MS) || 2000;
 
-// Akamai Access Denied devre kesici & hız sınırı
-const MIN_NAV_GAP_MS = Number(process.env.TICKETONE_MIN_GAP_MS) || 10000;
-const NAV_JITTER_MS = Number(process.env.TICKETONE_NAV_JITTER_MS) || 3000;
-const GLOBAL_COOLDOWN_BASE_MS =
-  Number(process.env.TICKETONE_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000;
-const GLOBAL_COOLDOWN_MAX_MS =
-  Number(process.env.TICKETONE_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000;
+function createGuard() {
+  return createQueueProxyGuard({
+    baseGapMs: Number(process.env.TICKETONE_MIN_GAP_MS) || 8000,
+    maxGapMs: Number(process.env.TICKETONE_MAX_GAP_MS) || 45000,
+    gapIncreaseFactor: 1.5,
+    gapDecreaseStepMs: 1500,
+    successesPerDecrease: 3,
+    eventCooldownBaseMs: 60 * 1000,
+    eventCooldownMaxMs: 10 * 60 * 1000,
+    globalDistinctThreshold: 2,
+    globalConsecutiveThreshold: 2,
+    globalWindowMs: 5 * 60 * 1000,
+    globalCooldownBaseMs:
+      Number(process.env.TICKETONE_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000,
+    globalCooldownMaxMs:
+      Number(process.env.TICKETONE_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000,
+    probeEventCooldownMs: 15 * 60 * 1000,
+    halfOpenDistinctFailThreshold: 2,
+  });
+}
 
+let guard = createGuard();
 let lastNavigationAt = 0;
-let globalBlockedUntil = 0;
-let consecutiveBlocks = 0;
-let probeInFlight = false;
-let lastBlockedAt = 0;
+
+// Tek sekme kullanıldığı için harvest'ler sırayla yapılır
+let harvestChain = Promise.resolve();
+function runExclusive(fn) {
+  const run = harvestChain.then(fn, fn);
+  harvestChain = run.catch(() => {});
+  return run;
+}
+
+const tokenCache = {}; // eventId -> { tokens, _harvestedAt }
+const activeHarvestPromises = new Map();
+
+// ── Browser state ─────────────────────────────────────────────────────
+let browser = null;
+let page = null;
 
 class SecurityBlockError extends Error {
   constructor(message = "TicketOne güvenlik bloğu (Access Denied)") {
@@ -53,43 +82,6 @@ class SecurityBlockError extends Error {
     this.name = "SecurityBlockError";
     this.isSecurityBlock = true;
   }
-}
-
-function getGlobalBlockInfo() {
-  const remainingMs = globalBlockedUntil - Date.now();
-  return {
-    active: remainingMs > 0,
-    retryInSec: remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0,
-    consecutiveBlocks,
-    probeInFlight,
-    lastBlockedAt: lastBlockedAt || null,
-  };
-}
-
-function tripGlobalBlock(reason = "Access Denied") {
-  consecutiveBlocks++;
-  const exponent = Math.min(consecutiveBlocks - 1, 4);
-  const cooldownMs = Math.min(
-    GLOBAL_COOLDOWN_MAX_MS,
-    GLOBAL_COOLDOWN_BASE_MS * Math.pow(2, exponent),
-  );
-  globalBlockedUntil = Date.now() + cooldownMs;
-  lastBlockedAt = Date.now();
-  const retryInSec = Math.ceil(cooldownMs / 1000);
-  console.error(
-    `[HARVESTER-TICKETONE] 🛑 Global devre kesici AÇILDI (${reason}) — arka arkaya ${consecutiveBlocks}. blok, ${retryInSec} sn boyunca istek atılmayacak`,
-  );
-  return retryInSec;
-}
-
-function recordHarvestSuccess() {
-  if (consecutiveBlocks > 0 || globalBlockedUntil > 0) {
-    console.log(
-      `[HARVESTER-TICKETONE] 🟢 Blok sonrası kurtarma başarılı — devre kesici kapatıldı`,
-    );
-  }
-  consecutiveBlocks = 0;
-  globalBlockedUntil = 0;
 }
 
 function isSecurityBlockHtml(html) {
@@ -112,35 +104,15 @@ function isSecurityBlockHtml(html) {
   return false;
 }
 
-// Tek sekme kullanıldığı için harvest'ler sırayla yapılır (farklı etkinlikler çakışmasın)
-let harvestChain = Promise.resolve();
-function runExclusive(fn) {
-  const run = harvestChain.then(fn, fn);
-  harvestChain = run.catch(() => {});
-  return run;
-}
-
-// In-memory token cache: { [eventId]: { tokens, _harvestedAt } }
-const tokenCache = {};
-
-// Per-event concurrency mutex: Map<eventId, Promise>
-const activeHarvestPromises = new Map();
-
-// ── Browser state ─────────────────────────────────────────────────────
-let browser = null;
-let page = null;
-
-/**
- * Browser'ı başlatır. Zaten çalışıyorsa mevcut instance'ı döndürür.
- */
 async function ensureBrowser() {
   if (browser && page) {
     try {
-      // Browser hâlâ aktif mi kontrol et
       await page.evaluate(() => true);
       return { browser, page };
     } catch {
-      console.log("[HARVESTER-TICKETONE] ⚠️ Mevcut browser bağlantısı kopmuş, yeniden başlatılıyor...");
+      console.log(
+        "[HARVESTER-TICKETONE] ⚠️ Mevcut browser bağlantısı kopmuş, yeniden başlatılıyor...",
+      );
       browser = null;
       page = null;
     }
@@ -172,7 +144,9 @@ async function ensureBrowser() {
   if (process.env.CHROME_WINDOW_POS && process.env.CHROME_WINDOW_SIZE) {
     try {
       const [left, top] = process.env.CHROME_WINDOW_POS.split(",").map(Number);
-      const [width, height] = process.env.CHROME_WINDOW_SIZE.split(",").map(Number);
+      const [width, height] = process.env.CHROME_WINDOW_SIZE
+        .split(",")
+        .map(Number);
       const session = await page.target().createCDPSession();
       const { windowId } = await session.send("Browser.getWindowForTarget");
       await session.send("Browser.setWindowBounds", {
@@ -180,87 +154,37 @@ async function ensureBrowser() {
         bounds: { left, top, width, height, windowState: "normal" },
       });
       await session.detach();
-      console.log(`[HARVESTER-TICKETONE] 📐 Chrome penceresi konumlandırıldı: ${left},${top} (${width}x${height})`);
+      console.log(
+        `[HARVESTER-TICKETONE] 📐 Chrome penceresi konumlandırıldı: ${left},${top} (${width}x${height})`,
+      );
     } catch (e) {
-      console.warn(`[HARVESTER-TICKETONE] ⚠️ Window bounds ayarlanamadı: ${e.message}`);
+      console.warn(
+        `[HARVESTER-TICKETONE] ⚠️ Window bounds ayarlanamadı: ${e.message}`,
+      );
     }
   }
 
   const ua = await page.evaluate(() => navigator.userAgent);
-  console.log(`[HARVESTER-TICKETONE] ✅ Browser aktif — UA: ${ua.substring(0, 60)}...`);
+  console.log(
+    `[HARVESTER-TICKETONE] ✅ Browser aktif — UA: ${ua.substring(0, 60)}...`,
+  );
 
   return { browser, page };
 }
 
-/**
- * Event sayfasına navigate edip token'ları harvest eder.
- * Mevcut persistent page kullanılır (yeni tab açılmaz — focus çalınmaz).
- * Cross-contamination, harvest sonunda about:blank'e navigate edilerek önlenir.
- */
-async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
-  const { page: harvestPage } = await ensureBrowser();
-  const start = Date.now();
-  const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
-
-  // Navigasyonlar arası minimum bekleme (Akamai hız limitini tetiklememek için)
-  const elapsedSinceNav = Date.now() - lastNavigationAt;
-  const targetGap = MIN_NAV_GAP_MS + Math.floor(Math.random() * NAV_JITTER_MS);
-  if (lastNavigationAt > 0 && elapsedSinceNav < targetGap) {
-    await new Promise((r) => setTimeout(r, targetGap - elapsedSinceNav));
-  }
-  lastNavigationAt = Date.now();
-
-  const targetUrl = String(eventUrl || "").split("#")[0];
-  const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
-  const expectedEventId = eventIdMatch ? eventIdMatch[1] : null;
-
-  // Blok sonrası ilk kurtarma denemesinde derin linke soğuk dalmak yerine anasayfayı ziyaret et
-  if (isRecoveryProbe) {
-    console.log(
-      `[HARVESTER-TICKETONE] 🔄 Blok sonrası kurtarma denemesi — önce ticketone.it anasayfa ısıtılıyor...`,
-    );
-    try {
-      await harvestPage.goto("https://www.ticketone.it/", {
-        waitUntil: "domcontentloaded",
-        timeout: 30000,
-      });
-      await new Promise((r) => setTimeout(r, 4000));
-      const warmHtml = await harvestPage.content().catch(() => "");
-      if (isSecurityBlockHtml(warmHtml)) {
-        throw new SecurityBlockError("TicketOne anasayfası Access Denied / güvenlik bloğu döndürdü");
-      }
-    } catch (warmErr) {
-      if (warmErr?.isSecurityBlock) throw warmErr;
-    }
-  }
-
-  // Event sayfasına git
-  console.log(`[HARVESTER-TICKETONE] 🧭 Navigating: ${targetUrl}`);
+async function acceptCookieConsent(activePage) {
   try {
-    await harvestPage.goto(targetUrl, { waitUntil: "networkidle2", timeout: 60000 });
-  } catch (navErr) {
-    console.warn(`[HARVESTER-TICKETONE] ⚠️ Navigasyon hatası (non-fatal): ${navErr.message}`);
-  }
-  await new Promise((r) => setTimeout(r, 3000));
-
-  // Erken güvenlik bloğu kontrolü — blokluysa tab/cookie beklemeden ANINDA dur
-  let earlyHtml = "";
-  try {
-    earlyHtml = await harvestPage.content();
-    if (isSecurityBlockHtml(earlyHtml)) {
-      throw new SecurityBlockError("TicketOne sayfası Access Denied / güvenlik bloğu döndürdü");
-    }
-  } catch (err) {
-    if (err?.isSecurityBlock) throw err;
-  }
-
-  // Cookie consent — "Accetta tutti i Cookie" veya İngilizce /en/ eşdeğeri
-  try {
-    const clicked = await harvestPage.evaluate(() => {
+    const clicked = await activePage.evaluate(() => {
       const otBtn = document.querySelector("#onetrust-accept-btn-handler");
-      if (otBtn) { otBtn.click(); return "onetrust"; }
+      if (otBtn) {
+        otBtn.click();
+        return "onetrust";
+      }
       const cmpBtn = document.querySelector("#cmpbntyestxt, .cmpboxbtnyes");
-      if (cmpBtn) { cmpBtn.click(); return "cmp"; }
+      if (cmpBtn) {
+        cmpBtn.click();
+        return "cmp";
+      }
       const buttons = Array.from(document.querySelectorAll("button, a, span"));
       const acceptBtn = buttons.find((el) => {
         const txt = (el.textContent || "").trim();
@@ -272,146 +196,280 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
           txt === "Accetta"
         );
       });
-      if (acceptBtn) { acceptBtn.click(); return "text-match"; }
+      if (acceptBtn) {
+        acceptBtn.click();
+        return "text-match";
+      }
       return null;
     });
     if (clicked) {
       console.log(`[HARVESTER-TICKETONE] 🍪 Cookie consent tıklandı (${clicked})`);
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 1500));
     }
-  } catch (err) {
-    console.warn(`[HARVESTER-TICKETONE] ⚠️ Cookie consent hatası: ${err.message}`);
+  } catch {
+    // non-fatal
+  }
+}
+
+async function ensureTicketOneOrigin(activePage, { forceWarm = false } = {}) {
+  const curUrl = activePage.url() || "";
+  let needsWarm = forceWarm || !curUrl.startsWith("https://www.ticketone.it");
+  if (!needsWarm) {
+    const curHtml = await activePage.content().catch(() => "");
+    if (isSecurityBlockHtml(curHtml)) {
+      needsWarm = true;
+    }
   }
 
-  // Koltuk haritası kapalıysa (tükenmiş / haritasız etkinlik) seatmapOptions hiç oluşmaz:
-  // sekme tıklama ve 60 sn'lik beklemeyi atla, doğrudan lite mode'a geç.
-  // Öte yandan seatmapOptions zaten SSR HTML içinde mevcutsa tıklamaya/beklemeye gerek yok!
-  let seatmapDisabled = false;
-  let earlySeatmap = null;
+  if (needsWarm) {
+    console.log(
+      `[HARVESTER-TICKETONE] 🔄 ticketone.it anasayfa oturumu ısıtılıyor...`,
+    );
+    await activePage
+      .goto("https://www.ticketone.it/", {
+        waitUntil: "networkidle2",
+        timeout: 45000,
+      })
+      .catch(() => {});
+    await new Promise((r) => setTimeout(r, 2500));
+    await acceptCookieConsent(activePage);
+    const warmHtml = await activePage.content().catch(() => "");
+    if (isSecurityBlockHtml(warmHtml)) {
+      throw new SecurityBlockError(
+        "TicketOne anasayfası Access Denied / güvenlik bloğu döndürdü",
+      );
+    }
+    // Akamai _abck / bm_sz telemetri çerezinin oturması için kısa bekleme
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+
+async function fetchEventHtmlInBrowser(activePage, targetUrl) {
+  const parsed = new URL(targetUrl);
+  const relPath = `${parsed.pathname}${parsed.search}`;
+
+  return activePage.evaluate(async (pathAndQuery) => {
+    const res = await fetch(pathAndQuery, {
+      method: "GET",
+      credentials: "same-origin",
+      headers: {
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+    });
+    const html = await res.text();
+    return { status: res.status, ok: res.ok, url: res.url, html };
+  }, relPath);
+}
+
+/**
+ * Fallback: bazı nadir etkinliklerde `seatmapOptions` SSR HTML içinde değil,
+ * "Scelta in pianta" sekmesine tıklandığında JS ile yüklenir.
+ */
+async function harvestViaFullNavigation(
+  harvestPage,
+  targetUrl,
+  expectedEventId,
+  userAgent,
+  start,
+) {
+  console.log(`[HARVESTER-TICKETONE] 🧭 Full navigation fallback: ${targetUrl}`);
   try {
-    earlyHtml = await harvestPage.content();
-    if (isSecurityBlockHtml(earlyHtml)) {
-      throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
-    }
-    earlySeatmap = parseSeatmapOptions(earlyHtml);
-    if (earlySeatmap && earlySeatmap.mappingUrl) {
-      console.log(`[HARVESTER-TICKETONE] ⚡ seatmapOptions SSR HTML'de hazır (evId: ${earlySeatmap.evId}) — tab tıklama atlandı`);
-    } else if (parseSeatmapEnabled(earlyHtml) === false) {
-      seatmapDisabled = true;
-      console.log(`[HARVESTER-TICKETONE] ℹ️ Koltuk haritası kapalı (isSeatmapEnabled=false) — beklemeden lite mode`);
-    }
-  } catch (err) {
-    if (err?.isSecurityBlock) throw err;
+    await harvestPage.goto(targetUrl, {
+      waitUntil: "networkidle2",
+      timeout: 60000,
+    });
+  } catch (navErr) {
+    console.warn(
+      `[HARVESTER-TICKETONE] ⚠️ Navigasyon hatası (non-fatal): ${navErr.message}`,
+    );
+  }
+  await new Promise((r) => setTimeout(r, 2500));
+
+  let html = await harvestPage.content().catch(() => "");
+  if (isSecurityBlockHtml(html)) {
+    throw new SecurityBlockError(
+      "TicketOne sayfası Access Denied / güvenlik bloğu döndürdü",
+    );
   }
 
-  // "Scelta in pianta" (veya /en/ üzerinde "Select on map" / "Choose on map") tab'ını tıkla
-  let tabClicked = false;
-  if (!seatmapDisabled && !(earlySeatmap && earlySeatmap.mappingUrl)) try {
-    const tabSelector = 'a[data-qa="seatmapTab"]';
-    let clicked = false;
-    try {
-      await harvestPage.waitForSelector(tabSelector, { timeout: 5000 });
-      await harvestPage.click(tabSelector);
-      clicked = true;
-      console.log(`[HARVESTER-TICKETONE] 🗺️ "Scelta in pianta" tab tıklandı (selector)`);
-    } catch {
-      try {
-        const textResult = await Promise.race([
-          harvestPage.evaluate(() => {
-            const tabRegex = /scelta\s+in\s+pianta|choose\s+on\s+map|select\s+on\s+map/i;
-            const candidates = document.querySelectorAll(
-              '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a'
-            );
-            for (const el of candidates) {
-              if (tabRegex.test(el.textContent || "")) {
-                el.click();
-                return "clicked";
-              }
-            }
-            const anchors = document.querySelectorAll("a");
-            for (const el of anchors) {
-              if (tabRegex.test(el.textContent || "")) {
-                el.click();
-                return "clicked";
-              }
-            }
-            return "not_found";
-          }),
-          new Promise((r) => setTimeout(() => r("timeout"), 5000)),
-        ]);
-        if (textResult === "clicked") {
-          clicked = true;
-          console.log(`[HARVESTER-TICKETONE] 🗺️ Seatmap tab tıklandı (text-match)`);
+  await acceptCookieConsent(harvestPage);
+  html = await harvestPage.content().catch(() => "");
+  if (isSecurityBlockHtml(html)) {
+    throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
+  }
+
+  let seatmapOptions = parseSeatmapOptions(html);
+  const seatmapDisabled = parseSeatmapEnabled(html) === false;
+
+  if (!seatmapDisabled && (!seatmapOptions || !seatmapOptions.mappingUrl)) {
+    const clicked = await harvestPage
+      .evaluate(() => {
+        const direct = document.querySelector('a[data-qa="seatmapTab"]');
+        if (direct) {
+          direct.click();
+          return "selector";
         }
-      } catch { /* ignore */ }
+        const tabRegex = /scelta\s+in\s+pianta|choose\s+on\s+map|select\s+on\s+map/i;
+        const candidates = document.querySelectorAll(
+          '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a',
+        );
+        for (const el of candidates) {
+          if (tabRegex.test(el.textContent || "")) {
+            el.click();
+            return "text-match";
+          }
+        }
+        return null;
+      })
+      .catch(() => null);
+
+    if (clicked) {
+      console.log(
+        `[HARVESTER-TICKETONE] 🗺️ Seatmap tab tıklandı (${clicked})`,
+      );
+      const pollStart = Date.now();
+      while (Date.now() - pollStart < 30000) {
+        await new Promise((r) => setTimeout(r, 2000));
+        html = await harvestPage.content().catch(() => "");
+        if (isSecurityBlockHtml(html)) {
+          throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
+        }
+        seatmapOptions = parseSeatmapOptions(html);
+        if (seatmapOptions && seatmapOptions.mappingUrl) break;
+      }
     }
-    if (!clicked) {
-      console.log(`[HARVESTER-TICKETONE] ℹ️ Seatmap tab bulunamadı veya zaten aktif`);
-    }
-    tabClicked = clicked;
-    // Seatmap JS'in yüklenmesi için bekle (sekme yoksa yüklenecek bir şey de yok)
-    if (clicked) await new Promise((r) => setTimeout(r, 5000));
-  } catch (err) {
-    console.warn(`[HARVESTER-TICKETONE] ⚠️ Tab tıklama hatası: ${err.message}`);
   }
 
-  // seatmapOptions için poll
-  // Sekme tıklandıysa harita JS'i için 60 sn'ye kadar beklenir. Sekme sayfada hiç yoksa
-  // (tükenmiş / haritasız etkinlik) seatmapOptions gelmeyecektir: kısa bir kontrol yeterli.
-  const maxPollTimeMs = (seatmapDisabled || (earlySeatmap && earlySeatmap.mappingUrl)) ? 0 : tabClicked ? 60 * 1000 : 10 * 1000;
-  const pollIntervalMs = 2000;
-  const pollStart = Date.now();
-  let html = earlyHtml || "";
-  let seatmapOptions = earlySeatmap || null;
+  const currentUrl = harvestPage.url() || "";
+  const onTargetSite =
+    currentUrl.includes("ticketone.it") &&
+    (!expectedEventId || currentUrl.includes(expectedEventId) || currentUrl.includes("event"));
 
-  while (Date.now() - pollStart < maxPollTimeMs) {
-    html = await harvestPage.content().catch(() => "");
+  const metadata = parseEventMetadata(html);
+  const priceCategories = parsePriceData(html);
 
-    // Güvenlik bloğu kontrolü — çerez silip yeniden deneme YOK (Akamai'yi kızdırır), anında dur
-    if (isSecurityBlockHtml(html)) {
-      throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
-    }
-
-    seatmapOptions = parseSeatmapOptions(html);
-    if (seatmapOptions && seatmapOptions.mappingUrl) {
-      console.log(`[HARVESTER-TICKETONE] ✅ seatmapOptions bulundu! (evId: ${seatmapOptions.evId})`);
-      break;
-    }
-
-    await new Promise((r) => setTimeout(r, pollIntervalMs));
-  }
-
-  // Lite mode fallback
   if (!seatmapOptions || !seatmapOptions.mappingUrl) {
-    if (!html) html = await harvestPage.content().catch(() => "");
-
-    if (isSecurityBlockHtml(html)) {
-      throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
-    }
-
-    const currentUrl = harvestPage.url() || "";
-    const onTargetSite =
-      currentUrl.includes("ticketone.it") &&
-      (!expectedEventId || currentUrl.includes(expectedEventId) || currentUrl.includes("event"));
-
-    const metadata = parseEventMetadata(html);
-    const priceCategories = parsePriceData(html);
-
-    // Güvenlik bloğu veya eksik sayfa kontrolü — boş/yanlış sayfa ise cache'leme
-    const isBlocked =
+    if (
       !onTargetSite ||
-      (!metadata?.eventName && !metadata?.eventLocation && priceCategories.length === 0);
-    if (isBlocked) {
+      (!metadata?.eventName && !metadata?.eventLocation && priceCategories.length === 0)
+    ) {
       throw new Error("Sayfa güvenlik tarafından engellendi — veri çıkarılamadı");
     }
 
-    console.warn(`[HARVESTER-TICKETONE] ⚠️ seatmapOptions bulunamadı — LITE MODE aktif`);
     const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-    console.log(`[HARVESTER-TICKETONE] 🔄 Lite mode token'ları ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`);
-
+    console.log(
+      `[HARVESTER-TICKETONE] 🔄 Lite mode token'ları ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`,
+    );
     return {
       seatmapOptions: null,
-      seatMapHandlerUrl: null,
+      metadata,
+      priceCategories,
+      userAgent,
+      eventUrl: targetUrl,
+      liteMode: true,
+    };
+  }
+
+  const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+  console.log(
+    `[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi)`,
+  );
+  return {
+    seatmapOptions,
+    metadata,
+    priceCategories,
+    userAgent,
+    eventUrl: targetUrl,
+  };
+}
+
+/**
+ * Etkinlik verilerini sıcak `ticketone.it` sekmesi içinden hafif same-origin
+ * SSR `fetch()` ile toplar (tam Chrome navigasyonu + tab tıklama olmadan).
+ * Sadece JS ile yüklenen nadir seatmap sekmelerinde full navigasyona düşer.
+ */
+async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
+  const { page: harvestPage } = await ensureBrowser();
+  const start = Date.now();
+  const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
+
+  // AIMD uyarlamalı hız sınırı + jitter
+  const elapsedSinceNav = Date.now() - lastNavigationAt;
+  const targetGap =
+    guard.getCurrentGapMs() + Math.floor(Math.random() * NAV_JITTER_MS);
+  if (lastNavigationAt > 0 && elapsedSinceNav < targetGap) {
+    await new Promise((r) => setTimeout(r, targetGap - elapsedSinceNav));
+  }
+  lastNavigationAt = Date.now();
+
+  const targetUrl = String(eventUrl || "").split("#")[0];
+  const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
+  const expectedEventId = eventIdMatch ? eventIdMatch[1] : null;
+
+  await ensureTicketOneOrigin(harvestPage, { forceWarm: isRecoveryProbe });
+
+  console.log(`[HARVESTER-TICKETONE] ⚡ SSR fetch: ${targetUrl}`);
+  let fetched;
+  try {
+    fetched = await fetchEventHtmlInBrowser(harvestPage, targetUrl);
+  } catch (err) {
+    console.warn(
+      `[HARVESTER-TICKETONE] ⚠️ Same-origin fetch hatası (${err.message}) — full navigasyon deneniyor`,
+    );
+    return harvestViaFullNavigation(
+      harvestPage,
+      targetUrl,
+      expectedEventId,
+      userAgent,
+      start,
+    );
+  }
+
+  const html = fetched?.html || "";
+  if (
+    fetched?.status === 403 ||
+    fetched?.status === 429 ||
+    isSecurityBlockHtml(html) ||
+    (html.length > 0 && html.length < 30000 && !html.includes("application/configuration"))
+  ) {
+    throw new SecurityBlockError(
+      `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${fetched?.status || 403}, ${html.length}B) döndürdü`,
+    );
+  }
+
+  const seatmapOptions = parseSeatmapOptions(html);
+  const seatmapEnabled = parseSeatmapEnabled(html);
+  const metadata = parseEventMetadata(html);
+  const priceCategories = parsePriceData(html);
+
+  // Full Mode: seatmapOptions SSR HTML'de hazır
+  if (seatmapOptions && seatmapOptions.mappingUrl) {
+    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+    console.log(
+      `[HARVESTER-TICKETONE] 🎉 SSR ile ${elapsedSec}s'de harvest edildi (${priceCategories.length} kategori, evId=${seatmapOptions.evId})`,
+    );
+    return {
+      seatmapOptions,
+      metadata,
+      priceCategories,
+      userAgent,
+      eventUrl,
+    };
+  }
+
+  const hasSeatmapTab = html.includes('data-qa="seatmapTab"');
+
+  // Lite Mode: koltuk haritası kapalı veya harita sekmesi yok + kategori/metadata ayrıştırıldı
+  if (
+    seatmapEnabled === false ||
+    (!hasSeatmapTab && (priceCategories.length > 0 || metadata?.eventName))
+  ) {
+    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+    console.log(
+      `[HARVESTER-TICKETONE] 🔄 SSR Lite mode ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`,
+    );
+    return {
+      seatmapOptions: null,
       metadata,
       priceCategories,
       userAgent,
@@ -420,20 +478,18 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
     };
   }
 
-  // Full mode — metadata ve fiyat kategorilerini parse et
-  const metadata = parseEventMetadata(html);
-  const priceCategories = parsePriceData(html);
+  // Nadir durum: seatmapTab var ama seatmapOptions ilk HTML'de yok -> lazy load olabilir
+  if (hasSeatmapTab) {
+    return harvestViaFullNavigation(
+      harvestPage,
+      targetUrl,
+      expectedEventId,
+      userAgent,
+      start,
+    );
+  }
 
-  const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-  console.log(`[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi)`);
-
-  return {
-    seatmapOptions,
-    metadata,
-    priceCategories,
-    userAgent,
-    eventUrl,
-  };
+  throw new Error("Sayfa güvenlik tarafından engellendi — veri çıkarılamadı");
 }
 
 // ── Express Proxy Sunucusu ────────────────────────────────────────────
@@ -443,12 +499,18 @@ async function main() {
   console.log("🎟️  TICKETONE Harvester Proxy (Port 3849)");
   console.log(`${"═".repeat(70)}\n`);
 
-  // Browser'ı önceden başlat
   await ensureBrowser();
+  // Başlangıçta anasayfayı ve Akamai oturum çerezlerini ısıt (ilk istek soğuk düşmesin)
+  try {
+    await ensureTicketOneOrigin(page, { forceWarm: true });
+    console.log("[HARVESTER-TICKETONE] ✅ Anasayfa oturumu ısıtıldı");
+  } catch (warmErr) {
+    console.warn(`[HARVESTER-TICKETONE] ⚠️ Başlangıç ısıtması uyarısı: ${warmErr.message}`);
+  }
 
   const app = express();
 
-  let proxyStats = {
+  const proxyStats = {
     totalRequests: 0,
     successfulRequests: 0,
     failedRequests: 0,
@@ -460,13 +522,21 @@ async function main() {
     try {
       const alive = browser && page;
       let pageUrl = "unknown";
-      try { pageUrl = page?.url() || "unknown"; } catch { /* ignore */ }
+      try {
+        pageUrl = page?.url() || "unknown";
+      } catch {
+        // ignore
+      }
+      const snap = guard.getSnapshot();
       res.json({
         status: alive ? "ok" : "degraded",
         browserAlive: !!alive,
         pageUrl: pageUrl.substring(0, 80),
         cacheSize: Object.keys(tokenCache).length,
-        globalBlock: getGlobalBlockInfo(),
+        globalBlock: snap.globalBlock,
+        pacing: snap.pacing,
+        recent: snap.recent,
+        blockedEvents: snap.blockedEvents,
         stats: proxyStats,
         uptime: Math.round((Date.now() - proxyStats.startedAt) / 1000),
       });
@@ -477,11 +547,9 @@ async function main() {
 
   // ── POST /api/reset-block ──────────────────────────────────────────
   app.post("/api/reset-block", (_req, res) => {
-    globalBlockedUntil = 0;
-    consecutiveBlocks = 0;
-    probeInFlight = false;
-    console.log("[HARVESTER-TICKETONE] 🔓 Global devre kesici manuel sıfırlandı");
-    res.json({ success: true, globalBlock: getGlobalBlockInfo() });
+    guard = createGuard();
+    console.log("[HARVESTER-TICKETONE] 🔓 Devre kesici ve cooldown manuel sıfırlandı");
+    res.json({ success: true, ...guard.getSnapshot() });
   });
 
   // ── GET /api/tokens ────────────────────────────────────────────────
@@ -491,19 +559,25 @@ async function main() {
     proxyStats.totalRequests++;
 
     if (!eventUrl) {
-      res.status(400).json({ success: false, error: "eventUrl query parametresi eksik" });
+      res
+        .status(400)
+        .json({ success: false, error: "eventUrl query parametresi eksik" });
       return;
     }
 
-    // eventId çıkar
-    const eventIdMatch = eventUrl.match(/[-/](\d{6,})\/?(?:\?|$|#)/);
+    const eventIdMatch = String(eventUrl).match(/[-/](\d{6,})\/?(?:\?|$|#)/);
     const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
 
-    // Cache kontrol (global blok aktifken bile taze önbellekten dön)
+    // Cache kontrolü
     const cached = tokenCache[eventId];
-    const cacheLimit = cached?.tokens?.liteMode ? LITE_CACHE_AGE_MS : MAX_CACHE_AGE_MS;
-    if (!shouldForceRefresh && cached && Date.now() - cached._harvestedAt < cacheLimit) {
-      console.log(`[HARVESTER-TICKETONE] 📦 Cache hit — event ${eventId} (age: ${Math.round((Date.now() - cached._harvestedAt) / 1000)}s)`);
+    const cacheLimit = cached?.tokens?.liteMode
+      ? LITE_CACHE_AGE_MS
+      : MAX_CACHE_AGE_MS;
+    if (
+      !shouldForceRefresh &&
+      cached &&
+      Date.now() - cached._harvestedAt < cacheLimit
+    ) {
       proxyStats.successfulRequests++;
       res.json({ success: true, tokens: cached.tokens, cached: true });
       return;
@@ -512,7 +586,6 @@ async function main() {
     // Per-event concurrency mutex
     const existing = activeHarvestPromises.get(eventId);
     if (existing) {
-      console.log(`[HARVESTER-TICKETONE] ⏳ Event ${eventId} zaten harvest ediliyor, bekleniyor...`);
       try {
         const tokens = await existing;
         proxyStats.successfulRequests++;
@@ -520,11 +593,12 @@ async function main() {
       } catch (err) {
         proxyStats.failedRequests++;
         if (err?.isSecurityBlock) {
-          const info = getGlobalBlockInfo();
+          const blk = err._blockInfo;
           res.status(503).json({
             success: false,
             blocked: true,
-            retryInSec: info.retryInSec || 180,
+            globalCooldown: Boolean(blk?.globalTriggered),
+            retryInSec: blk?.retryInSec || 180,
             error: err.message,
           });
         } else {
@@ -534,53 +608,48 @@ async function main() {
       return;
     }
 
-    // Global Akamai devre kesici kontrolü (soğuma bitmeden yeni tarayıcı isteği ATMA)
-    const blockInfo = getGlobalBlockInfo();
-    if (blockInfo.active) {
+    // QueueProxyGuard: global + per-event cooldown + half-open probe kilidi
+    const acq = guard.acquire(eventId);
+    if (acq.blocked) {
       proxyStats.failedRequests++;
       res.status(503).json({
         success: false,
         blocked: true,
-        retryInSec: blockInfo.retryInSec,
-        error: `TicketOne güvenlik bloğu (Access Denied) — ${blockInfo.retryInSec} sn soğumada`,
+        globalCooldown: Boolean(acq.result.globalCooldown),
+        retryInSec: acq.result.retryInSec,
+        error: acq.result.message,
       });
       return;
     }
 
-    if (blockInfo.probeInFlight) {
-      proxyStats.failedRequests++;
-      res.status(503).json({
-        success: false,
-        blocked: true,
-        retryInSec: 15,
-        error: "TicketOne blok sonrası kurtarma denemesi sürüyor — kısa süre sonra tekrar deneyin",
-      });
-      return;
-    }
+    const isProbe = Boolean(acq.isProbe);
 
-    const isRecoveryProbe = consecutiveBlocks > 0;
-    if (isRecoveryProbe) {
-      probeInFlight = true;
-    }
-
-    // Harvest başlat
     const harvestPromise = (async () => {
       try {
         const tokens = await runExclusive(() =>
-          harvestTokens(eventUrl, { isRecoveryProbe }),
+          harvestTokens(eventUrl, { isRecoveryProbe: isProbe }),
         );
-        recordHarvestSuccess();
+        const rec = guard.recordSuccess(eventId, isProbe);
+        if (rec.recoveredFromGlobal) {
+          console.log(
+            `[HARVESTER-TICKETONE] 🟢 Global blok sonrası kurtarma başarılı (pacing=${rec.gapMs}ms)`,
+          );
+        }
         tokenCache[eventId] = { tokens, _harvestedAt: Date.now() };
         return tokens;
       } catch (err) {
         if (err?.isSecurityBlock) {
-          tripGlobalBlock(err.message);
+          const blk = guard.recordBlock(eventId, isProbe);
+          err._blockInfo = blk;
+          console.error(
+            `[HARVESTER-TICKETONE] 🛑 Güvenlik bloğu (event=${eventId}, eventStreak=${blk.eventStreak}, ` +
+              `globalTriggered=${blk.globalTriggered}, retryIn=${blk.retryInSec}s, gap=${blk.gapMs}ms)`,
+          );
+        } else {
+          guard.recordOther(isProbe);
         }
         throw err;
       } finally {
-        if (isRecoveryProbe) {
-          probeInFlight = false;
-        }
         activeHarvestPromises.delete(eventId);
       }
     })();
@@ -595,11 +664,12 @@ async function main() {
       proxyStats.failedRequests++;
       console.error(`[HARVESTER-TICKETONE] ❌ Harvest hatası: ${err.message}`);
       if (err?.isSecurityBlock) {
-        const info = getGlobalBlockInfo();
+        const blk = err._blockInfo;
         res.status(503).json({
           success: false,
           blocked: true,
-          retryInSec: info.retryInSec,
+          globalCooldown: Boolean(blk?.globalTriggered),
+          retryInSec: blk?.retryInSec || 180,
           error: err.message,
         });
       } else {
@@ -608,16 +678,18 @@ async function main() {
     }
   });
 
-  await ensureBrowser();
-
   app.listen(PROXY_PORT, () => {
-    console.log(`[HARVESTER-TICKETONE] 🚀 Proxy sunucusu Port ${PROXY_PORT} üzerinde dinliyor`);
+    console.log(
+      `[HARVESTER-TICKETONE] 🚀 Proxy sunucusu Port ${PROXY_PORT} üzerinde dinliyor`,
+    );
   });
 
   const cleanup = async () => {
     try {
       if (browser) await browser.close();
-    } catch {}
+    } catch {
+      // ignore
+    }
     process.exit(0);
   };
   process.on("SIGINT", cleanup);
