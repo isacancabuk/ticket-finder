@@ -8,35 +8,122 @@ import {
   EVENTIM_V7_HEADERS,
 } from "../utils/ticketoneHelpers.js";
 import {
+  buildSeeTicketsManifestSections,
+  getEventimPortalInfo,
+} from "../utils/seeticketsParser.js";
+import {
   cacheVenueSections,
   getCachedVenueSections,
 } from "../utils/venueSectionCache.js";
 
+function formatMoney(priceCents, priceEur, formattedPrice, symbol) {
+  if (formattedPrice) {
+    return String(formattedPrice).replace(/\u00A0/g, " ").trim();
+  }
+  const val = priceCents != null ? priceCents / 100 : priceEur || 0;
+  return `${symbol}${val.toFixed(2)}`;
+}
+
+/**
+ * Deduplicates CTS Eventim price categories (which may appear multiple times with
+ * different prices/availability — e.g. 2x "Circle Seated") and merges price ranges.
+ */
+function buildCategorySections(categories, symbol, { withStatusIcon = false } = {}) {
+  const byName = new Map();
+  for (const pc of categories || []) {
+    if (!pc?.name) continue;
+    const upper = pc.name.toUpperCase().trim();
+    let entry = byName.get(upper);
+    if (!entry) {
+      entry = {
+        name: pc.name.trim(),
+        code: upper,
+        available: false,
+        minCents: null,
+        maxCents: null,
+        singleFormatted: null,
+      };
+      byName.set(upper, entry);
+    }
+    if (pc.available) entry.available = true;
+    const cents =
+      pc.priceCents != null
+        ? pc.priceCents
+        : pc.priceEur > 0
+          ? Math.round(pc.priceEur * 100)
+          : null;
+    if (cents != null && cents > 0) {
+      if (entry.minCents == null || cents < entry.minCents) {
+        entry.minCents = cents;
+        entry.singleFormatted = pc.formattedPrice || null;
+      }
+      if (entry.maxCents == null || cents > entry.maxCents) {
+        entry.maxCents = cents;
+      }
+    }
+  }
+
+  const out = [];
+  for (const entry of byName.values()) {
+    let priceLabel = "";
+    if (entry.minCents != null) {
+      if (entry.maxCents != null && entry.maxCents !== entry.minCents) {
+        priceLabel = `${formatMoney(entry.minCents, null, null, symbol)} - ${formatMoney(entry.maxCents, null, null, symbol)}`;
+      } else {
+        priceLabel = formatMoney(entry.minCents, null, entry.singleFormatted, symbol);
+      }
+    }
+    const prefix = withStatusIcon ? (entry.available ? "✅ " : "❌ ") : "";
+    const displayName = priceLabel
+      ? `${prefix}${entry.name} (${priceLabel})`
+      : `${prefix}${entry.name}`;
+    out.push({ code: entry.code, name: displayName });
+  }
+  return out;
+}
+
 /**
  * Fetches manifest sections (price categories + bookable seated & GA blocks)
- * for an Eventim DE event using Eventim Seatmap API v7.
+ * for Eventim DE, Eventim UK, and See Tickets UK v2 events.
  */
 export async function fetchEventimManifestSections({ eventId, eventUrl }) {
   try {
+    const portalInfo = getEventimPortalInfo(eventUrl);
     let tokens = await getEventimTokens(eventUrl);
     const { seatmapOptions, priceCategories, metadata } = tokens;
+
+    // ── SEE TICKETS UK v2 ────────────────────────────────────────────
+    if (tokens.engine === "seetickets" || portalInfo.engine === "seetickets") {
+      const venueName =
+        tokens.seeTicketsData?.metadata?.venueName ||
+        tokens.metadata?.eventLocation ||
+        metadata?.eventLocation;
+      const venueCached = venueName ? await getCachedVenueSections(venueName) : null;
+      const { sections, liveBlockNames } = buildSeeTicketsManifestSections(
+        tokens.seeTicketsData,
+        venueCached,
+      );
+
+      if (venueName && liveBlockNames.length > 0) {
+        cacheVenueSections(venueName, sections, liveBlockNames).catch(() => {});
+      }
+
+      console.log(
+        `[fetchEventimManifestSections] 🎫 SeeTickets returning ${sections.length} sections (${liveBlockNames.length} live blocks)`,
+      );
+      return { success: true, sections };
+    }
+
+    // ── CTS EVENTIM (DE & UK) ────────────────────────────────────────
+    const currSym = portalInfo.symbol || "€";
+    const origin = portalInfo.origin || "https://www.eventim.de";
+    const locale = portalInfo.portal === "UK" ? "en" : "de";
 
     async function buildLiteModeResult(tkns) {
       const cats = tkns.priceCategories || [];
       const meta = tkns.metadata || metadata;
-      const sections = [];
-      const seenNames = new Set();
-
-      for (const pc of cats) {
-        const availIcon = pc.available ? "✅" : "❌";
-        const priceStr = pc.formattedPrice || `€${pc.priceEur.toFixed(2)}`;
-        const displayName = `${availIcon} ${pc.name} (${priceStr})`;
-        const upper = pc.name.toUpperCase();
-        if (!seenNames.has(upper)) {
-          seenNames.add(upper);
-          sections.push({ code: upper, name: displayName });
-        }
-      }
+      const sections = buildCategorySections(cats, currSym, { withStatusIcon: true });
+      const seenNames = new Set(sections.map((s) => s.code));
 
       const venueName = meta?.eventLocation;
       if (venueName) {
@@ -60,23 +147,19 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
       return { success: true, sections };
     }
 
-    if (tokens.liteMode || !seatmapOptions) {
+    if (!seatmapOptions || !seatmapOptions.mappingUrl) {
       return buildLiteModeResult(tokens);
     }
 
     const fetchSeatmapAndMapping = async (tkns) => {
       const { seatmapUrl, mappingUrl } = buildEventimV7Urls(tkns.seatmapOptions);
-      const headers = EVENTIM_V7_HEADERS(
-        tkns.userAgent,
-        "https://www.eventim.de",
-        eventUrl,
-      );
+      const headers = EVENTIM_V7_HEADERS(tkns.userAgent, origin, eventUrl);
       const getJson = async (url) => {
         try {
           return (await axios.get(url, { headers, timeout: 15000 })).data;
         } catch (err) {
           if (err.response?.status === 403 || err.response?.status === 401) {
-            const proxied = await proxyEventimJson(url).catch(() => null);
+            const proxied = await proxyEventimJson(url, origin).catch(() => null);
             if (proxied) return proxied;
           }
           throw err;
@@ -98,7 +181,7 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
     } catch (err) {
       if (err.response?.status === 403 || err.response?.status === 401) {
         tokens = await getEventimTokens(eventUrl, true);
-        if (tokens.liteMode || !tokens.seatmapOptions) {
+        if (!tokens.seatmapOptions || !tokens.seatmapOptions.mappingUrl) {
           return buildLiteModeResult(tokens);
         }
         try {
@@ -130,29 +213,19 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
         (b?.generalAdmissions || []).some((ga) => mappedGaIds.has(ga?.id)),
     );
 
-    const sections = [];
-    const seenNames = new Set();
-
-    // 1. Price categories
     const freshPriceCategories =
       tokens.priceCategories || priceCategories || [];
-    for (const pc of freshPriceCategories) {
-      const displayName = pc.formattedPrice
-        ? `${pc.name} (${pc.formattedPrice})`
-        : `${pc.name} (€${pc.priceEur.toFixed(2)})`;
-      const upper = pc.name.toUpperCase();
-      if (!seenNames.has(upper)) {
-        seenNames.add(upper);
-        sections.push({ code: upper, name: displayName });
-      }
-    }
+    const sections = buildCategorySections(freshPriceCategories, currSym, {
+      withStatusIcon: Boolean(tokens.seatmapOptions?.fromResaleWidget),
+    });
+    const seenNames = new Set(sections.map((s) => s.code));
 
-    // 2. Bookable seated + GA blocks
+    // Bookable seated + GA blocks (even when event is sold out via resalewidget fallback!)
     const blockNames = [];
     const sortedBlockNames = bookableBlocks
       .map((b) => String(b?.name || b?.description || "").trim())
       .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+      .sort((a, b) => a.localeCompare(b, locale, { numeric: true }));
 
     for (const name of sortedBlockNames) {
       const upper = name.toUpperCase();
@@ -167,10 +240,26 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
       metadata?.eventLocation || tokens.metadata?.eventLocation;
     if (venueName && blockNames.length > 0) {
       cacheVenueSections(venueName, sections, blockNames).catch(() => {});
+    } else if (venueName && blockNames.length === 0) {
+      const cached = await getCachedVenueSections(venueName);
+      if (cached?.blockNames?.length > 0) {
+        sections.push({
+          code: "__VENUE_HEADER__",
+          name: `── 📍 Mekan Bölümleri (${cached.rawVenueName}) ──`,
+          isHeader: true,
+        });
+        for (const name of cached.blockNames) {
+          const upper = name.toUpperCase();
+          if (!seenNames.has(upper)) {
+            seenNames.add(upper);
+            sections.push({ code: upper, name });
+          }
+        }
+      }
     }
 
     console.log(
-      `[fetchEventimManifestSections] ✅ Returning ${sections.length} sections (${blockNames.length} blocks + ${freshPriceCategories.length} categories)`,
+      `[fetchEventimManifestSections] ✅ Returning ${sections.length} sections (${blockNames.length} blocks + ${freshPriceCategories.length} categories, portal=${portalInfo.portal})`,
     );
 
     return { success: true, sections };

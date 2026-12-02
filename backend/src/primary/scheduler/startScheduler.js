@@ -118,7 +118,7 @@ export function startScheduler(
       }
 
       // Sorgunun çalışacağı TM domain'inin cookie'si >6sa (kesin ölü) ise 403 fırtınası yaratmadan önce yenilemeyi bekle
-      if (!(await ensureTmCookiesReadyForQuery(query.domain, lane))) {
+      if (query.site === "TICKETMASTER" && !(await ensureTmCookiesReadyForQuery(query.domain, lane))) {
         recordTick("blocked", `${query.domain} TM cookie'si hazır değil (yenileme bekleniyor)`);
         return;
       }
@@ -617,10 +617,11 @@ export function startScheduler(
             `[scheduler-${lane}] 🎪 Eventim etkinlik grubu: ${siblings.length} sorgu → "${query.eventName || "Unknown Event"}" (eventId=${query.eventId})`,
           );
           results = [];
+          const currSym = query.domain === "UK" ? "£" : "€";
           for (let i = 0; i < siblings.length; i++) {
             const sibling = siblings[i];
             const treeChar = i === siblings.length - 1 ? "└─" : "├─";
-            const label = `Query ${sibling.id.slice(0, 8)}… (Section=${sibling.section || "Tümü"}, MinSeats=${sibling.minSeats || 1}, MaxPrice=${sibling.maxPrice ? `${(sibling.maxPrice / 100).toFixed(0)}€` : "∞"})`;
+            const label = `Query ${sibling.id.slice(0, 8)}… (Section=${sibling.section || "Tümü"}, MinSeats=${sibling.minSeats || 1}, MaxPrice=${sibling.maxPrice ? `${(sibling.maxPrice / 100).toFixed(0)}${currSym}` : "∞"})`;
             try {
               const result = await runQuery(sibling.id);
               results.push(result);
@@ -630,11 +631,11 @@ export function startScheduler(
                 matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
               } else if (result.currentIsAvailable) {
                 const priceStr = result.foundPrice != null && result.foundPrice !== -1
-                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  ? `${currSym}${(result.foundPrice / 100).toFixed(2)}`
                   : "fiyat yok";
                 matchLabel = `✅ MATCH (${priceStr} in ${result.updatedQuery?.foundSection || "—"})`;
               } else if (result.priceExceeded) {
-                matchLabel = `⚠️ PRICE_EXCEEDED (${result.foundPrice != null ? `€${(result.foundPrice / 100).toFixed(2)}` : "—"})`;
+                matchLabel = `⚠️ PRICE_EXCEEDED (${result.foundPrice != null ? `${currSym}${(result.foundPrice / 100).toFixed(2)}` : "—"})`;
               } else {
                 matchLabel = "❌ NO MATCH";
               }
@@ -686,10 +687,11 @@ export function startScheduler(
             `[scheduler-${lane}] 🔗 IT etkinlik grubu: ${siblings.length} sorgu → "${query.eventName || "Unknown Event"}" (${query.site}, eventId=${query.eventId})`,
           );
           results = [];
+          const currSym = query.domain === "UK" ? "£" : "€";
           for (let i = 0; i < siblings.length; i++) {
             const sibling = siblings[i];
             const treeChar = i === siblings.length - 1 ? "└─" : "├─";
-            const label = `Query ${sibling.id.slice(0, 8)}… (Section=${sibling.section || "Tümü"}, MinSeats=${sibling.minSeats || 1}, MaxPrice=${sibling.maxPrice ? `${(sibling.maxPrice / 100).toFixed(0)}€` : "∞"})`;
+            const label = `Query ${sibling.id.slice(0, 8)}… (Section=${sibling.section || "Tümü"}, MinSeats=${sibling.minSeats || 1}, MaxPrice=${sibling.maxPrice ? `${(sibling.maxPrice / 100).toFixed(0)}${currSym}` : "∞"})`;
             try {
               const result = await runQuery(sibling.id);
               results.push(result);
@@ -699,11 +701,11 @@ export function startScheduler(
                 matchLabel = `⚠️ ERROR (${result.errorMessage || "unknown"})`;
               } else if (result.currentIsAvailable) {
                 const priceStr = result.foundPrice != null && result.foundPrice !== -1
-                  ? `€${(result.foundPrice / 100).toFixed(2)}`
+                  ? `${currSym}${(result.foundPrice / 100).toFixed(2)}`
                   : "fiyat yok";
                 matchLabel = `✅ MATCH (${priceStr} in ${result.updatedQuery?.foundSection || "—"})`;
               } else if (result.priceExceeded) {
-                matchLabel = `⚠️ PRICE_EXCEEDED (${result.foundPrice != null ? `€${(result.foundPrice / 100).toFixed(2)}` : "—"})`;
+                matchLabel = `⚠️ PRICE_EXCEEDED (${result.foundPrice != null ? `${currSym}${(result.foundPrice / 100).toFixed(2)}` : "—"})`;
               } else {
                 matchLabel = "❌ NO MATCH";
               }

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
+import { getEventimPortalInfo } from "./seeticketsParser.js";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
@@ -8,8 +9,10 @@ const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories
 // 6 saat tazelik + 400/401/403 olursa reaktif forceRefresh ile tarayıcıya neredeyse hiç yük binmez.
 const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
 const MAX_LITE_AGE_MS = 5 * 60 * 1000; // Lite mode için 5 dakika (HTML'den anlık stok okunur)
+const MAX_SEETICKETS_AGE_MS = 2 * 60 * 1000; // SeeTickets v2 SSR stok: 2 dakika tazelik
 const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
 const MAX_LITE_STALE_MS = 15 * 60 * 1000; // Lite mode fallback: 15 dakika
+const MAX_SEETICKETS_STALE_MS = 10 * 60 * 1000; // SeeTickets SSR fallback: 10 dakika
 const TOKEN_DIR = path.resolve("eventim-tokens");
 const PROXY_BASE_URL = "http://localhost:3855";
 
@@ -58,6 +61,9 @@ const RESALE_CACHE_TTL_MS = 45 * 1000;
 function isFresh(entry) {
   if (!entry) return false;
   const age = Date.now() - entry._harvestedAt;
+  if (entry.tokens?.engine === "seetickets") {
+    return age <= MAX_SEETICKETS_AGE_MS;
+  }
   if (age >= MAX_TOKEN_AGE_MS) return false;
   const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
   return age <= (isLite ? MAX_LITE_AGE_MS : MAX_SIGNATURE_AGE_MS);
@@ -66,6 +72,9 @@ function isFresh(entry) {
 function isUsableAsStale(entry) {
   if (!entry) return false;
   const age = Date.now() - entry._harvestedAt;
+  if (entry.tokens?.engine === "seetickets") {
+    return age <= MAX_SEETICKETS_STALE_MS;
+  }
   const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
   return age <= (isLite ? MAX_LITE_STALE_MS : MAX_STALE_FALLBACK_MS);
 }
@@ -74,6 +83,8 @@ function isUsableAsStale(entry) {
 
 export function parseEventimSeatmapOptions(html) {
   const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
+  const decode = (s) => (s ? String(s).replace(/\\u0026/g, "&") : null);
+  let resaleApiOptions = null;
   let match;
 
   while ((match = configRegex.exec(html || "")) !== null) {
@@ -85,25 +96,69 @@ export function parseEventimSeatmapOptions(html) {
     }
 
     const seatmapOptions = configJson.seatmapOptions;
-    if (!seatmapOptions || !seatmapOptions.mappingUrl) continue;
+    if (seatmapOptions && seatmapOptions.mappingUrl) {
+      let seatPlanGroup = null;
+      const packageData = configJson.packageData;
+      if (packageData?.isPackage && packageData.seatPlanGroups?.length > 0) {
+        seatPlanGroup = packageData.seatPlanGroups[0].tdlSeatPlanGroup || null;
+      }
 
-    const decode = (s) => (s ? String(s).replace(/\\u0026/g, "&") : null);
-
-    let seatPlanGroup = null;
-    const packageData = configJson.packageData;
-    if (packageData?.isPackage && packageData.seatPlanGroups?.length > 0) {
-      seatPlanGroup = packageData.seatPlanGroups[0].tdlSeatPlanGroup || null;
+      return {
+        additionalRequestParams: decode(seatmapOptions.additionalRequestParams),
+        mappingUrl: decode(seatmapOptions.mappingUrl),
+        availabilityUrl: decode(seatmapOptions.availabilityUrl),
+        server: seatmapOptions.server || "https://public-api.eventim.com",
+        cId: seatmapOptions.cid ?? seatmapOptions.cId,
+        cType: seatmapOptions.ctype ?? seatmapOptions.cType ?? "web",
+        evId: seatmapOptions.evId,
+        seatPlanGroup,
+      };
     }
 
+    if (
+      !resaleApiOptions &&
+      configJson.seatmapConfiguration?.apiOptions &&
+      (configJson.seatmapConfiguration.apiOptions.id ||
+        configJson.seatmapConfiguration.apiOptions.mappingUrl)
+    ) {
+      resaleApiOptions = configJson.seatmapConfiguration.apiOptions;
+    }
+  }
+
+  // Fallback for sold-out / waiting-list events (e.g. Sienna Spiro on eventim.co.uk):
+  // <section data-c="resalewidget"> still embeds signed seatmapConfiguration.apiOptions!
+  if (resaleApiOptions) {
+    const rawId = String(resaleApiOptions.id || "").trim();
+    const idParts = rawId.split("-");
+    const cType = idParts[0] || "web";
+    const cId = idParts[1] && /^\d+$/.test(idParts[1]) ? parseInt(idParts[1], 10) : undefined;
+    const evId = idParts[2] || undefined;
+
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(resaleApiOptions.params || {})) {
+      if (v != null && v !== "") qs.set(k, String(v));
+    }
+    const qsStr = qs.toString();
+    const suffix = qsStr ? `?${qsStr}&a_holds=1&a_rowRules=1` : "?a_holds=1&a_rowRules=1";
+
     return {
-      additionalRequestParams: decode(seatmapOptions.additionalRequestParams),
-      mappingUrl: decode(seatmapOptions.mappingUrl),
-      availabilityUrl: decode(seatmapOptions.availabilityUrl),
-      server: seatmapOptions.server || "https://public-api.eventim.com",
-      cId: seatmapOptions.cid ?? seatmapOptions.cId,
-      cType: seatmapOptions.ctype ?? seatmapOptions.cType ?? "web",
-      evId: seatmapOptions.evId,
-      seatPlanGroup,
+      additionalRequestParams: qsStr ? `&${qsStr}` : "",
+      mappingUrl: resaleApiOptions.mappingUrl
+        ? decode(resaleApiOptions.mappingUrl)
+        : rawId
+          ? `/seatmap/api/public/mapping/${rawId}${suffix}`
+          : null,
+      availabilityUrl: resaleApiOptions.availabilityUrl
+        ? decode(resaleApiOptions.availabilityUrl)
+        : rawId
+          ? `/seatmap/api/public/availability/${rawId}${suffix}`
+          : null,
+      server: resaleApiOptions.baseUrl || "https://public-api.eventim.com",
+      cId,
+      cType,
+      evId,
+      seatPlanGroup: null,
+      fromResaleWidget: true,
     };
   }
 
@@ -124,14 +179,14 @@ export function parseEventimSeatmapEnabled(html) {
   return null;
 }
 
-function parseGermanDateToIso(str) {
+export function parseEventimDateToIso(str) {
   if (!str) return null;
   const s = String(str).trim();
   const isoMatch = s.match(/(\d{4}-\d{2}-\d{2})/);
   if (isoMatch) return isoMatch[1];
-  const deMatch = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (deMatch) {
-    const [, dd, mm, yyyy] = deMatch;
+  const deOrUkMatch = s.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  if (deOrUkMatch) {
+    const [, dd, mm, yyyy] = deOrUkMatch;
     return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
   }
   return null;
@@ -139,7 +194,7 @@ function parseGermanDateToIso(str) {
 
 /**
  * Parses event metadata from JSON-LD, falling back / enriching from
- * browser-extracted DOM / dataLayer / og:title metadata (essential for `/noapp/` affiliate URLs).
+ * browser-extracted DOM / dataLayer / og:title metadata (essential for `/noapp/` & `?affiliate=` URLs).
  */
 export function parseEventimMetadata(html, domMeta = null) {
   const result = { eventName: null, eventLocation: null, eventDate: null };
@@ -162,7 +217,7 @@ export function parseEventimMetadata(html, domMeta = null) {
         if (parts.length > 0) result.eventLocation = parts.join(", ");
       }
       if (json.startDate) {
-        result.eventDate = parseGermanDateToIso(json.startDate);
+        result.eventDate = parseEventimDateToIso(json.startDate);
       }
       break;
     } catch {
@@ -170,9 +225,13 @@ export function parseEventimMetadata(html, domMeta = null) {
     }
   }
 
-  // Enrich from og:title in raw HTML if missing (e.g. "André Rieu - Tour 2027 @ ZAG arena | HANNOVER - Fr., 29.01.2027")
-  const ogMatch = (html || "").match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i);
-  const ogTitle = domMeta?.ogTitle || (ogMatch ? ogMatch[1] : null);
+  // Enrich from og:title in raw HTML if missing
+  // DE: "André Rieu - Tour 2027 @ ZAG arena | HANNOVER - Fr., 29.01.2027"
+  // UK: "Bleachers @ Eventim Apollo | LONDON - Thu., 03/12/2026"
+  const ogMatch = (html || "").match(
+    /<meta\b[^>]*\bproperty=(?:"og:title"|'og:title')[^>]*\bcontent=(?:"([^"]*)"|'([^']*)')/i,
+  );
+  const ogTitle = domMeta?.ogTitle || (ogMatch ? (ogMatch[1] ?? ogMatch[2]) : null);
   if (ogTitle && (!result.eventName || !result.eventLocation || !result.eventDate)) {
     const cleanOg = ogTitle
       .replace(/&amp;/g, "&")
@@ -184,13 +243,16 @@ export function parseEventimMetadata(html, domMeta = null) {
       result.eventName = atParts[0].trim();
     }
     if (atParts[1]) {
-      const dateMatch = atParts[1].match(/(\d{1,2}\.\d{1,2}\.\d{4})/);
+      const dateMatch = atParts[1].match(/(\d{1,2}[./]\d{1,2}[./]\d{4})/);
       if (!result.eventDate && dateMatch) {
-        result.eventDate = parseGermanDateToIso(dateMatch[1]);
+        result.eventDate = parseEventimDateToIso(dateMatch[1]);
       }
       if (!result.eventLocation) {
         const locPart = atParts[1]
-          .replace(/\s*-\s*(?:Mo\.|Di\.|Mi\.|Do\.|Fr\.|Sa\.|So\.)?,?\s*\d{1,2}\.\d{1,2}\.\d{4}.*$/i, "")
+          .replace(
+            /\s*-\s*(?:Mo\.|Di\.|Mi\.|Do\.|Fr\.|Sa\.|So\.|Mon\.|Tue\.|Wed\.|Thu\.|Fri\.|Sat\.|Sun\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?,?\s*\d{1,2}[./]\d{1,2}[./]\d{4}.*$/i,
+            "",
+          )
           .replace(/\s*\|\s*/g, ", ")
           .trim();
         if (locPart) result.eventLocation = locPart;
@@ -207,21 +269,30 @@ export function parseEventimMetadata(html, domMeta = null) {
       result.eventLocation = String(domMeta.eventLocation).trim();
     }
     if (!result.eventDate && domMeta.eventDate) {
-      result.eventDate = parseGermanDateToIso(domMeta.eventDate);
+      result.eventDate = parseEventimDateToIso(domMeta.eventDate);
     }
   }
 
   return result;
 }
 
-function parseEuroString(str) {
-  if (!str) return 0;
-  const cleaned = String(str)
-    .replace(/&nbsp;/g, " ")
-    .replace(/[€\s\u00A0]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
-  return parseFloat(cleaned) || 0;
+export function parsePriceString(str) {
+  if (str == null) return 0;
+  const raw = String(str).replace(/&nbsp;/gi, " ");
+  const hasGbp = raw.includes("£") || /&pound;/i.test(raw);
+  const cleaned = raw.replace(/[€£$\s\u00A0]|&pound;|&euro;/gi, "");
+  if (!cleaned) return 0;
+
+  if (/\.\d{1,2}$/.test(cleaned)) {
+    return parseFloat(cleaned.replace(/,/g, "")) || 0;
+  }
+  if (/,\d{1,2}$/.test(cleaned)) {
+    return parseFloat(cleaned.replace(/\./g, "").replace(",", ".")) || 0;
+  }
+  if (hasGbp) {
+    return parseFloat(cleaned.replace(/,/g, "")) || 0;
+  }
+  return parseFloat(cleaned.replace(/\./g, "").replace(",", ".")) || 0;
 }
 
 /**
@@ -306,15 +377,21 @@ export function parseEventimPriceData(html) {
         const name = String(o?.category || o?.name || "").trim();
         if (!name || seen.has(name.toUpperCase())) continue;
         seen.add(name.toUpperCase());
-        const priceEur = parseFloat(String(o?.price || 0).replace(",", ".")) || 0;
+        const priceNum = parseFloat(String(o?.price || 0).replace(",", ".")) || 0;
         const avail = String(o?.availability || "").includes("InStock");
+        const currSymbol = String(o?.priceCurrency || "").toUpperCase() === "GBP" ? "£" : "€";
         ldCats.push({
           id: ldCats.length + 1,
           name,
-          priceAsInt: Math.round(priceEur * 1000),
-          priceEur,
-          priceCents: Math.round(priceEur * 100),
-          formattedPrice: priceEur > 0 ? `€ ${priceEur.toFixed(2).replace(".", ",")}` : null,
+          priceAsInt: Math.round(priceNum * 1000),
+          priceEur: priceNum,
+          priceCents: Math.round(priceNum * 100),
+          formattedPrice:
+            priceNum > 0
+              ? currSymbol === "£"
+                ? `£ ${priceNum.toFixed(2)}`
+                : `€ ${priceNum.toFixed(2).replace(".", ",")}`
+              : null,
           available: avail,
         });
       }
@@ -349,14 +426,16 @@ export function parseEventimFastBookingItems(html) {
     const markedUnavailable =
       /fast-booking-disabled/.test(ownClass) ||
       /ticket-type-item-wrapper-unavailable/.test(body) ||
-      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft/i.test(body);
+      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft|currently unavailable|not available|sold out/i.test(
+        body,
+      );
 
     const unitValue = attr("data-unit-value");
     let priceEur = unitValue != null ? unitValue / 1000 : 0;
     const priceText = (body.match(/data-qa="fastBookingItem-\d+-price"[^>]*>\s*([^<]+)/) || [])[1] || null;
     const formattedPrice = priceText ? priceText.replace(/&nbsp;/g, " ").trim() : null;
     if (!priceEur && formattedPrice) {
-      priceEur = parseEuroString(formattedPrice);
+      priceEur = parsePriceString(formattedPrice);
     }
 
     const category = {
@@ -406,7 +485,7 @@ function parseEventimCategoryCards(html) {
     const priceMatch = block.match(/data-qa="tickettypeItem-price"[^>]*>\s*([^<]+)/);
     if (priceMatch) {
       formattedPrice = priceMatch[1].replace(/&nbsp;/g, " ").trim();
-      priceEur = parseEuroString(formattedPrice);
+      priceEur = parsePriceString(formattedPrice);
     }
 
     const unitMatch = block.match(/data-unit-value="(\d+)"/);
@@ -415,7 +494,9 @@ function parseEventimCategoryCards(html) {
     }
 
     const hasUnavailableMarker =
-      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft/i.test(block) ||
+      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft|currently unavailable|not available|sold out/i.test(
+        block,
+      ) ||
       block.includes("ticket-type-unavailable") ||
       block.includes('data-qa="ticket-type-availability-hint"');
 
@@ -423,6 +504,7 @@ function parseEventimCategoryCards(html) {
       block.includes('data-qa="addToCart"') ||
       block.includes('data-qa="quantity-selector"') ||
       block.includes("Anzahl erhöhen") ||
+      block.includes("Increase quantity") ||
       block.includes("js-stepper") ||
       block.includes("btn-add") ||
       block.includes("icon-plus") ||
@@ -459,17 +541,20 @@ function parseEventimCategoryCards(html) {
     const priceMatch = block.match(/data-qa="tickettypeItem-price"[^>]*>\s*([^<]+)/);
     if (priceMatch) {
       formattedPrice = priceMatch[1].replace(/&nbsp;/g, " ").trim();
-      priceEur = parseEuroString(formattedPrice);
+      priceEur = parsePriceString(formattedPrice);
     }
 
     const hasUnavailableMarker =
-      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft/i.test(block) ||
+      /zurzeit nicht verfügbar|derzeit nicht verfügbar|nicht verfügbar|ausverkauft|currently unavailable|not available|sold out/i.test(
+        block,
+      ) ||
       block.includes("ticket-type-unavailable");
 
     const hasAvailableMarker =
       block.includes('data-qa="addToCart"') ||
       block.includes('data-qa="quantity-selector"') ||
       block.includes("Anzahl erhöhen") ||
+      block.includes("Increase quantity") ||
       block.includes("js-stepper") ||
       block.includes("icon-plus");
 
@@ -489,33 +574,49 @@ function parseEventimCategoryCards(html) {
 
 // ── Dosya Persistansı ─────────────────────────────────────────────────
 
-function getTokenFilePath(eventId) {
+function getTokenCacheKey(eventUrl, eventId) {
+  const portal = getEventimPortalInfo(eventUrl).portal;
+  return `${portal}:${eventId}`;
+}
+
+function getTokenFilePath(portal, eventId) {
+  return path.join(TOKEN_DIR, `eventim-token-${portal.toLowerCase()}-${eventId}.json`);
+}
+
+function getLegacyDeTokenFilePath(eventId) {
   return path.join(TOKEN_DIR, `eventim-token-${eventId}.json`);
 }
 
-async function loadPersistedTokens(eventId, ignoreExpiry = false) {
-  const filePath = getTokenFilePath(eventId);
-  try {
-    const raw = await readFile(filePath, "utf-8");
-    const data = JSON.parse(raw);
-    if (data && data.tokens && data._harvestedAt) {
-      const age = Date.now() - data._harvestedAt;
-      if (ignoreExpiry || age < MAX_TOKEN_AGE_MS) {
-        cachedTokensMap[eventId] = {
-          tokens: data.tokens,
-          _harvestedAt: data._harvestedAt,
-        };
-        return true;
+async function loadPersistedTokens(portal, eventId, ignoreExpiry = false) {
+  const cacheKey = `${portal}:${eventId}`;
+  const candidates =
+    portal === "DE"
+      ? [getTokenFilePath(portal, eventId), getLegacyDeTokenFilePath(eventId)]
+      : [getTokenFilePath(portal, eventId)];
+
+  for (const filePath of candidates) {
+    try {
+      const raw = await readFile(filePath, "utf-8");
+      const data = JSON.parse(raw);
+      if (data && data.tokens && data._harvestedAt) {
+        const age = Date.now() - data._harvestedAt;
+        if (ignoreExpiry || age < MAX_TOKEN_AGE_MS) {
+          cachedTokensMap[cacheKey] = {
+            tokens: data.tokens,
+            _harvestedAt: data._harvestedAt,
+          };
+          return true;
+        }
       }
+    } catch {
+      // ignore missing/corrupt
     }
-  } catch {
-    // ignore missing/corrupt
   }
   return false;
 }
 
-async function persistTokens(eventId, tokens) {
-  const filePath = getTokenFilePath(eventId);
+async function persistTokens(portal, eventId, tokens) {
+  const filePath = getTokenFilePath(portal, eventId);
   try {
     await mkdir(TOKEN_DIR, { recursive: true });
     await writeFile(
@@ -525,16 +626,18 @@ async function persistTokens(eventId, tokens) {
     );
   } catch (err) {
     console.error(
-      `[TOKEN-EVENTIM] ⚠️ Token persist hatası — event ${eventId}: ${err.message}`,
+      `[TOKEN-EVENTIM] ⚠️ Token persist hatası — event ${portal}:${eventId}: ${err.message}`,
     );
   }
 }
 
 // ── HTTP Proxy Client ─────────────────────────────────────────────────
 
-async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
+async function fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh = false) {
+  const portal = portalInfo.portal;
+  const cacheKey = `${portal}:${eventId}`;
   console.log(
-    `[TOKEN-EVENTIM] 🔌 Proxy'den token isteniyor — event ${eventId}...`,
+    `[TOKEN-EVENTIM] 🔌 Proxy'den token isteniyor — ${cacheKey}...`,
   );
 
   let response;
@@ -567,28 +670,30 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
 
   globalBlockedUntil = 0;
   const tokens = response.data.tokens;
-  cachedTokensMap[eventId] = { tokens, _harvestedAt: Date.now() };
-  await persistTokens(eventId, tokens);
+  cachedTokensMap[cacheKey] = { tokens, _harvestedAt: Date.now() };
+  await persistTokens(portal, eventId, tokens);
 
-  if (Array.isArray(tokens.resaleOffers)) {
-    resaleCache.set(`1:${eventId}`, {
+  if (portalInfo.platformId && Array.isArray(tokens.resaleOffers)) {
+    resaleCache.set(`${portalInfo.platformId}:${eventId}`, {
       data: tokens.resaleOffers,
       fetchedAt: Date.now(),
     });
   }
 
   console.log(
-    `[TOKEN-EVENTIM] ✅ Proxy'den token alındı — event ${eventId} (lite=${tokens.liteMode || false})`,
+    `[TOKEN-EVENTIM] ✅ Proxy'den token alındı — ${cacheKey} (engine=${tokens.engine || "cts"}, lite=${tokens.liteMode || false})`,
   );
 
   return tokens;
 }
 
 export async function getEventimTokens(eventUrl, forceRefresh = false) {
-  const eventIdMatch = String(eventUrl || "").match(/[-/](\d{6,})\/?(?:\?|$|#)/);
+  const portalInfo = getEventimPortalInfo(eventUrl);
+  const eventIdMatch = String(eventUrl || "").match(/[-/](\d{5,})\/?(?:\?|$|#)/);
   const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
+  const cacheKey = getTokenCacheKey(eventUrl, eventId);
 
-  const existingHarvest = activeHarvestPromises.get(eventId);
+  const existingHarvest = activeHarvestPromises.get(cacheKey);
   if (existingHarvest) {
     try {
       return await existingHarvest;
@@ -597,59 +702,59 @@ export async function getEventimTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  const cached = cachedTokensMap[eventId];
+  const cached = cachedTokensMap[cacheKey];
   if (!forceRefresh && isFresh(cached)) {
     return cached.tokens;
   }
 
   if (!forceRefresh && !cached) {
-    const loaded = await loadPersistedTokens(eventId);
-    if (loaded && cachedTokensMap[eventId] && isFresh(cachedTokensMap[eventId])) {
-      return cachedTokensMap[eventId].tokens;
+    const loaded = await loadPersistedTokens(portalInfo.portal, eventId);
+    if (loaded && cachedTokensMap[cacheKey] && isFresh(cachedTokensMap[cacheKey])) {
+      return cachedTokensMap[cacheKey].tokens;
     }
   }
 
   const globalCooldownSec = getEventimGlobalCooldownSec();
   if (globalCooldownSec > 0) {
-    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
-    if (isUsableAsStale(cachedTokensMap[eventId])) {
-      return cachedTokensMap[eventId].tokens;
+    if (!cachedTokensMap[cacheKey]) await loadPersistedTokens(portalInfo.portal, eventId, true);
+    if (isUsableAsStale(cachedTokensMap[cacheKey])) {
+      return cachedTokensMap[cacheKey].tokens;
     }
     throw new Error(
       `Eventim güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek.`,
     );
   }
 
-  const lastFailureTime = lastFailureTimeMap[eventId] || 0;
+  const lastFailureTime = lastFailureTimeMap[cacheKey] || 0;
   const timeSinceFailure = Date.now() - lastFailureTime;
   if (lastFailureTime > 0 && timeSinceFailure < HARVEST_COOLDOWN_MS) {
-    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
-    if (isUsableAsStale(cachedTokensMap[eventId])) {
-      return cachedTokensMap[eventId].tokens;
+    if (!cachedTokensMap[cacheKey]) await loadPersistedTokens(portalInfo.portal, eventId, true);
+    if (isUsableAsStale(cachedTokensMap[cacheKey])) {
+      return cachedTokensMap[cacheKey].tokens;
     }
     throw new Error(
-      `Eventim harvester event ${eventId} için cooldown'da ve yeterince yeni token yok.`,
+      `Eventim harvester ${cacheKey} için cooldown'da ve yeterince yeni token yok.`,
     );
   }
 
   const harvestPromise = (async () => {
     try {
-      return await fetchFromProxy(eventUrl, eventId, forceRefresh);
+      return await fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh);
     } catch (err) {
-      lastFailureTimeMap[eventId] = Date.now();
+      lastFailureTimeMap[cacheKey] = Date.now();
       throw err;
     } finally {
-      activeHarvestPromises.delete(eventId);
+      activeHarvestPromises.delete(cacheKey);
     }
   })();
 
-  activeHarvestPromises.set(eventId, harvestPromise);
+  activeHarvestPromises.set(cacheKey, harvestPromise);
 
   try {
     return await harvestPromise;
   } catch (err) {
-    if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
-    const stale = cachedTokensMap[eventId];
+    if (!cachedTokensMap[cacheKey]) await loadPersistedTokens(portalInfo.portal, eventId, true);
+    const stale = cachedTokensMap[cacheKey];
     if (isUsableAsStale(stale)) {
       return stale.tokens;
     }
@@ -661,7 +766,7 @@ export async function getEventimTokens(eventUrl, forceRefresh = false) {
  * Fetches integrated Eventim Resale offers via the harvester's live browser context
  * (requires Akamai telemetry on `api-cloud.eventim.com`). Non-fatal: returns [] on failure.
  */
-export async function getEventimResaleOffers(eventId, platformId = 1) {
+export async function getEventimResaleOffers(eventId, platformId = 1, origin = null) {
   const cacheKey = `${platformId}:${eventId}`;
   const cached = resaleCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < RESALE_CACHE_TTL_MS) {
@@ -672,9 +777,12 @@ export async function getEventimResaleOffers(eventId, platformId = 1) {
     return cached?.data || [];
   }
 
+  const targetOrigin =
+    origin || (Number(platformId) === 5 ? "https://www.eventim.co.uk" : "https://www.eventim.de");
+
   try {
     const res = await axios.get(`${PROXY_BASE_URL}/api/resale`, {
-      params: { eventId, platformId },
+      params: { eventId, platformId, origin: targetOrigin },
       timeout: 20000,
       proxy: false,
     });
@@ -683,7 +791,7 @@ export async function getEventimResaleOffers(eventId, platformId = 1) {
     return offers;
   } catch (err) {
     console.warn(
-      `[TOKEN-EVENTIM] ⚠️ Resale offers alınamadı (event ${eventId}): ${err.message}`,
+      `[TOKEN-EVENTIM] ⚠️ Resale offers alınamadı (event ${platformId}:${eventId}): ${err.message}`,
     );
     return cached?.data || [];
   }
@@ -693,9 +801,9 @@ export async function getEventimResaleOffers(eventId, platformId = 1) {
  * Fallback helper: fetches an allowlisted `public-api.eventim.com` JSON URL inside
  * the harvester's browser context when plain axios gets 403/401.
  */
-export async function proxyEventimJson(url) {
+export async function proxyEventimJson(url, origin = null) {
   const res = await axios.get(`${PROXY_BASE_URL}/api/proxy-json`, {
-    params: { url },
+    params: { url, ...(origin ? { origin } : {}) },
     timeout: 25000,
     proxy: false,
   });

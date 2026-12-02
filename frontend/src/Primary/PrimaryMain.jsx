@@ -55,7 +55,7 @@ function getQuerySite(q) {
   }
   if (q.url) {
     if (q.url.toLowerCase().includes("feverup.com")) return "fever";
-    if (q.url.toLowerCase().includes("eventim")) return "eventim";
+    if (q.url.toLowerCase().includes("eventim") || q.url.toLowerCase().includes("seetickets")) return "eventim";
     if (q.url.toLowerCase().includes("ticketone")) return "ticketone";
     if (q.url.toLowerCase().includes("ticketmaster")) return "ticketmaster";
     if (q.url.toLowerCase().includes("fifa")) return "fifa";

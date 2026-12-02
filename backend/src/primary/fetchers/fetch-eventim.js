@@ -12,15 +12,19 @@ import {
   EVENTIM_V7_HEADERS,
 } from "../utils/ticketoneHelpers.js";
 import { memoRequest } from "../utils/shortCache.js";
+import {
+  evaluateSeeTickets,
+  getEventimPortalInfo,
+} from "../utils/seeticketsParser.js";
 
-async function cachedGet(url, config) {
+async function cachedGet(url, config, origin = null) {
   const { value } = await memoRequest(`ev:${url}`, async () => {
     try {
       return await axios.get(url, config);
     } catch (err) {
       // Some Akamai-gated /seatmap/ endpoints require browser telemetry; fall back seamlessly
       if (err.response?.status === 403 || err.response?.status === 401) {
-        const proxied = await proxyEventimJson(url).catch(() => null);
+        const proxied = await proxyEventimJson(url, origin).catch(() => null);
         if (proxied) return { data: proxied, status: 200 };
       }
       throw err;
@@ -371,6 +375,7 @@ export async function fetchEventim({
 }) {
   const start = Date.now();
   const effectiveMinSeats = Math.max(1, Number(minSeats) || 1);
+  const portalInfo = getEventimPortalInfo(eventUrl);
 
   try {
     let tokens;
@@ -381,12 +386,31 @@ export async function fetchEventim({
     }
 
     const eventName = tokens.metadata?.eventName || "Eventim Event";
-    const resaleOffers = await getEventimResaleOffers(eventId, 1);
+
+    // ── SEE TICKETS UK v2 SSR ENGINE ────────────────────────────────
+    if (tokens.engine === "seetickets" || portalInfo.engine === "seetickets") {
+      const result = evaluateSeeTickets(tokens.seeTicketsData, {
+        section,
+        minSeats: effectiveMinSeats,
+        maxPrice,
+        eventName,
+        startTime: start,
+      });
+      console.log(
+        `[SCRAPER-EVENTIM] 🎫 SeeTickets Result: available=${result.isAvailable}, price=${result.foundPrice}, exceeded=${result.priceExceeded}, ` +
+          `section="${result.foundSection}", places=${result.placesCount}, latency=${result.latencyMs}ms`,
+      );
+      return result;
+    }
+
+    const platformId = portalInfo.platformId || 1;
+    const origin = portalInfo.origin || "https://www.eventim.de";
+    const resaleOffers = await getEventimResaleOffers(eventId, platformId, origin);
 
     // ── LITE MODE (no seatmap, e.g. stepper / Bestplatzbuchung only) ──
-    if (tokens.liteMode || !tokens.seatmapOptions) {
+    if (!tokens.seatmapOptions || (tokens.liteMode && !tokens.seatmapOptions.fromResaleWidget)) {
       console.log(
-        `[SCRAPER-EVENTIM] 🔄 Lite mode for event ${eventId} — evaluating page categories + resale`,
+        `[SCRAPER-EVENTIM] 🔄 Lite mode for event ${portalInfo.portal}:${eventId} — evaluating page categories + resale`,
       );
       const liteResult = evaluateLiteMode({
         categories: tokens.priceCategories || [],
@@ -430,27 +454,34 @@ export async function fetchEventim({
       );
       const headers = EVENTIM_V7_HEADERS(
         tkns.userAgent,
-        "https://www.eventim.de",
+        origin,
         eventUrl,
       );
       const getter = bypassCache ? axios.get : cachedGet;
       const getWithProxyFallback = async (url) => {
         try {
-          return await getter(url, { headers, timeout: 15000 });
+          return await getter(url, { headers, timeout: 15000 }, origin);
         } catch (err) {
           const st = err.response?.status;
           if (st === 403 || st === 401 || st === 400) {
-            const proxied = await proxyEventimJson(url).catch(() => null);
+            const proxied = await proxyEventimJson(url, origin).catch(() => null);
             if (proxied) return { data: proxied, status: 200 };
           }
           throw err;
         }
       };
 
+      const availPromise = getWithProxyFallback(availabilityUrl).catch((err) => {
+        if (tkns.seatmapOptions?.fromResaleWidget) {
+          return { data: { seats: [], generalAdmissions: [] } };
+        }
+        throw err;
+      });
+
       const [seatmapRes, mappingRes, availRes] = await Promise.all([
         getWithProxyFallback(seatmapUrl),
         getWithProxyFallback(mappingUrl),
-        getWithProxyFallback(availabilityUrl),
+        availPromise,
       ]);
       return {
         seatmapData: seatmapRes.data,
@@ -472,7 +503,10 @@ export async function fetchEventim({
         );
         try {
           activeTokens = await getEventimTokens(eventUrl, true);
-          if (activeTokens.liteMode || !activeTokens.seatmapOptions) {
+          if (
+            !activeTokens.seatmapOptions ||
+            (activeTokens.liteMode && !activeTokens.seatmapOptions.fromResaleWidget)
+          ) {
             return evaluateLiteMode({
               categories: activeTokens.priceCategories || [],
               section,

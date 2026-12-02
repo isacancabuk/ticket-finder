@@ -8,6 +8,10 @@ import {
   parseEventimMetadata,
   parseEventimPriceData,
 } from "../utils/eventimTokenProvider.js";
+import {
+  getEventimPortalInfo,
+  parseSeeTicketsHtml,
+} from "../utils/seeticketsParser.js";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const PROXY_PORT = 3855;
@@ -31,7 +35,24 @@ function clearCrashState(sessionDir) {
 
 const MAX_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
 const LITE_CACHE_AGE_MS = 4 * 60 * 1000;
+const SEETICKETS_CACHE_AGE_MS = 2 * 60 * 1000;
 const RESALE_CACHE_TTL_MS = 45 * 1000;
+
+const ALLOWED_ORIGINS = new Set([
+  "https://www.eventim.de",
+  "https://www.eventim.co.uk",
+  "https://tickets.eventim.co.uk",
+  "https://www.seetickets.com",
+]);
+
+function normalizeAllowedOrigin(origin) {
+  if (!origin) return "https://www.eventim.de";
+  try {
+    const o = new URL(origin).origin;
+    if (ALLOWED_ORIGINS.has(o)) return o;
+  } catch {}
+  return "https://www.eventim.de";
+}
 
 // Akamai Access Denied devre kesici & hız sınırı
 const MIN_NAV_GAP_MS = Number(process.env.EVENTIM_MIN_GAP_MS) || 10000;
@@ -97,6 +118,8 @@ function isSecurityBlockHtml(html) {
   const lower = String(html).toLowerCase();
   if (
     lower.includes("access denied") ||
+    lower.includes("unusual traffic detected") ||
+    lower.includes("request blocked") ||
     lower.includes("error 15") ||
     lower.includes("blocked by our security")
   ) {
@@ -105,7 +128,8 @@ function isSecurityBlockHtml(html) {
   if (
     lower.includes("reference #") &&
     lower.includes("edgesuite.net") &&
-    !lower.includes("application/configuration")
+    !lower.includes("application/configuration") &&
+    !lower.includes("v2-price-row")
   ) {
     return true;
   }
@@ -127,6 +151,35 @@ const activeHarvestPromises = new Map();
 let browser = null;
 let page = null;
 
+async function enforceSingleTab(activeBrowser, keepPage) {
+  if (!activeBrowser || !keepPage) return;
+  try {
+    const pages = await activeBrowser.pages();
+    for (const p of pages) {
+      if (p !== keepPage && !p.isClosed()) {
+        await p.close().catch(() => {});
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function clearBrowserCookies(activePage) {
+  if (!activePage) return;
+  let session = null;
+  try {
+    session = await activePage.target().createCDPSession();
+    await session.send("Network.clearBrowserCookies");
+  } catch {
+    // ignore
+  } finally {
+    if (session) {
+      await session.detach().catch(() => {});
+    }
+  }
+}
+
 async function ensureBrowser() {
   if (browser && page) {
     try {
@@ -136,6 +189,11 @@ async function ensureBrowser() {
       console.log(
         "[HARVESTER-EVENTIM] ⚠️ Mevcut browser bağlantısı kopmuş, yeniden başlatılıyor...",
       );
+      try {
+        await browser.close();
+      } catch {
+        // ignore
+      }
       browser = null;
       page = null;
     }
@@ -146,6 +204,8 @@ async function ensureBrowser() {
   const windowPos = process.env.CHROME_WINDOW_POS || "-2400,-2400";
   const args = [
     "--test-type",
+    "--no-first-run",
+    "--no-default-browser-check",
     "--hide-crash-restore-bubble",
     "--disable-session-crashed-bubble",
     `--user-data-dir=${ISOLATED_SESSION_DIR}`,
@@ -157,12 +217,22 @@ async function ensureBrowser() {
 
   const result = await connect({
     headless: false,
-    turnstile: true,
+    turnstile: false,
     args,
   });
 
   browser = result.browser;
   page = result.page;
+
+  browser.on("targetcreated", async (target) => {
+    if (target.type() !== "page") return;
+    const extraPage = await target.page().catch(() => null);
+    if (extraPage && extraPage !== page && !extraPage.isClosed()) {
+      await extraPage.close().catch(() => {});
+    }
+  });
+
+  await enforceSingleTab(browser, page);
 
   if (process.env.CHROME_WINDOW_POS && process.env.CHROME_WINDOW_SIZE) {
     try {
@@ -190,10 +260,11 @@ async function ensureBrowser() {
   return { browser, page };
 }
 
-async function ensureEventimOrigin(activePage) {
+async function ensureEventimOrigin(activePage, targetOrigin = "https://www.eventim.de") {
+  const safeOrigin = normalizeAllowedOrigin(targetOrigin);
   const curUrl = activePage.url() || "";
-  if (!curUrl.startsWith("https://www.eventim.de")) {
-    await activePage.goto("https://www.eventim.de/", {
+  if (!curUrl.startsWith(safeOrigin)) {
+    await activePage.goto(`${safeOrigin}/`, {
       waitUntil: "domcontentloaded",
       timeout: 30000,
     });
@@ -217,14 +288,22 @@ async function extractDomMetadata(activePage) {
       const dl = Array.isArray(window.dataLayer) ? window.dataLayer : [];
       for (const item of dl) {
         if (!item || typeof item !== "object") continue;
-        if (!dlName && (item.event_name || item.event_title)) {
-          dlName = item.event_name || item.event_title;
+        if (!dlName && (item.event_name || item.event_title || item.item_name)) {
+          dlName = item.event_name || item.event_title || item.item_name;
         }
-        if (!dlVenue && (item.event_venue || item.venue_name)) {
-          dlVenue = item.event_venue || item.venue_name;
+        if (
+          !dlVenue &&
+          (item.event_venue_name || item.event_venue || item.venue_name || item.item_venue)
+        ) {
+          dlVenue =
+            item.event_venue_name || item.event_venue || item.venue_name || item.item_venue;
         }
-        if (!dlCity && (item.event_city || item.venue_city)) {
-          dlCity = item.event_city || item.venue_city;
+        if (
+          !dlCity &&
+          (item.event_city_name || item.event_city || item.venue_city || item.item_town)
+        ) {
+          dlCity =
+            item.event_city_name || item.event_city || item.venue_city || item.item_town;
         }
         if (!dlDate && (item.event_date || item.event_start_date)) {
           dlDate = item.event_date || item.event_start_date;
@@ -237,7 +316,7 @@ async function extractDomMetadata(activePage) {
       const bodyText = document.body?.innerText || "";
       let domDate = null;
       const dateMatch = bodyText.match(
-        /(?:Mo\.|Di\.|Mi\.|Do\.|Fr\.|Sa\.|So\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag),?\s*(\d{1,2}\.\d{1,2}\.\d{4})/i,
+        /(?:Mo\.|Di\.|Mi\.|Do\.|Fr\.|Sa\.|So\.|Mon\.|Tue\.|Wed\.|Thu\.|Fri\.|Sat\.|Sun\.|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s*(\d{1,2}[./]\d{1,2}[./]\d{4})/i,
       );
       if (dateMatch) domDate = dateMatch[1];
 
@@ -260,26 +339,138 @@ async function extractDomMetadata(activePage) {
   }
 }
 
+async function extractSeeTicketsDomData(activePage) {
+  try {
+    return await activePage.evaluate(() => {
+      let dlName = null;
+      let dlVenue = null;
+      let dlTown = null;
+      let dlDate = null;
+      const dl = Array.isArray(window.dataLayer) ? window.dataLayer : [];
+      for (const item of dl) {
+        if (!item || typeof item !== "object") continue;
+        const src = item.ecommerce?.items?.[0] || item;
+        if (!dlName && (src.item_name || item.event_name)) {
+          dlName = src.item_name || item.event_name;
+        }
+        if (!dlVenue && (src.item_venue || item.item_venue || item.event_venue)) {
+          dlVenue = src.item_venue || item.item_venue || item.event_venue;
+        }
+        if (!dlTown && (src.item_town || item.item_town)) {
+          dlTown = src.item_town || item.item_town;
+        }
+        if (!dlDate && (src.event_date || item.event_date)) {
+          dlDate = src.event_date || item.event_date;
+        }
+      }
+
+      const inputName = document.querySelector("#Event_Name")?.value?.trim() || null;
+      const inputStarts = document.querySelector("#Event_Starts")?.value?.trim() || null;
+
+      const rows = Array.from(document.querySelectorAll("div.v2-price-row")).map((rowEl) => {
+        const priceType = rowEl.getAttribute("data-pricetype") || null;
+        const globalId =
+          rowEl.getAttribute("data-priceGlobalId") ||
+          rowEl.getAttribute("data-priceglobalid") ||
+          null;
+        const title = rowEl.querySelector(".v2-price-row__price h4, h4")?.textContent?.trim() || null;
+        const qtySel = rowEl.querySelector("select.qty-sel");
+        const statusEl = rowEl.querySelector(".v2-price-status");
+        const statusText = statusEl ? statusEl.textContent.trim() : null;
+
+        let priceCents = null;
+        const tp = qtySel?.getAttribute("data-ticket-price");
+        if (tp) {
+          const v = parseFloat(tp.replace(/,/g, ""));
+          if (Number.isFinite(v) && v > 0) priceCents = Math.round(v * 100);
+        }
+
+        let maxQuantity = 0;
+        if (qtySel) {
+          const mq =
+            qtySel.getAttribute("data-max-quantity") || qtySel.getAttribute("data-max-sell");
+          if (mq && /^\d+$/.test(mq)) {
+            maxQuantity = parseInt(mq, 10);
+          } else {
+            for (const opt of Array.from(qtySel.options || [])) {
+              const n = parseInt(opt.value, 10);
+              if (n > maxQuantity) maxQuantity = n;
+            }
+          }
+        }
+
+        const selBlocks = rowEl.querySelector("select.sel-blocks");
+        const blocks = [];
+        if (selBlocks) {
+          for (const opt of Array.from(selBlocks.options || [])) {
+            const val = (opt.value || "").trim();
+            const label = (opt.textContent || "").trim();
+            if (!val || /^best\s*available$/i.test(label)) continue;
+            const ident = val.split("@")[0].trim() || null;
+            blocks.push({ blockIdentifier: ident, label });
+          }
+        }
+
+        return {
+          priceType,
+          globalId,
+          title,
+          priceCents,
+          available: Boolean(qtySel) && maxQuantity > 0 && !statusText,
+          statusText,
+          maxQuantity,
+          blocks,
+        };
+      });
+
+      const scriptEl = Array.from(document.scripts || []).find((s) =>
+        (s.textContent || "").includes("priceSeatBlockData"),
+      );
+
+      return {
+        eventName: dlName || inputName || null,
+        venue: dlVenue || null,
+        town: dlTown || null,
+        eventDate: dlDate || inputStarts || null,
+        priceSeatBlockData:
+          typeof window.priceSeatBlockData !== "undefined" &&
+          Array.isArray(window.priceSeatBlockData)
+            ? window.priceSeatBlockData
+            : null,
+        priceSeatBlockScript: scriptEl ? scriptEl.textContent : null,
+        rows,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
 async function acceptCookieConsent(activePage) {
   try {
     const clicked = await activePage.evaluate(() => {
-      const cmpYes = document.querySelector("#cmpbntyestxt, .cmpboxbtnyes");
-      if (cmpYes) {
-        cmpYes.click();
-        return "cmp";
-      }
       const otBtn = document.querySelector("#onetrust-accept-btn-handler");
       if (otBtn) {
         otBtn.click();
         return "onetrust";
       }
-      const buttons = Array.from(document.querySelectorAll("button, a, span"));
+      const cmpYes = document.querySelector("#cmpbntyestxt, .cmpboxbtnyes");
+      if (cmpYes) {
+        cmpYes.click();
+        return "cmp";
+      }
+      const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
       const acceptBtn = buttons.find((el) => {
         const txt = (el.textContent || "").trim();
         return (
           txt === "Alle akzeptieren" ||
           txt === "Einverstanden" ||
-          txt === "Akzeptieren"
+          txt === "Akzeptieren" ||
+          txt === "Accept All Cookies" ||
+          txt === "Accept all cookies" ||
+          txt === "Accept All" ||
+          txt === "Accept all" ||
+          txt === "Accept"
         );
       });
       if (acceptBtn) {
@@ -301,6 +492,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
   const { page: harvestPage } = await ensureBrowser();
   const start = Date.now();
   const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
+  const portalInfo = getEventimPortalInfo(eventUrl);
 
   // Navigasyonlar arası minimum bekleme
   const elapsedSinceNav = Date.now() - lastNavigationAt;
@@ -311,10 +503,119 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
   lastNavigationAt = Date.now();
 
   const targetUrl = String(eventUrl || "").split("#")[0];
-  const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
+  const eventIdMatch = targetUrl.match(/[-/](\d{5,})\/?(?:\?|$)/);
   const eventId = eventIdMatch ? eventIdMatch[1] : null;
 
+  if (isRecoveryProbe) {
+    console.log(
+      `[HARVESTER-EVENTIM] 🔄 Blok sonrası kurtarma denemesi — çerezler temizlenip ${portalInfo.origin} ısıtılıyor...`,
+    );
+    await clearBrowserCookies(harvestPage);
+    try {
+      await harvestPage.goto(`${portalInfo.origin}/`, {
+        waitUntil: "domcontentloaded",
+        timeout: 30000,
+      });
+      await new Promise((r) => setTimeout(r, 4000));
+      const warmHtml = await harvestPage.content().catch(() => "");
+      if (isSecurityBlockHtml(warmHtml)) {
+        throw new SecurityBlockError("Portal anasayfası Access Denied / güvenlik bloğu döndürdü");
+      }
+    } catch (warmErr) {
+      if (warmErr?.isSecurityBlock) throw warmErr;
+    }
+  }
+
+  // ── Branch A: See Tickets UK v2 SSR Engine ───────────────────────────
+  if (portalInfo.engine === "seetickets") {
+    console.log(`[HARVESTER-EVENTIM] 🧭 Navigating (SeeTickets UK): ${targetUrl}`);
+    try {
+      await harvestPage.goto(targetUrl, {
+        waitUntil: "domcontentloaded",
+        timeout: 45000,
+      });
+    } catch (navErr) {
+      console.warn(
+        `[HARVESTER-EVENTIM] ⚠️ SeeTickets navigasyon hatası (non-fatal): ${navErr.message}`,
+      );
+    }
+
+    // Wait briefly for full DOM/inline JS settle or block detection
+    const settleDeadline = Date.now() + 8000;
+    while (Date.now() < settleDeadline) {
+      const ready = await harvestPage
+        .evaluate(() => {
+          const text = (document.body?.innerText || "").toLowerCase();
+          if (
+            text.includes("unusual traffic detected") ||
+            text.includes("access denied") ||
+            text.includes("request blocked")
+          ) {
+            return "blocked";
+          }
+          if (
+            document.readyState !== "loading" &&
+            (document.querySelector(".v2-price-row") || document.querySelector(".v2-price-status"))
+          ) {
+            return "ready";
+          }
+          return null;
+        })
+        .catch(() => null);
+
+      if (ready === "blocked") {
+        throw new SecurityBlockError("SeeTickets güvenlik bloğu (Access Denied / Unusual Traffic)");
+      }
+      if (ready === "ready") {
+        await new Promise((r) => setTimeout(r, 500));
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+
+    await acceptCookieConsent(harvestPage);
+
+    const html = await harvestPage.content().catch(() => "");
+    if (isSecurityBlockHtml(html)) {
+      throw new SecurityBlockError("SeeTickets güvenlik bloğu (Access Denied)");
+    }
+
+    const domData = await extractSeeTicketsDomData(harvestPage);
+    const seeTicketsData = parseSeeTicketsHtml(html, domData);
+
+    if (
+      (!seeTicketsData.rows || seeTicketsData.rows.length === 0) &&
+      !seeTicketsData.metadata?.eventName
+    ) {
+      throw new Error(
+        "SeeTickets sayfasından etkinlik / bilet verisi çıkarılamadı",
+      );
+    }
+
+    const totalBlocks = (seeTicketsData.rows || []).reduce(
+      (sum, r) => sum + (r.blocks?.length || 0),
+      0,
+    );
+    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+    console.log(
+      `[HARVESTER-EVENTIM] 🎫 SeeTickets SSR ${elapsedSec}s'de hazır (${seeTicketsData.rows.length} satır, ${totalBlocks} blok, places=${seeTicketsData.placesCount})`,
+    );
+
+    return {
+      engine: "seetickets",
+      portal: portalInfo.portal,
+      origin: portalInfo.origin,
+      seeTicketsData,
+      metadata: seeTicketsData.metadata,
+      userAgent,
+      eventUrl: targetUrl,
+      liteMode: true,
+    };
+  }
+
+  // ── Branch B: CTS Eventim (eventim.de & eventim.co.uk) ──────────────
   let capturedResaleOffers = null;
+  const platformId = portalInfo.platformId || 1;
 
   const onResponse = async (res) => {
     try {
@@ -328,7 +629,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
         const json = await res.json().catch(() => null);
         if (Array.isArray(json)) {
           capturedResaleOffers = json;
-          resaleCache.set(`1:${eventId}`, {
+          resaleCache.set(`${platformId}:${eventId}`, {
             offers: json,
             fetchedAt: Date.now(),
           });
@@ -342,26 +643,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
   harvestPage.on("response", onResponse);
 
   try {
-    if (isRecoveryProbe) {
-      console.log(
-        `[HARVESTER-EVENTIM] 🔄 Blok sonrası kurtarma denemesi — önce eventim.de anasayfa ısıtılıyor...`,
-      );
-      try {
-        await harvestPage.goto("https://www.eventim.de/", {
-          waitUntil: "domcontentloaded",
-          timeout: 30000,
-        });
-        await new Promise((r) => setTimeout(r, 4000));
-        const warmHtml = await harvestPage.content().catch(() => "");
-        if (isSecurityBlockHtml(warmHtml)) {
-          throw new SecurityBlockError("Eventim anasayfası Access Denied / güvenlik bloğu döndürdü");
-        }
-      } catch (warmErr) {
-        if (warmErr?.isSecurityBlock) throw warmErr;
-      }
-    }
-
-    console.log(`[HARVESTER-EVENTIM] 🧭 Navigating: ${targetUrl}`);
+    console.log(`[HARVESTER-EVENTIM] 🧭 Navigating (${portalInfo.portal}): ${targetUrl}`);
     try {
       await harvestPage.goto(targetUrl, {
         waitUntil: "networkidle2",
@@ -398,7 +680,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
       earlySeatmap = parseEventimSeatmapOptions(earlyHtml);
       if (earlySeatmap && earlySeatmap.mappingUrl) {
         console.log(
-          `[HARVESTER-EVENTIM] ⚡ seatmapOptions SSR HTML'de hazır (evId: ${earlySeatmap.evId})`,
+          `[HARVESTER-EVENTIM] ⚡ seatmapOptions SSR HTML'de hazır (evId: ${earlySeatmap.evId}, resaleWidget=${Boolean(earlySeatmap.fromResaleWidget)})`,
         );
       } else if (parseEventimSeatmapEnabled(earlyHtml) === false) {
         seatmapDisabled = true;
@@ -425,7 +707,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
               harvestPage.evaluate(() => {
                 const els = document.querySelectorAll("a, button, [role='tab']");
                 for (const el of els) {
-                  if (/saalplanbuchung/i.test(el.textContent || "")) {
+                  if (/saalplanbuchung|seating\s*plan|select\s*seats/i.test(el.textContent || "")) {
                     el.click();
                     return "clicked";
                   }
@@ -441,7 +723,7 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
         }
         tabClicked = clicked;
         if (clicked) {
-          console.log(`[HARVESTER-EVENTIM] 🗺️ "Saalplanbuchung" tab tıklandı`);
+          console.log(`[HARVESTER-EVENTIM] 🗺️ Seatmap tab tıklandı`);
           await new Promise((r) => setTimeout(r, 4000));
         }
       } catch {
@@ -498,12 +780,16 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
       );
 
       return {
+        engine: "cts",
+        portal: portalInfo.portal,
+        platformId,
+        origin: portalInfo.origin,
         seatmapOptions: null,
         metadata,
         priceCategories,
         resaleOffers: capturedResaleOffers,
         userAgent,
-        eventUrl,
+        eventUrl: targetUrl,
         liteMode: true,
       };
     }
@@ -514,22 +800,26 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
     );
 
     return {
+      engine: "cts",
+      portal: portalInfo.portal,
+      platformId,
+      origin: portalInfo.origin,
       seatmapOptions,
       metadata,
       priceCategories,
       resaleOffers: capturedResaleOffers,
       userAgent,
-      eventUrl,
-      liteMode: false,
+      eventUrl: targetUrl,
+      liteMode: Boolean(seatmapOptions.fromResaleWidget),
     };
   } finally {
     harvestPage.off("response", onResponse);
   }
 }
 
-async function fetchInBrowserJson(url, extraHeaders = {}) {
+async function fetchInBrowserJson(url, extraHeaders = {}, origin = "https://www.eventim.de") {
   const { page: activePage } = await ensureBrowser();
-  await ensureEventimOrigin(activePage);
+  await ensureEventimOrigin(activePage, origin);
 
   return activePage.evaluate(
     async ({ targetUrl, hdrs }) => {
@@ -558,7 +848,7 @@ async function fetchInBrowserJson(url, extraHeaders = {}) {
 
 async function main() {
   console.log(`\n${"═".repeat(70)}`);
-  console.log("🎪  EVENTIM DE Harvester Proxy (Port 3855)");
+  console.log("🎪  EVENTIM (DE / UK / SeeTickets) Harvester Proxy (Port 3855)");
   console.log(`${"═".repeat(70)}\n`);
 
   await ensureBrowser();
@@ -615,20 +905,25 @@ async function main() {
       return;
     }
 
-    const eventIdMatch = String(eventUrl).match(/[-/](\d{6,})\/?(?:\?|$|#)/);
+    const portalInfo = getEventimPortalInfo(eventUrl);
+    const eventIdMatch = String(eventUrl).match(/[-/](\d{5,})\/?(?:\?|$|#)/);
     const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
+    const cacheKey = `${portalInfo.portal}:${eventId}`;
 
-    const cached = tokenCache[eventId];
-    const cacheLimit = cached?.tokens?.liteMode
-      ? LITE_CACHE_AGE_MS
-      : MAX_CACHE_AGE_MS;
+    const cached = tokenCache[cacheKey];
+    const cacheLimit =
+      cached?.tokens?.engine === "seetickets"
+        ? SEETICKETS_CACHE_AGE_MS
+        : cached?.tokens?.liteMode
+          ? LITE_CACHE_AGE_MS
+          : MAX_CACHE_AGE_MS;
     if (!shouldForceRefresh && cached && Date.now() - cached._harvestedAt < cacheLimit) {
       proxyStats.successfulRequests++;
       res.json({ success: true, tokens: cached.tokens, cached: true });
       return;
     }
 
-    const existing = activeHarvestPromises.get(eventId);
+    const existing = activeHarvestPromises.get(cacheKey);
     if (existing) {
       try {
         const tokens = await existing;
@@ -685,7 +980,7 @@ async function main() {
           harvestTokens(eventUrl, { isRecoveryProbe }),
         );
         recordHarvestSuccess();
-        tokenCache[eventId] = { tokens, _harvestedAt: Date.now() };
+        tokenCache[cacheKey] = { tokens, _harvestedAt: Date.now() };
         return tokens;
       } catch (err) {
         if (err?.isSecurityBlock) {
@@ -696,11 +991,11 @@ async function main() {
         if (isRecoveryProbe) {
           probeInFlight = false;
         }
-        activeHarvestPromises.delete(eventId);
+        activeHarvestPromises.delete(cacheKey);
       }
     })();
 
-    activeHarvestPromises.set(eventId, harvestPromise);
+    activeHarvestPromises.set(cacheKey, harvestPromise);
 
     try {
       const tokens = await harvestPromise;
@@ -726,6 +1021,9 @@ async function main() {
   app.get("/api/resale", async (req, res) => {
     const eventId = String(req.query.eventId || "").trim();
     const platformId = String(req.query.platformId || "1").trim();
+    const defaultOrigin =
+      platformId === "5" ? "https://www.eventim.co.uk" : "https://www.eventim.de";
+    const origin = normalizeAllowedOrigin(req.query.origin || defaultOrigin);
 
     if (!/^\d+$/.test(eventId) || !/^\d+$/.test(platformId)) {
       res.status(400).json({ success: false, error: "Geçersiz eventId/platformId" });
@@ -752,7 +1050,7 @@ async function main() {
 
     try {
       const targetUrl = `https://api-cloud.eventim.com/ecom/resale/offer-listing/prd/api/v4/platforms/${platformId}/events/${eventId}/offers`;
-      const result = await runExclusive(() => fetchInBrowserJson(targetUrl));
+      const result = await runExclusive(() => fetchInBrowserJson(targetUrl, {}, origin));
       if (!result.ok) {
         res.status(result.status || 502).json({
           success: false,
@@ -770,6 +1068,7 @@ async function main() {
 
   app.get("/api/proxy-json", async (req, res) => {
     const targetUrl = String(req.query.url || "");
+    const origin = normalizeAllowedOrigin(req.query.origin || "https://www.eventim.de");
     if (
       !targetUrl.startsWith("https://public-api.eventim.com/") &&
       !targetUrl.startsWith("https://api-cloud.eventim.com/")
@@ -791,7 +1090,7 @@ async function main() {
 
     try {
       const result = await runExclusive(() =>
-        fetchInBrowserJson(targetUrl, { "x-version": "7.0.1" }),
+        fetchInBrowserJson(targetUrl, { "x-version": "7.0.1" }, origin),
       );
       if (!result.ok) {
         res.status(result.status || 502).json({

@@ -147,6 +147,7 @@ export async function getNextUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "UK",
+      site: { notIn: ["FANSALE", "EVENTIM"] },
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -158,6 +159,7 @@ export async function getNextUKQueryToRun() {
     where: {
       ...ELIGIBLE_WHERE,
       domain: "UK",
+      site: { notIn: ["FANSALE", "EVENTIM"] },
     },
     orderBy: OLDEST_FIRST,
     take: CANDIDATE_POOL_SIZE,

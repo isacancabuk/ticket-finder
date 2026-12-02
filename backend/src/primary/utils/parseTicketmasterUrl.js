@@ -44,11 +44,64 @@ export function parseTicketmasterUrl(url) {
     };
   }
 
-  // ── Eventim DE URL handling ──────────────────────────────────
+  // ── Eventim DE & Eventim UK URL handling ─────────────────────
   // Patterns:
   //   eventim.de/event/{slug}-{numericEventId}/
   //   eventim.de/noapp/event/{slug}-{numericEventId}/?affiliate=...
-  if (hostname === "eventim.de" || hostname.endsWith(".eventim.de")) {
+  //   eventim.co.uk/event/{slug}-{numericEventId}/
+  //   eventim.co.uk/noapp/event/{slug}-{numericEventId}/?affiliate=...
+  //   tickets.eventim.co.uk/event/{artist}/{venue}/{numericEventId}
+  //   seetickets.com/event/{artist}/{venue}/{numericEventId}
+  if (
+    hostname === "tickets.eventim.co.uk" ||
+    hostname === "seetickets.com" ||
+    hostname.endsWith(".seetickets.com")
+  ) {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const eventIdx = segments.indexOf("event");
+    let eventId = null;
+    let eventSlug = null;
+
+    if (eventIdx !== -1) {
+      const afterEvent = segments.slice(eventIdx + 1);
+      for (let i = afterEvent.length - 1; i >= 0; i--) {
+        if (/^\d{5,}$/.test(afterEvent[i])) {
+          eventId = afterEvent[i];
+          break;
+        }
+      }
+      if (afterEvent.length > 0 && !/^\d+$/.test(afterEvent[0])) {
+        eventSlug = afterEvent[0];
+      }
+    }
+
+    if (!eventId || !/^\d+$/.test(eventId)) {
+      throw new Error(
+        "Invalid SeeTickets / Eventim UK Event ID: expected /event/{artist}/{venue}/{numericId} URL",
+      );
+    }
+
+    let eventName = null;
+    if (eventSlug) {
+      eventName = decodeURIComponent(eventSlug)
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim();
+    }
+
+    return {
+      site: "EVENTIM",
+      domain: "UK",
+      eventId,
+      eventSlug,
+      eventName: eventName || "Eventim UK Event",
+      eventUrl: url,
+    };
+  }
+
+  const isEventimDe = hostname === "eventim.de" || hostname.endsWith(".eventim.de");
+  const isEventimUk = hostname === "eventim.co.uk" || hostname.endsWith(".eventim.co.uk");
+  if (isEventimDe || isEventimUk) {
     const segments = parsed.pathname.split("/").filter(Boolean);
     const eventIdx = segments.indexOf("event");
     let eventId = null;
@@ -76,7 +129,7 @@ export function parseTicketmasterUrl(url) {
 
     if (!eventId || !/^\d+$/.test(eventId)) {
       throw new Error(
-        `Invalid Eventim DE Event ID: could not extract numeric ID from URL`,
+        `Invalid Eventim ${isEventimUk ? "UK" : "DE"} Event ID: could not extract numeric ID from URL`,
       );
     }
 
@@ -90,10 +143,10 @@ export function parseTicketmasterUrl(url) {
 
     return {
       site: "EVENTIM",
-      domain: "DE",
+      domain: isEventimUk ? "UK" : "DE",
       eventId,
       eventSlug,
-      eventName: eventName || "Eventim Event",
+      eventName: eventName || (isEventimUk ? "Eventim UK Event" : "Eventim Event"),
       eventUrl: url,
     };
   }

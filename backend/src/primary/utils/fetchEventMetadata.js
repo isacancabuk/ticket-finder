@@ -128,8 +128,12 @@ export async function fetchEventMetadata(eventUrl, seanceId = null) {
     return empty;
   }
 
-  // ── Eventim DE metadata fetching ───────────────────────────
-  if (eventUrl.includes("eventim.de")) {
+  // ── Eventim (DE / UK / SeeTickets) metadata fetching ───────
+  if (
+    eventUrl.includes("eventim.de") ||
+    eventUrl.includes("eventim.co.uk") ||
+    eventUrl.includes("seetickets.com")
+  ) {
     try {
       const { getEventimTokens } = await import("./eventimTokenProvider.js");
       const tokens = await getEventimTokens(eventUrl);
@@ -141,7 +145,7 @@ export async function fetchEventMetadata(eventUrl, seanceId = null) {
       };
     } catch (err) {
       console.warn(
-        `[fetchEventMetadata] Failed to fetch Eventim DE metadata: ${err.message}`
+        `[fetchEventMetadata] Failed to fetch Eventim metadata: ${err.message}`
       );
       return empty;
     }

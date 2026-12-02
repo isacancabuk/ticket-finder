@@ -430,7 +430,7 @@ export async function runQuery(queryId, options = {}) {
       // ── UK domain: tek fetch ile multi-section tarama ───────────────────
       // UK fetchUK fonksiyonu section dizisini kabul eder ve tüm section'ları
       // tek bir pagination döngüsünde tarar. Per-section döngüsüne girmez.
-      if (query.domain === "UK") {
+      if (query.domain === "UK" && query.site === "TICKETMASTER") {
         const ukSections = sectionString
           ? sectionString
               .split(/,+/)
@@ -869,7 +869,7 @@ export async function runQuery(queryId, options = {}) {
           // MX / AU domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
           // Bu dal sadece güvenlik amaçlı korunuyor.
           throw new Error("MX_UNEXPECTED_LOOP: MX domain should not enter per-section loop");
-        } else if (query.domain === "UK") {
+        } else if (query.domain === "UK" && query.site === "TICKETMASTER") {
           // UK domain'i artık bu döngüye girmemeli — yukarıda tek çağrı ile işleniyor.
           // Bu dal sadece güvenlik amaçlı korunuyor.
           throw new Error("UK_UNEXPECTED_LOOP: UK domain should not enter per-section loop");
