@@ -671,10 +671,6 @@ export function startScheduler(
           results = [result];
         }
       } else if (query.domain === "IT") {
-        // ── IT (TicketOne / Ticketmaster IT / Shop IT / Fansale) etkinlik bazlı gruplama ──
-        // Aynı etkinliğin (eventId + site) sorguları art arda çalışır. Fetcher'lar availability
-        // yanıtlarını 30 sn paylaştığı (shortCache.js) ve TicketOne token'ları cache'lendiği için
-        // grubun tamamı tek veri çekimiyle değerlendirilir.
         const siblings = await prisma.query.findMany({
           where: {
             eventId: query.eventId,

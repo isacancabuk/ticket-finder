@@ -9,10 +9,6 @@ import {
   getCachedVenueSections,
 } from "../utils/venueSectionCache.js";
 
-/**
- * Fetches manifest sections (block names + price categories) for a TicketOne event
- * using Eventim Seatmap API v7.
- */
 export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
   try {
     let tokens = await getTicketOneTokens(eventUrl);
@@ -118,7 +114,6 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
       }
     }
 
-    // Collect mapped GA IDs so unmapped decorative blocks (Disabili, Sky Box, Upgrade, VIP 1) are filtered out
     const mappedGaIds = new Set();
     let gaId = 0;
     let gaCol1 = 0;
@@ -140,7 +135,6 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
     const sections = [];
     const seenNames = new Set();
 
-    // 1. Add price categories (adult Intero price via leadingTicketType)
     const freshPriceCategories =
       tokens.priceCategories || priceCategories || [];
     for (const pc of freshPriceCategories) {
@@ -157,7 +151,6 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
       }
     }
 
-    // 2. Add sorted bookable block names
     const blockNames = [];
     const sortedBlockNames = bookableBlocks
       .map((b) => String(b?.name || b?.description || "").trim())
@@ -176,7 +169,6 @@ export async function fetchTicketOneManifestSections({ eventId, eventUrl }) {
       }
     }
 
-    // 3. Cache real bookable block names by venue
     const venueName =
       metadata?.eventLocation || tokens.metadata?.eventLocation;
     if (venueName && blockNames.length > 0) {

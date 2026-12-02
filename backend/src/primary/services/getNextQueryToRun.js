@@ -491,12 +491,6 @@ export async function getNextStDefranceQueryToRun() {
   return selectByPriorityScore(candidates);
 }
 
-/**
- * Italy (IT) domain'e ait sorguları seçer (FANSALE hariç).
- * TicketOne ve standard TM IT sorguları bu lane üzerinden çalışır.
- *
- * @returns {Promise<import("@prisma/client").Query | null>}
- */
 export async function getNextITQueryToRun() {
   await syncTicketOneHarvesterState();
   const excludedSites =
@@ -504,7 +498,6 @@ export async function getNextITQueryToRun() {
   const isCoolingTicketOne = (q) =>
     q.site === "TICKETONE" && isTicketOneEventCoolingDown(q.eventId);
 
-  // Önce hiç kontrol edilmemiş sorguları önceliklendir (soğuyan TicketOne etkinliklerini atla)
   const neverCheckedPool = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,

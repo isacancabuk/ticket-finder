@@ -174,8 +174,6 @@ if (mode === "stdefrance_cookie") {
   import("./primary/fetchers/stdefrance-harvester.js").catch(console.error);
 }
 if (mode === "all" || mode === "italy") {
-  // Tick başına bir ETKİNLİK grubu çalışır (startScheduler IT gruplaması). 20–30 sn tempo:
-  // istek hızını tick değil fetcher/harvester katmanı sınırlar; uzun süren tur sonraki tick'i atlatır.
   startScheduler("italy", getNextITQueryToRun, 20 * 1000, 10 * 1000);
 }
 if (mode === "ticketone_harvester") {

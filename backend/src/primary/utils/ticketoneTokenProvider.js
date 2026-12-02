@@ -2,17 +2,12 @@ import axios from "axios";
 import { writeFile, readFile } from "fs/promises";
 import path from "path";
 
-// ── Konfigürasyon ─────────────────────────────────────────────────────
-const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
-// Eventim v7 imzalı URL'ler canlıda 24+ saat geçerli kalır; 6 saat tazelik + 400/401/403 reaktif yenileme
-const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
-// Lite mode'da (koltuk haritası yok) SSR fetch ile okunur; 10 dk tazelik Akamai yükünü düşürür.
+const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000;
+const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000;
 const MAX_LITE_AGE_MS = (Number(process.env.TICKETONE_LITE_TTL_MIN) || 10) * 60 * 1000;
-// Harvester'a ulaşılamazsa eski token'a en fazla bu kadar süre düşülür; daha eskisi hata döner
-const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
-const MAX_LITE_STALE_MS = 20 * 60 * 1000; // Lite mode fallback: 20 dakika
+const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000;
+const MAX_LITE_STALE_MS = 20 * 60 * 1000;
 
-/** Bu token'lar hâlâ taze sayılır mı? (lite: 5 dk, full: 6 saat) */
 function isFresh(entry) {
   if (!entry) return false;
   const age = Date.now() - entry._harvestedAt;
@@ -21,7 +16,6 @@ function isFresh(entry) {
   return age <= (isLite ? MAX_LITE_AGE_MS : MAX_SIGNATURE_AGE_MS);
 }
 
-/** Proxy hatasında düşülebilecek kadar yeni mi? */
 function isUsableAsStale(entry) {
   if (!entry) return false;
   const age = Date.now() - entry._harvestedAt;
@@ -31,29 +25,23 @@ function isUsableAsStale(entry) {
 const TOKEN_DIR = path.resolve("ticketone-tokens");
 const PROXY_BASE_URL = "http://localhost:3849";
 
-// In-memory cache: { [eventId]: { tokens, _harvestedAt } }
 const cachedTokensMap = {};
 
-// Per-event concurrency mutex: Map<eventId, Promise>
 const activeHarvestPromises = new Map();
 
-// Hata sonrası cooldown — harvester'ı sık sık tetiklemeyi önler
 const lastFailureTimeMap = {};
-const HARVEST_COOLDOWN_MS = 60 * 1000; // 60 saniye
+const HARVEST_COOLDOWN_MS = 60 * 1000;
 
-// Global + per-event Akamai devre kesici senkronizasyonu (harvester /health + 503 blok yanıtları)
 const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
 let globalBlockedUntil = 0;
-const eventBlockedUntil = new Map(); // eventId -> untilMs
+const eventBlockedUntil = new Map();
 let lastHealthSyncAt = 0;
 
-/** TicketOne harvester global blok süresi bitmediyse kalan saniyeyi, yoksa 0 döner. */
 export function getTicketOneGlobalCooldownSec() {
   const remaining = globalBlockedUntil - Date.now();
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
 }
 
-/** Verilen TicketOne eventId şu an etkinlik bazlı blok cooldown'ında mı? */
 export function isTicketOneEventCoolingDown(eventId) {
   if (!eventId) return false;
   const key = String(eventId);
@@ -66,10 +54,6 @@ export function isTicketOneEventCoolingDown(eventId) {
   return true;
 }
 
-/**
- * TicketOne harvester'ın /health ucundan global ve etkinlik bazlı blok durumunu senkronlar.
- * En fazla 10 saniyede bir ağ çağrısı yapar; harvester kapalıysa sessizce döner.
- */
 export async function syncTicketOneHarvesterState({ force = false } = {}) {
   const now = Date.now();
   if (!force && now - lastHealthSyncAt < HEALTH_SYNC_INTERVAL_MS) return;
@@ -103,16 +87,9 @@ export async function syncTicketOneHarvesterState({ force = false } = {}) {
       }
     }
   } catch {
-    // Harvester kapalı veya ulaşılamıyorsa mevcut istemci durumunu koru
   }
 }
 
-// ── HTML Parsing Fonksiyonları (Harvester tarafından import edilir) ───
-
-/**
- * Parses seatmapOptions from the event page HTML.
- * Returns the signed API parameters and URLs.
- */
 export function parseSeatmapOptions(html) {
   const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
   let match;
@@ -130,7 +107,6 @@ export function parseSeatmapOptions(html) {
 
     const decode = (s) => (s ? s.replace(/\\u0026/g, "&") : null);
 
-    // Package event desteği: seatPlanGroup
     let seatPlanGroup = null;
     const packageData = configJson.packageData;
     if (packageData?.isPackage && packageData.seatPlanGroups?.length > 0) {
@@ -157,12 +133,6 @@ export function parseSeatmapOptions(html) {
   return null;
 }
 
-/**
- * Sayfadaki config'ten koltuk haritasının açık olup olmadığını okur.
- * Tükenmiş / haritasız etkinliklerde `isSeatmapEnabled: false` gelir ve `seatmapOptions`
- * hiç oluşmaz; harvester bunu görünce beklemeden lite mode'a geçer.
- * @returns {boolean|null} null = bilgi yok
- */
 export function parseSeatmapEnabled(html) {
   const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
   let match;
@@ -171,15 +141,11 @@ export function parseSeatmapEnabled(html) {
       const json = JSON.parse(match[1]);
       if (typeof json.isSeatmapEnabled === "boolean") return json.isSeatmapEnabled;
     } catch {
-      // bu blok JSON değil
     }
   }
   return null;
 }
 
-/**
- * Parses event metadata from JSON-LD in the HTML.
- */
 export function parseEventMetadata(html) {
   const result = { eventName: null, eventLocation: null, eventDate: null };
 
@@ -208,17 +174,12 @@ export function parseEventMetadata(html) {
       result.eventDate = json.startDate.split("T")[0];
     }
   } catch {
-    // JSON parse hatası
   }
 
   return result;
 }
 
-/**
- * Parses price categories with Euro amounts from the application/configuration script.
- */
 export function parsePriceData(html) {
-  // Strategy 1: application/configuration JSON blokları (full mode)
   const configRegex = /<script\s+type="application\/configuration">\s*([\s\S]*?)\s*<\/script>/gi;
   let match;
 
@@ -268,9 +229,6 @@ export function parsePriceData(html) {
     if (categories.length > 0) return categories;
   }
 
-  // Strategy 2: "fast booking" düzeni — kategori listesi fastBookingItem-N öğeleri olarak gelir
-  // (ör. ayakta / tek kategorili etkinlikler). Satıştaki öğede radio + fiyat bulunur; tükenmiş
-  // öğe "fast-booking-disabled" sınıfı ve "Non disponibile" yazısı taşır.
   const fastCategories = parseFastBookingItems(html);
   if (fastCategories.length > 0) {
     console.log(
@@ -280,7 +238,6 @@ export function parsePriceData(html) {
     return fastCategories;
   }
 
-  // Strategy 3: HTML elementlerinden parse (fallback — sold-out etkinlikler)
   const categories = [];
   const seenNames = new Set();
 
@@ -320,15 +277,11 @@ export function parsePriceData(html) {
       priceEur = parseFloat(numStr) || 0;
     }
 
-    // Availability tespiti:
-    // 1. Negatif sinyaller: "Non disponibile", /en/ "Currently not available" veya unavailable CSS sınıfı
-    // 2. Pozitif sinyaller: Miktar seçici, sepete ekle düğmesi
     const hasUnavailableMarker =
       /non disponibile|attualmente non disponibile|currently not available|not available|sold out/i.test(block) ||
       block.includes("ticket-type-unavailable") ||
       block.includes('data-qa="ticket-type-availability-hint"');
 
-    // Pozitif sinyal: qty selector veya add-to-cart button varsa KESİNLİKLE available
     const hasAvailableMarker =
       block.includes('data-qa="addToCart"') ||
       block.includes('data-qa="quantity-selector"') ||
@@ -336,7 +289,6 @@ export function parsePriceData(html) {
       block.includes("icon-plus") ||
       block.includes("addToBasket");
 
-    // Negatif sinyal varsa ve pozitif sinyal yoksa → UNAVAILABLE
     const isUnavailable = hasUnavailableMarker && !hasAvailableMarker;
 
     categories.push({
@@ -359,18 +311,12 @@ export function parsePriceData(html) {
   return categories;
 }
 
-/**
- * "Fast booking" sayfa düzenindeki kategori öğelerini okur.
- * @returns {Array<{id:number,name:string,priceAsInt:number,priceEur:number,priceCents:number,formattedPrice:string|null,available:boolean,minAmount?:number,maxAmount?:number}>}
- */
 export function parseFastBookingItems(html) {
   const parts = String(html || "").split(/data-qa="fastBookingItem-(\d+)"/);
   const categories = [];
   for (let i = 1; i < parts.length; i += 2) {
     const index = parseInt(parts[i], 10);
-    // Öğenin gövdesi bir sonraki liste sarmalayıcısına kadar sürer
     const body = parts[i + 1].split(/event-list-item-wrapper clearfix/)[0];
-    // Öğenin kendi class'ı data-qa'dan hemen önce yazılır
     const ownClass = (parts[i - 1].slice(-300).match(/class="([^"]*fastbooking-item[^"]*)"\s*$/) || [])[1] || "";
 
     const nameMatch = body.match(/pc-list-category[^>]*>\s*<span>\s*([^<]+)/);
@@ -389,7 +335,6 @@ export function parseFastBookingItems(html) {
       /ticket-type-item-wrapper-unavailable/.test(body) ||
       /Non disponibile|Currently not available|Not available|Sold out/i.test(body);
 
-    // Fiyat: data-unit-value binde bir Euro cinsindedir (46000 → 46,00 €); yoksa görünen metin
     const unitValue = attr("data-unit-value");
     let priceEur = unitValue != null ? unitValue / 1000 : 0;
     const priceText = (body.match(/data-qa="fastBookingItem-\d+-price"[^>]*>\s*([^<]+)/) || [])[1] || null;
@@ -416,15 +361,10 @@ export function parseFastBookingItems(html) {
   return categories;
 }
 
-// ── Dosya Persistansı ─────────────────────────────────────────────────
-
 function getTokenFilePath(eventId) {
   return path.join(TOKEN_DIR, `ticketone-token-${eventId}.json`);
 }
 
-/**
- * Persisted token'ları dosyadan yükler.
- */
 async function loadPersistedTokens(eventId, ignoreExpiry = false) {
   const filePath = getTokenFilePath(eventId);
   try {
@@ -445,7 +385,6 @@ async function loadPersistedTokens(eventId, ignoreExpiry = false) {
       }
     }
   } catch {
-    // Dosya yok veya bozuk
   }
   return false;
 }
@@ -462,11 +401,6 @@ async function persistTokens(eventId, tokens) {
   }
 }
 
-// ── HTTP Proxy Client ─────────────────────────────────────────────────
-
-/**
- * Harvester proxy'ye (Port 3849) HTTP isteği atarak token'ları alır.
- */
 async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   console.log(
     `[TOKEN-TICKETONE] 🔌 Proxy'den token isteniyor — event ${eventId}...`
@@ -476,7 +410,7 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
       params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
-      timeout: 65000, // Frontend/axios zaman aşımından kısa tutulur ki asılı kalmasın
+      timeout: 65000,
       proxy: false,
     });
   } catch (err) {
@@ -504,7 +438,6 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   if (eventId) eventBlockedUntil.delete(String(eventId));
   const tokens = response.data.tokens;
 
-  // Cache ve persist
   cachedTokensMap[eventId] = { tokens, _harvestedAt: Date.now() };
   await persistTokens(eventId, tokens);
 
@@ -515,21 +448,10 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   return tokens;
 }
 
-// ── Ana Giriş Noktası ─────────────────────────────────────────────────
-
-/**
- * Geçerli Eventim token'larını cache'den veya proxy harvest'tan çözer.
- *
- * @param {string} eventUrl - TicketOne event URL'si
- * @param {boolean} forceRefresh - true ise cache'i atla
- * @returns {Promise<object>} seatmapOptions, metadata, priceCategories içeren token nesnesi
- */
 export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
-  // URL'den eventId çıkar
   const eventIdMatch = eventUrl.match(/[-/](\d{6,})\/?(?:\?|$|#)/);
   const eventId = eventIdMatch ? eventIdMatch[1] : "unknown";
 
-  // Bu event için devam eden harvest varsa bekle
   const existingHarvest = activeHarvestPromises.get(eventId);
   if (existingHarvest) {
     console.log(
@@ -538,17 +460,14 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     try {
       return await existingHarvest;
     } catch {
-      // Devam eden harvest başarısızsa kendimiz deneyelim
     }
   }
 
-  // Memory cache kontrolü
   const cached = cachedTokensMap[eventId];
   if (!forceRefresh && isFresh(cached)) {
     return cached.tokens;
   }
 
-  // Dosya cache kontrolü
   if (!forceRefresh && !cached) {
     const loaded = await loadPersistedTokens(eventId);
     if (loaded && cachedTokensMap[eventId]) {
@@ -559,7 +478,6 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  // Global veya etkinlik bazlı güvenlik bloğu aktifken proxy'ye yüklenme
   const globalCooldownSec = getTicketOneGlobalCooldownSec();
   if (globalCooldownSec > 0 || isTicketOneEventCoolingDown(eventId)) {
     if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
@@ -576,7 +494,6 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     );
   }
 
-  // Per-event hata cooldown kontrolü (forceRefresh olsa da olmasa da uyulur)
   const lastFailureTime = lastFailureTimeMap[eventId] || 0;
   const timeSinceFailure = Date.now() - lastFailureTime;
   if (lastFailureTime > 0 && timeSinceFailure < HARVEST_COOLDOWN_MS) {
@@ -598,7 +515,6 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
     console.log(`[TOKEN-TICKETONE] ⏳ Token'lar süresi dolmuş veya yok — event ${eventId}`);
   }
 
-  // Per-event mutex ile harvest başlat
   const harvestPromise = (async () => {
     try {
       return await fetchFromProxy(eventUrl, eventId, forceRefresh);
@@ -616,8 +532,6 @@ export async function getTicketOneTokens(eventUrl, forceRefresh = false) {
   try {
     return await harvestPromise;
   } catch (err) {
-    // Kısa süreli harvester sorunlarında son token'a düş; ama yalnızca yeterince yeniyse.
-    // Daha eski veriyle "bilet yok" demek yerine hata dönmek gerekir.
     if (!cachedTokensMap[eventId]) await loadPersistedTokens(eventId, true);
     const stale = cachedTokensMap[eventId];
     if (isUsableAsStale(stale)) {

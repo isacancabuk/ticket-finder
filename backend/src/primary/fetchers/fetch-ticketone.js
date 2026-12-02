@@ -9,22 +9,11 @@ import {
 } from "../utils/ticketoneHelpers.js";
 import { memoRequest } from "../utils/shortCache.js";
 
-// Aynı etkinliğin sorguları (grup) seatmap / mapping / availability yanıtlarını 30 sn
-// paylaşır. İmzalı URL anahtar olduğu için token yenilenince cache kendiliğinden ayrışır.
 async function cachedGet(url, config) {
   const { value } = await memoRequest(`t1:${url}`, () => axios.get(url, config));
   return value;
 }
 
-// ── Eventim v7 Decoders ───────────────────────────────────────────────
-
-/**
- * Decodes Eventim v7 mapping payload:
- *   - seats: [[dSeatId, dCol1, dPriceCategoryId, [holds]], ...]
- *   - generalAdmissions: [[dGaId, dCol1, dPriceCategoryId, ...], ...]
- * Note: Hold tags like [20] (VIP package contingent) are NOT filtered out;
- * mapped seats with priceCatId > 0 are evaluated directly against availability status === 1.
- */
 function decodeMappingV7(mappingData) {
   const validPcIds = new Set();
   for (const pc of mappingData?.priceCategories || []) {
@@ -33,8 +22,6 @@ function decodeMappingV7(mappingData) {
     if (Number.isFinite(numId) && numId > 0) validPcIds.add(numId);
   }
 
-  // Eventim v7 mapping tuples: [deltaId, status, deltaPcId, holds].
-  // `status` is an absolute enum (mh.NONE = 0 bookable, mh.BLOCKED = 1 not bookable), NOT a delta.
   const seatPcMap = new Map();
   let seatId = 0;
   let pcId = 0;
@@ -64,11 +51,6 @@ function decodeMappingV7(mappingData) {
   return { seatPcMap, gaPcMap };
 }
 
-/**
- * Decodes Eventim v7 availability payload:
- *   - seats: [[dSeatId, status], ...] (seatId is cumulative delta, status is absolute: 1=available, 2=sold, 0=held)
- *   - generalAdmissions: [[dGaId, count], ...]
- */
 function decodeAvailabilityV7(availData) {
   const availMap = new Map();
   let seatId = 0;
@@ -115,13 +97,8 @@ function buildPcInfoMap(mappingPriceCategories = [], harvestedPriceCategories = 
   return pcInfoById;
 }
 
-/**
- * Evaluates a single Eventim v7 block across its contiguous row segments and mapped GA areas.
- * Within each row segment (`row.seats[k]`), consecutive elements are physically adjacent seats
- * without crossing aisles (aisle breaks start a new segment or distinct `row.id`).
- */
 function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
-  const blockPcStats = new Map(); // pcId -> { availCount, maxRun }
+  const blockPcStats = new Map();
 
   const recordStats = (pcId, countAdd, runLen) => {
     let entry = blockPcStats.get(pcId);
@@ -164,7 +141,7 @@ function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
   for (const ga of block?.generalAdmissions || []) {
     if (!ga || ga.id == null) continue;
     const pcId = gaPcMap.get(ga.id);
-    if (pcId == null) continue; // unmapped decorative block (Disabili, Sky Box, Upgrade, VIP 1)
+    if (pcId == null) continue;
     const gaCount = gaAvailMap.get(ga.id) || 0;
     if (gaCount > 0) {
       recordStats(pcId, gaCount, gaCount);
@@ -174,19 +151,6 @@ function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
   return blockPcStats;
 }
 
-// ── Main Fetcher ──────────────────────────────────────────────────────
-
-/**
- * Fetches TicketOne (Eventim IT) availability using Eventim Seatmap API v7.
- *
- * @param {object} params
- * @param {string} params.eventId - Numeric event ID
- * @param {string|null} params.section - Comma-separated section/block or category names to filter
- * @param {number} params.minSeats - Minimum consecutive seats required (default: 1)
- * @param {number|null} params.maxPrice - Maximum price in eurocents (null = no limit)
- * @param {string} params.eventUrl - Full TicketOne event URL
- * @returns {Promise<object>} Standardized availability result
- */
 export async function fetchTicketOne({
   eventId,
   section,
@@ -198,7 +162,6 @@ export async function fetchTicketOne({
   const effectiveMinSeats = Math.max(1, Number(minSeats) || 1);
 
   try {
-    // ── Phase 1: Get tokens ─────────────────────────────────────────
     let tokens;
     try {
       tokens = await getTicketOneTokens(eventUrl);
@@ -208,7 +171,6 @@ export async function fetchTicketOne({
 
     const eventName = tokens.metadata?.eventName || "TicketOne Event";
 
-    // ── LITE MODE: Page-level availability (no Eventim seatmap) ─────
     if (tokens.liteMode || !tokens.seatmapOptions) {
       console.log(
         `[SCRAPER-TICKETONE] 🔄 Lite mode for event ${eventId} — using page-level data`,
@@ -223,7 +185,6 @@ export async function fetchTicketOne({
       });
     }
 
-    // ── Phase 2: Fetch Eventim v7 Seatmap + Mapping + Availability ──
     const fetchV7Payloads = async (tkns, bypassCache = false) => {
       const { seatmapUrl, mappingUrl, availabilityUrl } = buildEventimV7Urls(
         tkns.seatmapOptions,
@@ -313,7 +274,6 @@ export async function fetchTicketOne({
       throw new Error("Eventim v7 API returned invalid structure");
     }
 
-    // ── Phase 3: Decode Mapping & Availability ──────────────────────
     const { seatPcMap, gaPcMap } = decodeMappingV7(mappingData);
     const { availMap, gaAvailMap } = decodeAvailabilityV7(availData);
     const pcInfoById = buildPcInfoMap(
@@ -321,7 +281,6 @@ export async function fetchTicketOne({
       activeTokens.priceCategories,
     );
 
-    // Filter-independent total available seats across the entire event
     let totalEventAvailableCount = 0;
     for (const [seatId, status] of availMap) {
       if (status === 1 && seatPcMap.has(seatId)) {
@@ -334,7 +293,6 @@ export async function fetchTicketOne({
       }
     }
 
-    // ── Phase 4: Evaluate Each Block & Segment ──────────────────────
     const allBlocks = (seatmapData.areas || []).flatMap((a) => a?.blocks || []);
     const hits = [];
 
@@ -370,7 +328,6 @@ export async function fetchTicketOne({
       }
     }
 
-    // ── Phase 5: Budget Filtering & Result Formatting ───────────────
     const underBudget = hits.filter((h) =>
       h.priceCents != null ? !maxPrice || h.priceCents <= maxPrice : !maxPrice,
     );
