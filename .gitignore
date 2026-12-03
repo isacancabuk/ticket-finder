@@ -62,3 +62,6 @@ backend/.tm-*.json
 backend/.tm-*.lock
 backend/PrimaryCookies.env.tmp*
 backend/*-test-results-*.json
+# SG fetcher'ının çalışırken öğrendiği bölüm önbelleği (runtime; sunucu ve yerel ayrı tutar)
+backend/sg-known-sections.json
+backend/sg-known-sections.json.*.tmp
