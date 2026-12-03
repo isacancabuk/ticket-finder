@@ -319,12 +319,7 @@ export function startScheduler(
                 `[scheduler-${lane}]   ${treeChar} Query ${sibling.id.slice(0, 8)}… (Section=${sectionLabel}, MinSeats=${seatsLabel}, MaxPrice=${priceLabel}) → ${matchLabel}`,
               );
 
-              if (
-                (result.errorCategory === "COOLDOWN_SKIP" ||
-                  result.errorCategory === "BLOCK" ||
-                  result.errorCategory === "SG_QUEUE") &&
-                !isLast
-              ) {
+              if (result.errorCategory === "COOLDOWN_SKIP" && !isLast) {
                 const remainingIds = siblings.slice(i + 1).map((s) => s.id);
                 if (remainingIds.length > 0) {
                   await prisma.query

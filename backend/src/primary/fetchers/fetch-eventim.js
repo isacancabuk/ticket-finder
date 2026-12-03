@@ -3,6 +3,7 @@ import {
   getEventimTokens,
   getEventimResaleOffers,
   proxyEventimJson,
+  fetchEventimSubBlockEntrances,
 } from "../utils/eventimTokenProvider.js";
 import { normalizeError } from "../utils/normalizeError.js";
 import {
@@ -158,14 +159,22 @@ function buildSeatmapIndexes(allBlocks) {
   return { seatSegmentInfo, gaIdToBlockName };
 }
 
-function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
-  const blockPcStats = new Map();
+export function evaluateBlockV7(
+  block,
+  seatPcMap,
+  gaPcMap,
+  availMap,
+  gaAvailMap,
+  seatToEntrance = null,
+) {
+  const blockStats = new Map(); // `${pcId}::${entrance || ""}` -> { pcId, entrance, availCount, maxRun }
 
-  const recordStats = (pcId, countAdd, runLen) => {
-    let entry = blockPcStats.get(pcId);
+  const recordStats = (pcId, entrance, countAdd, runLen) => {
+    const statKey = `${pcId}::${entrance || ""}`;
+    let entry = blockStats.get(statKey);
     if (!entry) {
-      entry = { availCount: 0, maxRun: 0 };
-      blockPcStats.set(pcId, entry);
+      entry = { pcId, entrance: entrance || null, availCount: 0, maxRun: 0 };
+      blockStats.set(statKey, entry);
     }
     entry.availCount += countAdd;
     if (runLen > entry.maxRun) entry.maxRun = runLen;
@@ -177,23 +186,27 @@ function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
       let curId = 0;
       let run = 0;
       let prevPcId = null;
+      let prevEntrance = null;
 
       for (let i = 0; i < seg.length; i++) {
         curId = i === 0 ? seg[i][0] : curId + seg[i][0];
         const pcId = seatPcMap.get(curId);
         const isOk = pcId != null && availMap.get(curId) === 1;
+        const entrance = seatToEntrance ? seatToEntrance.get(curId) || null : null;
 
         if (isOk) {
-          if (pcId === prevPcId) {
+          if (pcId === prevPcId && entrance === prevEntrance) {
             run++;
           } else {
             run = 1;
             prevPcId = pcId;
+            prevEntrance = entrance;
           }
-          recordStats(pcId, 1, run);
+          recordStats(pcId, entrance, 1, run);
         } else {
           run = 0;
           prevPcId = null;
+          prevEntrance = null;
         }
       }
     }
@@ -205,11 +218,11 @@ function evaluateBlockV7(block, seatPcMap, gaPcMap, availMap, gaAvailMap) {
     if (pcId == null) continue;
     const gaCount = gaAvailMap.get(ga.id) || 0;
     if (gaCount > 0) {
-      recordStats(pcId, gaCount, gaCount);
+      recordStats(pcId, null, gaCount, gaCount);
     }
   }
 
-  return blockPcStats;
+  return blockStats;
 }
 
 function areResaleSeatsConsecutive(offer, seatSegmentInfo) {
@@ -253,7 +266,7 @@ function areResaleSeatsConsecutive(offer, seatSegmentInfo) {
 /**
  * Evaluates integrated Eventim Resale offers (atomic indivisible bundles).
  */
-function evaluateResaleOffers(
+export function evaluateResaleOffers(
   resaleOffers,
   { section, effectiveMinSeats, seatSegmentInfo, gaIdToBlockName },
 ) {
@@ -290,19 +303,24 @@ function evaluateResaleOffers(
       blockLabel = offer.ticketAreas || offer.tdlPriceLevelName || "Sitzplatz";
     }
 
+    const entranceLabel = String(offer.ticketEntrances || "").trim() || null;
+    const displayBase =
+      entranceLabel && entranceLabel.toUpperCase() !== String(blockLabel || "").toUpperCase()
+        ? entranceLabel
+        : blockLabel;
     const levelName = offer.tdlPriceLevelName || "";
     const matches =
       !section ||
-      matchesSection(blockLabel, section) ||
+      matchesSection(displayBase, section) ||
       (levelName && matchesSection(levelName, section));
 
     if (!matches) continue;
 
     hits.push({
-      blockName: `${blockLabel} (Resale)`,
+      blockName: `${displayBase} (Resale)`,
       pcName: levelName || "Resale",
       priceCents: perTicketCents,
-      label: `${blockLabel} (Resale)`,
+      label: `${displayBase} (Resale)`,
     });
   }
 
@@ -487,6 +505,8 @@ export async function fetchEventim({
         seatmapData: seatmapRes.data,
         mappingData: mappingRes.data,
         availData: availRes.data,
+        seatmapUrl,
+        headers,
       };
     };
 
@@ -544,7 +564,7 @@ export async function fetchEventim({
       }
     }
 
-    const { seatmapData, mappingData, availData } = payloads;
+    const { seatmapData, mappingData, availData, seatmapUrl, headers: v7Headers } = payloads;
     if (
       !seatmapData?.areas ||
       !Array.isArray(mappingData?.seats) ||
@@ -559,6 +579,15 @@ export async function fetchEventim({
       mappingData.priceCategories,
       activeTokens.priceCategories,
     );
+
+    const locale = portalInfo.portal === "UK" ? "en" : "de";
+    const subBlocksByBlockId = await fetchEventimSubBlockEntrances({
+      seatmapData,
+      seatmapUrl,
+      headers: v7Headers,
+      origin,
+      locale,
+    });
 
     // Filter-independent primary total available count (seated + mapped GA)
     let totalPrimaryAvail = 0;
@@ -580,30 +609,36 @@ export async function fetchEventim({
 
     for (const block of allBlocks) {
       const blockName = String(block?.name || block?.description || "").trim();
-      const blockPcStats = evaluateBlockV7(
+      const seatToEntrance =
+        block?.id != null ? subBlocksByBlockId.get(block.id)?.seatToEntrance || null : null;
+      const blockStats = evaluateBlockV7(
         block,
         seatPcMap,
         gaPcMap,
         availMap,
         gaAvailMap,
+        seatToEntrance,
       );
-      if (blockPcStats.size === 0) continue;
+      if (blockStats.size === 0) continue;
 
-      const blockMatches = !section || matchesSection(blockName, section);
+      for (const stats of blockStats.values()) {
+        const effectiveName = stats.entrance || blockName;
+        const pcInfo = pcInfoById.get(stats.pcId);
+        const pcName = pcInfo?.name || `Category ${stats.pcId}`;
+        const sectionMatches = Boolean(
+          !section ||
+            (effectiveName && matchesSection(effectiveName, section)) ||
+            matchesSection(pcName, section),
+        );
 
-      for (const [pcId, stats] of blockPcStats) {
-        const pcInfo = pcInfoById.get(pcId);
-        const pcName = pcInfo?.name || `Category ${pcId}`;
-        const pcMatches = Boolean(section && matchesSection(pcName, section));
-
-        if (!section || blockMatches || pcMatches) {
+        if (sectionMatches) {
           if (stats.availCount > 0 && stats.maxRun >= effectiveMinSeats) {
             hits.push({
-              blockName,
-              pcId,
+              blockName: effectiveName,
+              pcId: stats.pcId,
               pcName,
               priceCents: pcInfo?.priceCents ?? null,
-              label: blockName || pcName,
+              label: effectiveName || pcName,
             });
           }
         }

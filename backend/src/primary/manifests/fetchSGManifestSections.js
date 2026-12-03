@@ -3,6 +3,7 @@ import {
   sgGet,
   extractZoneMap,
   fetchSGCalendarEvents,
+  detectSGSmartQueue,
 } from "../utils/sgClient.js";
 import {
   buildSGManifestFromZone,
@@ -42,6 +43,10 @@ export async function fetchSGManifestSections({
     return { success: false, status: 502, error: cal.errorMessage };
   }
   if (!cal.ok && cal.queueBlocked) {
+    const cached = getKnownSgSections({ eventId: slug, venueName: null });
+    if (cached) {
+      return { success: true, sections: cached.sections, cached: true };
+    }
     return { success: false, status: 502, error: cal.errorMessage };
   }
 
@@ -87,7 +92,28 @@ export async function fetchSGManifestSections({
     }
   }
 
-  if (res.blocked || res.queueBlocked) {
+  if (res.blocked) {
+    const isSmartQueue = await detectSGSmartQueue(slug, gameId);
+    if (isSmartQueue) {
+      const cached = getKnownSgSections({ eventId: slug, venueName });
+      if (cached) {
+        return { success: true, sections: cached.sections, cached: true };
+      }
+      return {
+        success: false,
+        status: 404,
+        error:
+          "Etkinlik şu an SmartQueue bekleme odasında ve bu mekan için önbellekte bölüm bulunmuyor. Section alanını boş bırakarak tüm stadyum araması başlatabilirsiniz.",
+      };
+    }
+    return { success: false, status: 502, error: res.errorMessage };
+  }
+
+  if (res.queueBlocked) {
+    const cached = getKnownSgSections({ eventId: slug, venueName });
+    if (cached) {
+      return { success: true, sections: cached.sections, cached: true };
+    }
     return { success: false, status: 502, error: res.errorMessage };
   }
 

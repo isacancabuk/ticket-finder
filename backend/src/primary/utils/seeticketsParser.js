@@ -727,17 +727,29 @@ function formatGbpRange(minCents, maxCents) {
   return minStr;
 }
 
+function computeSeeTicketsBlockCode(blockIdentifier, label) {
+  const cleanLabel = String(label || "").trim();
+  const rawIdent = blockIdentifier
+    ? String(blockIdentifier).trim()
+    : cleanLabel.split(/\s+-\s+/)[0].trim();
+  const upperIdent = rawIdent.toUpperCase();
+  const idSpecific =
+    upperIdent && ((/\d/.test(upperIdent) && upperIdent.length >= 2) || upperIdent.length >= 3);
+  return idSpecific ? upperIdent : cleanLabel.toUpperCase();
+}
+
 /**
  * Builds high-coverage manifest sections for See Tickets UK v2:
  *  1) Deduplicated price categories (with availability status & price range)
  *  2) Stand / Tier / Area groups extracted from block labels
  *  3) Individual blocks naturally sorted (plus live block list for venue cache)
- *  4) Cached venue blocks fallback when sold out
+ *  4) Additional cached venue blocks (both when sold out AND alongside partial live blocks)
  */
 export function buildSeeTicketsManifestSections(parsed, venueCached = null) {
   const rows = parsed?.rows || [];
   const sections = [];
   const seenCodes = new Set();
+  const seenLabels = new Set();
 
   // 1. Deduplicated price categories
   const categoryMap = new Map();
@@ -833,12 +845,10 @@ export function buildSeeTicketsManifestSections(parsed, venueCached = null) {
     );
 
     for (const { block, priceCents } of blockEntries) {
-      const rawId = block.blockIdentifier ? block.blockIdentifier.toUpperCase().trim() : "";
-      const idSpecific =
-        rawId && ((/\d/.test(rawId) && rawId.length >= 2) || rawId.length >= 3);
-      const code = idSpecific ? rawId : block.label.toUpperCase().trim();
+      const code = computeSeeTicketsBlockCode(block.blockIdentifier, block.label);
       if (!code || seenCodes.has(code)) continue;
       seenCodes.add(code);
+      seenLabels.add(block.label.toUpperCase().trim());
 
       const priceStr = priceCents != null ? `£${(priceCents / 100).toFixed(2)}` : null;
       const singlesTag = block.singlesOnly ? " · tekli" : "";
@@ -847,18 +857,30 @@ export function buildSeeTicketsManifestSections(parsed, venueCached = null) {
       sections.push({ code, name });
       liveBlockNames.push(block.label);
     }
-  } else if (venueCached?.blockNames?.length > 0) {
-    sections.push({
-      code: "__VENUE_HEADER__",
-      name: `── 📍 Mekan Bölümleri (${venueCached.rawVenueName}) ──`,
-      isHeader: true,
-    });
-    for (const blockName of venueCached.blockNames) {
-      const upper = blockName.toUpperCase();
-      if (!seenCodes.has(upper)) {
-        seenCodes.add(upper);
-        sections.push({ code: upper, name: blockName });
-      }
+  }
+
+  // Always surface additional known blocks from cumulative venue cache (even alongside partial live blocks)
+  if (venueCached?.blockNames?.length > 0) {
+    const extraCached = [];
+    for (const rawName of venueCached.blockNames) {
+      const blockName = String(rawName || "").trim();
+      if (!blockName) continue;
+      const code = computeSeeTicketsBlockCode(null, blockName);
+      const labelUpper = blockName.toUpperCase();
+      if (!code || seenCodes.has(code) || seenLabels.has(labelUpper)) continue;
+      seenCodes.add(code);
+      seenLabels.add(labelUpper);
+      extraCached.push({ code, name: blockName });
+    }
+
+    if (extraCached.length > 0) {
+      extraCached.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+      sections.push({
+        code: "__VENUE_HEADER__",
+        name: `── 📍 Mekan Bölümleri (${venueCached.rawVenueName}) ──`,
+        isHeader: true,
+      });
+      sections.push(...extraCached);
     }
   }
 

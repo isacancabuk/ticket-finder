@@ -8,6 +8,10 @@ const CALENDAR_CACHE_ACTIVE_TTL_MS = 2 * 60 * 1000;
 const CALENDAR_CACHE_SOLDOUT_TTL_MS = 30 * 1000;
 const calendarCache = new Map(); // gameCode -> { expiresAt, value }
 
+const SMART_QUEUE_CACHE_ACTIVE_TTL_MS = 2 * 60 * 1000;
+const SMART_QUEUE_CACHE_INACTIVE_TTL_MS = 30 * 1000;
+const smartQueueProbeCache = new Map(); // `${gameCode}:${gameId}` -> { expiresAt, isQueue }
+
 /**
  * Ticketmaster SG (Tixcraft / Yii2) HTTP GET helper.
  * Never follows redirects automatically so 302 -> /activity (sold out)
@@ -62,14 +66,14 @@ export async function sgGet(
       const redirectTarget =
         res.headers?.["x-redirect"] || res.headers?.location || "";
 
-      if (/queue-it\.net|queues\.ticketmaster/i.test(redirectTarget)) {
+      if (/queue-it\.net|queues?\.ticketmaster/i.test(redirectTarget)) {
         return {
           ok: false,
           queueBlocked: true,
           httpStatus: res.status,
           redirectTarget,
           errorMessage:
-            "SG_QUEUE: Ticketmaster SG Queue-it bekleme odasına yönlendirdi",
+            "SG_QUEUE: Ticketmaster SG bekleme odasına yönlendirdi",
         };
       }
 
@@ -169,6 +173,106 @@ export function extractZoneMap(rawText) {
 }
 
 /**
+ * Parses `/activity/game/{gameCode}` table rows (`data-key="{gameId}"`) to detect
+ * sessions explicitly marked as "No tickets available" or "Sold out".
+ */
+export function extractNoTicketsByGameId(html) {
+  const map = {};
+  if (!html || typeof html !== "string") return map;
+
+  const rowRe = /<tr\b[^>]*\bdata-key=(?:"(\d+)"|'(\d+)')[^>]*>([\s\S]*?)<\/tr>/gi;
+  let match;
+  while ((match = rowRe.exec(html)) !== null) {
+    const gameId = match[1] || match[2];
+    const rowHtml = match[3] || "";
+    if (gameId) {
+      map[String(gameId)] = /no tickets available|sold out/i.test(rowHtml);
+    }
+  }
+  return map;
+}
+
+/**
+ * Pure classifier determining whether a `/ticket/area/{slug}/{gameId}` response
+ * is an active SmartQueue / Queue-it waiting room instead of an access block.
+ */
+export function isSmartQueueAreaResponse(res, rawText = "") {
+  if (!res) return false;
+  if (res.status >= 300 && res.status < 400) {
+    const redirectTarget = String(
+      res.headers?.["x-redirect"] || res.headers?.location || "",
+    );
+    return /queue-it\.net|queues?\.ticketmaster/i.test(redirectTarget);
+  }
+  if (res.status === 200) {
+    const varyHeader = String(res.headers?.vary || "");
+    const text = String(rawText || "");
+    return (
+      /sq-proxy-to-host/i.test(varyHeader) ||
+      text.includes("queue.ticketmaster.sg") ||
+      text.includes('"queueConfig"') ||
+      /To shop for tickets please join the queue/i.test(text)
+    );
+  }
+  return false;
+}
+
+/**
+ * Probes `/ticket/area/{gameCode}/{gameId}` (without redirects, 2m/30s cache) to
+ * check whether Ticketmaster SG SmartQueue Reverse Proxy is gating the session.
+ */
+export async function detectSGSmartQueue(
+  gameCode,
+  gameId,
+  { forceRefresh = false } = {},
+) {
+  if (!gameCode || !gameId) return false;
+
+  const key = `${gameCode}:${gameId}`;
+  const now = Date.now();
+  const cached = smartQueueProbeCache.get(key);
+  if (!forceRefresh && cached && cached.expiresAt > now) {
+    return cached.isQueue;
+  }
+
+  const cookie = getTmCookie("SG");
+  const url = `https://ticketmaster.sg/ticket/area/${encodeURIComponent(gameCode)}/${encodeURIComponent(gameId)}`;
+
+  try {
+    const res = await axios.get(url, {
+      headers: {
+        "User-Agent": SG_USER_AGENT,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        Referer: `https://ticketmaster.sg/activity/detail/${encodeURIComponent(gameCode)}`,
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      timeout: 12000,
+      maxRedirects: 0,
+      validateStatus: () => true,
+    });
+
+    const rawText =
+      typeof res.data === "string"
+        ? res.data
+        : res.data != null
+          ? JSON.stringify(res.data)
+          : "";
+    const isQueue = isSmartQueueAreaResponse(res, rawText);
+
+    smartQueueProbeCache.set(key, {
+      expiresAt:
+        now +
+        (isQueue ? SMART_QUEUE_CACHE_ACTIVE_TTL_MS : SMART_QUEUE_CACHE_INACTIVE_TTL_MS),
+      isQueue,
+    });
+
+    return isQueue;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Parses SGD price strings such as "$238.00" or "S$1,238.50" into integer cents.
  */
 export function parseSgdPriceCents(priceStr) {
@@ -226,6 +330,7 @@ export async function fetchSGCalendarEvents(
   }
 
   const cal = extractCalendarEvents(res.rawText);
+  const noTicketsByGameId = extractNoTicketsByGameId(res.rawText);
   const events = Array.isArray(cal?.events) ? cal.events : [];
   const title =
     events[0]?.title ||
@@ -243,6 +348,7 @@ export async function fetchSGCalendarEvents(
   const value = {
     ok: true,
     events,
+    noTicketsByGameId,
     title,
     venueName,
     blocked: false,

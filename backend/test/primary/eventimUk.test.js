@@ -17,6 +17,15 @@ import {
   buildSeeTicketsManifestSections,
   extractSeeTicketsGroupName,
 } from "../../src/primary/utils/seeticketsParser.js";
+import {
+  buildEventimV7BlockUrl,
+  matchesSection,
+} from "../../src/primary/utils/ticketoneHelpers.js";
+import {
+  evaluateBlockV7,
+  evaluateResaleOffers,
+} from "../../src/primary/fetchers/fetch-eventim.js";
+import { mergeVenueBlockNames } from "../../src/primary/utils/venueSectionCache.js";
 
 test("parseTicketmasterUrl parses all Eventim DE, Eventim UK, and SeeTickets UK URLs", () => {
   const bleacher = parseTicketmasterUrl(
@@ -354,5 +363,165 @@ test("SeeTickets HTML parser, evaluator, and manifest builder comply with contra
     blockNames: ["U14 - East Stand - Upper Tier", "M28 - West Stand - Middle Tier"],
   });
   assert.ok(cachedSections.some((s) => s.code === "__VENUE_HEADER__"));
-  assert.ok(cachedSections.some((s) => s.code === "U14 - EAST STAND - UPPER TIER"));
+  assert.ok(cachedSections.some((s) => s.code === "U14" && s.name === "U14 - East Stand - Upper Tier"));
+});
+
+test("Eventim v7 sub-block entrances split macro-blocks, consecutive runs, and resale filtering", () => {
+  const blockUrl = buildEventimV7BlockUrl(
+    "https://public-api.eventim.com/seatmap/api/public/seatmap/web-5-21537283?generateTiles=false&a_systemId=1&timestamp=123",
+    302,
+  );
+  assert.equal(
+    blockUrl,
+    "https://public-api.eventim.com/seatmap/api/public/seatmap/web-5-21537283/block/302?a_systemId=1&timestamp=123",
+  );
+
+  // Boundary-safe sub-block matching (Block 1 must NOT match Block 10 or Block 11)
+  assert.equal(matchesSection("Circle Block 1", "CIRCLE BLOCK 1"), true);
+  assert.equal(matchesSection("Circle Block 1", "BLOCK 1"), true);
+  assert.equal(matchesSection("Circle Block 10", "CIRCLE BLOCK 1"), false);
+  assert.equal(matchesSection("Circle Block 10", "BLOCK 1"), false);
+  assert.equal(matchesSection("Circle Block 11", "CIRCLE BLOCK 1"), false);
+  assert.equal(matchesSection("Circle Block 4", "Block 4"), true);
+
+  // Macro-block with seats 1001, 1002 (Circle Block 3) and 1003, 1004 (Circle Block 4)
+  // Notice 1002 & 1003 are adjacent coordinates in the same row array,
+  // but belong to DIFFERENT sub-blocks so must NOT form a 2-seat consecutive run!
+  const macroBlock = {
+    id: 302,
+    name: "Circle",
+    rows: [
+      {
+        id: 1,
+        seats: [[[1001, 0, 0], [1, 10, 0], [1, 10, 0], [1, 10, 0]]],
+      },
+    ],
+    generalAdmissions: [],
+  };
+  const seatPcMap = new Map([
+    [1001, 41981933],
+    [1002, 41981933],
+    [1003, 41981933],
+    [1004, 41981933],
+  ]);
+  // Seats 1002 (Block 3) & 1003 (Block 4) available -> maxRun MUST be 1 for each, NOT 2!
+  const boundaryAvail = new Map([
+    [1001, 0],
+    [1002, 1],
+    [1003, 1],
+    [1004, 0],
+  ]);
+  const seatToEntrance = new Map([
+    [1001, "Circle Block 3"],
+    [1002, "Circle Block 3"],
+    [1003, "Circle Block 4"],
+    [1004, "Circle Block 4"],
+  ]);
+
+  const splitStats = evaluateBlockV7(
+    macroBlock,
+    seatPcMap,
+    new Map(),
+    boundaryAvail,
+    new Map(),
+    seatToEntrance,
+  );
+  assert.equal(splitStats.get("41981933::Circle Block 3").maxRun, 1);
+  assert.equal(splitStats.get("41981933::Circle Block 4").maxRun, 1);
+
+  // Seats 1003 & 1004 both in Circle Block 4 -> maxRun MUST be 2 only for Circle Block 4
+  const sameSubAvail = new Map([
+    [1001, 0],
+    [1002, 0],
+    [1003, 1],
+    [1004, 1],
+  ]);
+  const pairStats = evaluateBlockV7(
+    macroBlock,
+    seatPcMap,
+    new Map(),
+    sameSubAvail,
+    new Map(),
+    seatToEntrance,
+  );
+  assert.equal(pairStats.has("41981933::Circle Block 3"), false);
+  assert.equal(pairStats.get("41981933::Circle Block 4").maxRun, 2);
+
+  // Resale offer matching via ticketEntrances ("Circle Block 3")
+  const offers = [
+    {
+      numberOfTickets: 2,
+      buyerPayableAmountOffer: 120.0,
+      seatIds: [1001, 1002],
+      ticketAreas: "Circle",
+      ticketEntrances: "Circle Block 3",
+      ticketRows: "Z",
+      ticketSeats: "49, 50",
+      tdlPriceLevelName: "Circle Seated",
+    },
+    {
+      numberOfTickets: 2,
+      buyerPayableAmountOffer: 110.0,
+      seatIds: [1003, 1004],
+      ticketAreas: "Circle",
+      ticketEntrances: "Circle Block 6",
+      ticketRows: "T",
+      ticketSeats: "4, 5",
+      tdlPriceLevelName: "Circle Seated",
+    },
+  ];
+  const block3Resale = evaluateResaleOffers(offers, {
+    section: "CIRCLE BLOCK 3",
+    effectiveMinSeats: 2,
+    seatSegmentInfo: null,
+    gaIdToBlockName: null,
+  });
+  assert.equal(block3Resale.hits.length, 1);
+  assert.equal(block3Resale.hits[0].label, "Circle Block 3 (Resale)");
+  assert.equal(block3Resale.hits[0].priceCents, 6000);
+  assert.equal(block3Resale.totalResaleTickets, 4);
+});
+
+test("mergeVenueBlockNames cumulatively merges blocks across venue events without duplicates", () => {
+  const merged = mergeVenueBlockNames(
+    ["401 - Upper Tier - Limited View", "402 - Upper Tier", "101 - Lower Tier"],
+    ["402 - Upper Tier", "406 - Upper Tier", "102 - Lower Tier", "  "],
+  );
+  assert.deepEqual(merged, [
+    "101 - Lower Tier",
+    "102 - Lower Tier",
+    "401 - Upper Tier - Limited View",
+    "402 - Upper Tier",
+    "406 - Upper Tier",
+  ]);
+});
+
+test("buildSeeTicketsManifestSections surfaces extra cached venue blocks alongside partial live blocks", () => {
+  const partialLiveParsed = {
+    metadata: { eventName: "Maisie Peters", eventLocation: "The O2 Arena, London", venueName: "The O2 Arena" },
+    rows: [
+      {
+        title: "SEATS",
+        priceCents: 5534,
+        available: true,
+        maxQuantity: 4,
+        blocks: [
+          { blockIdentifier: "402", label: "402 - Upper Tier", singlesOnly: false, availability: [1, 3] },
+        ],
+      },
+    ],
+    placesCount: 29,
+  };
+
+  const { sections, liveBlockNames } = buildSeeTicketsManifestSections(partialLiveParsed, {
+    rawVenueName: "The O2 Arena",
+    blockNames: ["101 - Lower Tier", "402 - Upper Tier", "408 - Upper Tier"],
+  });
+
+  assert.deepEqual(liveBlockNames, ["402 - Upper Tier"]);
+  // Live block 402 emitted once under __BLOCKS_HEADER__, NOT duplicated under __VENUE_HEADER__
+  assert.equal(sections.filter((s) => s.code === "402").length, 1);
+  assert.ok(sections.some((s) => s.code === "__VENUE_HEADER__"));
+  assert.ok(sections.some((s) => s.code === "101" && s.name === "101 - Lower Tier"));
+  assert.ok(sections.some((s) => s.code === "408" && s.name === "408 - Upper Tier"));
 });

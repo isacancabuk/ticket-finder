@@ -181,6 +181,22 @@ export function buildEventimV7Urls(opts) {
   return { seatmapUrl, mappingUrl, availabilityUrl };
 }
 
+/**
+ * Builds the Eventim v7 per-block detail URL (`/seatmap/api/public/seatmap/{key}/block/{blockId}?...`)
+ * that exposes `seatInfos[].entrance` (sub-block names like "Circle Block 1".."Circle Block 11").
+ */
+export function buildEventimV7BlockUrl(seatmapUrl, blockId) {
+  if (!seatmapUrl || blockId == null) return null;
+  const qIdx = seatmapUrl.indexOf("?");
+  const base = qIdx !== -1 ? seatmapUrl.slice(0, qIdx) : seatmapUrl;
+  const rawQs = qIdx !== -1 ? seatmapUrl.slice(qIdx + 1) : "";
+  const cleanedQs = rawQs
+    .split("&")
+    .filter((p) => p && !/^generateTiles=/i.test(p))
+    .join("&");
+  return `${base}/block/${blockId}${cleanedQs ? `?${cleanedQs}` : ""}`;
+}
+
 export function EVENTIM_V7_HEADERS(userAgent, origin, referer) {
   return {
     "User-Agent": userAgent,

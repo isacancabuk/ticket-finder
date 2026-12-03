@@ -98,11 +98,33 @@ async function saveCache() {
 }
 
 /**
- * Caches section/block data for a venue.
+ * Merges newly discovered venue block names with previously cached ones without duplicates.
+ *
+ * @param {string[]} existingNames
+ * @param {string[]} incomingNames
+ * @returns {string[]}
+ */
+export function mergeVenueBlockNames(existingNames = [], incomingNames = []) {
+  const byUpper = new Map();
+  for (const raw of [...(existingNames || []), ...(incomingNames || [])]) {
+    const cleaned = String(raw || "").trim();
+    if (!cleaned) continue;
+    const upper = cleaned.toUpperCase();
+    if (!byUpper.has(upper)) {
+      byUpper.set(upper, cleaned);
+    }
+  }
+  return Array.from(byUpper.values()).sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }),
+  );
+}
+
+/**
+ * Caches section/block data for a venue, cumulatively merging discovered block names.
  *
  * @param {string} venueName - Raw venue name from JSON-LD (e.g., "Stadio San Siro, Milano")
  * @param {Array<{ code: string, name: string }>} sections - Section objects with code and display name
- * @param {string[]} blockNames - Raw block names from SeatMapHandler
+ * @param {string[]} blockNames - Raw block names from SeatMapHandler / SeeTickets
  */
 export async function cacheVenueSections(venueName, sections, blockNames) {
   const key = normalizeVenueName(venueName);
@@ -110,15 +132,23 @@ export async function cacheVenueSections(venueName, sections, blockNames) {
 
   await loadCache();
 
+  const existing = venueCache[key];
+  const isExistingFresh =
+    existing && Date.now() - existing.updatedAt <= CACHE_TTL_MS;
+  const mergedBlocks = mergeVenueBlockNames(
+    isExistingFresh ? existing.blockNames : [],
+    blockNames,
+  );
+
   venueCache[key] = {
     sections,
-    blockNames,
+    blockNames: mergedBlocks,
     rawVenueName: venueName,
     updatedAt: Date.now(),
   };
 
   console.log(
-    `[venueSectionCache] ✅ Cached ${sections.length} sections + ${blockNames.length} blocks for venue "${key}"`
+    `[venueSectionCache] ✅ Cached ${sections.length} sections + ${mergedBlocks.length} blocks for venue "${key}"`
   );
 
   await saveCache();

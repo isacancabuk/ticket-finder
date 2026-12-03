@@ -2,6 +2,7 @@ import axios from "axios";
 import {
   getEventimTokens,
   proxyEventimJson,
+  fetchEventimSubBlockEntrances,
 } from "../utils/eventimTokenProvider.js";
 import {
   buildEventimV7Urls,
@@ -170,14 +171,17 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
         getJson(seatmapUrl),
         getJson(mappingUrl),
       ]);
-      return { seatmapData, mappingData };
+      return { seatmapData, mappingData, seatmapUrl, headers };
     };
 
     let seatmapData = null;
     let mappingData = null;
+    let seatmapUrl = null;
+    let v7Headers = null;
 
     try {
-      ({ seatmapData, mappingData } = await fetchSeatmapAndMapping(tokens));
+      ({ seatmapData, mappingData, seatmapUrl, headers: v7Headers } =
+        await fetchSeatmapAndMapping(tokens));
     } catch (err) {
       if (err.response?.status === 403 || err.response?.status === 401) {
         tokens = await getEventimTokens(eventUrl, true);
@@ -185,7 +189,8 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
           return buildLiteModeResult(tokens);
         }
         try {
-          ({ seatmapData, mappingData } = await fetchSeatmapAndMapping(tokens));
+          ({ seatmapData, mappingData, seatmapUrl, headers: v7Headers } =
+            await fetchSeatmapAndMapping(tokens));
         } catch {
           return buildLiteModeResult(tokens);
         }
@@ -213,6 +218,15 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
         (b?.generalAdmissions || []).some((ga) => mappedGaIds.has(ga?.id)),
     );
 
+    // Fetch per-block sub-blocks (`seatInfos[].entrance`, e.g. "Circle Block 1" .. "Circle Block 11")
+    const subBlocksByBlockId = await fetchEventimSubBlockEntrances({
+      seatmapData,
+      seatmapUrl,
+      headers: v7Headers,
+      origin,
+      locale,
+    });
+
     const freshPriceCategories =
       tokens.priceCategories || priceCategories || [];
     const sections = buildCategorySections(freshPriceCategories, currSym, {
@@ -220,19 +234,34 @@ export async function fetchEventimManifestSections({ eventId, eventUrl }) {
     });
     const seenNames = new Set(sections.map((s) => s.code));
 
-    // Bookable seated + GA blocks (even when event is sold out via resalewidget fallback!)
+    // Bookable seated + GA blocks + expanded sub-blocks (including sold-out resalewidget events)
     const blockNames = [];
-    const sortedBlockNames = bookableBlocks
-      .map((b) => String(b?.name || b?.description || "").trim())
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, locale, { numeric: true }));
+    const sortedBlocks = [...bookableBlocks].sort((a, b) => {
+      const na = String(a?.name || a?.description || "").trim();
+      const nb = String(b?.name || b?.description || "").trim();
+      return na.localeCompare(nb, locale, { numeric: true });
+    });
 
-    for (const name of sortedBlockNames) {
+    for (const blk of sortedBlocks) {
+      const name = String(blk?.name || blk?.description || "").trim();
+      if (!name) continue;
       const upper = name.toUpperCase();
       if (!seenNames.has(upper)) {
         seenNames.add(upper);
         sections.push({ code: upper, name });
         blockNames.push(name);
+      }
+
+      const subInfo = blk?.id != null ? subBlocksByBlockId.get(blk.id) : null;
+      if (subInfo?.entrances?.length >= 2) {
+        for (const subName of subInfo.entrances) {
+          const subUpper = subName.toUpperCase();
+          if (!seenNames.has(subUpper)) {
+            seenNames.add(subUpper);
+            sections.push({ code: subUpper, name: subName });
+            blockNames.push(subName);
+          }
+        }
       }
     }
 

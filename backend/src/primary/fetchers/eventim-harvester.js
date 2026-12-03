@@ -409,6 +409,14 @@ async function extractSeeTicketsDomData(activePage) {
             const ident = val.split("@")[0].trim() || null;
             blocks.push({ blockIdentifier: ident, label });
           }
+        } else {
+          // Single-block rows are rewritten by eventim.js from <select> to <text>
+          const textBlockEl = rowEl.querySelector(".v2-price-seat-block text");
+          const label = (textBlockEl?.textContent || "").trim();
+          if (label) {
+            const ident = label.split(/\s+-\s+/)[0].trim() || null;
+            blocks.push({ blockIdentifier: ident, label });
+          }
         }
 
         return {

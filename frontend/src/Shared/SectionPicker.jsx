@@ -15,10 +15,15 @@ export default function SectionPicker({ sections, selectedCodes = [], loading, e
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const filteredSections = sections.filter((s) => {
-    const search = searchTerm.toLowerCase();
-    return s.name.toLowerCase().includes(search) || s.code.toLowerCase().includes(search);
-  });
+  const trimmedSearch = searchTerm.trim().toLowerCase();
+  const filteredSections = trimmedSearch
+    ? sections.filter(
+        (s) =>
+          !s.isHeader &&
+          (s.name.toLowerCase().includes(trimmedSearch) ||
+            s.code.toLowerCase().includes(trimmedSearch)),
+      )
+    : sections;
 
   return (
     <>
@@ -64,6 +69,17 @@ export default function SectionPicker({ sections, selectedCodes = [], loading, e
         ) : (
           <div className={styles.pickerList}>
             {filteredSections.map((s) => {
+              if (s.isHeader) {
+                return (
+                  <div
+                    key={s.code}
+                    className={styles.pickerSectionHeader}
+                    role="presentation"
+                  >
+                    {s.name}
+                  </div>
+                );
+              }
               const isSelected = selectedCodes.includes(s.code.toUpperCase());
               return (
                 <button

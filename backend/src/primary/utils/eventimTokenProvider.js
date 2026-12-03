@@ -2,6 +2,7 @@ import axios from "axios";
 import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
 import { getEventimPortalInfo } from "./seeticketsParser.js";
+import { buildEventimV7BlockUrl } from "./ticketoneHelpers.js";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
@@ -811,4 +812,102 @@ export async function proxyEventimJson(url, origin = null) {
     throw new Error(res.data?.error || "Eventim proxy-json başarısız");
   }
   return res.data.data;
+}
+
+// ── Eventim v7 Sub-Block (Entrance) Cache & Loader ────────────────────
+const BLOCK_ENTRANCE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const blockEntranceCache = new Map(); // `${seatmapKey}:${blockId}` -> { entrances, seatToEntrance, fetchedAt }
+
+/**
+ * Fetches `/seatmap/api/public/seatmap/{key}/block/{blockId}` for seated Eventim v7
+ * macro-blocks so grouped blocks like Eventim Apollo "Circle" expand into individual
+ * sub-blocks ("Circle Block 1" .. "Circle Block 11").
+ *
+ * Only emits sub-blocks when a block contains >= 2 distinct `entrance` names.
+ */
+export async function fetchEventimSubBlockEntrances({
+  seatmapData,
+  seatmapUrl,
+  headers,
+  origin = null,
+  locale = "en",
+}) {
+  const resultMap = new Map();
+  if (!seatmapData?.areas || !seatmapUrl) return resultMap;
+
+  const allBlocks = (seatmapData.areas || []).flatMap((a) => a?.blocks || []);
+  const seatedBlocks = allBlocks.filter(
+    (b) => Array.isArray(b?.rows) && b.rows.length > 0 && b?.id != null,
+  );
+  if (seatedBlocks.length === 0) return resultMap;
+
+  const candidates = (
+    seatedBlocks.length <= 12
+      ? seatedBlocks
+      : seatedBlocks.filter((b) => b.rows.length >= 30)
+  ).slice(0, 12);
+  if (candidates.length === 0) return resultMap;
+
+  const seatmapKey = seatmapData.seatmapKey || seatmapData.seatmapId || seatmapUrl.split("?")[0];
+  const now = Date.now();
+  const toFetch = [];
+
+  for (const b of candidates) {
+    const cacheKey = `${seatmapKey}:${b.id}`;
+    const cached = blockEntranceCache.get(cacheKey);
+    if (cached && now - cached.fetchedAt < BLOCK_ENTRANCE_CACHE_TTL_MS) {
+      if (cached.entrances.length >= 2) {
+        resultMap.set(b.id, {
+          entrances: cached.entrances,
+          seatToEntrance: cached.seatToEntrance,
+        });
+      }
+    } else {
+      toFetch.push(b);
+    }
+  }
+
+  if (toFetch.length > 0) {
+    await Promise.all(
+      toFetch.map(async (b) => {
+        const blockUrl = buildEventimV7BlockUrl(seatmapUrl, b.id);
+        if (!blockUrl) return;
+        let payload = null;
+        try {
+          payload = (await axios.get(blockUrl, { headers, timeout: 12000 })).data;
+        } catch (err) {
+          const st = err.response?.status;
+          if (st === 401 || st === 403) {
+            payload = await proxyEventimJson(blockUrl, origin).catch(() => null);
+          }
+        }
+        if (!payload || !Array.isArray(payload.seatInfos)) return;
+
+        const seatToEntrance = new Map();
+        const distinct = new Set();
+        for (const info of payload.seatInfos) {
+          const ent = String(info?.entrance || "").trim();
+          if (!ent) continue;
+          distinct.add(ent);
+          if (info?.id != null) seatToEntrance.set(info.id, ent);
+        }
+
+        const entrances = Array.from(distinct).sort((a, x) =>
+          a.localeCompare(x, locale, { numeric: true }),
+        );
+        const cacheKey = `${seatmapKey}:${b.id}`;
+        blockEntranceCache.set(cacheKey, {
+          entrances,
+          seatToEntrance,
+          fetchedAt: Date.now(),
+        });
+
+        if (entrances.length >= 2) {
+          resultMap.set(b.id, { entrances, seatToEntrance });
+        }
+      }),
+    );
+  }
+
+  return resultMap;
 }

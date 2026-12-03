@@ -1,9 +1,10 @@
 import { parseTicketmasterUrl } from "../utils/parseTicketmasterUrl.js";
 import {
-  sgGet,
+  sgGet as defaultSgGet,
   extractZoneMap,
   parseSgdPriceCents,
-  fetchSGCalendarEvents,
+  fetchSGCalendarEvents as defaultFetchSGCalendarEvents,
+  detectSGSmartQueue as defaultDetectSGSmartQueue,
 } from "../utils/sgClient.js";
 import {
   stripFieldPrefix,
@@ -210,6 +211,7 @@ async function verifyZoneDetail({
   minSeats,
   detailCache,
   budgetCounter,
+  sgGetFn = defaultSgGet,
 }) {
   const areaUrl = zone?.areaUrl;
   if (!areaUrl) return { ok: true, available: true };
@@ -222,7 +224,7 @@ async function verifyZoneDetail({
     }
     budgetCounter.used++;
 
-    const ticketRes = await sgGet(areaUrl, { referer: areaPageUrl, xhr: true });
+    const ticketRes = await sgGetFn(areaUrl, { referer: areaPageUrl, xhr: true });
     if (ticketRes.blocked) {
       return { ok: false, blocked: true, errorMessage: ticketRes.errorMessage, httpStatus: ticketRes.httpStatus };
     }
@@ -239,7 +241,7 @@ async function verifyZoneDetail({
 
       if (!parsed.soldOut && parsed.hasPyo && areaUrl.includes("/ticket/ticket/")) {
         const selectSeatUrl = areaUrl.replace("/ticket/ticket/", "/ticket/select-seat/");
-        const seatRes = await sgGet(selectSeatUrl, { referer: areaPageUrl, xhr: true });
+        const seatRes = await sgGetFn(selectSeatUrl, { referer: areaPageUrl, xhr: true });
         if (seatRes.blocked) {
           return { ok: false, blocked: true, errorMessage: seatRes.errorMessage, httpStatus: seatRes.httpStatus };
         }
@@ -279,6 +281,72 @@ async function verifyZoneDetail({
   return { ok: true, available: true };
 }
 
+function buildQueueResult({
+  gameId,
+  eventName,
+  venueName,
+  rowNoTickets,
+  detailCache,
+  start,
+  slug,
+}) {
+  const sharedPayload = {
+    gameId,
+    eventName,
+    venueName,
+    soldOut: false,
+    queueActive: true,
+    rowNoTickets: Boolean(rowNoTickets),
+    zoneObj: null,
+    detailCache,
+  };
+  return {
+    success: true,
+    isAvailable: false,
+    foundPrice: null,
+    priceExceeded: false,
+    placesCount: rowNoTickets ? 0 : null,
+    foundSection: null,
+    eventName: eventName || slug,
+    _sgQueueActive: true,
+    latencyMs: Date.now() - start,
+    _sharedPayload: sharedPayload,
+  };
+}
+
+function buildBlockedResult({
+  gameId,
+  eventName,
+  venueName,
+  errorMessage,
+  httpStatus,
+  start,
+}) {
+  const blockedError = {
+    errorMessage,
+    errorCategory: "BLOCK",
+    httpStatus: httpStatus ?? 401,
+  };
+  return {
+    success: false,
+    isAvailable: false,
+    foundPrice: null,
+    priceExceeded: false,
+    placesCount: 0,
+    foundSection: null,
+    eventName: null,
+    ...blockedError,
+    retryable: true,
+    latencyMs: Date.now() - start,
+    _sharedPayload: {
+      gameId,
+      eventName,
+      venueName,
+      blockedError,
+    },
+  };
+}
+
 /**
  * Primary fetcher for Ticketmaster Singapore (`ticketmaster.sg`).
  * Conforms to `docs/primary/FETCHER_CONTRACT.md`.
@@ -292,9 +360,13 @@ export async function fetchSG({
   eventUrl = null,
   dbEventName = null,
   _sharedData = null,
+  _deps = {},
 }) {
   const start = Date.now();
   const slug = String(eventId || "").trim();
+  const sgGetFn = _deps.sgGet || defaultSgGet;
+  const fetchCalendarFn = _deps.fetchSGCalendarEvents || defaultFetchSGCalendarEvents;
+  const detectSmartQueueFn = _deps.detectSGSmartQueue || defaultDetectSGSmartQueue;
 
   try {
     let gameId = seanceId ? String(seanceId).trim() : null;
@@ -311,19 +383,27 @@ export async function fetchSG({
     let venueName = null;
     let zoneObj = null;
     let soldOut = false;
+    let rowNoTickets = false;
     let detailCache = new Map();
 
     if (_sharedData && (!gameId || String(_sharedData.gameId) === String(gameId))) {
       gameId = _sharedData.gameId;
       eventName = _sharedData.eventName || eventName;
       venueName = _sharedData.venueName || null;
-      zoneObj = _sharedData.zoneObj || null;
-      soldOut = Boolean(_sharedData.soldOut);
       detailCache = _sharedData.detailCache || new Map();
-    } else {
-      // Fetch calendar metadata (cached 2m / 30s) for venueName, eventName, and gameId resolution
-      const cal = await fetchSGCalendarEvents(slug);
-      if (!cal.ok && cal.blocked) {
+
+      if (_sharedData.queueActive) {
+        return buildQueueResult({
+          gameId,
+          eventName,
+          venueName,
+          rowNoTickets: Boolean(_sharedData.rowNoTickets),
+          detailCache,
+          start,
+          slug,
+        });
+      }
+      if (_sharedData.blockedError) {
         return {
           success: false,
           isAvailable: false,
@@ -332,29 +412,38 @@ export async function fetchSG({
           placesCount: 0,
           foundSection: null,
           eventName: null,
-          errorMessage: cal.errorMessage,
-          errorCategory: "BLOCK",
-          httpStatus: cal.httpStatus ?? 401,
+          ..._sharedData.blockedError,
           retryable: true,
           latencyMs: Date.now() - start,
+          _sharedPayload: _sharedData,
         };
       }
-      if (!cal.ok && cal.queueBlocked) {
-        return {
-          success: false,
-          isAvailable: false,
-          foundPrice: null,
-          priceExceeded: false,
-          placesCount: 0,
-          foundSection: null,
-          eventName: null,
-          _softSkip: true,
+
+      zoneObj = _sharedData.zoneObj || null;
+      soldOut = Boolean(_sharedData.soldOut);
+    } else {
+      // Fetch calendar metadata (cached 2m / 30s) for venueName, eventName, and gameId resolution
+      const cal = await fetchCalendarFn(slug);
+      if (!cal.ok && cal.blocked) {
+        return buildBlockedResult({
+          gameId,
+          eventName,
+          venueName,
           errorMessage: cal.errorMessage,
-          errorCategory: "SG_QUEUE",
-          httpStatus: cal.httpStatus ?? 302,
-          retryable: true,
-          latencyMs: Date.now() - start,
-        };
+          httpStatus: cal.httpStatus ?? 401,
+          start,
+        });
+      }
+      if (!cal.ok && cal.queueBlocked) {
+        return buildQueueResult({
+          gameId,
+          eventName,
+          venueName,
+          rowNoTickets: false,
+          detailCache,
+          start,
+          slug,
+        });
       }
 
       if (cal.ok) {
@@ -375,6 +464,9 @@ export async function fetchSG({
           venueName = active?.fieldName || venueName;
           eventName = active?.title || eventName;
         }
+        if (gameId && cal.noTicketsByGameId) {
+          rowNoTickets = Boolean(cal.noTicketsByGameId[String(gameId)]);
+        }
       }
 
       if (!gameId) {
@@ -392,41 +484,44 @@ export async function fetchSG({
 
       const mapUrl = `https://ticketmaster.sg/ticket/get-area-map/${encodeURIComponent(slug)}/${encodeURIComponent(gameId)}`;
       const areaPageUrl = `https://ticketmaster.sg/ticket/area/${encodeURIComponent(slug)}/${encodeURIComponent(gameId)}`;
-      const mapRes = await sgGet(mapUrl, { referer: areaPageUrl, xhr: true });
+      const mapRes = await sgGetFn(mapUrl, { referer: areaPageUrl, xhr: true });
 
       if (mapRes.blocked) {
-        return {
-          success: false,
-          isAvailable: false,
-          foundPrice: null,
-          priceExceeded: false,
-          placesCount: 0,
-          foundSection: null,
-          eventName: null,
+        const isSmartQueue = await detectSmartQueueFn(slug, gameId);
+        if (isSmartQueue) {
+          console.log(
+            `[SG] ⏳ SmartQueue aktif (${slug}/${gameId}${rowNoTickets ? " — No tickets available" : ""}) — ARANIYOR olarak devam ediliyor`,
+          );
+          return buildQueueResult({
+            gameId,
+            eventName,
+            venueName,
+            rowNoTickets,
+            detailCache,
+            start,
+            slug,
+          });
+        }
+        return buildBlockedResult({
+          gameId,
+          eventName,
+          venueName,
           errorMessage: mapRes.errorMessage,
-          errorCategory: "BLOCK",
           httpStatus: mapRes.httpStatus ?? 401,
-          retryable: true,
-          latencyMs: Date.now() - start,
-        };
+          start,
+        });
       }
 
       if (mapRes.queueBlocked) {
-        return {
-          success: false,
-          isAvailable: false,
-          foundPrice: null,
-          priceExceeded: false,
-          placesCount: 0,
-          foundSection: null,
-          eventName: null,
-          _softSkip: true,
-          errorMessage: mapRes.errorMessage,
-          errorCategory: "SG_QUEUE",
-          httpStatus: mapRes.httpStatus ?? 302,
-          retryable: true,
-          latencyMs: Date.now() - start,
-        };
+        return buildQueueResult({
+          gameId,
+          eventName,
+          venueName,
+          rowNoTickets,
+          detailCache,
+          start,
+          slug,
+        });
       }
 
       if (mapRes.soldOutRedirect) {
@@ -449,22 +544,16 @@ export async function fetchSG({
       } else {
         zoneObj = extractZoneMap(mapRes.rawText);
         if (!zoneObj) {
-          if (/queue-it\.net|queues\.ticketmaster/i.test(mapRes.rawText || "")) {
-            return {
-              success: false,
-              isAvailable: false,
-              foundPrice: null,
-              priceExceeded: false,
-              placesCount: 0,
-              foundSection: null,
-              eventName: null,
-              _softSkip: true,
-              errorMessage: "SG_QUEUE: Ticketmaster SG bekleme odası yanıtı döndü",
-              errorCategory: "SG_QUEUE",
-              httpStatus: 200,
-              retryable: true,
-              latencyMs: Date.now() - start,
-            };
+          if (/queue-it\.net|queues?\.ticketmaster|"queueConfig"/i.test(mapRes.rawText || "")) {
+            return buildQueueResult({
+              gameId,
+              eventName,
+              venueName,
+              rowNoTickets,
+              detailCache,
+              start,
+              slug,
+            });
           }
           return {
             success: false,
@@ -576,24 +665,29 @@ export async function fetchSG({
           minSeats: effectiveMinSeats,
           detailCache,
           budgetCounter,
+          sgGetFn,
         });
 
         if (!verify.ok) {
-          return {
-            success: false,
-            isAvailable: false,
-            foundPrice: null,
-            priceExceeded: false,
-            placesCount: null,
-            foundSection: null,
-            eventName: eventName || slug,
-            ...(verify.queueBlocked ? { _softSkip: true } : {}),
+          if (verify.queueBlocked) {
+            return buildQueueResult({
+              gameId,
+              eventName,
+              venueName,
+              rowNoTickets,
+              detailCache,
+              start,
+              slug,
+            });
+          }
+          return buildBlockedResult({
+            gameId,
+            eventName,
+            venueName,
             errorMessage: verify.errorMessage,
-            errorCategory: verify.queueBlocked ? "SG_QUEUE" : "BLOCK",
-            httpStatus: verify.httpStatus ?? null,
-            retryable: true,
-            latencyMs: Date.now() - start,
-          };
+            httpStatus: verify.httpStatus ?? 401,
+            start,
+          });
         }
 
         if (!verify.available) {

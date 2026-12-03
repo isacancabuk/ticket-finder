@@ -87,6 +87,24 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
+.pickerSectionHeader {
+  padding: 8px 16px 4px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-top: 1px solid var(--border-modal);
+  pointer-events: none;
+  user-select: none;
+}
+
+.pickerSectionHeader:first-child {
+  margin-top: 0;
+  border-top: none;
+}
+
 .pickerItem {
   display: flex;
   justify-content: flex-start;
