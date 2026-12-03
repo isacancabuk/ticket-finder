@@ -9,6 +9,13 @@ import {
   parsePriceData,
 } from "../utils/ticketoneTokenProvider.js";
 import { createQueueProxyGuard } from "../utils/queueProxyGuard.js";
+import {
+  TICKETONE_HARVESTER_DEFAULTS,
+  buildTicketOneGuardOptions,
+  shouldWarmTicketOneOrigin,
+  computeRemainingGapMs,
+  isSecurityBlockHtml,
+} from "../utils/ticketoneHarvesterPolicy.js";
 
 const PROXY_PORT = 3849;
 const ISOLATED_SESSION_DIR = path.resolve("ticketone-session-puppeteer");
@@ -30,32 +37,24 @@ function clearCrashState(sessionDir) {
 
 const MAX_CACHE_AGE_MS = 6 * 60 * 60 * 1000;
 const LITE_CACHE_AGE_MS =
-  (Number(process.env.TICKETONE_LITE_CACHE_MIN) || 8) * 60 * 1000;
-const NAV_JITTER_MS = Number(process.env.TICKETONE_NAV_JITTER_MS) || 2000;
+  (Number(process.env.TICKETONE_LITE_CACHE_MIN) ||
+    TICKETONE_HARVESTER_DEFAULTS.liteCacheMin) *
+  60 *
+  1000;
+const NAV_JITTER_MS =
+  Number(process.env.TICKETONE_NAV_JITTER_MS) ||
+  TICKETONE_HARVESTER_DEFAULTS.navJitterMs;
+const POST_NAV_SETTLE_MS =
+  Number(process.env.TICKETONE_POST_NAV_SETTLE_MS) ||
+  TICKETONE_HARVESTER_DEFAULTS.postNavSettleMs;
 
 function createGuard() {
-  return createQueueProxyGuard({
-    baseGapMs: Number(process.env.TICKETONE_MIN_GAP_MS) || 10000,
-    maxGapMs: Number(process.env.TICKETONE_MAX_GAP_MS) || 45000,
-    gapIncreaseFactor: 1.5,
-    gapDecreaseStepMs: 1500,
-    successesPerDecrease: 3,
-    eventCooldownBaseMs: 120 * 1000,
-    eventCooldownMaxMs: 15 * 60 * 1000,
-    globalDistinctThreshold: 2,
-    globalConsecutiveThreshold: 2,
-    globalWindowMs: 5 * 60 * 1000,
-    globalCooldownBaseMs:
-      Number(process.env.TICKETONE_GLOBAL_COOLDOWN_BASE_MS) || 3 * 60 * 1000,
-    globalCooldownMaxMs:
-      Number(process.env.TICKETONE_GLOBAL_COOLDOWN_MAX_MS) || 15 * 60 * 1000,
-    probeEventCooldownMs: 15 * 60 * 1000,
-    halfOpenDistinctFailThreshold: 2,
-  });
+  return createQueueProxyGuard(buildTicketOneGuardOptions(process.env));
 }
 
 let guard = createGuard();
 let lastNavigationAt = 0;
+let lastOriginWarmAt = 0;
 
 let harvestChain = Promise.resolve();
 function runExclusive(fn) {
@@ -78,26 +77,6 @@ class SecurityBlockError extends Error {
   }
 }
 
-function isSecurityBlockHtml(html) {
-  if (!html) return false;
-  const lower = String(html).toLowerCase();
-  if (
-    lower.includes("access denied") ||
-    lower.includes("error 15") ||
-    lower.includes("blocked by our security")
-  ) {
-    return true;
-  }
-  if (
-    lower.includes("reference #") &&
-    lower.includes("edgesuite.net") &&
-    !lower.includes("application/configuration")
-  ) {
-    return true;
-  }
-  return false;
-}
-
 async function enforceSingleTab(activeBrowser, keepPage) {
   if (!activeBrowser || !keepPage) return;
   try {
@@ -108,20 +87,6 @@ async function enforceSingleTab(activeBrowser, keepPage) {
       }
     }
   } catch {
-  }
-}
-
-async function clearBrowserCookies(activePage) {
-  if (!activePage) return;
-  let session = null;
-  try {
-    session = await activePage.target().createCDPSession();
-    await session.send("Network.clearBrowserCookies");
-  } catch {
-  } finally {
-    if (session) {
-      await session.detach().catch(() => {});
-    }
   }
 }
 
@@ -247,15 +212,25 @@ async function acceptCookieConsent(activePage) {
   }
 }
 
-async function ensureTicketOneOrigin(activePage, { forceWarm = false } = {}) {
+async function ensureTicketOneOrigin(
+  activePage,
+  { forceWarm = false, isRecoveryProbe = false } = {},
+) {
   const curUrl = activePage.url() || "";
-  let needsWarm = forceWarm || !curUrl.startsWith("https://www.ticketone.it");
-  if (!needsWarm) {
+  let currentHtmlBlocked = false;
+  if (!forceWarm && curUrl.startsWith("https://www.ticketone.it")) {
     const curHtml = await activePage.content().catch(() => "");
-    if (isSecurityBlockHtml(curHtml)) {
-      needsWarm = true;
-    }
+    currentHtmlBlocked = isSecurityBlockHtml(curHtml);
   }
+
+  const needsWarm = shouldWarmTicketOneOrigin({
+    forceWarm,
+    isRecoveryProbe,
+    currentUrl: curUrl,
+    currentHtmlBlocked,
+    lastWarmAt: lastOriginWarmAt,
+    now: Date.now(),
+  });
 
   if (needsWarm) {
     console.log(
@@ -267,7 +242,8 @@ async function ensureTicketOneOrigin(activePage, { forceWarm = false } = {}) {
         timeout: 45000,
       })
       .catch(() => {});
-    await new Promise((r) => setTimeout(r, 2500));
+    lastOriginWarmAt = Date.now();
+    await new Promise((r) => setTimeout(r, 3000));
     await acceptCookieConsent(activePage);
     const warmHtml = await activePage.content().catch(() => "");
     if (isSecurityBlockHtml(warmHtml)) {
@@ -275,7 +251,7 @@ async function ensureTicketOneOrigin(activePage, { forceWarm = false } = {}) {
         "TicketOne anasayfası Access Denied / güvenlik bloğu döndürdü",
       );
     }
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 2500));
   }
 }
 
@@ -284,169 +260,178 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
   const start = Date.now();
   const userAgent = await harvestPage.evaluate(() => navigator.userAgent);
 
-  const elapsedSinceNav = Date.now() - lastNavigationAt;
-  const targetGap =
-    guard.getCurrentGapMs() + Math.floor(Math.random() * NAV_JITTER_MS);
-  if (lastNavigationAt > 0 && elapsedSinceNav < targetGap) {
-    await new Promise((r) => setTimeout(r, targetGap - elapsedSinceNav));
-  }
-  lastNavigationAt = Date.now();
-
-  await enforceSingleTab(activeBrowser, harvestPage);
-
-  const targetUrl = String(eventUrl || "").split("#")[0];
-  const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
-  const expectedEventId = eventIdMatch ? eventIdMatch[1] : null;
-
-  if (isRecoveryProbe) {
-    await clearBrowserCookies(harvestPage);
-    await ensureTicketOneOrigin(harvestPage, { forceWarm: true });
+  const remainingGapMs = computeRemainingGapMs({
+    lastNavigationAt,
+    now: Date.now(),
+    currentGapMs: guard.getCurrentGapMs(),
+    jitterMs: Math.floor(Math.random() * NAV_JITTER_MS),
+  });
+  if (remainingGapMs > 0) {
+    await new Promise((r) => setTimeout(r, remainingGapMs));
   }
 
-  console.log(`[HARVESTER-TICKETONE] 🧭 Navigating: ${targetUrl}`);
-  const navRes = await harvestPage
-    .goto(targetUrl, {
-      waitUntil: "domcontentloaded",
-      timeout: 45000,
-    })
-    .catch((navErr) => {
-      console.warn(
-        `[HARVESTER-TICKETONE] ⚠️ Navigasyon hatası (non-fatal): ${navErr.message}`,
-      );
-      return null;
-    });
-  const navStatus = navRes?.status() || null;
+  try {
+    await enforceSingleTab(activeBrowser, harvestPage);
 
-  await new Promise((r) => setTimeout(r, 1200));
+    const targetUrl = String(eventUrl || "").split("#")[0];
+    const eventIdMatch = targetUrl.match(/[-/](\d{6,})\/?(?:\?|$)/);
+    const expectedEventId = eventIdMatch ? eventIdMatch[1] : null;
 
-  let html = await harvestPage.content().catch(() => "");
-  const pollStart = Date.now();
-  while (Date.now() - pollStart < 5000) {
-    if (
-      isSecurityBlockHtml(html) ||
-      html.includes("application/configuration") ||
-      html.includes("fastBookingItem-") ||
-      html.includes("pc-list-number-")
-    ) {
-      break;
-    }
-    await new Promise((r) => setTimeout(r, 500));
-    html = await harvestPage.content().catch(() => "");
-  }
+    await ensureTicketOneOrigin(harvestPage, { isRecoveryProbe });
 
-  if (navStatus === 403 || navStatus === 429 || isSecurityBlockHtml(html)) {
-    throw new SecurityBlockError(
-      `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${navStatus || 403}, ${html.length}B) döndürdü`,
-    );
-  }
-
-  await acceptCookieConsent(harvestPage);
-  html = await harvestPage.content().catch(() => "");
-  if (isSecurityBlockHtml(html)) {
-    throw new SecurityBlockError(
-      `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${navStatus || 403}, ${html.length}B) döndürdü`,
-    );
-  }
-
-  let seatmapOptions = parseSeatmapOptions(html);
-  const seatmapEnabled = parseSeatmapEnabled(html);
-  let metadata = parseEventMetadata(html);
-  let priceCategories = parsePriceData(html);
-
-  if (seatmapOptions && seatmapOptions.mappingUrl) {
-    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-    console.log(
-      `[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi, evId=${seatmapOptions.evId})`,
-    );
-    return {
-      seatmapOptions,
-      metadata,
-      priceCategories,
-      userAgent,
-      eventUrl,
-    };
-  }
-
-  const hasSeatmapTab = html.includes('data-qa="seatmapTab"');
-  if (seatmapEnabled !== false && hasSeatmapTab) {
-    const clicked = await harvestPage
-      .evaluate(() => {
-        const direct = document.querySelector('a[data-qa="seatmapTab"]');
-        if (direct) {
-          direct.click();
-          return "selector";
-        }
-        const tabRegex = /scelta\s+in\s+pianta|choose\s+on\s+map|select\s+on\s+map/i;
-        const candidates = document.querySelectorAll(
-          '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a',
-        );
-        for (const el of candidates) {
-          if (tabRegex.test(el.textContent || "")) {
-            el.click();
-            return "text-match";
-          }
-        }
-        return null;
+    console.log(`[HARVESTER-TICKETONE] 🧭 Navigating: ${targetUrl}`);
+    const navRes = await harvestPage
+      .goto(targetUrl, {
+        waitUntil: "networkidle2",
+        timeout: 45000,
       })
-      .catch(() => null);
+      .catch((navErr) => {
+        console.warn(
+          `[HARVESTER-TICKETONE] ⚠️ Navigasyon hatası (non-fatal): ${navErr.message}`,
+        );
+        return null;
+      });
+    const navStatus = navRes?.status() || null;
 
-    if (clicked) {
-      console.log(
-        `[HARVESTER-TICKETONE] 🗺️ Seatmap tab tıklandı (${clicked})`,
+    if (navStatus === 403 || navStatus === 429) {
+      throw new SecurityBlockError(
+        `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${navStatus}) döndürdü`,
       );
-      const tabPollStart = Date.now();
-      while (Date.now() - tabPollStart < 20000) {
-        await new Promise((r) => setTimeout(r, 1500));
-        html = await harvestPage.content().catch(() => "");
-        if (isSecurityBlockHtml(html)) {
-          throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
-        }
-        seatmapOptions = parseSeatmapOptions(html);
-        if (seatmapOptions && seatmapOptions.mappingUrl) break;
-      }
-      metadata = parseEventMetadata(html);
-      priceCategories = parsePriceData(html);
     }
+
+    await new Promise((r) => setTimeout(r, POST_NAV_SETTLE_MS));
+
+    let html = await harvestPage.content().catch(() => "");
+    const pollStart = Date.now();
+    while (Date.now() - pollStart < 5000) {
+      if (
+        isSecurityBlockHtml(html) ||
+        html.includes("application/configuration") ||
+        html.includes("fastBookingItem-") ||
+        html.includes("pc-list-number-")
+      ) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 500));
+      html = await harvestPage.content().catch(() => "");
+    }
+
+    if (isSecurityBlockHtml(html)) {
+      throw new SecurityBlockError(
+        `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${navStatus || 403}, ${html.length}B) döndürdü`,
+      );
+    }
+
+    await acceptCookieConsent(harvestPage);
+    html = await harvestPage.content().catch(() => "");
+    if (isSecurityBlockHtml(html)) {
+      throw new SecurityBlockError(
+        `TicketOne sayfası Access Denied / güvenlik doğrulaması (HTTP ${navStatus || 403}, ${html.length}B) döndürdü`,
+      );
+    }
+
+    let seatmapOptions = parseSeatmapOptions(html);
+    const seatmapEnabled = parseSeatmapEnabled(html);
+    let metadata = parseEventMetadata(html);
+    let priceCategories = parsePriceData(html);
+
+    if (seatmapOptions && seatmapOptions.mappingUrl) {
+      const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+      console.log(
+        `[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi, evId=${seatmapOptions.evId})`,
+      );
+      return {
+        seatmapOptions,
+        metadata,
+        priceCategories,
+        userAgent,
+        eventUrl,
+      };
+    }
+
+    const hasSeatmapTab = html.includes('data-qa="seatmapTab"');
+    if (seatmapEnabled !== false && hasSeatmapTab) {
+      const clicked = await harvestPage
+        .evaluate(() => {
+          const direct = document.querySelector('a[data-qa="seatmapTab"]');
+          if (direct) {
+            direct.click();
+            return "selector";
+          }
+          const tabRegex = /scelta\s+in\s+pianta|choose\s+on\s+map|select\s+on\s+map/i;
+          const candidates = document.querySelectorAll(
+            '.tabs a, .tab-nav a, [role="tab"], [data-qa*="Tab"], nav a, .event-tabs a',
+          );
+          for (const el of candidates) {
+            if (tabRegex.test(el.textContent || "")) {
+              el.click();
+              return "text-match";
+            }
+          }
+          return null;
+        })
+        .catch(() => null);
+
+      if (clicked) {
+        console.log(
+          `[HARVESTER-TICKETONE] 🗺️ Seatmap tab tıklandı (${clicked})`,
+        );
+        const tabPollStart = Date.now();
+        while (Date.now() - tabPollStart < 20000) {
+          await new Promise((r) => setTimeout(r, 1500));
+          html = await harvestPage.content().catch(() => "");
+          if (isSecurityBlockHtml(html)) {
+            throw new SecurityBlockError("TicketOne güvenlik bloğu (Access Denied)");
+          }
+          seatmapOptions = parseSeatmapOptions(html);
+          if (seatmapOptions && seatmapOptions.mappingUrl) break;
+        }
+        metadata = parseEventMetadata(html);
+        priceCategories = parsePriceData(html);
+      }
+    }
+
+    if (seatmapOptions && seatmapOptions.mappingUrl) {
+      const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+      console.log(
+        `[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi, evId=${seatmapOptions.evId})`,
+      );
+      return {
+        seatmapOptions,
+        metadata,
+        priceCategories,
+        userAgent,
+        eventUrl,
+      };
+    }
+
+    const currentUrl = harvestPage.url() || "";
+    const onTargetSite =
+      currentUrl.includes("ticketone.it") &&
+      (!expectedEventId || currentUrl.includes(expectedEventId) || currentUrl.includes("event"));
+
+    if (
+      onTargetSite &&
+      (priceCategories.length > 0 || metadata?.eventName || metadata?.eventLocation)
+    ) {
+      const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
+      console.log(
+        `[HARVESTER-TICKETONE] 🔄 Lite mode token'ları ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`,
+      );
+      return {
+        seatmapOptions: null,
+        metadata,
+        priceCategories,
+        userAgent,
+        eventUrl,
+        liteMode: true,
+      };
+    }
+
+    throw new Error("Sayfa güvenlik tarafından engellendi — veri çıkarılamadı");
+  } finally {
+    lastNavigationAt = Date.now();
   }
-
-  if (seatmapOptions && seatmapOptions.mappingUrl) {
-    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-    console.log(
-      `[HARVESTER-TICKETONE] 🎉 Token'lar ${elapsedSec}s'de harvest edildi (${priceCategories.length} fiyat kategorisi, evId=${seatmapOptions.evId})`,
-    );
-    return {
-      seatmapOptions,
-      metadata,
-      priceCategories,
-      userAgent,
-      eventUrl,
-    };
-  }
-
-  const currentUrl = harvestPage.url() || "";
-  const onTargetSite =
-    currentUrl.includes("ticketone.it") &&
-    (!expectedEventId || currentUrl.includes(expectedEventId) || currentUrl.includes("event"));
-
-  if (
-    onTargetSite &&
-    (priceCategories.length > 0 || metadata?.eventName || metadata?.eventLocation)
-  ) {
-    const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-    console.log(
-      `[HARVESTER-TICKETONE] 🔄 Lite mode token'ları ${elapsedSec}s'de hazır (${priceCategories.length} kategori)`,
-    );
-    return {
-      seatmapOptions: null,
-      metadata,
-      priceCategories,
-      userAgent,
-      eventUrl,
-      liteMode: true,
-    };
-  }
-
-  throw new Error("Sayfa güvenlik tarafından engellendi — veri çıkarılamadı");
 }
 
 async function main() {

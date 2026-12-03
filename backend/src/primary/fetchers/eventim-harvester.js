@@ -165,21 +165,6 @@ async function enforceSingleTab(activeBrowser, keepPage) {
   }
 }
 
-async function clearBrowserCookies(activePage) {
-  if (!activePage) return;
-  let session = null;
-  try {
-    session = await activePage.target().createCDPSession();
-    await session.send("Network.clearBrowserCookies");
-  } catch {
-    // ignore
-  } finally {
-    if (session) {
-      await session.detach().catch(() => {});
-    }
-  }
-}
-
 async function ensureBrowser() {
   if (browser && page) {
     try {
@@ -516,19 +501,20 @@ async function harvestTokens(eventUrl, { isRecoveryProbe = false } = {}) {
 
   if (isRecoveryProbe) {
     console.log(
-      `[HARVESTER-EVENTIM] 🔄 Blok sonrası kurtarma denemesi — çerezler temizlenip ${portalInfo.origin} ısıtılıyor...`,
+      `[HARVESTER-EVENTIM] 🔄 Blok sonrası kurtarma denemesi — ${portalInfo.origin} oturumu ısıtılıyor...`,
     );
-    await clearBrowserCookies(harvestPage);
     try {
       await harvestPage.goto(`${portalInfo.origin}/`, {
-        waitUntil: "domcontentloaded",
+        waitUntil: "networkidle2",
         timeout: 30000,
       });
-      await new Promise((r) => setTimeout(r, 4000));
+      await new Promise((r) => setTimeout(r, 2500));
+      await acceptCookieConsent(harvestPage);
       const warmHtml = await harvestPage.content().catch(() => "");
       if (isSecurityBlockHtml(warmHtml)) {
         throw new SecurityBlockError("Portal anasayfası Access Denied / güvenlik bloğu döndürdü");
       }
+      await new Promise((r) => setTimeout(r, 2500));
     } catch (warmErr) {
       if (warmErr?.isSecurityBlock) throw warmErr;
     }

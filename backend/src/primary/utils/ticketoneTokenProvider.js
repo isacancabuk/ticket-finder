@@ -4,9 +4,9 @@ import path from "path";
 
 const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000;
 const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000;
-const MAX_LITE_AGE_MS = (Number(process.env.TICKETONE_LITE_TTL_MIN) || 10) * 60 * 1000;
+const MAX_LITE_AGE_MS = (Number(process.env.TICKETONE_LITE_TTL_MIN) || 15) * 60 * 1000;
 const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000;
-const MAX_LITE_STALE_MS = 20 * 60 * 1000;
+const MAX_LITE_STALE_MS = (Number(process.env.TICKETONE_LITE_STALE_MIN) || 45) * 60 * 1000;
 
 function isFresh(entry) {
   if (!entry) return false;
@@ -410,7 +410,7 @@ async function fetchFromProxy(eventUrl, eventId, forceRefresh = false) {
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
       params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
-      timeout: 65000,
+      timeout: 120000,
       proxy: false,
     });
   } catch (err) {
