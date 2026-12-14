@@ -3,6 +3,7 @@ import AppLayout from "./Shared/AppLayout";
 import { PrimaryLayout } from "./Primary/PrimaryLayout";
 import SecondaryLayout from "./Secondary/SecondaryLayout";
 import PricingPage from "./Pricing/PricingPage";
+import EventPrepPage from "./EventPrep/EventPrepPage";
 import { apiFetch } from "./api";
 
 // Loader: fetch all queries from backend
@@ -132,6 +133,10 @@ const router = createBrowserRouter([
       {
         path: "/pricing",
         element: <PricingPage />,
+      },
+      {
+        path: "/event-prep",
+        element: <EventPrepPage />,
       },
     ],
   },

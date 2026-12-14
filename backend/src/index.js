@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.routes.js";
 import secondaryRoutes from "./routes/secondary.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
 import pricingListingsRoutes from "./routes/pricingListings.routes.js";
+import eventPrepRoutes from "./routes/eventPrep.routes.js";
 import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
 import { startFansaleOwner } from "./primary/utils/fansaleService.js";
@@ -52,6 +53,7 @@ app.use("/api/queries", queryRoutes);
 app.use("/api/secondary", secondaryRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/pricing-listings", pricingListingsRoutes);
+app.use("/api/event-prep", eventPrepRoutes);
 
 const PORT = process.env.PORT || 4000;
 const HOST = "0.0.0.0";
@@ -194,6 +196,10 @@ if (mode === "all" || mode === "eventim") {
 if (mode === "eventim_harvester") {
   console.log("Eventim DE Harvester (Port 3855) çalıştırılıyor...");
   import("./primary/fetchers/eventim-harvester.js").catch(console.error);
+}
+if (mode === "tixstock_token_harvester") {
+  console.log("TixStock Token Harvester (Etkinlik Hazırlık) çalıştırılıyor...");
+  import("./eventPrep/tixstock/tokenHarvester.js").catch(console.error);
 }
 if (mode === "viagogo_cookie") {
   console.log("Viagogo Cookie Harvester (tek seferlik) çalıştırılıyor...");

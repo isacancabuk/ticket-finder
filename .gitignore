@@ -65,3 +65,10 @@ backend/*-test-results-*.json
 # SG fetcher'ının çalışırken öğrendiği bölüm önbelleği (runtime; sunucu ve yerel ayrı tutar)
 backend/sg-known-sections.json
 backend/sg-known-sections.json.*.tmp
+
+# İlan platformu token'ları (Etkinlik Hazırlık / My Listings; TixStock oturum token'ı)
+ListingTokens.env
+backend/ListingTokens.env
+backend/ListingTokens.env.tmp*
+# TixStock Token Harvester Chrome profili (oturum çerezleri)
+backend/tixstock-session-chrome/

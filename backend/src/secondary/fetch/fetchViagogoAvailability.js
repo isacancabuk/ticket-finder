@@ -121,6 +121,13 @@ export function resolveSectionsFromVenueConfig(targetSections, venueConfig) {
  * @param {number} quantity - Ticket quantity to check
  * @param {Array<number|string>} sectionIds - Resolved section IDs (optional)
  * @param {Array<number|string>} ticketClassIds - Resolved ticket class IDs (optional)
+ * @param {number} [page] - 1'den başlar
+ * @param {object} [opts]
+ * @param {boolean} [opts.estimatedFees=true]
+ * @param {boolean} [opts.pageInUrl=false] - 2. ve sonraki sayfalarda sayfa numarasını URL'ye yaz (`?page=N`) ve
+ *   `currency` parametresini gönderme. Aksi hâlde site 301 ile yönlendiriyor, istek GET'e dönüyor ve hep 1. sayfanın
+ *   HTML'i geliyor (2026-12-07 doğrulandı). 1. sayfa değişmez (kategori adları yalnızca HTML yanıtta var).
+ *   Yalnızca listing pricing kullanır; Secondary'nin davranışı değişmesin diye varsayılan kapalı.
  * @returns {Promise<{items: Array, buyerCurrency: string|null, venueConfig: object|null, totalCount: number, availableTickets: number|null}>}
  */
 // Cache for resolved short URL paths (short URL → full pathname)
@@ -193,7 +200,7 @@ async function resolveStubhubSeoPath(eventId, origUrlStr = "") {
   return null;
 }
 
-export async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1, { estimatedFees = true } = {}) {
+export async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], ticketClassIds = [], page = 1, { estimatedFees = true, pageInUrl = false } = {}) {
   const targetUrlStr = normalizeToStubhubUrl(eventUrl);
   const url = new URL(targetUrlStr);
 
@@ -245,7 +252,10 @@ export async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], tic
 
   url.searchParams.set("quantity", String(quantity));
   url.searchParams.set("estimatedFees", "true");
-  url.searchParams.set("currency", "EUR");
+  // pageInUrl ile 2. ve sonraki sayfalar JSON olarak istenir: `currency` URL'de olunca site 301 ile onu çıkaran adrese
+  // yönlendiriyor, POST GET'e dönüyor ve hep 1. sayfanın HTML'i geliyor (2026-12-07). EUR cookie ve gövdeden gidiyor.
+  const jsonPage = pageInUrl && page > 1;
+  if (!jsonPage) url.searchParams.set("currency", "EUR");
 
   const secStr = sectionIds.length > 0 ? sectionIds.join(",") : "";
   const tcStr = ticketClassIds.length > 0 ? ticketClassIds.join(",") : "";
@@ -258,6 +268,7 @@ export async function fetchQuantityPage(eventUrl, quantity, sectionIds = [], tic
   url.searchParams.set("listingQty", "");
   url.searchParams.set("sortBy", "NEWPRICE");
   url.searchParams.set("sortDirection", "0");
+  if (jsonPage) url.searchParams.set("page", String(page));
 
   const payload = {
     BetterValueTickets: true,

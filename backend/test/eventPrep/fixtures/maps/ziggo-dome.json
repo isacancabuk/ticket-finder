@@ -1,0 +1,95 @@
+{
+ "venue": "Ziggo Dome, Amsterdam, Netherlands",
+ "shapes": [
+  "stage_stage",
+  "floor_a",
+  "floor_d",
+  "floor_g",
+  "floor_b",
+  "floor_e",
+  "floor_h",
+  "floor_c",
+  "floor_f",
+  "floor_i",
+  "lower-tier_101",
+  "lower-tier_102",
+  "lower-tier_103",
+  "lower-tier_104",
+  "lower-tier_105",
+  "lower-tier_106",
+  "lower-tier_107",
+  "lower-tier_108",
+  "lower-tier_109",
+  "lower-tier_110",
+  "lower-tier_111",
+  "lower-tier_112",
+  "upper-tier_201",
+  "upper-tier_202",
+  "upper-tier_203",
+  "upper-tier_204",
+  "upper-tier_205",
+  "upper-tier_206",
+  "upper-tier_207",
+  "upper-tier_208",
+  "upper-tier_209",
+  "upper-tier_210",
+  "upper-tier_211",
+  "upper-tier_212",
+  "upper-tier_213",
+  "upper-tier_214"
+ ],
+ "categories": [
+  {
+   "name": "Floor",
+   "sections": [
+    "Floor A",
+    "Floor B",
+    "Floor C",
+    "Floor D",
+    "Floor E",
+    "Floor F",
+    "Floor G",
+    "Floor H",
+    "Floor I"
+   ]
+  },
+  {
+   "name": "Lower Tier",
+   "sections": [
+    "101",
+    "102",
+    "103",
+    "104",
+    "105",
+    "106",
+    "107",
+    "108",
+    "109",
+    "110",
+    "111",
+    "112",
+    "Lower Tier"
+   ]
+  },
+  {
+   "name": "Upper Tier",
+   "sections": [
+    "201",
+    "202",
+    "203",
+    "204",
+    "205",
+    "206",
+    "207",
+    "208",
+    "209",
+    "210",
+    "211",
+    "212",
+    "213",
+    "214",
+    "Upper Tier"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+{
+ "venue": "MECC, Maastricht, Netherlands",
+ "shapes": [
+  "field_stage",
+  "floor_6",
+  "floor_3",
+  "floor_5",
+  "floor_2",
+  "floor_4",
+  "floor_1",
+  "lower-tier_k1",
+  "lower-tier_h1",
+  "lower-tier_g1",
+  "lower-tier_f1",
+  "lower-tier_e1",
+  "lower-tier_d1",
+  "lower-tier_c1",
+  "lower-tier_b1",
+  "lower-tier_a1",
+  "lower-tier_m1",
+  "lower-tier_n1",
+  "lower-tier_p1",
+  "lower-tier_q1",
+  "lower-tier_l1",
+  "upper-tier_l2",
+  "upper-tier_k2",
+  "upper-tier_h2",
+  "upper-tier_g2",
+  "upper-tier_f2",
+  "upper-tier_d2",
+  "upper-tier_c2",
+  "upper-tier_b2",
+  "upper-tier_a2",
+  "upper-tier_m2",
+  "upper-tier_n2",
+  "upper-tier_p2",
+  "upper-tier_q2",
+  "upper-tier_e2"
+ ],
+ "categories": [
+  {
+   "name": "Floor",
+   "sections": [
+    "Floor 1",
+    "Floor 2",
+    "Floor 3",
+    "Floor 4",
+    "Floor 5",
+    "Floor 6"
+   ]
+  },
+  {
+   "name": "Lower Tier",
+   "sections": [
+    "Lower Tier A1",
+    "Lower Tier B1",
+    "Lower Tier C1",
+    "Lower Tier D1",
+    "Lower Tier E1",
+    "Lower Tier F1",
+    "Lower Tier G1",
+    "Lower Tier H1",
+    "Lower Tier K1",
+    "Lower Tier L1",
+    "Lower Tier M1",
+    "Lower Tier N1",
+    "Lower Tier P1",
+    "Lower Tier Q1"
+   ]
+  },
+  {
+   "name": "Upper Tier",
+   "sections": [
+    "Upper Tier A2",
+    "Upper Tier B2",
+    "Upper Tier C2",
+    "Upper Tier D2",
+    "Upper Tier E2",
+    "Upper Tier F2",
+    "Upper Tier G2",
+    "Upper Tier H2",
+    "Upper Tier K2",
+    "Upper Tier L2",
+    "Upper Tier M2",
+    "Upper Tier N2",
+    "Upper Tier P2",
+    "Upper Tier Q2"
+   ]
+  }
+ ]
+}

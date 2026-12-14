@@ -1,0 +1,297 @@
+/* Haritadan blok seçimi — tam ekran çalışma katmanı */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  padding: 20px;
+  background: rgba(9, 9, 11, 0.55);
+  box-sizing: border-box;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-modal);
+  background: var(--bg-modal);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ep-line);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.legend i {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.emptySwatch {
+  background: #fff;
+  border: 1px solid #a1a1aa;
+  box-sizing: border-box;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  flex: 1;
+  min-height: 0;
+}
+
+.mapArea {
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  background: #fff;
+  border-right: 1px solid var(--ep-line);
+}
+
+/* ── Sağ: gruplar ─────────────────────────────────────────────────── */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.cat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ep-line);
+}
+
+.catActive {
+  border-color: var(--ep-accent-ring);
+  background: var(--ep-accent-soft);
+}
+
+.catHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 4px 6px;
+}
+
+.catName {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.catSub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.target:hover {
+  background: var(--sidebar-item-hover);
+}
+
+.targetActive,
+.targetActive:hover {
+  border-color: var(--ep-accent);
+  background: var(--bg-modal);
+  font-weight: 600;
+}
+
+.targetMuted .targetName {
+  color: var(--text-muted);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.targetName {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.targetCount {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.addGroup {
+  align-self: flex-start;
+  margin: 4px 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ep-accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.noShape {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ep-line);
+}
+
+.noShapeTitle {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-left: 4px;
+}
+
+/* ── Aday listesi (bir şekle birden çok blok düşerse) ──────────────── */
+
+.cand {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  border-radius: 10px;
+  border: 1px solid var(--border-modal);
+  background: var(--bg-modal);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.candTitle {
+  padding: 10px 12px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--ep-line);
+}
+
+.candList {
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.candItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.candItem:hover {
+  background: var(--sidebar-item-hover);
+}
+
+.candItem input {
+  accent-color: var(--ep-accent);
+}
+
+.candName {
+  flex: 1;
+}
+
+.candOwner {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .panel {
+    border-radius: 0;
+  }
+
+  .legend {
+    display: none;
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 55%) minmax(0, 45%);
+  }
+
+  .mapArea {
+    border-right: 0;
+    border-bottom: 1px solid var(--ep-line);
+  }
+}

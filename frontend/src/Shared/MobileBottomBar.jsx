@@ -4,6 +4,7 @@ import MobileMenuSheet from "./MobileMenuSheet";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
+import EventPrepMenuLogo from "../assets/EventPrepMenuLogo.svg";
 import styles from "./MobileBottomBar.module.css";
 
 export default function MobileBottomBar() {
@@ -12,9 +13,10 @@ export default function MobileBottomBar() {
 
   const isSecondary = location.pathname.startsWith("/secondary");
   const isPricing = location.pathname.startsWith("/pricing");
-  const currentTitle = isPricing ? "İlan Fiyatlandırma" : isSecondary ? "Secondary" : "Primary";
-  const currentLogo = isPricing ? PricingMenuLogo : isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
-  const actionLabel = isPricing ? "Yeni İlan" : "Sorgu Başlat";
+  const isEventPrep = location.pathname.startsWith("/event-prep");
+  const currentTitle = isEventPrep ? "Etkinlik Hazırlık" : isPricing ? "İlan Fiyatlandırma" : isSecondary ? "Secondary" : "Primary";
+  const currentLogo = isEventPrep ? EventPrepMenuLogo : isPricing ? PricingMenuLogo : isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
+  const actionLabel = isEventPrep ? "Yeni Şablon" : isPricing ? "Yeni İlan" : "Sorgu Başlat";
 
   const handleStartQueryClick = () => {
     // Dispatch event to open the corresponding query input panel and scroll to it
@@ -53,7 +55,8 @@ export default function MobileBottomBar() {
           </svg>
         </button>
 
-        {/* Right: Primary Action Button */}
+        {/* Right: Primary Action Button (Etkinlik Hazırlık'ta henüz oluşturma akışı yok) */}
+        {!isEventPrep && (
         <button
           type="button"
           className={styles.actionBtn}
@@ -77,6 +80,7 @@ export default function MobileBottomBar() {
           </svg>
           <span>{actionLabel}</span>
         </button>
+        )}
       </div>
 
       {/* Menu Options Bottom Sheet */}

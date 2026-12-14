@@ -16,6 +16,7 @@
     "harvester:andre": "node src/primary/fetchers/andre-harvester.js",
     "harvester:tm": "RUN_MODE=tm_cookie node src/index.js",
     "harvester:viagogo": "RUN_MODE=viagogo_cookie node src/index.js",
+    "harvester:tixstock": "RUN_MODE=tixstock_token_harvester node src/index.js",
     "grid:primary": "node scripts/launchPrimaryGrid.js",
     "grid:secondary": "node scripts/launchSecondaryGrid.js",
     "grid:italy": "node scripts/launchItalyGrid.js",

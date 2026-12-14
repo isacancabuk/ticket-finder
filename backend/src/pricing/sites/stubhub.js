@@ -2,12 +2,13 @@ import { fetchInventoryAPI, extractEventId } from "../../secondary/fetch/fetchSt
 import { convert } from "../../shared/fxService.js";
 import { QUANTITIES } from "../core/constants.js";
 import { classifyMarketListing } from "../core/matching.js";
-import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents, sleep, REQUEST_GAP_MS } from "./common.js";
+import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents, sleep, REQUEST_GAP_MS, collectOffsetPages } from "./common.js";
 
 /* ======================================================================
  * StubHub (stubhub.ie) — futbolda source, konserde target (§6.1)
  *
- * 2'li ve 4'lü için `quantity` + `rows=1000` ile tüm market listing'ler (1.000'i aşarsa `start` ile sayfalama);
+ * 2'li ve 4'lü için `quantity` + `rows=1000` ile tüm market listing'ler (API sayfa başına en fazla 750 veriyor; kalanlar
+ * `start` ile sayfalanır);
  * category'ler bizde ayrılır. Etkinlik toplamı `quantity` boş isteğin `totalListings`'i (§3.9).
  * Fiyat `price.amount` (bilet başı): source `priceType=bundledPrice` (fee'li), target `listingPrice` (fee'siz).
  * Category = `zoneName`; section = `sectionName` ("Lower Ring C0").
@@ -15,7 +16,7 @@ import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents
 
 const SITE = "stubhub";
 const ROWS = 1000;
-const MAX_LISTINGS = 5000; // güvenlik sınırı (5 sayfa)
+const MAX_LISTINGS = 5000; // güvenlik sınırı (750'lik sayfalarla 7 istek)
 
 export async function fetchListingPrices({ listing, rows, role }) {
   const eventId = listing.stubhubEventId || extractEventId(listing.stubhubEventUrl);
@@ -36,15 +37,13 @@ export async function fetchListingPrices({ listing, rows, role }) {
   if (!tracked.length) return result;
 
   for (const q of QUANTITIES) {
-    const listings = [];
-    let totalListings = Infinity;
-    for (let start = 0; start < Math.min(totalListings, MAX_LISTINGS); start += ROWS) {
-      const data = await request({ quantity: q, rows: String(ROWS), start: String(start) });
-      totalListings = data.totalListings ?? 0;
-      const page = data.listing || [];
-      listings.push(...page);
-      if (page.length < ROWS) break;
-    }
+    const listings = await collectOffsetPages(
+      async (start) => {
+        const data = await request({ quantity: q, rows: String(ROWS), start: String(start) });
+        return { items: data.listing || [], total: data.totalListings ?? null };
+      },
+      { limit: MAX_LISTINGS }
+    );
 
     for (const item of listings) {
       const perTicket = item.price?.amount;

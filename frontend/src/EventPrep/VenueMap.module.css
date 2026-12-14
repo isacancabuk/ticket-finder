@@ -1,0 +1,87 @@
+/* Mekan haritası: haritalar beyaz zemin için çizilmiş, temada da beyaz kalır */
+
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.map :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.contain :global(svg) {
+  height: 100%;
+}
+
+/* Şekil durumları (VenueMap → data-ep) */
+.map :global([data-section] .block) {
+  transition: fill 0.12s ease, fill-opacity 0.12s ease;
+}
+
+.map :global([data-ep="empty"] .block) {
+  fill: #fff;
+}
+
+.map :global([data-ep="group"] .block) {
+  fill: var(--ep-c);
+  fill-opacity: 0.5;
+}
+
+.map :global([data-ep="active"] .block) {
+  fill: #6d28d9;
+  fill-opacity: 0.85;
+}
+
+.map :global([data-ep="active"] text) {
+  fill: #fff;
+}
+
+.map :global([data-ep="excluded"] .block) {
+  fill: #52525b;
+  fill-opacity: 0.75;
+}
+
+.map :global([data-ep="excluded"] text) {
+  fill: #fff;
+}
+
+.map :global([data-ep-off]) {
+  opacity: 0.3;
+}
+
+.map :global([data-ep-click]) {
+  cursor: pointer;
+}
+
+.map :global([data-ep-click]:hover .block) {
+  stroke: #6d28d9;
+  stroke-width: 2.5px;
+}
+
+.map :global([data-ep-click][data-ep="empty"]:hover .block) {
+  fill: #ede9fe;
+}
+
+.tip {
+  position: fixed;
+  z-index: 200;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #18181b;
+  color: #fafafa;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}

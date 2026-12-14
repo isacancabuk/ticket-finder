@@ -187,6 +187,11 @@ async function selectMode() {
         description: 'Arayüz için sadece Express API sunucusunu başlatır.',
       },
       {
+        name: '🔑 TixStock Token Harvester (Etkinlik Hazırlık)',
+        value: 'tixstock_token_harvester',
+        description: 'Chrome\'da my.tixstock.com açar; giriş yapınca oturum token\'ını doğrulayıp ListingTokens.env\'ye yazar, oturum açık kaldıkça günceller.',
+      },
+      {
         name: '🪟 🔶 Primary Avrupa Tabanlı Schedulerları Aç (iTerm2 3x2 Grid)',
         value: 'launch_primary_grid',
         description: 'Yeni bir iTerm2 penceresinde 3x2 bölünmüş ekranda 6 primary scheduler\'ı (UK, Non-UK, MX, DE, ES, NL) otomatik başlatır.',
@@ -224,7 +229,7 @@ async function selectMode() {
     ],
   });
 
-  if (category === 'api' || category === 'launch_primary_grid' || category === 'launch_secondary_grid' || category === 'launch_italy_grid' || category === 'launch_france_grid' || category === 'launch_eventim_grid') return category;
+  if (category === 'api' || category === 'tixstock_token_harvester' || category === 'launch_primary_grid' || category === 'launch_secondary_grid' || category === 'launch_italy_grid' || category === 'launch_france_grid' || category === 'launch_eventim_grid') return category;
 
   // ── Level 2: Primary ──
   if (category === 'primary') {
@@ -345,7 +350,7 @@ async function start() {
 
   // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
   const nodemonBin = path.join(__dirname, 'node_modules', 'nodemon', 'bin', 'nodemon.js');
-  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fr-cache-state.json', '--ignore', 'fr-known-blocks.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'eventim-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'eventim-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', 'src/index.js'], {
+  const nodemonProcess = spawn(process.execPath, [nodemonBin, '--ignore', 'PrimaryCookies.env', '--ignore', '.tm-cookie-state.json', '--ignore', 'tm-primary-session-puppeteer', '--ignore', 'fifa-cookies.json', '--ignore', 'fr-cookies.json', '--ignore', 'fr-cache-state.json', '--ignore', 'fr-known-blocks.json', '--ignore', 'fifa-shop-cookies.json', '--ignore', 'stdefrance-cookies.json', '--ignore', 'fr-queueit-targets.json', '--ignore', 'resale-session-puppeteer', '--ignore', 'shop-session-puppeteer', '--ignore', 'fansale-session-puppeteer', '--ignore', 'ticketone-session-puppeteer', '--ignore', 'eventim-session-puppeteer', '--ignore', 'shop-it-session-puppeteer', '--ignore', 'stdefrance-session-puppeteer', '--ignore', 'ticketone-tokens', '--ignore', 'eventim-tokens', '--ignore', 'shop-it-cookies', '--ignore', 'stubhub-session.json', '--ignore', 'tixstock-session-chrome', '--ignore', 'ListingTokens.env', 'src/index.js'], {
     stdio: 'inherit',
     env: {
       ...process.env,

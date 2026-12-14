@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
+import EventPrepMenuLogo from "../assets/EventPrepMenuLogo.svg";
 import styles from "./MobileMenuSheet.module.css";
 
 const MENU_ITEMS = [
@@ -30,6 +31,14 @@ const MENU_ITEMS = [
     icon: PricingMenuLogo,
     themeColor: "#d97706",
   },
+  {
+    id: "event-prep",
+    path: "/event-prep",
+    title: "Etkinlik Hazırlık",
+    subtitle: "Mekan Blokları & İlan Şablonları",
+    icon: EventPrepMenuLogo,
+    themeColor: "#7c3aed",
+  },
 ];
 
 export default function MobileMenuSheet({ isOpen, onClose }) {
@@ -40,7 +49,9 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
     ? "secondary"
     : location.pathname.startsWith("/pricing")
       ? "pricing"
-      : "primary";
+      : location.pathname.startsWith("/event-prep")
+        ? "event-prep"
+        : "primary";
 
   // Close on Escape key
   useEffect(() => {

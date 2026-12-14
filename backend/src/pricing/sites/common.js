@@ -20,6 +20,29 @@ export const REQUEST_GAP_MS = 1200;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Offset'li sayfalama (StubHub `start`): API istenen sayıdan az verebilir (StubHub sayfa başına en fazla 750,
+ * 2026-12-07), bu yüzden sonraki sayfa gelen sayı kadar ileriden istenir. Sayfa boşsa, toplam okunduysa ya da
+ * güvenlik sınırına gelindiyse durur.
+ *
+ * @param {(start: number) => Promise<{items: Array, total: number|null}>} fetchPage
+ * @param {object} [opts]
+ * @param {number} [opts.limit] - En fazla okunacak kayıt (güvenlik sınırı)
+ * @returns {Promise<Array>}
+ */
+export async function collectOffsetPages(fetchPage, { limit = Infinity } = {}) {
+  const items = [];
+  let total = Infinity;
+  for (let start = 0; start < Math.min(total, limit); ) {
+    const page = await fetchPage(start);
+    total = page.total ?? 0;
+    items.push(...page.items);
+    if (!page.items.length) break;
+    start += page.items.length;
+  }
+  return items;
+}
+
+/**
  * Bir category row'un bu sitedeki eşleştirme bilgileri.
  * @param {object} row - PricingListing satırı
  * @param {string} site

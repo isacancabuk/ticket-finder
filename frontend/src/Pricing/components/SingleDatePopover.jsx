@@ -18,8 +18,9 @@ const pad = (n) => String(n).padStart(2, "0");
  *   onChange - (dateStr: string) => void
  *   onClose  - () => void
  *   title    - başlık (varsayılan "Tarih Seçin")
+ *   max      - "YYYY-MM-DD"; bundan sonraki günler seçilemez (opsiyonel)
  */
-export default function SingleDatePopover({ value, onChange, onClose, title = "Tarih Seçin" }) {
+export default function SingleDatePopover({ value, onChange, onClose, title = "Tarih Seçin", max }) {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
@@ -105,6 +106,7 @@ export default function SingleDatePopover({ value, onChange, onClose, title = "T
           const dayStr = `${viewYear}-${pad(viewMonth + 1)}-${pad(day)}`;
           const isSelected = dayStr === value;
           const isToday = dayStr === todayStr;
+          const isDisabled = Boolean(max) && dayStr > max;
 
           let cellClass = styles.dayCell;
           if (isSelected) cellClass += ` ${styles.dayCellFrom} ${styles.dayCellTo}`;
@@ -115,6 +117,8 @@ export default function SingleDatePopover({ value, onChange, onClose, title = "T
               key={day}
               type="button"
               className={cellClass}
+              disabled={isDisabled}
+              style={isDisabled ? { opacity: 0.3, cursor: "default", pointerEvents: "none" } : undefined}
               onClick={() => {
                 onChange(dayStr);
                 onClose?.();

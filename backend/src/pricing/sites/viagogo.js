@@ -11,6 +11,8 @@ import { rowContext, isTracked, emptyBuckets, addToBucket, perTicketToGroupCents
  * 2. Her category row için ticket class'lar: section kodlarından (venue config) + category adından.
  * 3. Her category × 2'li / 4'lü: `ticketClasses` filtreli, fiyata göre sıralı 10'luk sayfalar.
  *    Source: medyan için 10 section market listing'e kadar (en fazla 3 sayfa); target: ilk section'lı bulunana kadar.
+ *    Sayfa numarası URL'de de gönderilir (`pageInUrl`): site gövdedeki `CurrentPage`'i yok sayıp hep ilk sayfayı
+ *    veriyordu (2026-12-07).
  * Fiyat `rawPrice` (bilet başı): source `EstimatedFees=true` (fee'li), target `false` (fee'siz).
  * Sayı: filtreli isteğin `totalCount`'u (§3.9).
  *
@@ -62,7 +64,7 @@ export async function fetchListingPrices({ listing, rows, role }) {
   const fetchPage = async (quantity, ticketClassIds, page) => {
     if (result.requestCount > 0) await sleep(GAP_MS);
     result.requestCount++;
-    return fetchQuantityPageWithRefresh(TAG, eventUrl, quantity, [], ticketClassIds, page, { estimatedFees });
+    return fetchQuantityPageWithRefresh(TAG, eventUrl, quantity, [], ticketClassIds, page, { estimatedFees, pageInUrl: true });
   };
 
   const first = await fetchPage(0, [], 1);
@@ -96,7 +98,7 @@ export async function fetchListingPrices({ listing, rows, role }) {
           if (price != null) addToBucket(bucket, kind, { price, label: item.section });
         }
 
-        // Bazı etkinliklerde sayfa parametresi yok sayılıyor (aynı sayfa tekrar geliyor) → yeni market listing yoksa dur
+        // Sayfa yine de tekrar gelirse (aynı market listing'ler) → yeni market listing yoksa dur
         const exhausted = !fresh.length || (data.items || []).length < PAGE_SIZE || page * PAGE_SIZE >= (data.totalCount ?? 0);
         const enough = role === "source" ? bucket.section.length >= MARKET_REFERENCE.medianWindow : bucket.section.length > 0;
         if (exhausted || enough) break;

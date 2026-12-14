@@ -1,0 +1,212 @@
+<svg version="1.1" id="Layer_2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 930 879" style="enable-background:new 0 0 930 879;" xml:space="preserve" class="svg-stadium">
+	<style>
+	.st0 {
+		fill: none;
+		stroke: #000000;
+		stroke-miterlimit: 10;
+	}
+	
+	.st1 {
+		font-family: 'DMSans-Bold';
+	}
+	
+	.st2 {
+		font-size: 15px;
+	}
+	
+	.st3 {
+		font-family: 'DMSans-Medium';
+	}
+	
+	.st4 {
+		font-size: 10px;
+	}
+	</style>
+	<g data-category="stage">
+		<g data-section="stage_stage">
+			<rect x="6.85" y="294.35" class="st0 block" width="87.45" height="291.39" data-seat="stage"></rect>
+			<text transform="matrix(6.123234e-17 -1 1 6.123234e-17 55.0641 462.5508)" class="st1 st2 section-label">STAGE</text>
+		</g>
+	</g>
+
+	<g data-category="floor">
+		<g data-section="floor_a">
+			<rect x="108.27" y="275.3" class="st0 block" width="120.77" height="107.76" data-seat="floor"></rect>
+			<text transform="matrix(1 0 0 1 164.7428 333.6919)" class="st3 st4 section-label">A</text>
+		</g>
+
+		<g data-section="floor_d">
+			<rect x="232.76" y="275.3" class="st0 block" width="135.11" height="107.76" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 297.2899 333.6918)" class="st3 st4 section-label">D</text> 
+		</g>
+
+		<g data-section="floor_g">
+			<rect x="370.91" y="275.3" class="st0 block" width="134.38" height="107.76" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 434.0122 333.6918)" class="st3 st4 section-label">G</text> 
+		</g>
+
+		<g data-section="floor_b">
+			<rect x="108.01" y="386.24" class="st0 block" width="121.03" height="106.7" data-seat="floor"></rect>
+			<text transform="matrix(1 0 0 1 164.7428 442.0713)" class="st3 st4 section-label">B</text>
+		</g>
+
+		<g data-section="floor_e">
+			<rect x="232.76" y="386.24" class="st0 block" width="135.14" height="106.7" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 297.2899 442.0712)" class="st3 st4 section-label">E</text> 
+		</g>
+
+		<g data-section="floor_h">
+			<rect x="370.91" y="386.24" class="st0 block" width="134.38" height="106.7" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 434.0122 442.0712)" class="st3 st4 section-label">H</text> 
+		</g>
+
+		<g data-section="floor_c">
+			<rect x="108.01" y="497.45" class="st0 block" width="121.03" height="106.17" data-seat="floor"></rect>
+			<text transform="matrix(1 0 0 1 164.7428 554.6016)" class="st3 st4 section-label">C</text>
+		</g>
+
+		<g data-section="floor_f">
+			<rect x="232.76" y="497.45" class="st0 block" width="135.14" height="106.17" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 297.2899 554.6014)" class="st3 st4 section-label">F</text> 
+		</g>
+
+		<g data-section="floor_i">
+			<rect x="370.91" y="497.45" class="st0 block" width="134.38" height="106.17" data-seat="floor"></rect> 
+			<text transform="matrix(1 0 0 1 434.0122 554.6015)" class="st3 st4 section-label">I</text> 
+		</g>
+	</g>
+
+	<g data-category="lower-tier">
+		<g data-section="lower-tier_101">
+			<rect x="6" y="145.53" class="st0 block" width="86.6" height="102.9" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 42.7428 201.6919)" class="st3 st4 section-label">101</text>
+		</g>
+
+		<g data-section="lower-tier_102">
+			<rect x="96.72" y="145.53" class="st0 block" width="133.51" height="117.01" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 156.7428 201.6919)" class="st3 st4 section-label">102</text>
+		</g>
+
+		<g data-section="lower-tier_103">
+			<rect x="234.57" y="145.53" class="st0 block" width="133.29" height="117.01" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 293.7428 201.6919)" class="st3 st4 section-label">103</text>
+		</g>
+
+		<g data-section="lower-tier_104">
+			<rect x="370.91" y="145.53" class="st0 block" width="134.38" height="117.01" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 431.7428 201.6919)" class="st3 st4 section-label">104</text>
+		</g>
+
+		<g data-section="lower-tier_105">
+			<polygon class="st0 block" points="508.11,145.53 579.53,145.53 654.86,221.51 654.86,295.97 539.59,295.97 539.59,274.7 528.3,262.32  508.11,262.32" data-seat="lower-tier"></polygon>
+			<text transform="matrix(1 0 0 1 569.7428 233.6919)" class="st3 st4 section-label">105</text>
+		</g>
+
+		<g data-section="lower-tier_106">
+			<rect x="539.59" y="300.75" class="st0 block" width="115.27" height="137.42" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 591.7428 378.6919)" class="st3 st4 section-label">106</text>
+		</g>
+
+		<g data-section="lower-tier_107">
+			<rect x="539.59" y="442.07" class="st0 block" width="115.27" height="136.55" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 592.8219 517.6919)" class="st3 st4 section-label">107</text>
+		</g>
+
+		<g data-section="lower-tier_108">
+			<polygon class="st0 block" points="508.32,616.42 527.86,616.42 540.02,604.02 540.02,582.31 654.86,582.31 654.86,655.47 578.23,732.85  508.32,732.85" data-seat="lower-tier"></polygon>
+			<text transform="matrix(1 0 0 1 569.7428 657.6919)" class="st3 st4 section-label">108</text>
+		</g>
+
+		<g data-section="lower-tier_109">
+			<rect x="370.69" y="616.42" class="st0 block" width="134.6" height="116.43" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 431.7428 685.6919)" class="st3 st4 section-label">109</text>
+		</g>
+
+		<g data-section="lower-tier_110">
+			<rect x="234.35" y="616.42" class="st0 block" width="133.55" height="116.43" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 296.7428 685.6919)" class="st3 st4 section-label">110</text>
+		</g>
+
+		<g data-section="lower-tier_111">
+			<rect x="96.13" y="616.42" class="st0 block" width="134.17" height="116.43" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 159.7428 685.6919)" class="st3 st4 section-label">111</text>
+		</g>
+
+		<g data-section="lower-tier_112">
+			<rect x="6.85" y="627.94" class="st0 block" width="85.55" height="104.91" data-seat="lower-tier"></rect>
+			<text transform="matrix(1 0 0 1 42.7428 685.6919)" class="st3 st4 section-label">112</text>
+		</g>
+	</g>
+
+	<g data-category="upper-tier">
+		<g data-section="upper-tier_201">
+			<rect x="6" y="5" class="st0 block" width="110.5" height="123.5" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 51.7428 70.6919)" class="st3 st4 section-label">201</text>
+		</g>
+
+		<g data-section="upper-tier_202">
+			<rect x="120.5" y="5.5" class="st0 block" width="178" height="123" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 199.7428 70.6919)" class="st3 st4 section-label">202</text>
+		</g>
+
+		<g data-section="upper-tier_203">
+			<rect x="302.5" y="5.5" class="st0 block" width="179" height="123" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 380.7428 70.6919)" class="st3 st4 section-label">203</text>
+		</g>
+
+		<g data-section="upper-tier_204">
+			<rect x="485.5" y="5.5" class="st0 block" width="181" height="123" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 568.7428 70.6919)" class="st3 st4 section-label">204</text>
+		</g>
+
+		<g data-section="upper-tier_205">
+			<polygon class="st0 block" points="670.61,5.5 824.79,5.5 871.5,51.5 782.5,142.5 769.15,128.5 670.61,128.5" data-seat="upper-tier"></polygon>
+			<text transform="matrix(1 0 0 1 742.7428 70.6919)" class="st3 st4 section-label">205</text>
+		</g>
+
+		<g data-section="upper-tier_206">
+			<path class="st0 block" d="M874.5,54.5l49,50l1,150H795.58v-100c-3.4-3.09-6.81-6.19-10.21-9.28C815.08,114.98,844.79,84.74,874.5,54.5z" data-seat="upper-tier"></path>
+			<text transform="matrix(1 0 0 1 854.7428 179.6919)" class="st3 st4 section-label">206</text>
+		</g>
+
+		<g data-section="upper-tier_207">
+			<rect x="795.31" y="258.19" class="st0 block" width="129.19" height="179.91" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 854.7428 356.6919)" class="st3 st4 section-label">207</text>
+		</g>
+
+		<g data-section="upper-tier_208">
+			<rect x="795.31" y="442.06" class="st0 block" width="129.19" height="179.27" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 854.7428 534.6919)" class="st3 st4 section-label">208</text>
+		</g>
+
+		<g data-section="upper-tier_209">
+			<polygon class="st0 block" points="795.31,624.97 924.5,624.97 924.5,775.4 875.05,824.29 785.93,734.08 795.31,724.63" data-seat="upper-tier"></polygon>
+			<text transform="matrix(1 0 0 1 854.7428 703.6919)" class="st3 st4 section-label">209</text>
+		</g>
+
+		<g data-section="upper-tier_210">
+			<polygon class="st0 block" points="783.43,735.96 873.13,825.89 826.12,873.58 670.56,873.58 670.56,747.32 771.85,747.77" data-seat="upper-tier"></polygon>
+			<text transform="matrix(1 0 0 1 742.7428 824.6919)" class="st3 st4 section-label">210</text>
+		</g>
+
+		<g data-section="upper-tier_211">
+			<rect x="486.06" y="746.9" class="st0 block" width="180.49" height="126.69" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 563.7428 824.6919)" class="st3 st4 section-label">211</text>
+		</g>
+
+		<g data-section="upper-tier_212">
+			<rect x="303.42" y="746.9" class="st0 block" width="178.34" height="126.69" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 375.7428 824.6919)" class="st3 st4 section-label">212</text>
+		</g>
+
+		<g data-section="upper-tier_213">
+			<rect x="120.73" y="746.9" class="st0 block" width="178.35" height="126.69" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 203.7428 824.6919)" class="st3 st4 section-label">213</text>
+		</g>
+		
+		<g data-section="upper-tier_214">
+			<rect x="6.85" y="746.9" class="st0 block" width="109.17" height="126.69" data-seat="upper-tier"></rect>
+			<text transform="matrix(1 0 0 1 50.7428 824.6919)" class="st3 st4 section-label">214</text>
+		</g>
+	</g>
+</svg>

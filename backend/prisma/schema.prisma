@@ -407,3 +407,132 @@ model PricingPriceSnapshot {
   @@index([pricingListingId, site, checkedAt(sort: Desc)])
   @@index([listingId, checkedAt])
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// Etkinlik Hazırlık: şablonlar (docs/event-prep/README.md §3)
+// TixStock kategori/section'ları isimle tutulur; ID'ler tarih başına farklı
+// olduğu için gönderim anında events/details ile çözülür.
+// ═══════════════════════════════════════════════════════════════════════
+
+/// Şablon: bir TixStock etkinliği (ve yakın tarihli tekrarları) için hazırlık
+model PrepTemplate {
+  id            String    @id @default(uuid())
+  name          String    // Düzen adı (şablonun adı)
+  broker        String    // Kim uğraşıyor (PRICING_USERS adlarından)
+  artist        String?
+  city          String?
+  venueName     String?   // TixStock tam mekan adı ("Ziggo Dome, Amsterdam, Netherlands")
+  ticketType    String?   // inventory/options → ticket_types: eticket | mobile | mobile-link | …
+  subTicketType String?   // eticket için: pdf | mobile-qr
+  inHand        Boolean   @default(false) // Tickets in hand
+  status        String    @default("DRAFT") // DRAFT | SENT | ARCHIVED
+  sentAt        DateTime? // Add to My Listings zamanı
+  mapId         String?
+  map           PrepMap?  @relation(fields: [mapId], references: [id], onDelete: SetNull)
+  copiedFromId  String?   // Hangi şablondan kopyalandı (FK değil; kaynak arşivlenebilir)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  events     PrepTemplateEvent[]
+  categories PrepCategory[]
+  sections   PrepSectionAssignment[]
+
+  @@index([status])
+  @@index([broker])
+  @@index([venueName])
+}
+
+/// Şablona bağlı tarih: her tarih ayrı bir TixStock etkinliği
+model PrepTemplateEvent {
+  id              String       @id @default(uuid())
+  templateId      String
+  template        PrepTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tixstockEventId String
+  eventName       String
+  eventDate       String       // YYYY-MM-DD (yerel)
+  eventTime       String?      // HH:mm
+  dateToShip      String       // YYYY-MM-DD; varsayılan etkinlikten 2 gün önce
+  mapUrl          String?
+  layout          Json?        // events/details kopyası: [{ name, sections: [name] }]
+  createdAt       DateTime     @default(now())
+
+  @@unique([templateId, tixstockEventId])
+  @@index([tixstockEventId])
+}
+
+/// TixStock kategorisi ↔ bizim ad ↔ face value (TixStock'tan gelen kategorilerin hepsi)
+model PrepCategory {
+  id           String       @id @default(uuid())
+  templateId   String
+  template     PrepTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tixstockName String       // "Unterrang"
+  ourName      String?      // "Lower"
+  faceValue    Int?         // EUR cent; kategorinin tüm gruplarına uygulanır
+  isFloor      Boolean      @default(false)
+  sortOrder    Int          @default(0)
+
+  groups   PrepGroup[]
+  sections PrepSectionAssignment[]
+
+  @@unique([templateId, tixstockName])
+}
+
+/// Fiyat grubu (kategori içinde)
+model PrepGroup {
+  id             String       @id @default(uuid())
+  categoryId     String
+  category       PrepCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name           String
+  restrictionIds Int[]        @default([]) // inventory/options → restrictions ID'leri
+  sortOrder      Int          @default(0)
+
+  listings PrepGroupListing[]
+  sections PrepSectionAssignment[]
+
+  @@index([categoryId])
+}
+
+/// Section ataması: bir gruba ya da (groupId = null) "satılmayacak" listesine.
+/// (templateId, categoryId, sectionName) tekil → bir section iki yerde olamaz (aynı ad farklı
+/// kategoride ayrı section sayılır). Atanmamış section'lar saklanmaz.
+model PrepSectionAssignment {
+  id          String       @id @default(uuid())
+  templateId  String
+  template    PrepTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    PrepCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  sectionName String       // TixStock section adı
+  groupId     String?      // null = satılmayacak (sadece bilgi)
+  group       PrepGroup?   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, categoryId, sectionName])
+  @@index([categoryId])
+  @@index([groupId])
+}
+
+/// İlan satırı: grubun her section'ı için bir ilan (adet · first seat · fiyat)
+model PrepGroupListing {
+  id        String    @id @default(uuid())
+  groupId   String
+  group     PrepGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  quantity  Int       // 2, 4 (floor ileride 6, 8, 10)
+  firstSeat Int       // 100, 200; row her zaman "." → çakışmayı first seat önler
+  price     Int?      // EUR cent, bilet başı proceed price; null = girilmedi
+  sortOrder Int       @default(0)
+
+  @@index([groupId])
+}
+
+/// Harita (TixStock SVG veya elle yükleme); içerik hash'iyle tekil
+model PrepMap {
+  id        String   @id @default(uuid())
+  sha256    String   @unique
+  mime      String   // image/svg+xml | image/webp …
+  content   Bytes
+  sizeBytes Int
+  source    String   // tixstock | upload
+  sourceUrl String?
+  createdAt DateTime @default(now())
+
+  templates PrepTemplate[]
+}

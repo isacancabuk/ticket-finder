@@ -7,9 +7,14 @@ import LogoDark from "../assets/LogoDark.png";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
+import EventPrepMenuLogo from "../assets/EventPrepMenuLogo.svg";
 import styles from "./Sidebar.module.css";
 
-export default function Sidebar() {
+/**
+ * Masaüstü sol menü. collapsed: sadece ikonlar (72px). Sayfa ilk açıldığında açık gelir;
+ * bir sayfaya tıklanınca daralır (onNavigate), logonun yanındaki düğmeyle açılıp kapanır.
+ */
+export default function Sidebar({ collapsed = false, onToggle, onNavigate }) {
   const { theme, setTheme } = useTheme();
   const { isAuthenticated, user, login, logout } = useAuth();
   const location = useLocation();
@@ -23,9 +28,15 @@ export default function Sidebar() {
 
   const isSecondary = location.pathname.startsWith("/secondary");
   const isPricing = location.pathname.startsWith("/pricing");
-  const isPrimary = !isSecondary && !isPricing;
+  const isEventPrep = location.pathname.startsWith("/event-prep");
+  const isPrimary = !isSecondary && !isPricing && !isEventPrep;
 
   const logoSrc = theme === "dark" ? LogoLight : LogoDark;
+
+  const go = (path) => {
+    navigate(path);
+    onNavigate?.();
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -47,15 +58,32 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className={styles.sidebar} aria-label="Sidebar Navigation">
+    <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ""}`} aria-label="Sidebar Navigation">
       {/* ── 1. Top Logo ── */}
       <div className={styles.logoWrapper}>
-        <img
-          src={logoSrc}
-          alt="Billet Finder"
-          className={styles.logoImage}
-          id="nav-brand-logo"
-        />
+        {!collapsed && (
+          <img
+            src={logoSrc}
+            alt="Billet Finder"
+            className={styles.logoImage}
+            id="nav-brand-logo"
+          />
+        )}
+        <button
+          type="button"
+          className={styles.collapseBtn}
+          onClick={onToggle}
+          title={collapsed ? "Menüyü aç" : "Menüyü daralt"}
+          aria-label={collapsed ? "Menüyü aç" : "Menüyü daralt"}
+          aria-expanded={!collapsed}
+          id="nav-btn-collapse"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18" />
+            <path d={collapsed ? "m13 9 3 3-3 3" : "m16 15-3-3 3-3"} />
+          </svg>
+        </button>
       </div>
 
       {/* ── Divider 1 ── */}
@@ -65,9 +93,10 @@ export default function Sidebar() {
       <nav className={styles.navSection}>
         <button
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => go("/")}
           className={`${styles.navItem} ${isPrimary ? `${styles.navItemActive} ${styles.navItemPrimaryActive}` : ""}`}
           id="nav-btn-primary"
+          title={collapsed ? "Primary" : undefined}
         >
           <div className={styles.navIconWrapper}>
             <img
@@ -81,9 +110,10 @@ export default function Sidebar() {
 
         <button
           type="button"
-          onClick={() => navigate("/secondary")}
+          onClick={() => go("/secondary")}
           className={`${styles.navItem} ${isSecondary ? `${styles.navItemActive} ${styles.navItemSecondaryActive}` : ""}`}
           id="nav-btn-secondary"
+          title={collapsed ? "Secondary" : undefined}
         >
           <div className={styles.navIconWrapper}>
             <img
@@ -97,9 +127,10 @@ export default function Sidebar() {
 
         <button
           type="button"
-          onClick={() => navigate("/pricing")}
+          onClick={() => go("/pricing")}
           className={`${styles.navItem} ${isPricing ? `${styles.navItemActive} ${styles.navItemPricingActive}` : ""}`}
           id="nav-btn-pricing"
+          title={collapsed ? "İlan Fiyatlandırma" : undefined}
         >
           <div className={styles.navIconWrapper}>
             <img
@@ -109,6 +140,23 @@ export default function Sidebar() {
             />
           </div>
           <span className={styles.navLabel}>İlan Fiyatlandırma</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go("/event-prep")}
+          className={`${styles.navItem} ${isEventPrep ? `${styles.navItemActive} ${styles.navItemEventPrepActive}` : ""}`}
+          id="nav-btn-event-prep"
+          title={collapsed ? "Etkinlik Hazırlık" : undefined}
+        >
+          <div className={styles.navIconWrapper}>
+            <img
+              src={EventPrepMenuLogo}
+              alt="Etkinlik Hazırlık"
+              className={styles.navIcon}
+            />
+          </div>
+          <span className={styles.navLabel}>Etkinlik Hazırlık</span>
         </button>
       </nav>
 
@@ -174,6 +222,13 @@ export default function Sidebar() {
               </svg>
             </button>
           </div>
+        ) : collapsed ? (
+          <button type="button" className={styles.collapsedLoginBtn} onClick={onToggle} title="Giriş yap" aria-label="Giriş yap">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </button>
         ) : (
           /* Inline Login Form */
           <div className={styles.loginWrapper}>
@@ -240,6 +295,7 @@ export default function Sidebar() {
           aria-checked={theme === "light"}
           role="radio"
           id="theme-opt-light"
+          title={collapsed ? "Açık tema" : undefined}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -272,6 +328,7 @@ export default function Sidebar() {
           aria-checked={theme === "dark"}
           role="radio"
           id="theme-opt-dark"
+          title={collapsed ? "Koyu tema" : undefined}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
