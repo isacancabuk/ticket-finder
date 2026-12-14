@@ -346,6 +346,21 @@ async function start() {
     process.exit(0);
   }
 
+  // TixStock Token Harvester nodemon'suz çalışır: git pull'da yeniden başlamasın (oturum Chrome'da sürer).
+  // Harvester kodu güncellenirse elle yeniden başlatılır (Ctrl+C → npm run dev → 🔑).
+  if (answer === 'tixstock_token_harvester') {
+    console.log(`\nSeçilen mod: ${answer}\nnodemon olmadan başlatılıyor (kod değişince otomatik yeniden başlamaz)...\n`);
+    const child = spawn(process.execPath, ['src/index.js'], {
+      stdio: 'inherit',
+      env: { ...process.env, RUN_MODE: answer },
+    });
+    child.on('close', (code, signal) => {
+      console.log(`\n[start] TixStock Token Harvester kapandı (code=${code}, signal=${signal}) — ${new Date().toLocaleString('tr-TR')}`);
+      process.exit(code ?? 1);
+    });
+    return;
+  }
+
   console.log(`\nSeçilen mod: ${answer}\nNodemon başlatılıyor...\n`);
 
   // npx / shell katmanları olmadan doğrudan nodemon: arada sessizce ölüp sunucuyu öksüz bırakacak süreç kalmasın
