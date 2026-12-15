@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 
 import queryRoutes from "./routes/query.routes.js";
+import crmRoutes from "./routes/crm.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import secondaryRoutes from "./routes/secondary.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
@@ -46,6 +47,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
+app.use("/api/crm", crmRoutes);
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);

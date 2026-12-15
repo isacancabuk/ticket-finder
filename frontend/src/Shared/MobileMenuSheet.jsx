@@ -1,12 +1,15 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import CrmIcon from "../assets/CrmIcon.svg";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
 import EventPrepMenuLogo from "../assets/EventPrepMenuLogo.svg";
 import styles from "./MobileMenuSheet.module.css";
 
+import { useAuth } from "../AuthContext";
 const MENU_ITEMS = [
+  { id:"crm", path:"/crm", title:"Broker CRM", subtitle:"Satışlar, talepler ve teklifler", icon:CrmIcon, themeColor:"#0369a1" },
   {
     id: "primary",
     path: "/",
@@ -45,7 +48,8 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const activeId = location.pathname.startsWith("/secondary")
+  const { isAuthenticated } = useAuth();
+  const activeId = location.pathname.startsWith("/crm") ? "crm" : location.pathname.startsWith("/secondary")
     ? "secondary"
     : location.pathname.startsWith("/pricing")
       ? "pricing"
@@ -120,7 +124,7 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
         </div>
 
         <div className={styles.menuList}>
-          {MENU_ITEMS.map((item) => {
+          {MENU_ITEMS.filter(x=>x.id!=="crm" || isAuthenticated).map((item) => {
             const isActive = activeId === item.id;
             return (
               <div

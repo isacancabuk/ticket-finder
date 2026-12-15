@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import CrmPage from "./CrmPage";
 import AppLayout from "./Shared/AppLayout";
 import { PrimaryLayout } from "./Primary/PrimaryLayout";
 import SecondaryLayout from "./Secondary/SecondaryLayout";
@@ -120,6 +121,7 @@ const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
+      { path: "/crm", element: <CrmPage /> },
       {
         path: "/",
         element: <PrimaryLayout />,

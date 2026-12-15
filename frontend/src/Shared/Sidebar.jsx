@@ -4,6 +4,7 @@ import { useTheme } from "../ThemeContext";
 import { useAuth } from "../AuthContext";
 import LogoLight from "../assets/LogoLight.png";
 import LogoDark from "../assets/LogoDark.png";
+import CrmIcon from "../assets/CrmIcon.svg";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
@@ -29,7 +30,8 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }) {
   const isSecondary = location.pathname.startsWith("/secondary");
   const isPricing = location.pathname.startsWith("/pricing");
   const isEventPrep = location.pathname.startsWith("/event-prep");
-  const isPrimary = !isSecondary && !isPricing && !isEventPrep;
+  const isCrm = location.pathname.startsWith("/crm");
+  const isPrimary = !isCrm && !isSecondary && !isPricing && !isEventPrep;
 
   const logoSrc = theme === "dark" ? LogoLight : LogoDark;
 
@@ -158,6 +160,14 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }) {
           </div>
           <span className={styles.navLabel}>Etkinlik Hazırlık</span>
         </button>
+        {isAuthenticated && (
+          <button type="button" onClick={() => go("/crm")}
+            className={styles.navItem + (isCrm ? " " + styles.navItemActive + " " + styles.navItemPrimaryActive : "")}
+            aria-current={isCrm ? "page" : undefined} title="Broker CRM" id="nav-btn-crm">
+            <div className={styles.navIconWrapper}><img className={styles.navIcon} alt="" src={CrmIcon}/></div>
+            <span className={styles.navLabel}>Broker CRM</span>
+          </button>
+        )}
       </nav>
 
       {/* ── Spacer ── */}

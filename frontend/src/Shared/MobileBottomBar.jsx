@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import MobileMenuSheet from "./MobileMenuSheet";
+import CrmIcon from "../assets/CrmIcon.svg";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 import SecondaryMenuLogo from "../assets/SecondaryMenuLogo.png";
 import PricingMenuLogo from "../assets/PricingMenuLogo.svg";
@@ -14,8 +15,9 @@ export default function MobileBottomBar() {
   const isSecondary = location.pathname.startsWith("/secondary");
   const isPricing = location.pathname.startsWith("/pricing");
   const isEventPrep = location.pathname.startsWith("/event-prep");
-  const currentTitle = isEventPrep ? "Etkinlik Hazırlık" : isPricing ? "İlan Fiyatlandırma" : isSecondary ? "Secondary" : "Primary";
-  const currentLogo = isEventPrep ? EventPrepMenuLogo : isPricing ? PricingMenuLogo : isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
+  const isCrm = location.pathname.startsWith("/crm");
+  const currentTitle = isCrm ? "Broker CRM" : isEventPrep ? "Etkinlik Hazırlık" : isPricing ? "İlan Fiyatlandırma" : isSecondary ? "Secondary" : "Primary";
+  const currentLogo = isCrm ? CrmIcon : isEventPrep ? EventPrepMenuLogo : isPricing ? PricingMenuLogo : isSecondary ? SecondaryMenuLogo : PrimaryMenuLogo;
   const actionLabel = isEventPrep ? "Yeni Şablon" : isPricing ? "Yeni İlan" : "Sorgu Başlat";
 
   const handleStartQueryClick = () => {
@@ -56,7 +58,7 @@ export default function MobileBottomBar() {
         </button>
 
         {/* Right: Primary Action Button (Etkinlik Hazırlık'ta henüz oluşturma akışı yok) */}
-        {!isEventPrep && (
+        {!isCrm && !isEventPrep && (
         <button
           type="button"
           className={styles.actionBtn}
