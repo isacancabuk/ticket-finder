@@ -117,6 +117,7 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
   }, [templateId, template?.mapId, eventKey]);
 
   // ── Durum ──
+  const mapViews = useMemo(() => (mapData && draft ? shapeViews(mapData.shapes, draft, null) : null), [mapData, draft]);
   const dirty = Boolean(draft) && snapshot(draft) !== saved;
   const issues = useMemo(() => (draft && template ? findIssues(draft, template) : []), [draft, template]);
   const issueFields = useMemo(() => new Set(issues.map((i) => i.field)), [issues]);
@@ -249,7 +250,6 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
   const groupTotal = draft.categories.reduce((n, c) => n + c.groups.length, 0);
   const listingTotal = draft.categories.reduce((n, c) => n + c.groups.reduce((m, g) => m + g.listings.length * g.sections.length, 0), 0);
   const inlineIssues = issues.slice(0, 2);
-  const mapViews = mapData ? shapeViews(mapData.shapes, draft, null) : null;
   const openMap = mapData ? (target) => setMapTarget(target ?? null) : undefined;
 
   return (
@@ -459,10 +459,10 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
             <section className={ui.card}>
               <div className={ui.sectionHead}>
                 <span className={ui.sectionTitle}>Harita</span>
-                <button type="button" className={s.mapOpenLink} onClick={() => openMap()}>Haritadan seç</button>
+                <button type="button" className={s.mapOpenLink} onClick={() => openMap()}>Büyüt</button>
               </div>
               <div className={ui.cardBody}>
-                <button type="button" className={s.mapBox} onClick={() => openMap()} aria-label="Haritadan blok seç">
+                <button type="button" className={s.mapBox} onClick={() => openMap()} aria-label="Fiyat haritasını büyüt">
                   <VenueMap svg={mapData.svg} views={mapViews} />
                 </button>
               </div>

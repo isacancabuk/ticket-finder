@@ -1,14 +1,17 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { drawPrices, measureBlocks } from "./mapPrices";
 import s from "./VenueMap.module.css";
 
 /**
  * Mekan haritası (sayfaya gömülü SVG). SVG backend'de temizlenir (script / olay / dış bağlantı yok)
  * ve stilleri `.ep-map` altına alınır (src/eventPrep/maps.js + mapIndex.js).
- * Şekil durumları `views` ile verilir (mapState.shapeViews); tıklama `onShapeClick(shapeId, event)`.
+ * Şekil durumları ve fiyatları `views` ile verilir (mapState.shapeViews); tıklama `onShapeClick(shapeId, event)`.
  */
 export default function VenueMap({ svg, views, onShapeClick, className, fit = "width" }) {
   const ref = useRef(null);
+  const blocksRef = useRef({ svg: null, blocks: [] });
   const [tip, setTip] = useState(null);
+  const [size, setSize] = useState(0);
   // React 19 bu nesneyi kimliğiyle karşılaştırır: her render'da yeni nesne → SVG yeniden yazılır, renkler kaybolur
   const html = useMemo(() => ({ __html: svg }), [svg]);
 
@@ -23,6 +26,20 @@ export default function VenueMap({ svg, views, onShapeClick, className, fit = "w
       el.toggleAttribute("data-ep-click", Boolean(v?.clickable));
     }
   }, [svg, views]);
+
+  // Fiyat yazıları ekrandaki ölçeğe göre boyutlanır: harita boyutu değişince yeniden çizilir
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize(Math.round(e.contentRect.width + e.contentRect.height)));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || !size) return;
+    if (blocksRef.current.svg !== svg) blocksRef.current = { svg, blocks: measureBlocks(root) };
+    drawPrices(root, blocksRef.current.blocks, views);
+  }, [svg, views, size]);
 
   const shapeAt = (target) => target.closest?.("[data-section]");
 
@@ -39,14 +56,15 @@ export default function VenueMap({ svg, views, onShapeClick, className, fit = "w
         }}
         onMouseMove={(e) => {
           const el = shapeAt(e.target);
-          const label = el && views?.get(el.getAttribute("data-section"))?.label;
-          setTip(label ? { x: e.clientX, y: e.clientY, label } : null);
+          const v = el && views?.get(el.getAttribute("data-section"));
+          setTip(v?.label ? { x: e.clientX, y: e.clientY, label: v.label, price: v.priceText } : null);
         }}
         onMouseLeave={() => setTip(null)}
       />
       {tip && (
         <div className={s.tip} style={{ left: tip.x + 14, top: tip.y + 14 }}>
           {tip.label}
+          {tip.price && <div className={s.tipPrice}>{tip.price}</div>}
         </div>
       )}
     </div>

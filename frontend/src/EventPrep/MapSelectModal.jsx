@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import VenueMap from "./VenueMap";
 import { SectionPills } from "./CategoryBlock";
 import { newGroup } from "./prepUtils";
+import { groupPrices, priceSummary } from "./mapPrices";
 import { EXCLUDED, EXCLUDED_COLOR, assignSections, groupColors, ownerLabel, ownersOf, shapeViews } from "./mapState";
 import ui from "./EventPrepPage.module.css";
 import s from "./MapSelectModal.module.css";
@@ -14,7 +15,7 @@ const cx = (...c) => c.filter(Boolean).join(" ");
  * (bloklar listesiyle aynı veri); kaydetmek için editördeki Save draft.
  */
 export default function MapSelectModal({ mapData, draft, initialTarget, onUpdateCategory, onClose }) {
-  const [target, setTarget] = useState(() => initialTarget || defaultTarget(draft));
+  const [target, setTarget] = useState(initialTarget || null); // null: genel görünüm (bütün fiyatlar)
   const [cand, setCand] = useState(null); // { shapeId, x, y }
   const candRef = useRef(null);
 
@@ -76,7 +77,7 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
             <span className={s.hint}>
               {activeCat
                 ? `${activeCat.ourName || activeCat.tixstockName} · ${target.key === EXCLUDED ? "Satılmayacak" : ownerLabel(activeCat, target.key)} — bloklara tıklayın`
-                : "Sağdan bir grup seçin"}
+                : "Bütün fiyatlar gösteriliyor; blok seçmek için sağdan bir grup seçin"}
             </span>
           </div>
           <div className={s.legend}>
@@ -108,9 +109,10 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
                       key={g.key}
                       color={colors.get(g.key)}
                       name={g.name || "Adsız grup"}
+                      price={priceSummary(groupPrices(g)) || "Fiyat girilmedi"}
                       count={g.sections.length}
                       active={activeHere && target.key === g.key}
-                      onClick={() => setTarget({ categoryId: c.id, key: g.key })}
+                      onClick={() => setTarget(activeHere && target.key === g.key ? null : { categoryId: c.id, key: g.key })}
                     />
                   ))}
                   <TargetRow
@@ -119,7 +121,7 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
                     muted
                     count={[...own.values()].filter((k) => k === EXCLUDED).length}
                     active={activeHere && target.key === EXCLUDED}
-                    onClick={() => setTarget({ categoryId: c.id, key: EXCLUDED })}
+                    onClick={() => setTarget(activeHere && target.key === EXCLUDED ? null : { categoryId: c.id, key: EXCLUDED })}
                   />
                   <button
                     type="button"
@@ -184,11 +186,14 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
 
 const GROUP_SWATCH = "linear-gradient(90deg, #0ea5e9 0 33%, #f59e0b 33% 66%, #10b981 66%)";
 
-function TargetRow({ color, name, count, active, muted, onClick }) {
+function TargetRow({ color, name, price, count, active, muted, onClick }) {
   return (
     <button type="button" className={cx(s.target, active && s.targetActive, muted && s.targetMuted)} onClick={onClick} aria-pressed={active}>
       <i className={s.dot} style={{ background: active ? "#6d28d9" : color }} />
-      <span className={s.targetName}>{name}</span>
+      <span className={s.targetText}>
+        <span className={s.targetName}>{name}</span>
+        {price && <span className={s.targetPrice}>{price}</span>}
+      </span>
       <span className={s.targetCount}>{count} blok</span>
     </button>
   );
@@ -208,11 +213,6 @@ function takenByOthers(category, key, names) {
     if (k && k !== key) m.set(n, ownerLabel(category, k));
   }
   return m;
-}
-
-function defaultTarget(draft) {
-  const c = draft.categories.find((x) => x.groups.length);
-  return c ? { categoryId: c.id, key: c.groups[0].key } : null;
 }
 
 function candPosition({ x, y }) {

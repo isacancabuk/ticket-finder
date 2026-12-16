@@ -3,6 +3,8 @@
  * Şekil → section eşlemesi backend'den gelir (GET /templates/:id/map, src/eventPrep/mapIndex.js).
  */
 
+import { groupPrices, priceSummary } from "./mapPrices";
+
 export const EXCLUDED = "__excluded";
 
 /** Diğer grupların renkleri (mor yok: mor = aktif grup) */
@@ -36,7 +38,7 @@ export function ownerLabel(category, key) {
  * @param {{ id, category, kind, sections }[]} shapes
  * @param draft
  * @param {{ categoryId: string, key: string } | null} target aktif grup (yoksa sadece gösterim)
- * @returns {Map<string, { state: "active"|"group"|"excluded"|"empty"|"none", color?: string, off?: boolean, clickable?: boolean, label: string }>}
+ * @returns {Map<string, { state: "active"|"group"|"excluded"|"empty"|"none", color?: string, off?: boolean, clickable?: boolean, label: string, prices?: { quantity: number, cents: number }[], priceText?: string }>}
  */
 export function shapeViews(shapes, draft, target) {
   const colors = groupColors(draft);
@@ -63,12 +65,16 @@ export function shapeViews(shapes, draft, target) {
 
     const off = Boolean(activeCat) && cat.id !== activeCat.id;
     const where = keys.map((k) => ownerLabel(cat, k)).join(", ");
+    const priced = keys.map((k) => cat.groups.find((g) => g.key === k)).filter(Boolean);
+    const priceLines = priced.map((g) => ({ name: g.name || "Adsız grup", text: priceSummary(groupPrices(g)) || "Fiyat girilmedi" }));
     const names = sh.kind === "candidates" ? `${sh.sections.length} aday blok` : sh.sections.join(" / ");
     out.set(sh.id, {
       state,
       color,
       off,
       clickable: Boolean(activeCat) && !off,
+      prices: priced.flatMap(groupPrices),
+      priceText: priceLines.map((p) => (priced.length > 1 ? `${p.name}: ${p.text}` : p.text)).join(" | "),
       label: `${cat.ourName || cat.tixstockName} · ${names}${where ? ` — ${where}` : ""}`,
     });
   }
