@@ -25,7 +25,7 @@ const SALE_SITE_LOGOS = {
   ticombo: TicomboLogo,
 };
 
-const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Ticombo", "HelloTickets"];
+const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Ticombo", "HelloTickets", "LFT"];
 
 const DOMAIN_CURRENCY = {
   DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN",

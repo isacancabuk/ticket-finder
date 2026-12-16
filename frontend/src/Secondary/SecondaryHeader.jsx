@@ -82,7 +82,7 @@ const DISCOVERY_SITES = [
   },
 ];
 
-const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo", "HelloTickets"];
+const SALE_SITES = ["ViaGogo", "StubHub", "Tixstock", "Vivid", "Gigsberg", "Ticombo", "HelloTickets", "LFT"];
 
 /** Format a date string (e.g. "2026-12-07") to Turkish locale */
 function formatDateTR(dateStr) {

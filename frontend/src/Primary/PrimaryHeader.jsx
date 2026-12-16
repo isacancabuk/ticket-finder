@@ -9,7 +9,7 @@ import styles from "./PrimaryHeader.module.css";
 import PrimaryMenuLogo from "../assets/PrimaryMenuLogo.png";
 
 const CURRENCY_OPTIONS = ["EUR", "GBP", "USD"];
-const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets"];
+const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets", "LFT"];
 
 export default function HeaderSection() {
   const actionData = useActionData();

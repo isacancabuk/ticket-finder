@@ -18,7 +18,7 @@ const SALE_SITE_LOGOS = {
   Ticombo: TicomboLogo,
 };
 
-const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Ticombo", "HelloTickets"];
+const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "StubHub", "Gigsberg", "Ticombo", "HelloTickets", "LFT"];
 
 const STATUS_COUNTER_CONFIG = [
   { key: "FOUND", label: "Bulundu", color: "#16a34a" },
@@ -303,6 +303,7 @@ export default function MobileFilterSheet({
                 "Vivid",
                 "Ticombo",
                 "HelloTickets",
+                "LFT",
                 "TixStock",
                 ...(saleSiteCounts?.["Belirtilmemiş"] ? ["Belirtilmemiş"] : []),
               ].map((site) => {

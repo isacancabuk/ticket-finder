@@ -7,7 +7,7 @@ import styles from "./PrimaryQueryModal.module.css";
 
 const DOMAIN_CURRENCY = { DE: "EUR", UK: "GBP", ES: "EUR", NL: "EUR", PL: "PLN", BE: "EUR", SE: "SEK", CH: "CHF", AT: "EUR", DK: "DKK", CZ: "CZK", MX: "MXN", AU: "AUD", AE: "AED", FI: "EUR", SG: "SGD", FR: "EUR", FIFA: "USD", IT: "EUR", ANDRE: "EUR", HU: "HUF", FEVER: "EUR" };
 const CURRENCY_OPTIONS = [{ code: "EUR" }, { code: "GBP" }, { code: "USD" }, { code: "MXN" }, { code: "HUF" }];
-const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets"];
+const SALE_SITES = ["ViaGogo", "TixStock", "Vivid", "Gigsberg", "StubHub", "Ticombo", "HelloTickets", "LFT"];
 const SEAT_COUNT_DOMAINS = ["FR", "BE", "CH", "AT", "DK", "CZ", "AE", "FI", "SG", "DE", "ES", "NL", "PL", "SE", "UK", "MX", "AU", "FIFA", "IT", "ANDRE", "HU", "FEVER"];
 
 function formatPrice(cents, currencyCode) {
