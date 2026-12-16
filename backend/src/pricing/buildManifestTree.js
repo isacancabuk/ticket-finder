@@ -38,7 +38,8 @@ export function buildManifestTree(sections) {
   };
 
   for (const item of sections || []) {
-    if (!item?.code) continue;
+    // "Section 23 (tüm kategoriler)" (Ticombo): wizard works per category, the category entries are enough
+    if (!item?.code || item.isAllCategories) continue;
     const codeKey = item.code.toUpperCase();
 
     if (item.isCategory) {

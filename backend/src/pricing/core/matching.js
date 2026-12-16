@@ -32,7 +32,8 @@ function lastToken(value) {
  * Wizard'ın kaydettiği section listesini eşleştirmeye hazırlar.
  * - ", " ile birleştirilmiş metin ya da dizi kabul eder.
  * - Category adının kendisi section kodu sayılmaz (Ticombo / TixStock'ta wizard listeye ekliyor, §4 Karar 6.4).
- * - "Lower Tier - C0" (Gigsberg) biçiminde " - " sonrası kısım kod olarak alınır.
+ * - "Lower Tier - C0" (Gigsberg) biçiminde " - ", "Upper Tier › 23" (Ticombo) biçiminde " › " sonrası kısım kod
+ *   olarak alınır.
  *
  * @param {string|string[]|null} rawCodes
  * @param {string[]} categoryAliases
@@ -45,8 +46,9 @@ export function prepareSectionCodes(rawCodes, categoryAliases = []) {
   for (const raw of list) {
     let code = normalizeLabel(raw);
     if (!code || aliases.has(code)) continue;
-    const dash = code.lastIndexOf(" - ");
-    if (dash !== -1) code = code.slice(dash + 3).trim();
+    const separator = code.includes(" › ") ? " › " : " - ";
+    const at = code.lastIndexOf(separator);
+    if (at !== -1) code = code.slice(at + 3).trim();
     code = stripSectionPrefix(code);
     if (code && !aliases.has(code)) out.add(code);
   }

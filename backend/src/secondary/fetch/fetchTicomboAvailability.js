@@ -4,7 +4,13 @@ import {
   reloadTicomboCookiesFromDisk,
   TICOMBO_BASE,
 } from "../shared/ticomboCookieStore.js";
-import { extractTicomboEventId } from "../manifest/fetchTicomboManifestSections.js";
+import { extractTicomboEventId, fetchTicomboCategoryNames } from "../manifest/fetchTicomboManifestSections.js";
+import { parseTicomboSectionCode } from "../shared/ticomboSectionCode.js";
+
+// TixStock kaynaklı ilanlar istek başına en fazla 50 geliyor; limit 50'yi geçince API sayfalamayı
+// erken bitirip kalan ilanları hiç vermiyor (ör. 230 ilanın 56'sı). 50'nin üstüne çıkarma.
+export const TICOMBO_PAGE_LIMIT = 50;
+const MAX_PAGES = 13; // ~650 ilan
 
 /**
  * Section matching logic for Ticombo ticket listings.
@@ -36,6 +42,28 @@ function matchesSection(item, targetSections) {
   for (const target of targetSections) {
     if (!target) continue;
 
+    // 0. "UPPER TIER › 23": category and section must both match exactly
+    const exact = parseTicomboSectionCode(target);
+    if (exact) {
+      const pairs = [ticket, ...(ticket.seating || [])];
+      if (
+        pairs.some(
+          (p) =>
+            (p.category || "").toUpperCase().trim() === exact.category &&
+            (p.section || "").toUpperCase().trim() === exact.section
+        )
+      ) {
+        return true;
+      }
+      continue;
+    }
+
+    // Plain number: only the section field counts, otherwise "2" would match the category "Level 2"
+    if (/^\d+$/.test(target)) {
+      if ([listingSec, ...seatingSecs].some((s) => s && containsAsSegment(s, target))) return true;
+      continue;
+    }
+
     // 1. Direct match or combined Category + Section match
     if (listingSec === target || listingCat === target || fullListingStr === target) return true;
     if (seatingSecs.includes(target) || seatingCats.includes(target)) return true;
@@ -55,6 +83,32 @@ function matchesSection(item, targetSections) {
   }
 
   return false;
+}
+
+/**
+ * Whether the section-filtered listings answer every target. A single-token code with a number
+ * ("23", "VE-17") is a section, so if the filter works at all a missing one is sold out; anything
+ * else ("UPPER TIER", "KAT. 1") may be a category, which the section filter doesn't know.
+ */
+function coversSections(listings, targetSections) {
+  return targetSections.every((target) => {
+    if (!parseTicomboSectionCode(target) && /^\S*\d\S*$/.test(target)) return listings.length > 0;
+    return /\d/.test(target) && listings.some((item) => matchesSection(item, [target]));
+  });
+}
+
+/** `&categories=` filter for the targets, in the event's own category casing */
+async function buildCategoryQuery(eventId, targetSections) {
+  const wanted = new Set(targetSections.map((t) => parseTicomboSectionCode(t)?.category || t));
+  const names = new Set(wanted);
+  try {
+    for (const name of await fetchTicomboCategoryNames(eventId)) {
+      if (wanted.has(name.toUpperCase())) names.add(name);
+    }
+  } catch (err) {
+    console.warn(`[ticombo] ${eventId}: category adları alınamadı (${err.message})`);
+  }
+  return `&categories=${encodeURIComponent([...names].map((n) => `1:${n}|4:${n}`).join("|"))}`;
 }
 
 const TICOMBO_CATEGORIES = new Set([
@@ -99,6 +153,12 @@ export function buildTicomboFilterQuery(sectionStr) {
   for (const part of parts) {
     const raw = part.trim();
     if (!raw) continue;
+
+    const exact = parseTicomboSectionCode(raw);
+    if (exact) {
+      sectionCodes.push(exact.section);
+      continue;
+    }
 
     // Check if raw input is directly a recognized category e.g. "Front Stage" or "Upper"
     if (TICOMBO_CATEGORIES.has(raw.toUpperCase())) {
@@ -256,55 +316,77 @@ export async function fetchTicomboAvailability({
 
   let data = _sharedData;
 
+  const targetSections = parseTargetSections(section);
+
   // Step 1 — Fetch raw listings API if not supplied in _sharedData
   if (!data) {
-    const filterQuery = buildTicomboFilterQuery(section);
-
-    const candidateUrls = [];
-    if (filterQuery) {
-      candidateUrls.push(
-        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`,
-        `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}${filterQuery}`
-      );
-    }
-
-    // Broad fallback candidate URLs (stadium-wide)
-    candidateUrls.push(
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&include=$total&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true&quantity=${minSeats}`,
-      `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=80&allInPricing=true`
-    );
-
+    const listingsUrl = `${TICOMBO_BASE}/prod/discovery/events/${cleanEventId}/listings?limit=${TICOMBO_PAGE_LIMIT}`;
+    const fullParams = "&include=$total&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de";
     let lastErrorStatus = null;
     let lastErrorText = "";
-    let successfulUrl = null;
 
-    for (let i = 0; i < candidateUrls.length; i++) {
-      const url = candidateUrls[i];
+    // Fetches a listings URL with all its cursor pages; null if the first page fails
+    const fetchAllPages = async (url) => {
+      let result = null;
       try {
-        const res = await fetchTicomboUrl(url);
-
-        if (res.ok) {
-          const json = await res.json();
-          // If targeted filter returned 0 listings, fall back to broad search
-          if (filterQuery && i < 2 && (!json.payload || json.payload.length === 0)) {
-            continue;
+        for (let page = 1, cursor = null; page === 1 || (cursor && page <= MAX_PAGES); page++) {
+          const res = await fetchTicomboUrl(cursor ? `${url}&page=${encodeURIComponent(cursor)}` : url);
+          if (!res.ok) {
+            if (!result) {
+              lastErrorStatus = res.status;
+              lastErrorText = await res.text().catch(() => "");
+            }
+            if (res.status === 401 || res.status === 403) reloadTicomboCookiesFromDisk();
+            break;
           }
-          data = json;
-          successfulUrl = url;
-          break;
-        }
-
-        lastErrorStatus = res.status;
-        lastErrorText = await res.text().catch(() => "");
-
-        if (res.status === 401 || res.status === 403) {
-          reloadTicomboCookiesFromDisk();
+          const json = await res.json();
+          const items = json.payload || [];
+          if (result) result.payload.push(...items);
+          else result = { ...json, payload: [...items] };
+          if (items.length === 0) break;
+          cursor = json.meta?.cursor?.next || null;
         }
       } catch (err) {
         lastErrorText = err.message;
       }
+      return result;
+    };
+
+    // Targeted requests: sections first, then categories. Results are merged, so "UPPER TIER, 23" works too.
+    const sectionQuery = buildTicomboFilterQuery(section);
+    if (sectionQuery) {
+      const bySection = await fetchAllPages(`${listingsUrl}${fullParams}&quantity=${minSeats}${sectionQuery}`);
+      if (bySection && coversSections(bySection.payload, targetSections)) {
+        data = bySection;
+      } else {
+        const categoryQuery = await buildCategoryQuery(cleanEventId, targetSections);
+        const byCategory = await fetchAllPages(`${listingsUrl}${fullParams}&quantity=${minSeats}${categoryQuery}`);
+        const merged = new Map(
+          [...(bySection?.payload || []), ...(byCategory?.payload || [])].map((item) => [item.listingId || item._id, item])
+        );
+        const listings = [...merged.values()];
+        // "Upper Tier › 23" is fully answered by its category; other unmatched targets may be partial names
+        const answered =
+          byCategory &&
+          targetSections.every(
+            (t) =>
+              parseTicomboSectionCode(t) ||
+              (bySection && coversSections(bySection.payload, [t])) ||
+              listings.some((item) => matchesSection(item, [t]))
+          );
+        if (answered) data = { ...byCategory, payload: listings };
+      }
+    }
+
+    // Broad fallback candidate URLs (stadium-wide)
+    const broadUrls = [
+      `${listingsUrl}${fullParams}&quantity=${minSeats}`,
+      `${listingsUrl}&sort=lowestprice&allInPricing=true&platform=tc_de&quantity=${minSeats}`,
+      `${listingsUrl}&allInPricing=true&quantity=${minSeats}`,
+      `${listingsUrl}&allInPricing=true`,
+    ];
+    for (let i = 0; i < broadUrls.length && !data; i++) {
+      data = await fetchAllPages(broadUrls[i]);
     }
 
     if (!data) {
@@ -317,43 +399,9 @@ export async function fetchTicomboAvailability({
         latencyMs: Date.now() - startTime,
       };
     }
-
-    // Step 1.5 — Cursor-based pagination to collect additional listings across all pages
-    if (successfulUrl && data.payload && data.meta?.cursor?.next) {
-      const allListings = [...data.payload];
-      let cursor = data.meta.cursor.next;
-      let pageCount = 1;
-      const MAX_PAGES = 8; // Fetch up to 8 pages (~640 listings)
-
-      while (cursor && pageCount < MAX_PAGES) {
-        pageCount++;
-        try {
-          const nextUrl = `${successfulUrl}&page=${encodeURIComponent(cursor)}`;
-          const res = await fetchTicomboUrl(nextUrl);
-
-          if (res.ok) {
-            const pageData = await res.json();
-            const pageItems = pageData.payload || [];
-            if (pageItems.length === 0) break;
-            allListings.push(...pageItems);
-            cursor = pageData.meta?.cursor?.next || null;
-          } else {
-            break;
-          }
-        } catch {
-          break;
-        }
-      }
-
-      data = {
-        ...data,
-        payload: allListings,
-      };
-    }
   }
 
   const rawListings = data.payload || [];
-  const targetSections = parseTargetSections(section);
 
   let totalPlacesCount = 0;
   let sectionPlacesCount = 0;
