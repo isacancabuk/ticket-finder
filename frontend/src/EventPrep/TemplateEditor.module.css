@@ -656,6 +656,34 @@
 
 /* ── Satılmayacak ─────────────────────────────────────────────────── */
 
+.unsoldToggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.unsoldToggle.unsoldClosed {
+  padding-bottom: 16px;
+}
+
+.unsoldHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.unsoldHint svg {
+  transition: transform 0.15s ease;
+}
+
+.unsoldToggle[aria-expanded="true"] .unsoldHint svg {
+  transform: rotate(180deg);
+}
+
 .unsold {
   display: flex;
   flex-direction: column;

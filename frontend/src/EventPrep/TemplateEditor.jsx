@@ -55,6 +55,7 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
   const [optionsError, setOptionsError] = useState("");
   const [busy, setBusy] = useState(""); // "" | save | event | archive
   const [issuesOpen, setIssuesOpen] = useState(false);
+  const [unsoldOpen, setUnsoldOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [mapData, setMapData] = useState(null); // { svg, shapes, noShape }
   const [mapTarget, setMapTarget] = useState(undefined); // undefined: kapalı; null: grup seçilmemiş; { categoryId, key }
@@ -496,39 +497,51 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
           </section>
 
           <section className={ui.card}>
-            <div className={ui.sectionHead}>
+            <button
+              type="button"
+              className={cx(ui.sectionHead, s.unsoldToggle, !unsoldOpen && s.unsoldClosed)}
+              onClick={() => setUnsoldOpen((o) => !o)}
+              aria-expanded={unsoldOpen}
+            >
               <span className={ui.sectionTitle}>Satılmayacak bloklar</span>
-              <span className={ui.sectionHint}>Yalnızca bilgi · {excludedTotal} blok</span>
-            </div>
-            <div className={cx(ui.cardBody, s.unsold)}>
-              {draft.categories
-                .filter((c) => sectionsByCat[c.id].length)
-                .map((c) => {
-                  const takenBy = new Map();
-                  for (const g of c.groups) for (const n of g.sections) takenBy.set(n, g.name || "Adsız grup");
-                  return (
-                    <div key={c.id} className={s.unsoldCat}>
-                      <span className={s.unsoldName}>
-                        {c.ourName || c.tixstockName}
-                        {openMap && (
-                          <button type="button" className={s.mapOpenLink} onClick={() => openMap({ categoryId: c.id, key: EXCLUDED })}>
-                            Haritadan seç
-                          </button>
-                        )}
-                      </span>
-                      <SectionPills
-                        sections={sectionsByCat[c.id]}
-                        selected={c.excluded}
-                        takenBy={takenBy}
-                        onToggle={(n) => updateCategory(c.id)((cat) => {
-                          cat.excluded = cat.excluded.includes(n) ? cat.excluded.filter((x) => x !== n) : [...cat.excluded, n];
-                        })}
-                        onSetMany={(list) => updateCategory(c.id)((cat) => { cat.excluded = [...new Set(list)]; })}
-                      />
-                    </div>
-                  );
-                })}
-            </div>
+              <span className={cx(ui.sectionHint, s.unsoldHint)}>
+                Yalnızca bilgi · {excludedTotal} blok
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </button>
+            {unsoldOpen && (
+              <div className={cx(ui.cardBody, s.unsold)}>
+                {draft.categories
+                  .filter((c) => sectionsByCat[c.id].length)
+                  .map((c) => {
+                    const takenBy = new Map();
+                    for (const g of c.groups) for (const n of g.sections) takenBy.set(n, g.name || "Adsız grup");
+                    return (
+                      <div key={c.id} className={s.unsoldCat}>
+                        <span className={s.unsoldName}>
+                          {c.ourName || c.tixstockName}
+                          {openMap && (
+                            <button type="button" className={s.mapOpenLink} onClick={() => openMap({ categoryId: c.id, key: EXCLUDED })}>
+                              Haritadan seç
+                            </button>
+                          )}
+                        </span>
+                        <SectionPills
+                          sections={sectionsByCat[c.id]}
+                          selected={c.excluded}
+                          takenBy={takenBy}
+                          onToggle={(n) => updateCategory(c.id)((cat) => {
+                            cat.excluded = cat.excluded.includes(n) ? cat.excluded.filter((x) => x !== n) : [...cat.excluded, n];
+                          })}
+                          onSetMany={(list) => updateCategory(c.id)((cat) => { cat.excluded = [...new Set(list)]; })}
+                        />
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
           </section>
         </div>
       </div>
