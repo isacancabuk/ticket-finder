@@ -22,6 +22,8 @@ export function extractTicomboEventId(eventUrl) {
   return last || null;
 }
 
+const REQUEST_TIMEOUT_MS = 8000;
+
 /** Clean duplicate adjacent word or phrase tokens e.g. "Floor Standing Floor Standing" → "Floor Standing" */
 function cleanDuplicateTokens(str) {
   if (!str) return "";
@@ -62,10 +64,12 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
     `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings/filters?allInPricing=true&quantity=0`,
   ];
 
+  let lastError = null;
+
   for (const url of filterUrls) {
     try {
       const headers = getTicomboHeaders({ Referer: eventUrl });
-      const res = await fetch(url, { method: "GET", headers });
+      const res = await fetch(url, { method: "GET", headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       updateTicomboCookiesFromResponse(res);
 
       if (res.ok) {
@@ -74,11 +78,13 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
         if (parsed.sections && parsed.sections.length > 0) {
           return parsed;
         }
-      } else if (res.status === 401 || res.status === 403) {
-        reloadTicomboCookiesFromDisk();
+      } else {
+        lastError = `HTTP ${res.status}`;
+        if (res.status === 401 || res.status === 403) reloadTicomboCookiesFromDisk();
       }
-    } catch {
+    } catch (err) {
       // Continue to next fallback strategy
+      lastError = err.message;
     }
   }
 
@@ -86,7 +92,7 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
   try {
     const listUrl = `${TICOMBO_BASE}/prod/discovery/events/${eventId}/listings?limit=50&include=$total&populate=rel.user:seller%7Creservations:amount,expiresAt,price&sort=lowestprice&hideUnavailableListings=false&allInPricing=true&platform=tc_de`;
     const headers = getTicomboHeaders({ Referer: eventUrl });
-    const res = await fetch(listUrl, { method: "GET", headers });
+    const res = await fetch(listUrl, { method: "GET", headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     updateTicomboCookiesFromResponse(res);
 
     if (res.ok) {
@@ -98,15 +104,14 @@ export async function fetchTicomboManifestSections({ eventUrl }) {
         sections,
       };
     }
-  } catch {
-    //
+    lastError = `HTTP ${res.status}`;
+  } catch (err) {
+    lastError = err.message;
   }
 
-  // Return empty section list rather than crashing with 400
-  return {
-    success: true,
-    sections: [],
-  };
+  // Listings API de cevap vermediyse bu "bölüm yok" değil, hata demektir
+  console.warn(`[ticombo-manifest] ${eventId}: bölümler alınamadı (${lastError})`);
+  return { success: false, error: `Ticombo bölümleri alınamadı (${lastError})` };
 }
 
 /**

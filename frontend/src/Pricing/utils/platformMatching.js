@@ -65,8 +65,9 @@ export const PLATFORM_META = {
     kind: "Secondary",
     logo: TicomboLogo,
     urlField: "ticomboEventUrl",
-    urlRe: /ticombo\.com\/.*[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i,
-    placeholder: "https://www.ticombo.com/.../<uuid>",
+    // Event id: eski etkinliklerde UUID, yenilerde 10 karakterlik kısa ID (ör. LK3rccaDTB)
+    urlRe: /ticombo\.com\/.*\/([a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-z0-9]{10})\/?([?#]|$)/i,
+    placeholder: "https://www.ticombo.com/.../<event-id>",
   },
   tixstock: {
     label: "TixStock",

@@ -995,7 +995,8 @@ router.get("/general-search/ticombo/explore", async (req, res) => {
   }
 
   try {
-    const result = await fetchTicomboExploreEvents(lat, lon, startDate, endDate);
+    const page = Math.max(0, parseInt(req.query.page, 10) || 0);
+    const result = await fetchTicomboExploreEvents(lat, lon, startDate, endDate, page);
     res.json(result);
   } catch (err) {
     console.error("[general-search/ticombo/explore] Error:", err.message);

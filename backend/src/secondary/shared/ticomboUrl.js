@@ -33,7 +33,9 @@ export function buildTicomboEventUrl(item, lang = "en") {
   let subcat = (item.subcategory || "").toLowerCase().trim().replace(/\s+/g, "-");
   if (subcat && !subcat.endsWith("-tickets")) subcat += "-tickets";
 
-  const shortOrEventId = (item.shortId || eventId).toLowerCase();
+  // Yeni etkinlik ID'leri kısa ve büyük/küçük harfe duyarlı (ör. LK3rccaDTB); küçük harfe
+  // çevrilirse Ticombo API'si 400 dönüyor. ID'ye dokunma.
+  const shortOrEventId = item.shortId || eventId;
 
   if (cat && subcat && safeUrlName) {
     return `${TICOMBO_BASE}/${lang}/${cat}/${subcat}/${safeUrlName}/${shortOrEventId}?quantity=0`;
