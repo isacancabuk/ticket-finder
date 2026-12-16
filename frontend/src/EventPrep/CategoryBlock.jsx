@@ -1,26 +1,11 @@
 import { useState } from "react";
+import ListingRows, { EuroInput } from "./ListingRows";
 import RestrictionPicker from "./RestrictionPicker";
-import { newGroup, newListingRow } from "./prepUtils";
+import { newGroup } from "./prepUtils";
 import ui from "./EventPrepPage.module.css";
 import s from "./TemplateEditor.module.css";
 
 const cx = (...c) => c.filter(Boolean).join(" ");
-
-function EuroInput({ value, onChange, invalid, placeholder = "0", id }) {
-  return (
-    <div className={ui.euroWrap}>
-      <input
-        id={id}
-        className={cx(ui.input, ui.num, invalid && ui.invalid)}
-        inputMode="decimal"
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <span className={ui.euroSign}>€</span>
-    </div>
-  );
-}
 
 /** Blok seçimi: kategori section'ları; başka grupta / satılmayacakta olanlar pasif */
 export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany, invalid }) {
@@ -66,7 +51,7 @@ export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany,
   );
 }
 
-function GroupCard({ group, index, sections, takenBy, restrictions, bad, onChange, onRemove, conflicts, onOpenMap }) {
+function GroupCard({ group, index, isFloor, sections, takenBy, restrictions, bad, onChange, onRemove, conflicts, onOpenMap }) {
   const set = (fn) => onChange((g) => fn(g));
   return (
     <div id={`ep-group-${group.key}`} className={s.group}>
@@ -117,51 +102,7 @@ function GroupCard({ group, index, sections, takenBy, restrictions, bad, onChang
 
         <div className={s.groupRow}>
           <span className={s.rowLabel}>İlanlar</span>
-          <div className={cx(s.listings, bad(`group:${group.key}:listings`) && s.pillsInvalid)}>
-            <div className={s.listingHead}>
-              <span>Adet</span>
-              <span>First seat</span>
-              <span>Fiyat</span>
-              <span />
-            </div>
-            {group.listings.map((l, i) => (
-              <div key={l.key} className={s.listingRow}>
-                <input
-                  className={cx(ui.input, ui.num, bad(`listing:${l.key}:quantity`) && ui.invalid)}
-                  inputMode="numeric"
-                  value={l.quantity}
-                  onChange={(e) => set((g) => { g.listings[i].quantity = e.target.value.replace(/\D/g, ""); })}
-                  aria-label="Adet"
-                />
-                <input
-                  className={cx(ui.input, ui.num, (bad(`listing:${l.key}:seat`) || conflicts.has(i)) && ui.invalid)}
-                  inputMode="numeric"
-                  value={l.firstSeat}
-                  onChange={(e) => set((g) => { g.listings[i].firstSeat = e.target.value.replace(/\D/g, ""); })}
-                  title={conflicts.has(i) ? "Bu gruptaki başka bir satırla koltuk çakışıyor" : undefined}
-                  aria-label="First seat"
-                />
-                <EuroInput
-                  value={l.price}
-                  invalid={bad(`listing:${l.key}:price`)}
-                  onChange={(v) => set((g) => { g.listings[i].price = v; })}
-                />
-                <button
-                  type="button"
-                  className={ui.iconBtn}
-                  aria-label="Satırı sil"
-                  onClick={() => set((g) => { g.listings.splice(i, 1); })}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-            <button type="button" className={s.addLink} onClick={() => set((g) => { g.listings.push(newListingRow(g)); })}>
-              + Satır ekle
-            </button>
-          </div>
+          <ListingRows group={group} isFloor={isFloor} bad={bad} conflicts={conflicts} set={set} />
         </div>
       </div>
     </div>
@@ -214,7 +155,7 @@ export default function CategoryBlock({ category, sections, restrictions, bad, o
                 c.isFloor = e.target.checked;
                 // Floor gruplanmış açılır: bütün boştaki bloklar tek grupta, doğrudan fiyat girilir
                 if (c.isFloor && !c.groups.length) {
-                  const g = newGroup();
+                  const g = newGroup(true);
                   g.name = c.ourName || c.tixstockName;
                   g.sections = sections.filter((n) => !c.excluded.includes(n));
                   c.groups.push(g);
@@ -231,6 +172,7 @@ export default function CategoryBlock({ category, sections, restrictions, bad, o
           key={g.key}
           group={g}
           index={gi}
+          isFloor={category.isFloor}
           sections={sections}
           takenBy={takenFor(g.key)}
           restrictions={restrictions}
@@ -243,7 +185,7 @@ export default function CategoryBlock({ category, sections, restrictions, bad, o
       ))}
 
       <div className={s.categoryFoot}>
-        <button type="button" className={s.addLink} onClick={() => onChange((c) => { c.groups.push(newGroup()); })}>
+        <button type="button" className={s.addLink} onClick={() => onChange((c) => { c.groups.push(newGroup(c.isFloor)); })}>
           + Fiyat grubu ekle
         </button>
       </div>

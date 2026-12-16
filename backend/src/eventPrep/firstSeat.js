@@ -5,16 +5,14 @@
  * Bir ilan [firstSeat, firstSeat + quantity - 1] koltuklarını kaplar. Bir grubun bütün
  * section'ları aynı ilan satırlarını aldığı için kontrol grup içinde yapılır.
  *
- * Yeni satır: başlangıç 2'li (ve altı) için 100, 4'lü ve üstü için 200; 5'er artarak
- * çakışmayan ilk değer. Örnek diziler:
- *   blok  2-2-2-4-4-4       → 100 105 110 200 205 210
- *   floor 2-2-4-4-6-6-8-10  → 100 105 200 205 210 220 230 240
+ * Yeni satır: her adedin kendi başlangıcı var, adet kadar ilerleyerek çakışmayan ilk değer
+ * (aradan silinen satırın yeri de dolar). Listede olmayan adetler 500'den sonraki ilk boş koltuk.
+ * Örnek diziler:
+ *   blok  2-2-2-4-4-4       → 100 102 104 200 204 208
+ *   floor 2-2-4-4-6-6-8-10  → 100 102 200 204 300 306 350 400
  */
-export const SEAT_STEP = 5;
-
-export function baseSeat(quantity) {
-  return quantity < 4 ? 100 : 200;
-}
+const BASE_SEATS = { 2: 100, 3: 150, 4: 200, 5: 250, 6: 300, 8: 350, 10: 400 };
+const OTHER_BASE_SEAT = 500;
 
 function overlaps(a, b) {
   return a.firstSeat <= b.firstSeat + b.quantity - 1 && b.firstSeat <= a.firstSeat + a.quantity - 1;
@@ -25,7 +23,9 @@ function overlaps(a, b) {
  * @param {{ firstSeat: number, quantity: number }[]} taken  aynı gruptaki mevcut satırlar
  */
 export function nextFreeSeat(quantity, taken) {
-  for (let seat = baseSeat(quantity); seat < 1_000_000; seat += SEAT_STEP) {
+  const base = BASE_SEATS[quantity];
+  const step = base ? quantity : 1;
+  for (let seat = base ?? OTHER_BASE_SEAT; seat < 1_000_000; seat += step) {
     const candidate = { firstSeat: seat, quantity };
     if (!taken.some((t) => overlaps(candidate, t))) return seat;
   }

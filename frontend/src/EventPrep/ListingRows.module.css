@@ -1,0 +1,137 @@
+/* İlan satırları: her adet bir bölüm. Normalde alt alta, floor'da aynı adetler yan yana */
+
+.listings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 440px;
+  border-radius: 8px;
+}
+
+.floor {
+  max-width: none;
+  gap: 6px;
+}
+
+.invalid {
+  padding: 8px;
+  margin: -8px;
+  background: var(--ep-danger-soft);
+  box-shadow: inset 0 0 0 1px var(--ep-danger);
+}
+
+.section {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+}
+
+.qty {
+  padding-top: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 52px 76px minmax(0, 1fr) 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.headSection {
+  margin-bottom: -6px;
+}
+
+.head {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.head span {
+  text-align: right;
+  padding-right: 10px;
+  white-space: nowrap;
+}
+
+.head span:last-child {
+  padding-right: 24px;
+}
+
+.add {
+  grid-column: 2;
+  width: fit-content;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ep-accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.add:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Floor: iki satır yan yana, ekleme butonu satırın sonunda */
+.floor .section {
+  grid-template-columns: 44px minmax(0, 1fr) 78px;
+}
+
+.floor .rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+
+.floor .row {
+  grid-template-columns: 42px 62px minmax(0, 1fr) 24px;
+  gap: 5px;
+}
+
+.floor .head span {
+  padding-right: 6px;
+}
+
+.floor .head span:last-child {
+  padding-right: 24px;
+}
+
+.floor .add {
+  grid-column: 3;
+  align-self: start;
+  padding: 9px 0;
+}
+
+@media (max-width: 767px) {
+  .floor .section {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .floor .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .floor .head + .head {
+    display: none;
+  }
+
+  .floor .add {
+    grid-column: 2;
+    padding: 4px 0;
+  }
+}

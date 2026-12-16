@@ -183,10 +183,23 @@
   min-width: 0;
 }
 
-.targetPrice {
+.targetPrices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 10px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.targetPrices > span {
+  white-space: nowrap;
+}
+
+.targetPrices b {
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .targetName {

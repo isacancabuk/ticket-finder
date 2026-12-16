@@ -13,14 +13,22 @@ const seats = (qs) => assignFirstSeats(qs.map((quantity) => ({ quantity }))).map
 
 test("first seat: kullanıcının blok ve floor dizileri", () => {
   assert.deepEqual(seats([2, 4]), [100, 200]);
-  assert.deepEqual(seats([2, 2, 2, 4, 4, 4]), [100, 105, 110, 200, 205, 210]);
-  assert.deepEqual(seats([2, 2, 4, 4, 6, 6, 8, 10]), [100, 105, 200, 205, 210, 220, 230, 240]);
+  assert.deepEqual(seats([2, 2, 2, 4, 4, 4]), [100, 102, 104, 200, 204, 208]);
+  assert.deepEqual(seats([2, 2, 4, 4, 6, 6, 8, 10]), [100, 102, 200, 204, 300, 306, 350, 400]);
+});
+
+test("first seat: her adedin kendi başlangıcı, kalan adetler 500'den sonraki ilk boş koltuk", () => {
+  assert.deepEqual(seats([3, 5, 6, 8, 10]), [150, 250, 300, 350, 400]);
+  assert.deepEqual(seats([7, 9, 1, 12]), [500, 507, 516, 517]);
+  // aradan silinen satırın yeri dolar
+  assert.equal(nextFreeSeat(2, [{ firstSeat: 100, quantity: 2 }, { firstSeat: 104, quantity: 2 }]), 102);
 });
 
 test("first seat: elle girilene dokunmaz, boşlar çakışmadan doldurulur", () => {
-  const out = assignFirstSeats([{ quantity: 2, firstSeat: 105 }, { quantity: 2 }, { quantity: 2 }]);
-  assert.deepEqual(out.map((r) => r.firstSeat), [105, 100, 110]);
-  assert.equal(nextFreeSeat(4, [{ firstSeat: 200, quantity: 4 }]), 205);
+  const out = assignFirstSeats([{ quantity: 2, firstSeat: 102 }, { quantity: 2 }, { quantity: 2 }]);
+  assert.deepEqual(out.map((r) => r.firstSeat), [102, 100, 104]);
+  assert.equal(nextFreeSeat(4, [{ firstSeat: 200, quantity: 4 }]), 204);
+  assert.equal(nextFreeSeat(2, [{ firstSeat: 101, quantity: 2 }]), 104);
 });
 
 test("first seat: çakışma tespiti", () => {

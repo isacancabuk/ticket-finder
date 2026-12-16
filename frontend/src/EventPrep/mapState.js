@@ -3,7 +3,7 @@
  * Şekil → section eşlemesi backend'den gelir (GET /templates/:id/map, src/eventPrep/mapIndex.js).
  */
 
-import { groupPrices, priceSummary } from "./mapPrices";
+import { groupPrices, priceRows } from "./mapPrices";
 
 export const EXCLUDED = "__excluded";
 
@@ -38,7 +38,7 @@ export function ownerLabel(category, key) {
  * @param {{ id, category, kind, sections }[]} shapes
  * @param draft
  * @param {{ categoryId: string, key: string } | null} target aktif grup (yoksa sadece gösterim)
- * @returns {Map<string, { state: "active"|"group"|"excluded"|"empty"|"none", color?: string, off?: boolean, clickable?: boolean, label: string, prices?: { quantity: number, cents: number }[], priceText?: string }>}
+ * @returns {Map<string, { state: "active"|"group"|"excluded"|"empty"|"none", color?: string, off?: boolean, clickable?: boolean, label: string, prices?: { quantity: number, cents: number }[], priceInfo?: { name: string|null, rows: { qty: string, text: string }[] }[] }>}
  */
 export function shapeViews(shapes, draft, target) {
   const colors = groupColors(draft);
@@ -66,7 +66,6 @@ export function shapeViews(shapes, draft, target) {
     const off = Boolean(activeCat) && cat.id !== activeCat.id;
     const where = keys.map((k) => ownerLabel(cat, k)).join(", ");
     const priced = keys.map((k) => cat.groups.find((g) => g.key === k)).filter(Boolean);
-    const priceLines = priced.map((g) => ({ name: g.name || "Adsız grup", text: priceSummary(groupPrices(g)) || "Fiyat girilmedi" }));
     const names = sh.kind === "candidates" ? `${sh.sections.length} aday blok` : sh.sections.join(" / ");
     out.set(sh.id, {
       state,
@@ -74,7 +73,8 @@ export function shapeViews(shapes, draft, target) {
       off,
       clickable: Boolean(activeCat) && !off,
       prices: priced.flatMap(groupPrices),
-      priceText: priceLines.map((p) => (priced.length > 1 ? `${p.name}: ${p.text}` : p.text)).join(" | "),
+      // Şekle birden çok grup düşüyorsa ipucunda grup adıyla ayrılır
+      priceInfo: priced.map((g) => ({ name: priced.length > 1 ? g.name || "Adsız grup" : null, rows: priceRows(groupPrices(g)) })),
       label: `${cat.ourName || cat.tixstockName} · ${names}${where ? ` — ${where}` : ""}`,
     });
   }

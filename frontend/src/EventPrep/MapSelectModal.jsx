@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import VenueMap from "./VenueMap";
 import { SectionPills } from "./CategoryBlock";
 import { newGroup } from "./prepUtils";
-import { groupPrices, priceSummary } from "./mapPrices";
+import { groupPrices, priceRows } from "./mapPrices";
 import { EXCLUDED, EXCLUDED_COLOR, assignSections, groupColors, ownerLabel, ownersOf, shapeViews } from "./mapState";
 import ui from "./EventPrepPage.module.css";
 import s from "./MapSelectModal.module.css";
@@ -109,7 +109,7 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
                       key={g.key}
                       color={colors.get(g.key)}
                       name={g.name || "Adsız grup"}
-                      price={priceSummary(groupPrices(g)) || "Fiyat girilmedi"}
+                      prices={priceRows(groupPrices(g))}
                       count={g.sections.length}
                       active={activeHere && target.key === g.key}
                       onClick={() => setTarget(activeHere && target.key === g.key ? null : { categoryId: c.id, key: g.key })}
@@ -127,7 +127,7 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
                     type="button"
                     className={s.addGroup}
                     onClick={() => {
-                      const g = newGroup();
+                      const g = newGroup(c.isFloor);
                       onUpdateCategory(c.id)((cat) => { cat.groups.push(g); });
                       setTarget({ categoryId: c.id, key: g.key });
                     }}
@@ -186,13 +186,18 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
 
 const GROUP_SWATCH = "linear-gradient(90deg, #0ea5e9 0 33%, #f59e0b 33% 66%, #10b981 66%)";
 
-function TargetRow({ color, name, price, count, active, muted, onClick }) {
+function TargetRow({ color, name, prices, count, active, muted, onClick }) {
   return (
     <button type="button" className={cx(s.target, active && s.targetActive, muted && s.targetMuted)} onClick={onClick} aria-pressed={active}>
       <i className={s.dot} style={{ background: active ? "#6d28d9" : color }} />
       <span className={s.targetText}>
         <span className={s.targetName}>{name}</span>
-        {price && <span className={s.targetPrice}>{price}</span>}
+        {prices && (
+          <span className={s.targetPrices}>
+            {prices.map((p) => <span key={p.qty}>{p.qty} <b>{p.text}</b></span>)}
+            {!prices.length && "Fiyat girilmedi"}
+          </span>
+        )}
       </span>
       <span className={s.targetCount}>{count} blok</span>
     </button>

@@ -4,7 +4,9 @@
  */
 
 export { BROKERS } from "../Pricing/utils/listingPayload";
-export const DEFAULT_QUANTITIES = [2, 4];
+
+/** Yeni grupta açılan ilan satırları (floor: backend templateService.FLOOR_LISTING_QUANTITIES ile aynı) */
+export const defaultQuantities = (isFloor) => (isFloor ? [2, 2, 4, 4, 6, 6, 8, 10] : [2, 4]);
 
 // ── Para ───────────────────────────────────────────────────────────────
 
@@ -60,9 +62,15 @@ export function formatDateTime(isoTs) {
 const overlaps = (a, b) =>
   a.firstSeat <= b.firstSeat + b.quantity - 1 && b.firstSeat <= a.firstSeat + a.quantity - 1;
 
-export function nextFreeSeat(quantity, taken) {
+const BASE_SEATS = { 2: 100, 3: 150, 4: 200, 5: 250, 6: 300, 8: 350, 10: 400 };
+const OTHER_BASE_SEAT = 500;
+
+/** Adedin başlangıcından adet kadar ilerleyerek çakışmayan ilk koltuk */
+function nextFreeSeat(quantity, taken) {
   const rows = taken.filter((t) => Number.isInteger(t.firstSeat) && t.quantity > 0);
-  for (let seat = quantity < 4 ? 100 : 200; seat < 100000; seat += 5) {
+  const base = BASE_SEATS[quantity];
+  const step = base ? quantity : 1;
+  for (let seat = base ?? OTHER_BASE_SEAT; seat < 100000; seat += step) {
     if (!rows.some((t) => overlaps({ firstSeat: seat, quantity }, t))) return seat;
   }
   return null;
@@ -238,19 +246,24 @@ export function saveBlocker(d) {
   return null;
 }
 
-/** Yeni grup: 2'li + 4'lü satır, first seat otomatik */
-export function newGroup() {
-  const listings = [];
-  for (const q of DEFAULT_QUANTITIES) {
-    const seat = nextFreeSeat(q, listings.map((l) => ({ quantity: Number(l.quantity), firstSeat: Number(l.firstSeat) })));
-    listings.push({ key: newKey(), quantity: String(q), firstSeat: String(seat), price: "" });
-  }
-  return { key: newKey(), name: "", restrictionIds: [], sections: [], listings };
+/** Verilen adet için gruptaki ilk boş koltuk (exceptKey: hesaba katılmayacak satır) */
+export function freeSeatIn(listings, quantity, exceptKey) {
+  const taken = listings
+    .filter((l) => l.key !== exceptKey)
+    .map((l) => ({ quantity: int(l.quantity) || 0, firstSeat: int(l.firstSeat) }));
+  return String(nextFreeSeat(quantity, taken) ?? "");
 }
 
-/** Gruba yeni satır: son satırın adedi, çakışmayan ilk koltuk */
-export function newListingRow(group) {
-  const q = Number(group.listings.at(-1)?.quantity) || 2;
-  const taken = group.listings.map((l) => ({ quantity: int(l.quantity) || 0, firstSeat: int(l.firstSeat) }));
-  return { key: newKey(), quantity: String(q), firstSeat: String(nextFreeSeat(q, taken) ?? ""), price: "" };
+/** Yeni ilan satırı: first seat otomatik, fiyat boş */
+export const newListingRow = (listings, quantity) => ({
+  key: newKey(),
+  quantity: String(quantity),
+  firstSeat: freeSeatIn(listings, quantity),
+  price: "",
+});
+
+export function newGroup(isFloor) {
+  const listings = [];
+  for (const q of defaultQuantities(isFloor)) listings.push(newListingRow(listings, q));
+  return { key: newKey(), name: "", restrictionIds: [], sections: [], listings };
 }

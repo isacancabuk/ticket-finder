@@ -1,13 +1,14 @@
 /**
- * Harita üzerinde fiyat gösterimi: grubun EUR fiyatlarını (bilet başına) blok şekillerinin içine yazar.
- * Yazı bloğa sığmıyorsa kısa biçime düşer, o da sığmazsa yazılmaz (fiyat ipucunda ve grup listesinde görünür).
+ * Harita üzerinde fiyat gösterimi: grubun EUR fiyat aralığını (bilet başına) blokların içine tek satır yazar.
+ * Yazı boyu haritada ortaktır; sığmayan bloklar küçülür, yine sığmazsa yazılmaz
+ * (adet adet fiyatlar ipucunda ve grup listesinde görünür).
  */
 import { centsToEuroInput, euroToCents, qtyLabel } from "./prepUtils";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MIN_PX = 8; // ekranda okunabilir en küçük yazı
-const MAX_PX = 14;
-const CHAR_W = 0.58; // ortalama karakter genişliği / yazı boyu
+const COMMON_MIN_PX = 10.5; // ortak boy bundan küçük olmaz; daha dar bloklar kendi boyuna iner
+const MAX_PX = 13;
 const LINE_H = 1.18;
 
 const euro = (cents) => `${centsToEuroInput(cents)} €`;
@@ -20,21 +21,18 @@ export function groupPrices(group) {
     .sort((a, b) => a.quantity - b.quantity || a.cents - b.cents);
 }
 
-/** "2'li 180 € · 4'lü 340,50 €" */
-export const priceSummary = (prices) => prices.map((p) => `${qtyLabel(p.quantity)} ${euro(p.cents)}`).join(" · ");
-
-/** Blok içine yazılacak biçimler, en ayrıntılıdan en kısaya (her biri satır listesi) */
-export function priceVariants(prices) {
-  if (!prices.length) return [];
-  const cents = prices.map((p) => p.cents);
+const rangeText = (cents) => {
   const min = Math.min(...cents);
   const max = Math.max(...cents);
-  if (min === max) return [[euro(min)], [centsToEuroInput(min)]];
-  const range = `${centsToEuroInput(min)}–${centsToEuroInput(max)}`;
-  const short = [[`${range} €`], [range], [`${centsToEuroInput(min)}–`, euro(max)]];
-  // Şekle birden çok grup düşüyorsa aynı adet tekrar eder: adet adet yazmak yanıltır, aralık yazılır
-  if (new Set(prices.map((p) => p.quantity)).size < prices.length) return short;
-  return [prices.map((p) => `${qtyLabel(p.quantity)} ${euro(p.cents)}`), ...short];
+  return min === max ? euro(min) : `${centsToEuroInput(min)}–${euro(max)}`;
+};
+
+/** Adet başına tek satır (aynı adet birden çoksa aralık): [{ qty: "2'li", text: "180–200 €" }] */
+export function priceRows(prices) {
+  return [...new Set(prices.map((p) => p.quantity))].map((q) => ({
+    qty: qtyLabel(q),
+    text: rangeText(prices.filter((p) => p.quantity === q).map((p) => p.cents)),
+  }));
 }
 
 // ── Yerleşim ───────────────────────────────────────────────────────────
@@ -55,7 +53,7 @@ function boxIn(g, el) {
 export function measureBlocks(root) {
   const out = [];
   for (const g of root.querySelectorAll("[data-section]")) {
-    const labels = [...g.querySelectorAll("text:not(.ep-price)")].map((t) => boxIn(g, t));
+    const labels = [...g.querySelectorAll("text:not(.ep-price)")].map((el) => ({ el, ...boxIn(g, el) }));
     for (const el of g.querySelectorAll(".block")) {
       const box = boxIn(g, el);
       const toEl = el.getCTM().inverse().multiply(g.getCTM());
@@ -69,50 +67,81 @@ export function measureBlocks(root) {
 
 const overlaps = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
-/** Satırların sığdığı en büyük yazı boyu ve yeri; sığmıyorsa null */
-function fit(block, lines, minSize, maxSize) {
+/** Yazının genişliği / yazı boyu (VenueMap.module.css .ep-price ile aynı yazı tipi) */
+const ruler = document.createElement("canvas").getContext("2d");
+function widthRatio(text) {
+  ruler.font = "500 100px Roboto, system-ui, sans-serif";
+  return ruler.measureText(text).width / 100;
+}
+
+/** Yazının verilen boyda sığdığı yer; sığmıyorsa null. shift: blok adının kayma miktarı [x, y] */
+function place(block, text, size) {
   const { box, labels, inside } = block;
-  const chars = Math.max(...lines.map((l) => l.length));
-  for (let size = maxSize; size >= minSize; size -= Math.max((maxSize - minSize) / 6, 0.01)) {
-    const w = chars * CHAR_W * size;
-    const h = lines.length * LINE_H * size;
-    const gap = size * 0.15;
-    // Önce blok adının altı, sonra üstü; ad yoksa bloğun ortası
-    const spots = labels.length
-      ? labels.flatMap((l) => [[l.cx, l.y2 + gap + h / 2], [box.cx, l.y2 + gap + h / 2], [l.cx, l.y1 - gap - h / 2], [box.cx, l.y1 - gap - h / 2]])
-      : [[box.cx, box.cy]];
-    for (const [cx, cy] of spots) {
-      const r = { x1: cx - w / 2, x2: cx + w / 2, y1: cy - h / 2, y2: cy + h / 2 };
-      if (labels.some((l) => overlaps(r, l))) continue;
-      const points = [r.x1, cx, r.x2].flatMap((x) => [[x, r.y1], [x, cy], [x, r.y2]]);
-      if (points.every(([x, y]) => inside(x, y))) return { size, cx, top: r.y1 };
+  const w = (widthRatio(text) + 0.4) * size; // yanlarda boşluk
+  const h = LINE_H * size;
+  const gap = size * 0.1;
+  const fits = (r) => [r.x1, (r.x1 + r.x2) / 2, r.x2].every((x) => [r.y1, (r.y1 + r.y2) / 2, r.y2].every((y) => inside(x, y)));
+  const rect = (cx, cy) => ({ x1: cx - w / 2, x2: cx + w / 2, y1: cy - h / 2, y2: cy + h / 2 });
+
+  // Tek ad varsa ad + fiyat birlikte ortalanır: önce adın yerine, sığmazsa bloğun ortasına
+  if (labels.length === 1) {
+    const [l] = labels;
+    const lift = (h + gap) / 2;
+    for (const [cx, cy] of [[l.cx, l.cy], [box.cx, l.cy], [box.cx, box.cy]]) {
+      const [dx, dy] = [cx - l.cx, cy - l.cy - lift];
+      const r = rect(cx, l.y2 + dy + gap + h / 2);
+      if (fits(r) && fits({ x1: l.x1 + dx, x2: l.x2 + dx, y1: l.y1 + dy, y2: l.y2 + dy })) return { cx, top: r.y1, shift: [dx, dy] };
     }
+  }
+  // Ad yoksa bloğun ortası; birden çok ad ya da dikey ad varsa adın altı
+  const spots = labels.length ? labels.flatMap((l) => [[l.cx, l.y2 + gap + h / 2], [box.cx, l.y2 + gap + h / 2]]) : [[box.cx, box.cy]];
+  for (const [cx, cy] of spots) {
+    const r = rect(cx, cy);
+    if (!labels.some((l) => overlaps(r, l)) && fits(r)) return { cx, top: r.y1 };
   }
   return null;
 }
 
+const largestFit = (block, text, minSize, maxSize) => {
+  const step = (maxSize - minSize) / 8;
+  for (let i = 0; i <= 8; i++) if (place(block, text, maxSize - i * step)) return maxSize - i * step;
+  return null;
+};
+
 /** Fiyat yazılarını baştan çizer. views: mapState.shapeViews */
 export function drawPrices(root, blocks, views) {
   root.querySelectorAll(".ep-price").forEach((t) => t.remove());
+  for (const b of blocks) for (const l of b.labels) l.el.style.translate = "";
   const scale = root.querySelector("svg")?.getScreenCTM()?.a;
   if (!scale) return;
+
+  // Aynı fiyatlı bloklar aynı biçimde yazılır: birine bile "70–82 €" sığmayıp "70–82" sığıyorsa hepsinde € düşer
+  const byText = new Map();
   for (const block of blocks) {
-    const variants = priceVariants(views?.get(block.id)?.prices || []);
-    for (const lines of variants) {
-      const pos = fit(block, lines, MIN_PX / scale, MAX_PX / scale);
-      if (!pos) continue;
-      const text = document.createElementNS(SVG_NS, "text");
-      text.setAttribute("class", "ep-price");
-      text.style.fontSize = `${pos.size}px`;
-      lines.forEach((line, i) => {
-        const span = document.createElementNS(SVG_NS, "tspan");
-        span.setAttribute("x", pos.cx);
-        span.setAttribute("y", pos.top + (i * LINE_H + 0.92) * pos.size);
-        span.textContent = line;
-        text.appendChild(span);
-      });
-      block.g.appendChild(text);
-      break;
-    }
+    const prices = views?.get(block.id)?.prices || [];
+    if (!prices.length) continue;
+    const text = rangeText(prices.map((p) => p.cents));
+    byText.set(text, [...(byText.get(text) || []), block]);
+  }
+  const items = [];
+  for (const [full, list] of byText) {
+    const [a, b] = [full, full.replace(" €", "")].map((text) => list
+      .map((block) => ({ block, text, size: largestFit(block, text, MIN_PX / scale, MAX_PX / scale) }))
+      .filter((i) => i.size));
+    items.push(...(a.length >= b.length ? a : b));
+  }
+  const common = Math.max(COMMON_MIN_PX / scale, Math.min(...items.map((i) => i.size)));
+
+  for (const { block, text, size: own } of items) {
+    const size = Math.min(own, common);
+    const pos = place(block, text, size) || place(block, text, own);
+    if (pos.shift) block.labels[0].el.style.translate = pos.shift.map((v) => `${v}px`).join(" ");
+    const el = document.createElementNS(SVG_NS, "text");
+    el.setAttribute("class", "ep-price");
+    el.setAttribute("x", pos.cx);
+    el.setAttribute("y", pos.top + 0.92 * size);
+    el.style.fontSize = `${size}px`;
+    el.textContent = text;
+    block.g.appendChild(el);
   }
 }

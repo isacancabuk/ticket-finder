@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawPrices, measureBlocks } from "./mapPrices";
 import s from "./VenueMap.module.css";
 
@@ -57,14 +57,25 @@ export default function VenueMap({ svg, views, onShapeClick, className, fit = "w
         onMouseMove={(e) => {
           const el = shapeAt(e.target);
           const v = el && views?.get(el.getAttribute("data-section"));
-          setTip(v?.label ? { x: e.clientX, y: e.clientY, label: v.label, price: v.priceText } : null);
+          setTip(v?.label ? { x: e.clientX, y: e.clientY, label: v.label, prices: v.priceInfo } : null);
         }}
         onMouseLeave={() => setTip(null)}
       />
       {tip && (
         <div className={s.tip} style={{ left: tip.x + 14, top: tip.y + 14 }}>
           {tip.label}
-          {tip.price && <div className={s.tipPrice}>{tip.price}</div>}
+          {tip.prices?.map((p, i) => (
+            <div key={i} className={s.tipPrices}>
+              {p.name && <span className={s.tipGroup}>{p.name}</span>}
+              {p.rows.map((r) => (
+                <Fragment key={r.qty}>
+                  <span className={s.tipQty}>{r.qty}</span>
+                  <span className={s.tipPrice}>{r.text}</span>
+                </Fragment>
+              ))}
+              {!p.rows.length && <span className={s.tipGroup}>Fiyat girilmedi</span>}
+            </div>
+          ))}
         </div>
       )}
     </div>

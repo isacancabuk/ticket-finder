@@ -25,15 +25,25 @@
 
 /* Fiyat yazıları (mapPrices.js) */
 .map :global(.ep-price) {
-  fill: #18181b;
+  fill: var(--ep-ink, #18181b);
   font-family: Roboto, system-ui, sans-serif;
-  font-weight: 700;
+  font-weight: 500;
   text-anchor: middle;
+  pointer-events: none;
+}
+
+/* Blok adları: haritanın kendi yazı tipi yerine sade, geri planda */
+.map :global([data-section] text:not(.ep-price)) {
+  fill: var(--ep-ink, #71717a);
+  font-family: Roboto, system-ui, sans-serif;
   pointer-events: none;
 }
 
 /* Şekil durumları (VenueMap → data-ep) */
 .map :global([data-section] .block) {
+  stroke: #d4d4d8;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
   transition: fill 0.12s ease, fill-opacity 0.12s ease;
 }
 
@@ -43,25 +53,29 @@
 
 .map :global([data-ep="group"] .block) {
   fill: var(--ep-c);
-  fill-opacity: 0.5;
+  fill-opacity: 0.2;
+  stroke: var(--ep-c);
+}
+
+.map :global([data-ep="group"]) {
+  --ep-ink: color-mix(in srgb, var(--ep-c) 45%, #18181b);
 }
 
 .map :global([data-ep="active"] .block) {
   fill: #6d28d9;
   fill-opacity: 0.85;
+  stroke: #6d28d9;
 }
 
-.map :global([data-ep="active"] text) {
-  fill: #fff;
+.map :global([data-ep="active"]),
+.map :global([data-ep="excluded"]) {
+  --ep-ink: #fff;
 }
 
 .map :global([data-ep="excluded"] .block) {
   fill: #52525b;
   fill-opacity: 0.75;
-}
-
-.map :global([data-ep="excluded"] text) {
-  fill: #fff;
+  stroke: #52525b;
 }
 
 .map :global([data-ep-off]) {
@@ -74,7 +88,7 @@
 
 .map :global([data-ep-click]:hover .block) {
   stroke: #6d28d9;
-  stroke-width: 2.5px;
+  stroke-width: 2px;
 }
 
 .map :global([data-ep-click][data-ep="empty"]:hover .block) {
@@ -95,7 +109,26 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
+.tipPrices {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 14px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-variant-numeric: tabular-nums;
+}
+
+.tipGroup {
+  grid-column: 1 / -1;
+  color: #a1a1aa;
+}
+
+.tipQty {
+  color: #a1a1aa;
+}
+
 .tipPrice {
-  margin-top: 2px;
-  font-weight: 700;
+  text-align: right;
+  font-weight: 500;
 }

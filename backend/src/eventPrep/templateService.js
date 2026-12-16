@@ -11,8 +11,8 @@ import { extractShapeIds, buildMapIndex, prepareInlineSvg } from "./mapIndex.js"
 import { validateTemplate } from "./validation.js";
 
 export const DEFAULT_SHIP_DAYS_BEFORE = 2;
-/** Yeni grupta açılan ilan satırları: 2'li + 4'lü */
-export const DEFAULT_LISTING_QUANTITIES = [2, 4];
+/** Floor grubunda açılan ilan satırları (frontend prepUtils.defaultQuantities ile aynı) */
+export const FLOOR_LISTING_QUANTITIES = [2, 2, 4, 4, 6, 6, 8, 10];
 const STATUSES = ["DRAFT", "SENT", "ARCHIVED"];
 
 const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
@@ -156,7 +156,7 @@ export async function createTemplate({ tixstockEventIds, name, broker }) {
 }
 
 /**
- * Floor kategorileri gruplanmış açılır: kategorinin bütün blokları tek grupta, 2'li + 4'lü satır,
+ * Floor kategorileri gruplanmış açılır: kategorinin bütün blokları tek grupta, varsayılan floor satırları,
  * fiyat boş (kullanıcı doğrudan fiyat girer; gerekirse grubu böler). Sadece grubu olmayan floor kategorilerine.
  * @param {string} templateId
  * @param {{ categories: { name: string, sections: { name: string }[] }[] }[]} detailsList TixStock detayları ya da tarihlerin layout'u
@@ -174,7 +174,7 @@ export async function createDefaultFloorGroups(templateId, detailsList) {
       }
     }
     if (!sections.length) continue;
-    const rows = assignFirstSeats(DEFAULT_LISTING_QUANTITIES.map((quantity) => ({ quantity, firstSeat: null, price: null })));
+    const rows = assignFirstSeats(FLOOR_LISTING_QUANTITIES.map((quantity) => ({ quantity, firstSeat: null, price: null })));
     await prisma.$transaction(async (tx) => {
       const group = await tx.prepGroup.create({
         data: {
