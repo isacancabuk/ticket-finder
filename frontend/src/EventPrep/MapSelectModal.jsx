@@ -137,7 +137,7 @@ export default function MapSelectModal({ mapData, draft, initialTarget, onUpdate
 
                   {activeHere && noShape.length > 0 && (
                     <div className={s.noShape}>
-                      <span className={s.noShapeTitle}>Haritada olmayan bloklar</span>
+                      <span className={s.noShapeTitle}>Listeden seç</span>
                       <SectionPills
                         sections={noShape}
                         selected={targetSections.filter((n) => noShapeSet.has(n))}
