@@ -7,16 +7,23 @@ import s from "./TemplateEditor.module.css";
 
 const cx = (...c) => c.filter(Boolean).join(" ");
 
-/** Blok seçimi: kategori section'ları; başka grupta / satılmayacakta olanlar pasif */
+/**
+ * Blok seçimi: kategori section'ları; başka grupta / satılmayacakta olanlar pasif.
+ * Uzun listede kapalıyken sadece seçililer görünür (seçim çoğunlukla haritadan yapılır).
+ */
 export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany, invalid }) {
   const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const long = sections.length > 14;
+  const closed = long && !open;
   const term = q.trim().toLowerCase();
-  const shown = term ? sections.filter((n) => n.toLowerCase().includes(term)) : sections;
+  const picked = sections.filter((n) => selected.includes(n));
+  const shown = closed ? picked : term ? sections.filter((n) => n.toLowerCase().includes(term)) : sections;
   const free = shown.filter((n) => !takenBy.has(n) && !selected.includes(n));
 
   return (
     <div className={cx(s.pillsBox, invalid && s.pillsInvalid)}>
-      {sections.length > 14 && (
+      {long && open && (
         <div className={s.pillsTools}>
           <input className={s.pillsSearch} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Blok ara" />
           <button type="button" className={s.addLink} onClick={() => onSetMany([...selected, ...free])} disabled={!free.length}>
@@ -45,8 +52,17 @@ export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany,
             </button>
           );
         })}
-        {!shown.length && <span className={s.pillsEmpty}>{sections.length ? "Eşleşen blok yok" : "Bu kategoride blok yok"}</span>}
+        {!shown.length && (
+          <span className={s.pillsEmpty}>
+            {closed ? "Blok seçilmedi" : sections.length ? "Eşleşen blok yok" : "Bu kategoride blok yok"}
+          </span>
+        )}
       </div>
+      {long && (
+        <button type="button" className={s.addLink} onClick={() => { setOpen(!open); setQ(""); }} aria-expanded={open}>
+          {open ? "Seçilmeyen blokları gizle" : `Seçilmeyen blokları göster (${sections.length - picked.length})`}
+        </button>
+      )}
     </div>
   );
 }
