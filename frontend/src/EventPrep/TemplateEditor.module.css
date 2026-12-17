@@ -305,22 +305,20 @@
 .categories {
   display: flex;
   flex-direction: column;
-  padding: 10px 0 4px;
+  gap: 24px;
+  padding: 14px;
 }
 
+/* Her kategori ayrı kutu; başlık şeridi kategorinin başladığı yeri gösterir */
 .category {
-  padding: 16px 20px;
-  border-top: 1px solid var(--ep-line);
+  padding: 0 14px 12px;
+  border: 1px solid var(--ep-line);
+  border-radius: 12px;
   scroll-margin-top: 80px;
 }
 
-.category:first-child {
-  border-top: 0;
-}
-
 .categoryUsed {
-  background: linear-gradient(to right, var(--ep-accent-soft), transparent 40%);
-  box-shadow: inset 2px 0 0 var(--ep-accent);
+  border-color: var(--ep-accent-ring);
 }
 
 .categoryHead {
@@ -328,6 +326,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   align-items: center;
   gap: 16px;
+  margin: 0 -14px;
+  padding: 12px 14px;
+  border-radius: 11px 11px 0 0;
+}
+
+.categoryUsed .categoryHead {
+  background: var(--ep-accent-soft);
+  border-bottom: 1px solid var(--ep-accent-ring);
+  box-shadow: inset 0 3px 0 var(--ep-accent);
 }
 
 .categoryTitle {
@@ -338,8 +345,8 @@
 }
 
 .categoryName {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -943,8 +950,8 @@
     grid-row: 2;
   }
 
-  .category {
-    padding: 14px;
+  .categories {
+    padding: 10px;
   }
 
   .categoryHead {

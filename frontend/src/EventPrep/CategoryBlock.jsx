@@ -159,7 +159,7 @@ export default function CategoryBlock({ category, sections, restrictions, bad, o
           />
           <EuroInput
             value={category.faceValue}
-            placeholder="Face value"
+            placeholder="Face value *"
             invalid={bad(`cat:${category.id}:faceValue`)}
             onChange={(v) => onChange((c) => { c.faceValue = v; })}
           />
