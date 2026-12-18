@@ -56,6 +56,8 @@ export async function fetchFever({
             (t) =>
               leaf.sectionCode.toLowerCase() === t ||
               leaf.categoryName.toLowerCase() === t ||
+              leaf.legacySectionCode?.toLowerCase() === t ||
+              leaf.legacyCategoryName?.toLowerCase() === t ||
               (leaf.tabLabel && leaf.tabLabel.toLowerCase() === t) ||
               leaf.tierLabel.toLowerCase() === t ||
               leaf.sessionId.toLowerCase() === t

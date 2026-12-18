@@ -3,16 +3,23 @@ import { writeFile, readFile, mkdir } from "fs/promises";
 import path from "path";
 import { getEventimPortalInfo } from "./seeticketsParser.js";
 import { buildEventimV7BlockUrl } from "./ticketoneHelpers.js";
+import {
+  EVENTIM_HARVESTER_DEFAULTS,
+  isEventimLiteTokens,
+  normalizeEventimPortalKey,
+} from "./eventimHarvesterPolicy.js";
 
 // ── Konfigürasyon ─────────────────────────────────────────────────────
 const MAX_TOKEN_AGE_MS = 12 * 60 * 60 * 1000; // 12 saat — metadata/categories cache ömrü
 // Eventim v7 imzalı URL'ler (seatmap/mapping/availability) canlıda 24+ saat geçerliliğini korur;
 // 6 saat tazelik + 400/401/403 olursa reaktif forceRefresh ile tarayıcıya neredeyse hiç yük binmez.
 const MAX_SIGNATURE_AGE_MS = 6 * 60 * 60 * 1000; // 6 saat
-const MAX_LITE_AGE_MS = 5 * 60 * 1000; // Lite mode için 5 dakika (HTML'den anlık stok okunur)
-const MAX_SEETICKETS_AGE_MS = 2 * 60 * 1000; // SeeTickets v2 SSR stok: 2 dakika tazelik
+const MAX_LITE_AGE_MS =
+  (Number(process.env.EVENTIM_LITE_TTL_MIN) || EVENTIM_HARVESTER_DEFAULTS.liteCacheMin) * 60 * 1000;
+const MAX_SEETICKETS_AGE_MS =
+  (Number(process.env.EVENTIM_SEETICKETS_CACHE_MIN) || EVENTIM_HARVESTER_DEFAULTS.seeticketsCacheMin) * 60 * 1000;
 const MAX_STALE_FALLBACK_MS = 24 * 60 * 60 * 1000; // Full mode fallback: 24 saat
-const MAX_LITE_STALE_MS = 15 * 60 * 1000; // Lite mode fallback: 15 dakika
+const MAX_LITE_STALE_MS = (Number(process.env.EVENTIM_LITE_STALE_MIN) || 45) * 60 * 1000;
 const MAX_SEETICKETS_STALE_MS = 10 * 60 * 1000; // SeeTickets SSR fallback: 10 dakika
 const TOKEN_DIR = path.resolve("eventim-tokens");
 const PROXY_BASE_URL = "http://localhost:3855";
@@ -23,17 +30,50 @@ const lastFailureTimeMap = {};
 const HARVEST_COOLDOWN_MS = 60 * 1000;
 
 const HEALTH_SYNC_INTERVAL_MS = 10 * 1000;
-let globalBlockedUntil = 0;
+const portalBlockedUntil = new Map();
+const eventBlockedUntil = new Map();
+let legacyGlobalBlockedUntil = 0;
 let lastHealthSyncAt = 0;
 
-/** Eventim harvester global blok süresi aktifse kalan saniyeyi, yoksa 0 döner. */
-export function getEventimGlobalCooldownSec() {
-  const remaining = globalBlockedUntil - Date.now();
+/** Belirli bir Eventim portalı geçici global bloktaysa kalan saniyeyi döner. */
+export function getEventimPortalCooldownSec(portal) {
+  const key = normalizeEventimPortalKey(portal);
+  const remaining = (portalBlockedUntil.get(key) || 0) - Date.now();
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
 }
 
+/** Belirli bir Eventim portal+etkinlik geçici soğumadaysa true döner. */
+export function isEventimEventCoolingDown(portal, eventId) {
+  if (!eventId) return false;
+  const key = `${normalizeEventimPortalKey(portal)}:${String(eventId)}`;
+  const until = eventBlockedUntil.get(key);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    eventBlockedUntil.delete(key);
+    return false;
+  }
+  return true;
+}
+
+/** Eventim harvester global blok süresi aktifse kalan saniyeyi, yoksa 0 döner. */
+export function getEventimGlobalCooldownSec(portal = null) {
+  if (portal) return getEventimPortalCooldownSec(portal);
+  const legacyRemaining = legacyGlobalBlockedUntil - Date.now();
+  if (legacyRemaining > 0) return Math.ceil(legacyRemaining / 1000);
+  const portals = ["DE", "UK", "SEETICKETS"];
+  let minRemaining = Infinity;
+  for (const p of portals) {
+    const rem = (portalBlockedUntil.get(p) || 0) - Date.now();
+    if (rem <= 0) return 0;
+    if (rem < minRemaining) minRemaining = rem;
+  }
+  return Number.isFinite(minRemaining) && minRemaining > 0
+    ? Math.ceil(minRemaining / 1000)
+    : 0;
+}
+
 /**
- * Eventim harvester `/health` ucundan global güvenlik bloğu durumunu senkronlar.
+ * Eventim harvester `/health` ucundan portal ve etkinlik bazlı güvenlik bloğu durumunu senkronlar.
  */
 export async function syncEventimHarvesterState({ force = false } = {}) {
   const now = Date.now();
@@ -45,11 +85,41 @@ export async function syncEventimHarvesterState({ force = false } = {}) {
       timeout: 3000,
       proxy: false,
     });
-    const gb = res.data?.globalBlock;
-    if (gb?.active && Number(gb.retryInSec) > 0) {
-      globalBlockedUntil = Date.now() + Number(gb.retryInSec) * 1000;
-    } else if (gb && !gb.active && !gb.probeInFlight) {
-      globalBlockedUntil = 0;
+    const portals = res.data?.portals;
+    if (portals && typeof portals === "object") {
+      legacyGlobalBlockedUntil = 0;
+      const activeEventKeys = new Set();
+      for (const [rawPortal, snap] of Object.entries(portals)) {
+        const portalKey = normalizeEventimPortalKey(rawPortal);
+        const gb = snap?.globalBlock;
+        if (gb?.active && Number(gb.retryInSec) > 0) {
+          portalBlockedUntil.set(portalKey, Date.now() + Number(gb.retryInSec) * 1000);
+        } else if (gb && !gb.active && !gb.probeInFlight) {
+          portalBlockedUntil.delete(portalKey);
+        }
+        if (Array.isArray(snap?.blockedEvents)) {
+          for (const b of snap.blockedEvents) {
+            const evId = String(b?.key || "");
+            if (evId && Number(b?.retryInSec) > 0) {
+              const mapKey = `${portalKey}:${evId}`;
+              activeEventKeys.add(mapKey);
+              eventBlockedUntil.set(mapKey, Date.now() + Number(b.retryInSec) * 1000);
+            }
+          }
+        }
+      }
+      for (const [mapKey, until] of eventBlockedUntil) {
+        if (!activeEventKeys.has(mapKey) || until <= Date.now()) {
+          eventBlockedUntil.delete(mapKey);
+        }
+      }
+    } else {
+      const gb = res.data?.globalBlock;
+      if (gb?.active && Number(gb.retryInSec) > 0) {
+        legacyGlobalBlockedUntil = Date.now() + Number(gb.retryInSec) * 1000;
+      } else if (gb && !gb.active && !gb.probeInFlight) {
+        legacyGlobalBlockedUntil = 0;
+      }
     }
   } catch {
     // Harvester kapalıysa mevcut istemci durumunu koru
@@ -57,7 +127,8 @@ export async function syncEventimHarvesterState({ force = false } = {}) {
 }
 
 const resaleCache = new Map(); // `${platformId}:${eventId}` -> { data, fetchedAt }
-const RESALE_CACHE_TTL_MS = 45 * 1000;
+const RESALE_CACHE_TTL_MS =
+  (Number(process.env.EVENTIM_RESALE_CACHE_SEC) || EVENTIM_HARVESTER_DEFAULTS.resaleCacheSec) * 1000;
 
 function isFresh(entry) {
   if (!entry) return false;
@@ -66,7 +137,7 @@ function isFresh(entry) {
     return age <= MAX_SEETICKETS_AGE_MS;
   }
   if (age >= MAX_TOKEN_AGE_MS) return false;
-  const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
+  const isLite = isEventimLiteTokens(entry.tokens);
   return age <= (isLite ? MAX_LITE_AGE_MS : MAX_SIGNATURE_AGE_MS);
 }
 
@@ -76,7 +147,7 @@ function isUsableAsStale(entry) {
   if (entry.tokens?.engine === "seetickets") {
     return age <= MAX_SEETICKETS_STALE_MS;
   }
-  const isLite = entry.tokens.liteMode || !entry.tokens.seatmapOptions;
+  const isLite = isEventimLiteTokens(entry.tokens);
   return age <= (isLite ? MAX_LITE_STALE_MS : MAX_STALE_FALLBACK_MS);
 }
 
@@ -635,7 +706,7 @@ async function persistTokens(portal, eventId, tokens) {
 // ── HTTP Proxy Client ─────────────────────────────────────────────────
 
 async function fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh = false) {
-  const portal = portalInfo.portal;
+  const portal = normalizeEventimPortalKey(portalInfo.portal);
   const cacheKey = `${portal}:${eventId}`;
   console.log(
     `[TOKEN-EVENTIM] 🔌 Proxy'den token isteniyor — ${cacheKey}...`,
@@ -645,7 +716,7 @@ async function fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh = fals
   try {
     response = await axios.get(`${PROXY_BASE_URL}/api/tokens`, {
       params: { eventUrl, ...(forceRefresh ? { forceRefresh: "true" } : {}) },
-      timeout: 65000,
+      timeout: 120000,
       proxy: false,
     });
   } catch (err) {
@@ -656,7 +727,13 @@ async function fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh = fals
     }
     if (err.response?.status === 503 && err.response?.data?.blocked) {
       const retryInSec = Number(err.response.data.retryInSec) || 180;
-      globalBlockedUntil = Date.now() + retryInSec * 1000;
+      const untilMs = Date.now() + retryInSec * 1000;
+      const portalKey = normalizeEventimPortalKey(err.response.data.portal || portal);
+      if (err.response.data.globalCooldown) {
+        portalBlockedUntil.set(portalKey, untilMs);
+      } else if (eventId && eventId !== "unknown") {
+        eventBlockedUntil.set(`${portalKey}:${String(eventId)}`, untilMs);
+      }
       throw new Error(
         err.response.data.error ||
           `Eventim güvenlik bloğu — ${retryInSec} sn soğumada`,
@@ -669,7 +746,9 @@ async function fetchFromProxy(eventUrl, eventId, portalInfo, forceRefresh = fals
     throw new Error(response.data?.error || "Proxy bilinmeyen hata döndürdü");
   }
 
-  globalBlockedUntil = 0;
+  portalBlockedUntil.delete(portal);
+  if (eventId) eventBlockedUntil.delete(`${portal}:${String(eventId)}`);
+  legacyGlobalBlockedUntil = 0;
   const tokens = response.data.tokens;
   cachedTokensMap[cacheKey] = { tokens, _harvestedAt: Date.now() };
   await persistTokens(portal, eventId, tokens);
@@ -715,14 +794,18 @@ export async function getEventimTokens(eventUrl, forceRefresh = false) {
     }
   }
 
-  const globalCooldownSec = getEventimGlobalCooldownSec();
-  if (globalCooldownSec > 0) {
+  const portalKey = normalizeEventimPortalKey(portalInfo.portal);
+  const portalCooldownSec = getEventimPortalCooldownSec(portalKey);
+  const eventCooling = isEventimEventCoolingDown(portalKey, eventId);
+  if (portalCooldownSec > 0 || eventCooling) {
     if (!cachedTokensMap[cacheKey]) await loadPersistedTokens(portalInfo.portal, eventId, true);
     if (isUsableAsStale(cachedTokensMap[cacheKey])) {
       return cachedTokensMap[cacheKey].tokens;
     }
     throw new Error(
-      `Eventim güvenlik bloğu aktif — ${globalCooldownSec} sn sonra tekrar denenecek.`,
+      portalCooldownSec > 0
+        ? `Eventim [${portalKey}] güvenlik bloğu aktif — ${portalCooldownSec} sn sonra tekrar denenecek.`
+        : `Eventim etkinlik ${portalKey}:${eventId} geçici blok soğumasında.`,
     );
   }
 
@@ -774,12 +857,13 @@ export async function getEventimResaleOffers(eventId, platformId = 1, origin = n
     return cached.data;
   }
 
-  if (getEventimGlobalCooldownSec() > 0) {
-    return cached?.data || [];
-  }
-
   const targetOrigin =
     origin || (Number(platformId) === 5 ? "https://www.eventim.co.uk" : "https://www.eventim.de");
+  const portalKey = normalizeEventimPortalKey(targetOrigin);
+
+  if (getEventimPortalCooldownSec(portalKey) > 0) {
+    return cached?.data || [];
+  }
 
   try {
     const res = await axios.get(`${PROXY_BASE_URL}/api/resale`, {

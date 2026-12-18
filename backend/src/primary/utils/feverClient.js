@@ -5,6 +5,8 @@
  * LEVEL_TICKET_SELECTOR_SESSIONS availability/pricing.
  */
 
+import { rememberFeverSections } from "./feverKnownSections.js";
+
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const FULL_MONTH_MAP = {
@@ -208,6 +210,9 @@ function parseDateFromDescription(descriptionHtml) {
   return null;
 }
 
+// Fiyat dalgası etiketleri ("Phase 3", "Wave 2", "Early Bird"): satış ilerledikçe değişir, bölüm kodu olamaz
+const PRICE_WAVE_LABEL_RE = /^(wave|tier|release|phase|batch|round)\s*\d+$|^early\s*bird$/i;
+
 function deriveCategoryFromTier(tierLabel) {
   if (!tierLabel) return "General";
   if (tierLabel.includes("|")) {
@@ -215,7 +220,7 @@ function deriveCategoryFromTier(tierLabel) {
       .split("|")
       .map((p) => p.trim())
       .filter(Boolean)
-      .filter((p) => !/^(wave|tier|release|phase|batch|round)\s*\d+$|^early\s*bird$/i.test(p));
+      .filter((p) => !PRICE_WAVE_LABEL_RE.test(p));
     if (parts.length > 0) {
       return parts.join(" - ");
     }
@@ -305,10 +310,15 @@ export async function fetchFeverPlanState(planId) {
         const dateShort = formatShortDate(leafDateIso);
         const tabLabel = sessionIdToTab.get(sessionId) || null;
         const tierLabel = (v.label || "").trim();
+        // "Phase 3 > Category 4" ağacında faz seviyesi atlanır; kod faz değişse de "Category 4" kalır
+        const stablePath = ctx.categoryPath.filter((p) => !PRICE_WAVE_LABEL_RE.test(p));
         const categoryName =
-          ctx.categoryPath.length > 0
-            ? ctx.categoryPath.join(" - ")
+          stablePath.length > 0
+            ? stablePath.join(" - ")
             : tabLabel || deriveCategoryFromTier(tierLabel);
+        // Faz dahil eski ad: bu düzeltmeden önce kaydedilmiş sorgular eşleşmeye devam etsin
+        const legacyCategoryName =
+          ctx.categoryPath.length > stablePath.length ? ctx.categoryPath.join(" - ") : null;
 
         const basePrice = v.price != null ? Number(v.price) : null;
         const surchargePerTicket =
@@ -332,6 +342,7 @@ export async function fetchFeverPlanState(planId) {
           dateShort,
           tabLabel,
           categoryName,
+          legacyCategoryName,
           tierLabel,
           currency: (v.currency || "").toUpperCase() || null,
           basePrice,
@@ -381,8 +392,9 @@ export async function fetchFeverPlanState(planId) {
   const isMultiDate = distinctDates.length > 1;
 
   for (const leaf of leaves) {
-    leaf.sectionCode =
-      isMultiDate && leaf.dateShort ? `${leaf.dateShort} - ${leaf.categoryName}` : leaf.categoryName;
+    const withDate = (name) => (isMultiDate && leaf.dateShort ? `${leaf.dateShort} - ${name}` : name);
+    leaf.sectionCode = withDate(leaf.categoryName);
+    leaf.legacySectionCode = leaf.legacyCategoryName ? withDate(leaf.legacyCategoryName) : null;
   }
 
   // Filter-independent total remaining capacity across active leaves
@@ -486,7 +498,7 @@ export async function fetchFeverPlanState(planId) {
     COUNTRY_TO_CURRENCY[countryCode] ||
     "EUR";
 
-  return {
+  const plan = {
     ok: true,
     planId: cleanId,
     redirectedToPlanId,
@@ -501,4 +513,6 @@ export async function fetchFeverPlanState(planId) {
     leaves,
     tabs,
   };
+  rememberFeverSections(plan);
+  return plan;
 }

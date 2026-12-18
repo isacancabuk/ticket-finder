@@ -72,3 +72,7 @@ backend/ListingTokens.env
 backend/ListingTokens.env.tmp*
 # TixStock Token Harvester Chrome profili (oturum çerezleri)
 backend/tixstock-session-chrome/
+
+# Fever fetcher/manifest’inin gördüğü kategori önbelleği (runtime; sunucu ve yerel ayrı tutar)
+backend/fever-known-sections.json
+backend/fever-known-sections.json.*.tmp

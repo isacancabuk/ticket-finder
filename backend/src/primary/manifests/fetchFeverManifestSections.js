@@ -1,4 +1,5 @@
 import { fetchFeverPlanState } from "../utils/feverClient.js";
+import { feverPlanKey, getKnownFeverSections } from "../utils/feverKnownSections.js";
 
 /**
  * Fetches available ticket sections/categories for a Fever plan.
@@ -20,45 +21,55 @@ export async function fetchFeverManifestSections({ eventId }) {
       };
     }
 
-    if (plan.leaves.length > 0) {
-      const groups = new Map();
-      for (const leaf of plan.leaves) {
-        if (!groups.has(leaf.sectionCode)) {
-          groups.set(leaf.sectionCode, []);
-        }
-        groups.get(leaf.sectionCode).push(leaf);
-      }
+    // Liste = şu an satıştaki kategoriler + açıklamadaki sekmeler + daha önce görülenler (önbellek).
+    // Fever SSR yalnız satıştakileri verdiği için tükenen kategoriler önbellekten gelir.
+    const sections = [];
+    const seen = new Set();
+    const add = (code, name) => {
+      const k = String(code).toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      sections.push({ code, name });
+    };
 
-      const sections = [];
-      for (const [sectionCode, group] of groups.entries()) {
-        const available = group.filter(
-          (l) => l.hasAvailableTickets && l.availableTickets > 0 && l.totalPriceCents != null
-        );
-        const minPrice =
-          available.length > 0
-            ? Math.min(...available.map((l) => l.totalPriceCents))
-            : null;
-        const currency = group.find((l) => l.currency)?.currency || plan.priceCurrency || "EUR";
-        sections.push({
-          code: sectionCode,
-          name:
-            minPrice != null
-              ? `${sectionCode} (${(minPrice / 100).toFixed(2)} ${currency})`
-              : `${sectionCode} (Tükendi)`,
-        });
+    const groups = new Map();
+    for (const leaf of plan.leaves) {
+      if (!groups.has(leaf.sectionCode)) {
+        groups.set(leaf.sectionCode, []);
       }
-
-      return { success: true, sections };
+      groups.get(leaf.sectionCode).push(leaf);
+    }
+    for (const [sectionCode, group] of groups.entries()) {
+      const available = group.filter(
+        (l) => l.hasAvailableTickets && l.availableTickets > 0 && l.totalPriceCents != null
+      );
+      const minPrice =
+        available.length > 0
+          ? Math.min(...available.map((l) => l.totalPriceCents))
+          : null;
+      const currency = group.find((l) => l.currency)?.currency || plan.priceCurrency || "EUR";
+      add(
+        sectionCode,
+        minPrice != null
+          ? `${sectionCode} (${(minPrice / 100).toFixed(2)} ${currency})`
+          : `${sectionCode} (Tükendi)`
+      );
     }
 
-    if (plan.tabs.length > 0) {
-      const sections = plan.tabs.map((t) => ({
-        code: t.label,
-        name:
-          t.alt && t.alt.toLowerCase() !== t.label.toLowerCase()
-            ? `${t.alt} (Tükendi)`
-            : `${t.label} (Tükendi)`,
-      }));
+    for (const t of plan.tabs) {
+      add(
+        t.label,
+        t.alt && t.alt.toLowerCase() !== t.label.toLowerCase()
+          ? `${t.alt} (Tükendi)`
+          : `${t.label} (Tükendi)`
+      );
+    }
+
+    for (const known of getKnownFeverSections(feverPlanKey(plan))) {
+      add(known.code, `${known.label || known.code} (Tükendi)`);
+    }
+
+    if (sections.length > 0) {
       return { success: true, sections };
     }
 

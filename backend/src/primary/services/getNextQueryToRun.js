@@ -5,6 +5,12 @@ import {
   getTicketOneGlobalCooldownSec,
   isTicketOneEventCoolingDown,
 } from "../utils/ticketoneTokenProvider.js";
+import {
+  syncEventimHarvesterState,
+  getEventimPortalCooldownSec,
+  isEventimEventCoolingDown,
+} from "../utils/eventimTokenProvider.js";
+import { getEventimPortalInfo } from "../utils/seeticketsParser.js";
 
 /**
  * Tracks the domain of the last selected query so the scheduler can
@@ -536,16 +542,33 @@ export async function getNextITQueryToRun() {
  * @returns {Promise<import("@prisma/client").Query | null>}
  */
 export async function getNextEventimQueryToRun() {
-  const neverChecked = await prisma.query.findFirst({
+  await syncEventimHarvesterState();
+  const resolvePortal = (q) =>
+    q.eventUrl
+      ? getEventimPortalInfo(q.eventUrl).portal
+      : q.domain === "UK"
+        ? "UK"
+        : "DE";
+  const isCoolingEventim = (q) => {
+    const portalKey = resolvePortal(q);
+    return (
+      getEventimPortalCooldownSec(portalKey) > 0 ||
+      isEventimEventCoolingDown(portalKey, q.eventId)
+    );
+  };
+
+  const neverCheckedPool = await prisma.query.findMany({
     where: {
       ...ELIGIBLE_WHERE,
       site: "EVENTIM",
       lastCheckedAt: null,
     },
     orderBy: { createdAt: "asc" },
+    take: CANDIDATE_POOL_SIZE,
   });
 
-  if (neverChecked) return neverChecked;
+  const eligibleNeverChecked = neverCheckedPool.find((q) => !isCoolingEventim(q));
+  if (eligibleNeverChecked) return eligibleNeverChecked;
 
   const candidates = await prisma.query.findMany({
     where: {
@@ -556,6 +579,9 @@ export async function getNextEventimQueryToRun() {
     take: CANDIDATE_POOL_SIZE,
   });
 
-  return selectByPriorityScore(candidates);
+  const nonCooling = candidates.filter((q) => !isCoolingEventim(q));
+  if (nonCooling.length === 0) return null;
+
+  return selectByPriorityScore(nonCooling);
 }
 

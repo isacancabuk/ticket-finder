@@ -16,8 +16,7 @@ import {
   syncFrHarvesterState,
 } from "../utils/frProxyClient.js";
 import {
-  getEventimGlobalCooldownSec,
-  syncEventimHarvesterState,
+  getEventimPortalCooldownSec,
 } from "../utils/eventimTokenProvider.js";
 import {
   markTickEnd,
@@ -91,17 +90,6 @@ export function startScheduler(
         }
       }
 
-      // Eventim lane: harvester global güvenlik bloğundaysa Akamai soğuması bitene kadar tick'i atla
-      if (lane === "eventim") {
-        await syncEventimHarvesterState();
-        const globalSec = getEventimGlobalCooldownSec();
-        if (globalSec > 0) {
-          console.log(`[scheduler-${lane}] ⏸ Eventim global blok bekleme süresi aktif (${globalSec}s) — tick atlandı`);
-          recordTick("blocked", `Eventim global blok (${globalSec}s kaldı)`);
-          return;
-        }
-      }
-
       // Listing pricing: bu lane'in Ticketmaster domain'lerinde zamanı gelmiş pricing işi varsa önce o
       // (PRICING_ENABLED=true iken; backend-scheduler.md §14 Karar 10)
       if (await runNextPricingJob("ticketmaster", { lane })) {
@@ -112,6 +100,19 @@ export function startScheduler(
       const query = await querySelectorFn();
 
       if (!query) {
+        if (lane === "eventim") {
+          const cooling = ["DE", "UK", "SEETICKETS"]
+            .map((p) => ({ portal: p, sec: getEventimPortalCooldownSec(p) }))
+            .filter((x) => x.sec > 0);
+          if (cooling.length > 0) {
+            const detail = cooling.map((c) => `${c.portal} ${c.sec}s`).join(", ");
+            console.log(
+              `[scheduler-${lane}] ⏸ Eventim portal/etkinlik soğuması aktif (${detail}) — tick atlandı`,
+            );
+            recordTick("blocked", `Eventim soğuma (${detail})`);
+            return;
+          }
+        }
         console.log(`[scheduler-${lane}] No active queries`);
         recordTick("ok");
         return;
