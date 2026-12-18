@@ -18,6 +18,8 @@ export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany,
   const closed = long && !open;
   const term = q.trim().toLowerCase();
   const picked = sections.filter((n) => selected.includes(n));
+  // Seçili ama kategoride artık olmayan bloklar (TixStock'tan kalktı): kırmızı, tıklayınca çıkar
+  const gone = selected.filter((n) => !sections.includes(n));
   const shown = closed ? picked : term ? sections.filter((n) => n.toLowerCase().includes(term)) : sections;
   const free = shown.filter((n) => !takenBy.has(n) && !selected.includes(n));
 
@@ -35,6 +37,11 @@ export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany,
         </div>
       )}
       <div className={s.pills}>
+        {gone.map((n) => (
+          <button key={`gone:${n}`} type="button" className={cx(s.pill, s.pillGone)} onClick={() => onToggle(n)} title="TixStock'ta artık yok. Tıklayınca çıkar">
+            {n} · TixStock'ta yok
+          </button>
+        ))}
         {shown.map((n) => {
           const on = selected.includes(n);
           const owner = !on && takenBy.get(n);
@@ -52,7 +59,7 @@ export function SectionPills({ sections, selected, takenBy, onToggle, onSetMany,
             </button>
           );
         })}
-        {!shown.length && (
+        {!shown.length && !gone.length && (
           <span className={s.pillsEmpty}>
             {closed ? "Blok seçilmedi" : sections.length ? "Eşleşen blok yok" : "Bu kategoride blok yok"}
           </span>
@@ -126,7 +133,7 @@ function GroupCard({ group, index, isFloor, sections, takenBy, restrictions, bad
 }
 
 /** Kategori: ad / face value / floor + fiyat grupları */
-export default function CategoryBlock({ category, sections, restrictions, bad, onChange, conflictsOf, onOpenMap }) {
+export default function CategoryBlock({ category, sections, isNew, restrictions, bad, onChange, conflictsOf, onOpenMap }) {
   const takenFor = (groupKey) => {
     const m = new Map();
     for (const g of category.groups) {
@@ -143,7 +150,10 @@ export default function CategoryBlock({ category, sections, restrictions, bad, o
     <div id={`ep-cat-${category.id}`} className={cx(s.category, used && s.categoryUsed)}>
       <div className={s.categoryHead}>
         <div className={s.categoryTitle}>
-          <span className={s.categoryName}>{category.tixstockName}</span>
+          <span className={s.categoryName}>
+            {category.tixstockName}
+            {isNew && <span className={s.newBadge} title="TixStock'ta yeni açıldı">Yeni</span>}
+          </span>
           <span className={s.categoryMeta}>
             {sections.length} blok
             {used && ` · ${assigned.size} gruplandı`}

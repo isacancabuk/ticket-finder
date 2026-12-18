@@ -7,6 +7,7 @@ import AnchoredPopover from "../Pricing/components/AnchoredPopover";
 import SingleDatePopover from "../Pricing/components/SingleDatePopover";
 import VenueMap from "./VenueMap";
 import MapSelectModal from "./MapSelectModal";
+import TixstockChanges from "./TixstockChanges";
 import { EXCLUDED, shapeViews } from "./mapState";
 import {
   BROKERS,
@@ -57,8 +58,12 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [unsoldOpen, setUnsoldOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
-  const [mapData, setMapData] = useState(null); // { svg, shapes, noShape }
+  const [mapData, setMapData] = useState(null); // { svg, shapes, noShape, coverage }
+  const [candidateMap, setCandidateMap] = useState(null); // TixStock'taki yeni harita (geçilmeden önce)
+  const [mapNonce, setMapNonce] = useState(0); // değişiklikler alınınca harita eşlemesi yeniden hesaplanır
   const [mapTarget, setMapTarget] = useState(undefined); // undefined: kapalı; null: grup seçilmemiş; { categoryId, key }
+  const [mapSource, setMapSource] = useState("current"); // büyük haritada hangisi: current | candidate
+  const [newCats, setNewCats] = useState(() => new Set()); // "Değişiklikleri al" ile gelen kategoriler
   const issuesRef = useRef(null);
 
   // ── Yükleme ──
@@ -82,6 +87,11 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
         if (!alive) return;
         applyTemplate(t);
         setSavedAt(t.updatedAt);
+        // TixStock'taki son hal arka planda okunur; taslağa dokunulmaz, sadece değişiklik bilgisi güncellenir
+        eventPrepApi
+          .checkTixstock(templateId)
+          .then((c) => alive && setTemplate((prev) => prev && { ...prev, changes: c.changes, candidateMapId: c.candidateMapId }))
+          .catch((err) => console.warn("TixStock kontrolü yapılamadı:", err.message));
       })
       .catch((err) => alive && setLoadError(err.status === 404 ? "Şablon bulunamadı" : err.message));
     return () => {
@@ -115,10 +125,29 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
     return () => {
       alive = false;
     };
-  }, [templateId, template?.mapId, eventKey]);
+  }, [templateId, template?.mapId, eventKey, mapNonce]);
+
+  useEffect(() => {
+    if (!template?.candidateMapId) {
+      setCandidateMap(null);
+      return undefined;
+    }
+    let alive = true;
+    eventPrepApi
+      .templateMap(templateId, { candidate: true })
+      .then((m) => alive && setCandidateMap(m.svg ? m : null))
+      .catch(() => alive && setCandidateMap(null));
+    return () => {
+      alive = false;
+    };
+  }, [templateId, template?.candidateMapId, eventKey, mapNonce]);
 
   // ── Durum ──
   const mapViews = useMemo(() => (mapData && draft ? shapeViews(mapData.shapes, draft, null) : null), [mapData, draft]);
+  const candidateViews = useMemo(
+    () => (candidateMap && draft ? shapeViews(candidateMap.shapes, draft, null) : null),
+    [candidateMap, draft]
+  );
   const dirty = Boolean(draft) && snapshot(draft) !== saved;
   const issues = useMemo(() => (draft && template ? findIssues(draft, template) : []), [draft, template]);
   const issueFields = useMemo(() => new Set(issues.map((i) => i.field)), [issues]);
@@ -203,6 +232,38 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
     }
   }
 
+  /** TixStock değişikliklerini şablona al (önce bekleyen değişiklikler kaydedilir) */
+  async function applyChanges() {
+    if (dirty && !(await save())) return;
+    setBusy("apply");
+    try {
+      const { template: t, newCategories } = await eventPrepApi.applyTixstock(templateId);
+      applyTemplate(t, { keepKeys: true });
+      setSavedAt(t.updatedAt);
+      setNewCats(new Set(newCategories));
+      setMapNonce((n) => n + 1);
+      onToast("TixStock değişiklikleri alındı");
+    } catch (err) {
+      onToast({ message: err.message, error: true });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function switchMap() {
+    if (!window.confirm("Yeni haritaya geçilsin mi? Eski harita silinir (başka şablon kullanmıyorsa).")) return;
+    setBusy("map");
+    try {
+      const t = await eventPrepApi.useCandidateMap(templateId);
+      setTemplate((prev) => ({ ...prev, mapId: t.mapId, candidateMapId: null, changes: t.changes }));
+      onToast("Yeni haritaya geçildi");
+    } catch (err) {
+      onToast({ message: err.message, error: true });
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function archive() {
     if (!window.confirm(`"${template.name}" arşivlensin mi? Listeden kalkar, veriler silinmez.`)) return;
     setBusy("archive");
@@ -251,7 +312,10 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
   const groupTotal = draft.categories.reduce((n, c) => n + c.groups.length, 0);
   const listingTotal = draft.categories.reduce((n, c) => n + c.groups.reduce((m, g) => m + g.listings.length * g.sections.length, 0), 0);
   const inlineIssues = issues.slice(0, 2);
-  const openMap = mapData ? (target) => setMapTarget(target ?? null) : undefined;
+  const openMap = mapData ? (target) => { setMapSource("current"); setMapTarget(target ?? null); } : undefined;
+  const openCandidate = () => { setMapSource("candidate"); setMapTarget(null); };
+  const modalMap = mapSource === "candidate" ? candidateMap : mapData;
+  const coverageText = (m) => (m?.coverage ? `${m.coverage.selectable} / ${m.coverage.total} blok haritadan seçilebilir` : "");
 
   return (
     <div className={s.editor}>
@@ -318,6 +382,14 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
           <button type="button" className={ui.btnGhost} onClick={onDismissNotice}>Kapat</button>
         </div>
       )}
+
+      <TixstockChanges
+        changes={template.changes}
+        sent={template.status === "SENT"}
+        multiDate={template.events.length > 1}
+        busy={busy === "apply"}
+        onApply={applyChanges}
+      />
 
       {optionsError && (
         <div className={cx(s.notice, s.noticeDanger)}>
@@ -456,7 +528,7 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
             </div>
           </section>
 
-          {mapData && (
+          {mapData && !candidateMap && (
             <section className={ui.card}>
               <div className={ui.sectionHead}>
                 <span className={ui.sectionTitle}>Harita</span>
@@ -466,6 +538,41 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
                 <button type="button" className={s.mapBox} onClick={() => openMap()} aria-label="Fiyat haritasını büyüt">
                   <VenueMap svg={mapData.svg} views={mapViews} />
                 </button>
+              </div>
+            </section>
+          )}
+
+          {candidateMap && (
+            <section className={ui.card}>
+              <div className={ui.sectionHead}>
+                <span className={ui.sectionTitle}>Harita</span>
+                <span className={ui.sectionHint}>TixStock haritayı değiştirdi</span>
+              </div>
+              <div className={cx(ui.cardBody, s.mapCompare)}>
+                {mapData && (
+                  <div className={s.mapVariant}>
+                    <div className={s.mapVariantHead}>
+                      <span>Önceki harita <span className={s.mapStat}>· {coverageText(mapData)}</span></span>
+                      <button type="button" className={s.mapOpenLink} onClick={() => openMap()}>Büyüt</button>
+                    </div>
+                    <button type="button" className={s.mapBox} onClick={() => openMap()} aria-label="Önceki haritayı büyüt">
+                      <VenueMap svg={mapData.svg} views={mapViews} />
+                    </button>
+                  </div>
+                )}
+                <div className={s.mapVariant}>
+                  <div className={s.mapVariantHead}>
+                    <span>Güncel harita <span className={s.mapStat}>· {coverageText(candidateMap)}</span></span>
+                    <button type="button" className={s.mapOpenLink} onClick={openCandidate}>Büyüt</button>
+                  </div>
+                  <button type="button" className={s.mapBox} onClick={openCandidate} aria-label="Güncel haritayı büyüt">
+                    <VenueMap svg={candidateMap.svg} views={candidateViews} />
+                  </button>
+                </div>
+                <button type="button" className={ui.btnPrimary} onClick={switchMap} disabled={Boolean(busy)}>
+                  Güncel haritaya geç
+                </button>
+                <span className={ui.sectionHint}>Gruplar güncel haritada doğru görünüyorsa geçin; önceki harita silinir.</span>
               </div>
             </section>
           )}
@@ -486,6 +593,7 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
                   key={c.id}
                   category={c}
                   sections={sectionsByCat[c.id]}
+                  isNew={newCats.has(c.tixstockName)}
                   restrictions={options?.restrictions || []}
                   bad={bad}
                   conflictsOf={conflictsOf}
@@ -601,9 +709,9 @@ export default function TemplateEditor({ templateId, notice, onDismissNotice, on
         </div>
       </div>
 
-      {mapTarget !== undefined && mapData && (
+      {mapTarget !== undefined && modalMap && (
         <MapSelectModal
-          mapData={mapData}
+          mapData={modalMap}
           draft={draft}
           initialTarget={mapTarget}
           onUpdateCategory={updateCategory}

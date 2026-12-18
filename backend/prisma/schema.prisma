@@ -428,7 +428,10 @@ model PrepTemplate {
   status        String    @default("DRAFT") // DRAFT | SENT | ARCHIVED
   sentAt        DateTime? // Add to My Listings zamanı
   mapId         String?
-  map           PrepMap?  @relation(fields: [mapId], references: [id], onDelete: SetNull)
+  map           PrepMap?  @relation("TemplateMap", fields: [mapId], references: [id], onDelete: SetNull)
+  /// TixStock'taki harita şablondakinden farklıysa yenisi (kullanıcı geçene kadar eskisi kullanılır)
+  candidateMapId String?
+  candidateMap   PrepMap? @relation("TemplateCandidateMap", fields: [candidateMapId], references: [id], onDelete: SetNull)
   copiedFromId  String?   // Hangi şablondan kopyalandı (FK değil; kaynak arşivlenebilir)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -454,6 +457,10 @@ model PrepTemplateEvent {
   dateToShip      String       // YYYY-MM-DD; varsayılan etkinlikten 2 gün önce
   mapUrl          String?
   layout          Json?        // events/details kopyası: [{ name, sections: [name] }]
+  /// TixStock'tan son okunan hal (değişiklik tespiti): { name, date, time, mapUrl, layout } ya da { gone: true }.
+  /// Kullanıcı "Değişiklikleri al" deyince yukarıdaki alanlara yazılır.
+  remote          Json?
+  remoteCheckedAt DateTime?
   createdAt       DateTime     @default(now())
 
   @@unique([templateId, tixstockEventId])
@@ -534,5 +541,62 @@ model PrepMap {
   sourceUrl String?
   createdAt DateTime @default(now())
 
-  templates PrepTemplate[]
+  templates          PrepTemplate[] @relation("TemplateMap")
+  candidateTemplates PrepTemplate[] @relation("TemplateCandidateMap")
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// My Listings: TixStock'ta yayında olan ilanlarımız (docs/my-listings/data-model.md)
+// Hazırlık tablolarından bağımsız: Save draft şablon satırlarını silip yeniden yazdığı
+// için ilanlar şablon satırına bağlanmaz.
+// ═══════════════════════════════════════════════════════════════════════
+
+/// Takip edilen tarih: ilanları My Listings'te olan bir TixStock etkinliği
+model MyListingEvent {
+  id              String    @id @default(uuid())
+  tixstockEventId String    @unique
+  eventName       String
+  eventDate       String    // YYYY-MM-DD (yerel)
+  eventTime       String?   // HH:mm
+  venueName       String?   // TixStock tam mekan adı
+  layout          Json      // PrepTemplateEvent.layout ile aynı şekil; ilandaki kategori/section ID'lerini ada çevirir
+  lastSyncedAt    DateTime? // TixStock'tan son başarılı okuma
+  createdAt       DateTime  @default(now())
+
+  listings MyListing[]
+
+  @@index([eventDate])
+}
+
+/// TixStock'taki tek ilan. Kimlik: tixstockListingId (diğer bütün alanlar değişebilir)
+model MyListing {
+  id                 String         @id @default(uuid())
+  eventId            String
+  event              MyListingEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tixstockListingId  String         @unique // ULID; panelde görünen "Listing ID" = crc32(bu değer)
+  card               String?        // İlanı açanın verdiği satır kimliği
+  status             String         @default("ACTIVE") // ACTIVE | UNPUBLISHED
+  tixstockCategoryId String
+  tixstockSectionId  String?        // null = section'sız ilan (sadece kategori)
+  categoryName       String?        // TixStock adı; null = ID layout'ta yok
+  sectionName        String?
+  row                String?
+  firstSeat          String?        // TixStock'ta metin ve boş olabilir; satışta satılan adet kadar ileri kayar
+  quantityAvailable  Int
+  quantitySold       Int            @default(0)
+  splitType          String?
+  price              Int            // sell_price (proceed), bilet başı, cent
+  currency           String
+  faceValue          Int?           // cent
+  faceValueCurrency  String?
+  ticketType         String?
+  subTicketType      String?
+  inHand             Boolean        @default(false)
+  dateToShip         String?        // YYYY-MM-DD
+  restrictionIds     Int[]          @default([])
+  exchangeIds        Int[]          @default([]) // Dağıtıldığı siteler; adları layout.exchanges'te
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([eventId, status])
 }

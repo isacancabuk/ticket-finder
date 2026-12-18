@@ -202,6 +202,7 @@ export function findIssues(d, template) {
     else if (ev && e.dateToShip > ev.eventDate) add("ep-dates", `ship:${e.id}`, `${when}: Date to ship etkinlikten sonra`);
   }
 
+  const hasLayout = template.events.some((e) => e.layout?.categories?.length);
   let groupCount = 0;
   for (const c of d.categories) {
     if (!c.groups.length) continue;
@@ -213,6 +214,10 @@ export function findIssues(d, template) {
       const gl = `${label} · ${g.name || "adsız grup"}`;
       if (blank(g.name)) add(`ep-group-${g.key}`, `group:${g.key}:name`, `${label}: grup adı girilmedi`);
       if (!g.sections.length) add(`ep-group-${g.key}`, `group:${g.key}:sections`, `${gl}: blok seçilmedi`);
+      const known = sectionsOfCategory(template, c.tixstockName);
+      for (const n of g.sections) {
+        if (hasLayout && !known.includes(n)) add(`ep-group-${g.key}`, `group:${g.key}:sections`, `${gl}: ${n} TixStock'ta yok, gruptan çıkarın`);
+      }
       if (!g.listings.length) add(`ep-group-${g.key}`, `group:${g.key}:listings`, `${gl}: ilan satırı yok`);
       const rows = g.listings.map((l) => ({ quantity: int(l.quantity), firstSeat: int(l.firstSeat) }));
       const clash = seatConflicts(rows);

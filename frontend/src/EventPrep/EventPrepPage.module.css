@@ -839,3 +839,8 @@
     max-height: 92dvh;
   }
 }
+
+.chipWarn {
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+  color: #b45309;
+}

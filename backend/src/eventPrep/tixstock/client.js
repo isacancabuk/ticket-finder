@@ -61,7 +61,8 @@ export async function tixstockRequest(method, apiPath, { query = "", body, token
   }
 
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json) {
+  // TixStock bazı hataları HTTP 200 + dolu "errors" ile döndürüyor (ör. per_page > 50 → boş liste)
+  if (!res.ok || !json || json.errors?.length) {
     console.error(`[event-prep] TixStock ${apiPath} → ${res.status}`, JSON.stringify(json?.errors ?? "").slice(0, 200));
     throw new TixstockError(`TixStock isteği başarısız (${res.status})`, { status: 502 });
   }

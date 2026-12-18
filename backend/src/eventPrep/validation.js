@@ -67,6 +67,18 @@ export function validateTemplate(t) {
   }
   if (!groupCount) add("error", "groups", t.id, "Hiç fiyat grubu oluşturulmadı");
 
+  // Gruptaki blok hiçbir tarihte yoksa (TixStock'tan kalktı) gönderilemez
+  const alive = new Set(events.flatMap((e) => (e.layout?.categories || []).flatMap((c) => c.sections.map((s) => `${c.name}\u0000${s.name}`))));
+  if (alive.size) {
+    const catOf = new Map((t.categories || []).map((c) => [c.id, c]));
+    for (const s of (t.sections || []).filter((x) => x.groupId)) {
+      const c = catOf.get(s.categoryId);
+      if (c && !alive.has(`${c.tixstockName}\u0000${s.sectionName}`)) {
+        add("error", "section.gone", s.groupId, `${c.ourName || c.tixstockName}: ${s.sectionName} TixStock'ta yok, gruptan çıkarın`);
+      }
+    }
+  }
+
   // Gruplu section'lar şablonun her tarihinde var mı? (yakın tarihlerde liste farklı olabilir)
   const catName = new Map((t.categories || []).map((c) => [c.id, c.tixstockName]));
   const grouped = (t.sections || []).filter((s) => s.groupId);

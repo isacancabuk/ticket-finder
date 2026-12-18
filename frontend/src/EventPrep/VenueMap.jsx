@@ -1,10 +1,12 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawPrices, measureBlocks } from "./mapPrices";
 import s from "./VenueMap.module.css";
 
 /**
  * Mekan haritası (sayfaya gömülü SVG). SVG backend'de temizlenir (script / olay / dış bağlantı yok)
- * ve stilleri `.ep-map` altına alınır (src/eventPrep/maps.js + mapIndex.js).
+ * ve stilleri `.ep-map` altına alınır (src/eventPrep/maps.js + mapIndex.js). Sayfada birden çok harita olabildiği
+ * için (önceki / güncel) `.ep-map` burada her haritaya özel bir seçiciye çevrilir; yoksa bir haritanın
+ * stili ötekine de uygulanır.
  * Şekil durumları ve fiyatları `views` ile verilir (mapState.shapeViews); tıklama `onShapeClick(shapeId, event)`.
  */
 export default function VenueMap({ svg, views, onShapeClick, className, fit = "width" }) {
@@ -13,7 +15,11 @@ export default function VenueMap({ svg, views, onShapeClick, className, fit = "w
   const [tip, setTip] = useState(null);
   const [size, setSize] = useState(0);
   // React 19 bu nesneyi kimliğiyle karşılaştırır: her render'da yeni nesne → SVG yeniden yazılır, renkler kaybolur
-  const html = useMemo(() => ({ __html: svg }), [svg]);
+  const scope = `m${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const html = useMemo(
+    () => ({ __html: String(svg).replace(/(<style[^>]*>)([\s\S]*?)(<\/style\s*>)/gi, (_m, a, css, b) => a + css.replaceAll(".ep-map ", `[data-ep-scope="${scope}"] `) + b) }),
+    [svg, scope]
+  );
 
   useLayoutEffect(() => {
     const root = ref.current;
@@ -48,6 +54,7 @@ export default function VenueMap({ svg, views, onShapeClick, className, fit = "w
       <div
         ref={ref}
         className={`ep-map ${s.map} ${fit === "contain" ? s.contain : ""}`}
+        data-ep-scope={scope}
         dangerouslySetInnerHTML={html}
         onClick={(e) => {
           const el = shapeAt(e.target);

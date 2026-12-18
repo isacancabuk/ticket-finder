@@ -9,6 +9,8 @@ import secondaryRoutes from "./routes/secondary.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
 import pricingListingsRoutes from "./routes/pricingListings.routes.js";
 import eventPrepRoutes from "./routes/eventPrep.routes.js";
+import myListingsRoutes from "./routes/myListings.routes.js";
+import { startTemplateChangeWatcher } from "./eventPrep/templateChanges.js";
 import { startScheduler } from "./primary/scheduler/startScheduler.js";
 import { startSecondaryScheduler } from "./secondary/scheduler/startSecondaryScheduler.js";
 import { startFansaleOwner } from "./primary/utils/fansaleService.js";
@@ -56,6 +58,7 @@ app.use("/api/secondary", secondaryRoutes);
 app.use("/api/pricing", pricingRoutes);
 app.use("/api/pricing-listings", pricingListingsRoutes);
 app.use("/api/event-prep", eventPrepRoutes);
+app.use("/api/my-listings", myListingsRoutes);
 
 const PORT = process.env.PORT || 4000;
 const HOST = "0.0.0.0";
@@ -79,6 +82,9 @@ if (mode === "all" || mode === "api") {
 
   // Start periodic log maintenance (downsampling & cleanup) — every 6 hours
   startLogMaintenance();
+
+  // Etkinlik Hazırlık: şablonların TixStock'ta değişip değişmediği (saatte bir)
+  startTemplateChangeWatcher();
 
   // Sistem sağlığı → Telegram sağlık grubu (yalnızca TELEGRAM_HEALTH_CHAT_ID tanımlıysa)
   if (mode === "api") startHealthWatchdog();

@@ -30,7 +30,12 @@ export const eventPrepApi = {
   copy: (id, body) => call(`/templates/${id}/copy`, { method: "POST", body }),
   archive: (id) => call(`/templates/${id}/archive`, { method: "POST" }),
   /** Haritadan seçim: gömülecek SVG + şekil → section eşlemesi */
-  templateMap: (id) => call(`/templates/${id}/map`),
+  templateMap: (id, { candidate = false } = {}) => call(`/templates/${id}/map${candidate ? "?candidate=1" : ""}`),
+  /** TixStock'taki son hali okur (şablona dokunmaz) → şablon, changes ile */
+  checkTixstock: (id) => call(`/templates/${id}/check-tixstock`, { method: "POST" }),
+  /** "Değişiklikleri al" → { template, newCategories } */
+  applyTixstock: (id) => call(`/templates/${id}/apply-tixstock`, { method: "POST" }),
+  useCandidateMap: (id) => call(`/templates/${id}/use-candidate-map`, { method: "POST" }),
   /** Harita SVG'si → <img> için blob URL (script çalışmaz) */
   async mapUrl(mapId) {
     const res = await apiFetch(`/event-prep/maps/${mapId}`);

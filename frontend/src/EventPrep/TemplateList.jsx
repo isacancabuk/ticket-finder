@@ -22,6 +22,9 @@ export default function TemplateList({ templates, onOpen }) {
               <span className={ui.listName}>{t.name}</span>
               <span className={ui.listSub}>
                 {t.artist || "—"}
+                {t.hasChanges && (
+                  <span className={`${ui.chip} ${ui.chipWarn}`} title="TixStock'ta etkinlik ya da harita değişti">TixStock'ta değişiklik</span>
+                )}
                 {t.status !== "DRAFT" && (
                   <span className={`${ui.chip} ${t.status === "SENT" ? ui.chipAccent : ""}`}>{STATUS_LABEL[t.status] || t.status}</span>
                 )}

@@ -7,8 +7,9 @@ import { fetchEventDetails, cityFromAddress } from "./tixstock/eventDetails.js";
 import { isFloorCategory } from "./floorDetect.js";
 import { assignFirstSeats } from "./firstSeat.js";
 import { saveTixstockMap, getMap } from "./maps.js";
-import { extractShapeIds, buildMapIndex, prepareInlineSvg } from "./mapIndex.js";
+import { extractShapeIds, buildMapIndex, prepareInlineSvg, mapCoverage } from "./mapIndex.js";
 import { validateTemplate } from "./validation.js";
+import { summarizeChanges, diffEvent } from "./templateDiff.js";
 
 export const DEFAULT_SHIP_DAYS_BEFORE = 2;
 /** Floor grubunda açılan ilan satırları (frontend prepUtils.defaultQuantities ile aynı) */
@@ -60,13 +61,14 @@ const TEMPLATE_INCLUDE = {
     },
   },
   sections: { select: { categoryId: true, sectionName: true, groupId: true } },
+  candidateMap: { select: { id: true } },
 };
 
 /** Şablonun tamamı; satılmayacak section'lar ayrıca listelenir */
 export async function getTemplate(id) {
   const t = await prisma.prepTemplate.findUnique({ where: { id }, include: TEMPLATE_INCLUDE });
   if (!t) throw notFound();
-  return {
+  const out = {
     ...t,
     categories: t.categories.map((c) => ({
       ...c,
@@ -74,21 +76,24 @@ export async function getTemplate(id) {
     })),
     excludedSections: t.sections.filter((s) => !s.groupId).map(({ categoryId, sectionName }) => ({ categoryId, sectionName })),
   };
+  out.changes = summarizeChanges(out);
+  return out;
 }
 
 /**
  * Haritadan seçim için şablonun haritası (sayfaya gömülecek SVG) + şekil → section eşlemesi.
  * Eşleme şablon tarihlerinin section birleşimiyle yapılır; DB'de saklanmaz.
  */
-export async function getTemplateMap(id) {
+export async function getTemplateMap(id, { candidate = false } = {}) {
   const t = await prisma.prepTemplate.findUnique({
     where: { id },
-    select: { mapId: true, events: { select: { layout: true } } },
+    select: { mapId: true, candidateMapId: true, events: { select: { layout: true } } },
   });
   if (!t) throw notFound();
-  if (!t.mapId) return { svg: null, shapes: [], noShape: [] };
-  const map = await getMap(t.mapId);
-  if (!map || !/svg/i.test(map.mime)) return { svg: null, shapes: [], noShape: [] };
+  const mapId = candidate ? t.candidateMapId : t.mapId;
+  if (!mapId) return { svg: null, shapes: [], noShape: [], coverage: null };
+  const map = await getMap(mapId);
+  if (!map || !/svg/i.test(map.mime)) return { svg: null, shapes: [], noShape: [], coverage: null };
 
   const union = new Map();
   for (const ev of t.events) {
@@ -99,7 +104,8 @@ export async function getTemplateMap(id) {
   }
   const categories = [...union].map(([name, set]) => ({ name, sections: [...set] }));
   const svg = Buffer.from(map.content).toString("utf8");
-  return { svg: prepareInlineSvg(svg), ...buildMapIndex(extractShapeIds(svg), categories) };
+  const index = buildMapIndex(extractShapeIds(svg), categories);
+  return { mapId, svg: prepareInlineSvg(svg), ...index, coverage: mapCoverage(index, categories) };
 }
 
 /** Şablon listesi (arşiv hariç, istenirse status/broker filtresi) */
@@ -114,11 +120,19 @@ export async function listTemplates({ status, broker } = {}) {
     select: {
       id: true, name: true, broker: true, artist: true, city: true, venueName: true, status: true,
       createdAt: true, updatedAt: true, sentAt: true, copiedFromId: true,
-      events: { select: { tixstockEventId: true, eventName: true, eventDate: true, eventTime: true }, orderBy: { eventDate: "asc" } },
+      candidateMapId: true,
+      events: {
+        select: { tixstockEventId: true, eventName: true, eventDate: true, eventTime: true, layout: true, remote: true },
+        orderBy: { eventDate: "asc" },
+      },
       _count: { select: { sections: true } },
     },
   });
-  return rows;
+  return rows.map(({ candidateMapId, events, ...t }) => ({
+    ...t,
+    hasChanges: Boolean(candidateMapId) || events.some((e) => diffEvent(e, e.remote)),
+    events: events.map(({ layout: _l, remote: _r, ...e }) => e),
+  }));
 }
 
 /**
@@ -160,10 +174,12 @@ export async function createTemplate({ tixstockEventIds, name, broker }) {
  * fiyat boş (kullanıcı doğrudan fiyat girer; gerekirse grubu böler). Sadece grubu olmayan floor kategorilerine.
  * @param {string} templateId
  * @param {{ categories: { name: string, sections: { name: string }[] }[] }[]} detailsList TixStock detayları ya da tarihlerin layout'u
+ * @param {string[]} [onlyCategoryNames] verilirse sadece bu kategoriler (değişiklik alınınca yeni gelenler)
  */
-export async function createDefaultFloorGroups(templateId, detailsList) {
+export async function createDefaultFloorGroups(templateId, detailsList, onlyCategoryNames) {
+  if (onlyCategoryNames && !onlyCategoryNames.length) return;
   const cats = await prisma.prepCategory.findMany({
-    where: { templateId, isFloor: true, groups: { none: {} } },
+    where: { templateId, isFloor: true, groups: { none: {} }, ...(onlyCategoryNames ? { tixstockName: { in: onlyCategoryNames } } : {}) },
     select: { id: true, tixstockName: true },
   });
   for (const c of cats) {

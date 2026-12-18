@@ -18,6 +18,7 @@ import {
   getTemplateMap,
   listUnsoldSections,
 } from "../eventPrep/templateService.js";
+import { checkTemplate, applyTemplateChanges, useCandidateMap } from "../eventPrep/templateChanges.js";
 
 /* ======================================================================
  * /api/event-prep — Etkinlik Hazırlık (docs/event-prep/backend.md)
@@ -80,7 +81,17 @@ router.post("/templates", handle("create", async (req, res) => {
 router.get("/templates/:id", handle("get", (req) => getTemplate(req.params.id)));
 router.put("/templates/:id", handle("save", (req) => saveTemplate(req.params.id, req.body || {})));
 /** Haritadan seçim: gömülecek SVG + şekil → section eşlemesi */
-router.get("/templates/:id/map", handle("template-map", (req) => getTemplateMap(req.params.id)));
+router.get("/templates/:id/map", handle("template-map", (req) =>
+  getTemplateMap(req.params.id, { candidate: req.query.candidate === "1" })));
+/** TixStock'taki son hali oku (şablon açılınca); şablonun kendisine dokunmaz */
+router.post("/templates/:id/check-tixstock", handle("check", async (req) => {
+  await checkTemplate(req.params.id);
+  return getTemplate(req.params.id);
+}));
+/** "Değişiklikleri al" */
+router.post("/templates/:id/apply-tixstock", handle("apply", (req) => applyTemplateChanges(req.params.id)));
+/** Yeni (TixStock'taki) haritaya geç; eski harita kullanılmıyorsa silinir */
+router.post("/templates/:id/use-candidate-map", handle("use-map", (req) => useCandidateMap(req.params.id)));
 router.get("/templates/:id/validation", handle("validation", (req) => getTemplateValidation(req.params.id)));
 
 router.post("/templates/:id/events", handle("add-event", (req) =>
